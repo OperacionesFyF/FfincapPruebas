@@ -1,0 +1,692 @@
+﻿Imports System.IO
+Imports System.Numerics
+Imports iText.Kernel.Pdf
+Imports iText.Layout
+Imports iText.Layout.Element
+Imports iText.Layout.Properties
+Imports iText.Kernel.Colors
+Imports iText.IO.Font.Constants
+Imports iText.Kernel.Font
+Imports iText.Layout.Borders
+Imports System.Linq
+Imports DocumentFormat.OpenXml.Spreadsheet
+Imports System.Data
+Imports System.Web.UI
+Imports System.Web.UI.Control
+
+Public Class ListadoHistoricoHusi
+    Inherits System.Web.UI.Page
+#Region "Propiedades Forma"
+    Dim cls As New clsDatos
+    Dim sql As String
+    Dim ds As DataSet
+    Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+#End Region
+#Region "Acciones Forma"
+    Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
+        Try
+            inicializarAdvertencia()
+            inicializarError()
+            inicializarExito()
+            If Not IsPostBack Then
+                cargarListado()
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+        If Not IsPostBack Then
+            btnExportarExcel.Visible = False
+            btnExportarPdf.Visible = False
+        End If
+    End Sub
+#End Region
+#Region "Acciones objetos"
+    Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
+        Try
+            cargarBusqueda()
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
+        Try
+            Me.grdConfi.PageIndex = e.NewPageIndex
+            cargarBusqueda()
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub imgbttDetalleSeleccion_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim lbttEditar As ImageButton = CType(sender, ImageButton)
+            Dim filaSeleccionar As GridViewRow = CType(lbttEditar.NamingContainer, GridViewRow)
+            Dim numRadicado As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0)
+            Dim NoRadicacion As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values("NO_RADICACION").ToString()
+            Session("numRadicado") = numRadicado
+            Session("NoRadicacion") = NoRadicacion
+            Response.Redirect("~/IncapacidadesHusi.aspx?numRadicado=" & numRadicado, False)
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+
+    Protected Function ValorInc() As Integer
+        Dim total As Decimal = 0
+        For Each row As GridViewRow In grdConfi.Rows
+            If row.RowType = DataControlRowType.DataRow Then
+                Dim cellValue As String = row.Cells(11).Text
+                If Not String.IsNullOrEmpty(cellValue) AndAlso IsNumeric(cellValue) Then
+                    total += Convert.ToDecimal(cellValue)
+                End If
+            End If
+        Next
+        Return total
+    End Function
+#End Region
+#Region "Funciones usuario"
+    Private Sub cargarListado()
+        Try
+            sql = "SELECT NIT " &
+            " FROM " & database & "..EMPRESAS " &
+                " WHERE CODEMP = '" & Session("empresa") & "'"
+            ds = cls.CrearDS(sql)
+            Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
+            sql = "WITH CTE AS (
+           SELECT *,
+                  ROW_NUMBER() OVER (
+                      PARTITION BY SECUENCIAL_KACTUS 
+                      ORDER BY DIAS_RECONOCIDOS DESC
+                  ) AS rn
+           FROM " & database & "..HISTORIAL_HUSI
+           WHERE NIT = '" & nit & "'
+       )
+       SELECT TOP 100 *,
+              (CAST(ISNULL(VALOR_HUSI, 0) AS DECIMAL(18,2)) + CAST(ISNULL(VALOR_AJUSTE, 0) AS DECIMAL(18,2))) AS VALOR_TOTAL
+       FROM CTE
+       WHERE rn = 1
+       ORDER BY ANO_RECEPCION DESC"
+
+
+            ds = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No existe historial")
+            End If
+            grdConfi.DataSource = ds
+            grdConfi.DataBind()
+            sql = "SELECT 
+                    SUM(TRY_CAST(valor_husi AS BIGINT) + TRY_CAST(VALOR_AJUSTE AS BIGINT)) AS ValorInc,
+                    SUM(
+                        CASE 
+                            WHEN RC_HUSI IS NOT NULL AND FECHA_PAGO_CONTABILIZACIÓN IS NOT NULL 
+                            THEN TRY_CAST(valor_aprobado AS BIGINT)
+                            ELSE 0
+                        END
+                    ) AS ValAprob,
+                    COUNT(*) AS TotalRegistros
+                FROM HISTORIAL_HUSI"
+            ds = cls.CrearDS(sql)
+            Dim ValorHusi As Long = 0
+            Dim ValAprob As Long = 0
+            Dim Diferencia As Long = 0
+            Dim TotalRegistros As Integer = 0
+
+            If ds.Tables(0).Rows.Count > 0 Then
+                If Not IsDBNull(ds.Tables(0).Rows(0)("ValorInc")) Then
+                    ValorHusi = Convert.ToInt64(ds.Tables(0).Rows(0)("ValorInc"))
+                End If
+                If Not IsDBNull(ds.Tables(0).Rows(0)("ValAprob")) Then
+                    ValAprob = Convert.ToInt64(ds.Tables(0).Rows(0)("ValAprob"))
+                End If
+                If Not IsDBNull(ds.Tables(0).Rows(0)("TotalRegistros")) Then
+                    TotalRegistros = Convert.ToInt32(ds.Tables(0).Rows(0)("TotalRegistros"))
+                End If
+            End If
+
+            Diferencia = ValorHusi - ValAprob
+
+            Me.lblValor.Text = String.Format("{0:n0}", ValorHusi)
+            Me.lblValorAprob.Text = String.Format("{0:n0}", ValAprob)
+            Me.lblDiferencias.Text = String.Format("{0:n0}", Diferencia)
+            Me.lblCantidad.Text = TotalRegistros.ToString()
+
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub GridView1_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
+        If e.Row.RowType = DataControlRowType.DataRow Then
+            Dim estado As String = Convert.ToString(DataBinder.Eval(e.Row.DataItem, "ESTADO_CARGUE_INICIAL")).ToUpper()
+            Dim valIncapObj = DataBinder.Eval(e.Row.DataItem, "VALOR_HUSI")
+            Dim valAprobadoObj = DataBinder.Eval(e.Row.DataItem, "VALOR_APROBADO")
+            Dim valIncap As Double = 0
+            Dim valAprobado As Double = 0
+            Double.TryParse(valIncapObj.ToString(), valIncap)
+            Double.TryParse(valAprobadoObj.ToString(), valAprobado)
+            Dim celdaValIncap As TableCell = e.Row.Cells(11)
+            Dim celdaValAprobado As TableCell = e.Row.Cells(12)
+            celdaValIncap.ForeColor = System.Drawing.Color.Coral
+            celdaValAprobado.ForeColor = System.Drawing.Color.Green
+            Dim celdaEstado As TableCell = e.Row.Cells(9)
+            Select Case estado
+                Case "CXC"
+                    celdaEstado.BackColor = System.Drawing.Color.LightBlue
+                    celdaEstado.ForeColor = System.Drawing.Color.Black
+                Case "PAGADA"
+                    celdaEstado.BackColor = System.Drawing.Color.LightCoral
+                    celdaEstado.ForeColor = System.Drawing.Color.Black
+                Case "CASTIGADA"
+                    celdaEstado.BackColor = System.Drawing.Color.DarkGray
+                    celdaEstado.ForeColor = System.Drawing.Color.Black
+                Case "CXC PAGO PARCIAL"
+                    celdaEstado.BackColor = System.Drawing.Color.LightGreen
+                    celdaEstado.ForeColor = System.Drawing.Color.Black
+                Case Else
+                    celdaEstado.BackColor = System.Drawing.Color.White
+                    celdaEstado.ForeColor = System.Drawing.Color.Black
+            End Select
+        End If
+    End Sub
+    Private Sub cargarBusqueda()
+        Try
+            Dim ValorHusi As Long = 0
+            Dim ValAprob As Long = 0
+            Dim Diferencia As Long = 0
+            Dim TotalRegistros As Integer = 0
+            Dim ValorHAPROBA As Integer = 0
+            Dim ValACAJA As Integer = 0
+            Dim DiferenciaC As Integer = 0
+            Dim nit As String
+            Dim filtros As New List(Of String)
+            sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+            ds = cls.CrearDS(sql)
+            nit = ds.Tables(0).Rows(0)("NIT").ToString()
+            filtros.Add("NIT = '" & nit & "'")
+            If Me.txtBusNumRad.Text.Trim() <> "" Then
+                filtros.Add("NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "'")
+            End If
+            If Me.txtBusNumIdent.Text.Trim() <> "" Then
+                filtros.Add("NO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "'")
+            End If
+            If Me.txtBusFecIni.Text.Trim() <> "" Then
+                filtros.Add("FECHA_INICIO_INCAPACIDAD = '" & Me.txtBusFecIni.Text.Trim() & "'")
+            End If
+            If Me.txtBusFecFF.Text.Trim() <> "" Then
+                filtros.Add("SECUENCIAL_KACTUS = '" & Me.txtBusFecFF.Text.Trim() & "'")
+            End If
+            If Me.txtRchusi.Text.Trim() <> "" Then
+                filtros.Add("RC_HUSI = '" & Me.txtRchusi.Text.Trim() & "'")
+            End If
+            If Me.txtContingencia.Text.Trim() <> "" Then
+                filtros.Add("CONTINGENCIA LIKE '%" & Me.txtContingencia.Text.Trim() & "%'")
+            End If
+            If Me.txtano.Text.Trim() <> "" Then
+                filtros.Add("ANO_RECEPCION = '" & Me.txtano.Text.Trim() & "'")
+            End If
+            If txtContingencia.SelectedIndex <> -1 AndAlso txtContingencia.SelectedValue <> "" Then
+                filtros.Add("CONTINGENCIA LIKE '%" & txtContingencia.SelectedValue & "%'")
+            End If
+            If txtEstadoCargue.SelectedIndex <> -1 Then
+                Dim estado As String = ""
+                Select Case txtEstadoCargue.SelectedValue
+                    Case "1" : estado = "PAGADA"
+                    Case "2" : estado = "CXC"
+                    Case "3" : estado = "CASTIGADA"
+                    Case "4" : estado = "GASTO"
+                    Case "5" : estado = "CXC PAGO PARCIAL"
+                End Select
+                If estado <> "" Then
+                    filtros.Add("ESTADO_CARGUE_INICIAL = '" & estado & "'")
+                End If
+            End If
+            If Me.txtBusFecIniRango.Text.Trim() <> "" AndAlso Me.txtBusFecFFRango.Text.Trim() <> "" Then
+                filtros.Add("FECHA_INICIO_INCAPACIDAD BETWEEN '" & Me.txtBusFecIniRango.Text.Trim() & "' AND '" & Me.txtBusFecFFRango.Text.Trim() & "'")
+            ElseIf Me.txtBusFecIniRango.Text.Trim() <> "" Then
+                filtros.Add("FECHA_INICIO_INCAPACIDAD >= '" & Me.txtBusFecIniRango.Text.Trim() & "'")
+            ElseIf Me.txtBusFecFFRango.Text.Trim() <> "" Then
+                filtros.Add("FECHA_INICIO_INCAPACIDAD <= '" & Me.txtBusFecFFRango.Text.Trim() & "'")
+            End If
+            Dim whereClause As String = String.Join(" AND ", filtros)
+
+            If Me.txtRchusi.Text.Trim() <> "" Then
+
+                Dim rcHusi As String = Me.txtRchusi.Text.Trim()
+
+                sql = "SELECT 
+                      R.NO_RADICACION,
+                      H.SECUENCIAL_KACTUS,
+                      H.NO_IDENTIFICACION,
+                      H.FECHA_INICIO_INCAPACIDAD,
+                      H.FECHA_FIN_INCAPACIDAD,
+                      H.DIAS_INCAPACIDAD,
+                      H.CONTINGENCIA,
+                      H.EPS,
+                      H.ESTADO_CARGUE_INICIAL,
+                      RT.NUMCOMPAG AS RC_HUSI,
+                      H.VALOR_HUSI,
+                      ISNULL(RT.VALAPR, 0) AS VALOR_APROBADO,
+                      (TRY_CAST(ISNULL(VALOR_HUSI, '0') AS DECIMAL(18,2)) + 
+             TRY_CAST(ISNULL(VALOR_AJUSTE, '0') AS DECIMAL(18,2))) AS VALOR_TOTAL
+                   FROM " & database & "..HISTORIAL_HUSI H
+                   LEFT JOIN " & database & "..RADICACIONES R 
+                          ON (
+                               (H.SECUENCIAL_KACTUS = 'SRK' AND H.NO_RADICACION = R.NO_RADICACION AND  H.NO_IDENTIFICACION = R.NUMERO_IDENTIFICACION )
+                               OR
+                               (H.SECUENCIAL_KACTUS <> 'SRK' AND H.SECUENCIAL_KACTUS = R.TXTMEDTELCTO AND  H.NO_IDENTIFICACION = R.NUMERO_IDENTIFICACION )
+                             )
+                   LEFT JOIN " & database & "..HISPAGOS RT 
+                          ON R.NUMRAD = RT.NUMRAD
+                   WHERE RT.NUMCOMPAG = '" & rcHusi & "'"
+                ds = cls.CrearDS(sql)
+                If ds.Tables(0).Rows.Count = 0 Then
+                    reportarAdvertencia("No se encontraron registros con el RC_HUSI especificado.")
+                Else
+                    Me.grdConfi.DataSource = ds
+                    Me.grdConfi.DataBind()
+                    btnExportarExcel.Visible = True
+                    btnExportarPdf.Visible = True
+                End If
+
+                sql = "                      
+                    SELECT 
+                        SUM(TRY_CAST(H.VALOR_HUSI AS BIGINT)+ TRY_CAST(H.VALOR_AJUSTE AS BIGINT)) AS ValorInc, 
+                        SUM(TRY_CAST(RT.VALAPR AS BIGINT)) AS ValAprob,
+                        COUNT(*) AS TotalRegistros
+                    FROM HISTORIAL_HUSI H
+                     LEFT JOIN RADICACIONES R ON 
+                             (
+                               (H.SECUENCIAL_KACTUS = 'SRK' AND H.NO_RADICACION = R.NO_RADICACION)
+                               OR
+                               (H.SECUENCIAL_KACTUS <> 'SRK' AND H.SECUENCIAL_KACTUS = R.TXTMEDTELCTO)
+                             )
+                    LEFT JOIN HISPAGOS RT ON R.NUMRAD = RT.NUMRAD
+                    WHERE RT.NUMCOMPAG ='" & rcHusi & "'"
+                ds = cls.CrearDS(sql)
+                If ds.Tables(0).Rows.Count > 0 Then
+                    If Not IsDBNull(ds.Tables(0).Rows(0)("ValorInc")) Then
+                        ValorHusi = Convert.ToInt64(ds.Tables(0).Rows(0)("ValorInc"))
+                    End If
+                    If Not IsDBNull(ds.Tables(0).Rows(0)("ValAprob")) Then
+                        ValAprob = Convert.ToInt64(ds.Tables(0).Rows(0)("ValAprob"))
+                    End If
+                    If Not IsDBNull(ds.Tables(0).Rows(0)("TotalRegistros")) Then
+                        TotalRegistros = Convert.ToInt32(ds.Tables(0).Rows(0)("TotalRegistros"))
+                    End If
+
+                    Diferencia = ValorHusi - ValAprob
+
+                    Me.lblValor.Text = String.Format("{0:n0}", ValorHusi)
+                    Me.lblValorAprob.Text = String.Format("{0:n0}", ValAprob)
+                    Me.lblDiferencias.Text = String.Format("{0:n0}", Diferencia)
+                    Me.lblCantidad.Text = TotalRegistros.ToString()
+
+                    sql = "    
+                     SELECT 
+                        R.VALOR_PAGADO, 
+                        SUM(COALESCE(TRY_CAST(H.VALOR_APROBADO AS BIGINT), 0)) AS CAJA
+                    FROM HISTORIAL_HUSI H
+                    LEFT JOIN CARTERA R ON H.RC_HUSI = R.RECIBO_CAJA
+                    WHERE H.RC_HUSI = '" & rcHusi & "'
+                    GROUP BY R.VALOR_PAGADO"
+                    ds = cls.CrearDS(sql)
+
+                    If Not IsDBNull(ds.Tables(0).Rows(0)("VALOR_PAGADO")) Then
+                        ValorHAPROBA = Convert.ToInt64(ds.Tables(0).Rows(0)("VALOR_PAGADO"))
+                    End If
+                    If Not IsDBNull(ds.Tables(0).Rows(0)("CAJA")) Then
+                        ValACAJA = Convert.ToInt64(ds.Tables(0).Rows(0)("CAJA"))
+                    End If
+                    DiferenciaC = ValorHAPROBA - ValACAJA
+
+                    Me.lblRcRR.Text = String.Format("{0:n0}", ValorHAPROBA)
+                    Me.lblRcTT.Text = String.Format("{0:n0}", ValACAJA)
+                    Me.lblDiferee.Text = String.Format("{0:n0}", DiferenciaC)
+
+                    lblRcR.Visible = True
+                    lblRcRR.Visible = True
+                    lblRcT.Visible = True
+                    lblRcTT.Visible = True
+                    lblDifere.Visible = True
+                    lblDiferee.Visible = True
+                    lblValorInc.Visible = False
+                    lblValor.Visible = False
+                    lblValorAp.Visible = False
+                    lblValorAprob.Visible = False
+                    lblDif.Visible = False
+                    lblDiferencias.Visible = False
+                    lblCant.Visible = False
+                    lblCantidad.Visible = False
+                End If
+
+                Return
+            End If
+
+            If String.IsNullOrEmpty(whereClause) Then
+                sql = "
+                SELECT *,
+                       (TRY_CAST(REPLACE(ISNULL(VALOR_HUSI,'0'), ',', '') AS DECIMAL(18,2)) + 
+                        TRY_CAST(REPLACE(ISNULL(VALOR_AJUSTE,'0'), ',', '') AS DECIMAL(18,2))) AS VALOR_TOTAL
+                FROM " & database & "..HISTORIAL_HUSI
+                ORDER BY ANO_RECEPCION DESC"
+            Else
+                sql = "
+                SELECT *,
+                       (TRY_CAST(REPLACE(ISNULL(VALOR_HUSI,'0'), ',', '') AS DECIMAL(18,2)) + 
+                        TRY_CAST(REPLACE(ISNULL(VALOR_AJUSTE,'0'), ',', '') AS DECIMAL(18,2))) AS VALOR_TOTAL
+                FROM " & database & "..HISTORIAL_HUSI
+                WHERE " & whereClause & "
+                ORDER BY ANO_RECEPCION DESC"
+            End If
+
+            ds = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
+            End If
+            Me.grdConfi.DataSource = ds
+            Me.grdConfi.DataBind()
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
+            Else
+                btnExportarExcel.Visible = True
+                btnExportarPdf.Visible = True
+            End If
+            Session("resultadoBusqueda") = ds.Tables(0)
+            sql = "
+                SELECT 
+                    SUM(TRY_CAST(valor_husi AS BIGINT) + TRY_CAST(VALOR_AJUSTE AS BIGINT)) AS ValorInc,
+                    SUM(
+                        CASE 
+                            WHEN RC_HUSI IS NOT NULL AND FECHA_PAGO_CONTABILIZACIÓN IS NOT NULL 
+                            THEN TRY_CAST(valor_aprobado AS BIGINT)
+                            ELSE 0
+                        END
+                    ) AS ValAprob,
+                    COUNT(*) AS TotalRegistros
+                FROM " & database & "..HISTORIAL_HUSI
+                WHERE " & whereClause
+
+            ds = cls.CrearDS(sql)
+
+            If ds.Tables(0).Rows.Count > 0 Then
+                If Not IsDBNull(ds.Tables(0).Rows(0)("ValorInc")) Then
+                    ValorHusi = Convert.ToInt64(ds.Tables(0).Rows(0)("ValorInc"))
+                End If
+                If Not IsDBNull(ds.Tables(0).Rows(0)("ValAprob")) Then
+                    ValAprob = Convert.ToInt64(ds.Tables(0).Rows(0)("ValAprob"))
+                End If
+                If Not IsDBNull(ds.Tables(0).Rows(0)("TotalRegistros")) Then
+                    TotalRegistros = Convert.ToInt32(ds.Tables(0).Rows(0)("TotalRegistros"))
+                End If
+            End If
+
+            Diferencia = ValorHusi - ValAprob
+
+            Me.lblValor.Text = String.Format("{0:n0}", ValorHusi)
+            Me.lblValorAprob.Text = String.Format("{0:n0}", ValAprob)
+            Me.lblDiferencias.Text = String.Format("{0:n0}", Diferencia)
+            Me.lblCantidad.Text = TotalRegistros.ToString()
+
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub btnExportarExcel_Click(ByVal sender As Object, ByVal e As EventArgs)
+        Try
+
+            Dim sqlNit As String = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+            Dim dsNit As DataSet = cls.CrearDS(sqlNit)
+            Dim nit As String = ""
+            If dsNit.Tables.Count > 0 AndAlso dsNit.Tables(0).Rows.Count > 0 Then
+                nit = dsNit.Tables(0).Rows(0)("NIT").ToString()
+            End If
+
+
+            Dim whereClause As String = "1=1"
+            If Not String.IsNullOrEmpty(nit) Then
+                whereClause &= $" AND NIT = '{nit}'"
+            End If
+            Dim sql As String = "
+                     SELECT *
+                     FROM " & database & "..HISTORIAL_HUSI
+                     WHERE " & whereClause & "
+                 ORDER BY ANO_RECEPCION DESC"
+            Dim ds As DataSet = cls.CrearDS(sql)
+            If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                reportarError("No se encontraron registros para exportar.")
+                Return
+            End If
+            Using wb As New ClosedXML.Excel.XLWorkbook()
+                wb.Worksheets.Add(ds.Tables(0), "Historial")
+                Response.Clear()
+                Response.Buffer = True
+                Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                Response.AddHeader("content-disposition", "attachment;filename=Historial_HUSI.xlsx")
+                Using memoryStream As New MemoryStream()
+                    wb.SaveAs(memoryStream)
+                    memoryStream.WriteTo(Response.OutputStream)
+                    Response.Flush()
+                    Response.End()
+                End Using
+            End Using
+
+        Catch ex As Exception
+            reportarError("Error al exportar Excel: " & ex.Message)
+        End Try
+    End Sub
+    Protected Sub btnExportarPdf_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnExportarPdf.Click
+        Try
+            Dim dt As DataTable = TryCast(Session("resultadoBusqueda"), DataTable)
+            If dt Is Nothing OrElse dt.Rows.Count = 0 Then
+                reportarAdvertencia("No hay datos para exportar.")
+                Return
+            End If
+            sql = "SELECT EMPRESA FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+            ds = cls.CrearDS(sql)
+            Dim empresa = ds.Tables(0).Rows(0)("EMPRESA").ToString()
+            Dim fechaReporte As String = DateTime.Now.ToString("dd/MM/yyyy HH:mm")
+            Dim totalRegistros As Integer = dt.Rows.Count
+            Dim totalHusi As Long = dt.AsEnumerable().Sum(Function(r) ToSafeInt64(r("VALOR_HUSI")))
+            Dim totalAprobado As Long = dt.AsEnumerable().Sum(Function(r) ToSafeInt64(r("VALOR_APROBADO")))
+            Dim ms As New MemoryStream()
+            Dim pdfWriter As New PdfWriter(ms)
+            Dim pdfDoc As New PdfDocument(pdfWriter)
+            Dim document As New Document(pdfDoc)
+            Dim titleFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
+            Dim normalFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
+            Dim italicFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_OBLIQUE)
+            Dim azulOscuro = New DeviceRgb(0, 70, 127)
+            document.Add(New Paragraph("REPORTE GERENCIAL - HISTÓRICO HUSI").SetFont(titleFont).SetFontSize(16))
+            document.Add(New Paragraph("Fecha de generación: " & fechaReporte).SetFont(normalFont))
+            document.Add(New Paragraph("Empresa: " & empresa).SetFont(normalFont))
+            document.Add(New Paragraph(" "))
+            document.Add(New Paragraph("Resumen general:").SetFont(titleFont).SetFontSize(12).SetFontColor(azulOscuro))
+            document.Add(New Paragraph("• Registros procesados: " & totalRegistros).SetFont(normalFont))
+            document.Add(New Paragraph("• Valor total HUSI: $" & String.Format("{0:n0}", totalHusi)).SetFont(normalFont))
+            document.Add(New Paragraph("• Valor total aprobado: $" & String.Format("{0:n0}", totalAprobado)).SetFont(normalFont))
+            document.Add(New Paragraph(" "))
+            Dim tablaEstado = CrearTablaGerencial(3, {"Estado", "Cantidad", "Valor HUSI"})
+            For Each group In dt.AsEnumerable().GroupBy(Function(r) If(IsDBNull(r("ESTADO_CARGUE_INICIAL")), "SIN ESTADO", r("ESTADO_CARGUE_INICIAL").ToString()))
+                Dim count = group.Count()
+                Dim suma = group.Sum(Function(r) ToSafeInt64(r("VALOR_HUSI")))
+                AgregarFila(tablaEstado, {group.Key, count.ToString(), "$" & String.Format("{0:n0}", suma)})
+            Next
+            document.Add(New Paragraph("Totales por Estado:").SetFont(titleFont).SetFontSize(12).SetFontColor(azulOscuro))
+            document.Add(tablaEstado)
+            document.Add(New Paragraph(" "))
+            Dim tablaPersona = CrearTablaGerencial(3, {"Identificación", "Cantidad", "Valor HUSI"})
+            For Each group In dt.AsEnumerable().GroupBy(Function(r) r("NO_IDENTIFICACION").ToString()).OrderByDescending(Function(g) g.Count()).Take(10)
+                Dim suma = group.Sum(Function(r) ToSafeInt64(r("VALOR_HUSI")))
+
+                AgregarFila(tablaPersona, {group.Key, group.Count.ToString(), "$" & String.Format("{0:n0}", suma)})
+            Next
+            document.Add(New Paragraph("Totales por Persona (Top 10):").SetFont(titleFont).SetFontSize(12).SetFontColor(azulOscuro))
+            document.Add(tablaPersona)
+            document.Add(New Paragraph("(Solo se muestran las 10 primeras personas)").SetFont(italicFont).SetFontSize(8))
+            document.Add(New Paragraph(" "))
+            Dim tablaMes = CrearTablaGerencial(3, {"Mes", "Cantidad", "Valor HUSI"})
+            For Each group In dt.AsEnumerable().GroupBy(Function(r)
+                                                            If IsDBNull(r("FECHA_INICIO_INCAPACIDAD")) Then Return "SIN FECHA"
+                                                            Return Convert.ToDateTime(r("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM")
+                                                        End Function).OrderBy(Function(g) g.Key)
+                Dim suma = group.Sum(Function(r) ToSafeInt64(r("VALOR_HUSI")))
+
+                AgregarFila(tablaMes, {group.Key, group.Count.ToString(), "$" & String.Format("{0:n0}", suma)})
+            Next
+            document.Add(New Paragraph("Totales por Mes:").SetFont(titleFont).SetFontSize(12).SetFontColor(azulOscuro))
+            document.Add(tablaMes)
+            document.Add(New Paragraph(" "))
+            Dim tablaCont = CrearTablaGerencial(3, {"Contingencia", "Cantidad", "Valor HUSI"})
+            For Each group In dt.AsEnumerable().GroupBy(Function(r) If(IsDBNull(r("CONTINGENCIA")), "SIN CONTINGENCIA", r("CONTINGENCIA").ToString()))
+                Dim suma = group.Sum(Function(r) ToSafeInt64(r("VALOR_HUSI")))
+
+                AgregarFila(tablaCont, {group.Key, group.Count.ToString(), "$" & String.Format("{0:n0}", suma)})
+            Next
+            document.Add(New Paragraph("Totales por Tipo de Contingencia:").SetFont(titleFont).SetFontSize(12).SetFontColor(azulOscuro))
+            document.Add(tablaCont)
+            document.Add(New Paragraph(" "))
+            document.Add(New Paragraph("Reporte generado automáticamente por el sistema FFincap.").SetFont(italicFont).SetFontSize(8))
+            document.Close()
+            Dim bytes As Byte() = ms.ToArray()
+            Response.Clear()
+            Response.ContentType = "application/pdf"
+            Response.AddHeader("Content-Disposition", "attachment; filename=ReporteGerencial_HUSI.pdf")
+            Response.OutputStream.Write(bytes, 0, bytes.Length)
+            Response.Flush()
+            Response.End()
+        Catch ex As Exception
+            reportarError("Error al generar el PDF: " & ex.Message)
+        End Try
+    End Sub
+    Private Function CrearTablaGerencial(ByVal numCols As Integer, ByVal headers As String()) As iText.Layout.Element.Table
+        Dim tabla As New iText.Layout.Element.Table(iText.Layout.Properties.UnitValue.CreatePercentArray(numCols))
+        tabla.UseAllAvailableWidth()
+        Dim encabezadoColor As iText.Kernel.Colors.Color = New iText.Kernel.Colors.DeviceRgb(230, 230, 250)
+        Dim fontHeader As iText.Kernel.Font.PdfFont = iText.Kernel.Font.PdfFontFactory.CreateFont(iText.IO.Font.Constants.StandardFonts.HELVETICA_BOLD)
+        For Each h In headers
+            Dim celdaEncabezado As New iText.Layout.Element.Cell()
+            celdaEncabezado.Add(New iText.Layout.Element.Paragraph(h).SetFont(fontHeader).SetFontSize(11).SetFontColor(iText.Kernel.Colors.ColorConstants.BLACK))
+            celdaEncabezado.SetBackgroundColor(encabezadoColor)
+            celdaEncabezado.SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER)
+            celdaEncabezado.SetPadding(6)
+            tabla.AddHeaderCell(celdaEncabezado)
+        Next
+        Return tabla
+    End Function
+    Private Function ToSafeInt64(value As Object) As Long
+        Try
+            If IsDBNull(value) OrElse value Is Nothing Then Return 0
+            Dim str = value.ToString().Replace(".", "").Replace(",", "").Trim()
+            If Long.TryParse(str, Nothing) Then
+                Return Convert.ToInt64(str)
+            End If
+            Return 0
+        Catch
+            Return 0
+        End Try
+    End Function
+    Private Sub AgregarFila(ByRef tabla As iText.Layout.Element.Table, ByVal campos As String())
+        Dim fontCell As iText.Kernel.Font.PdfFont = iText.Kernel.Font.PdfFontFactory.CreateFont(iText.IO.Font.Constants.StandardFonts.HELVETICA)
+        For Each c In campos
+            Dim celda As New iText.Layout.Element.Cell()
+            celda.Add(New iText.Layout.Element.Paragraph(c).SetFont(fontCell).SetFontSize(10))
+            celda.SetPadding(5)
+            celda.SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER)
+            tabla.AddCell(celda)
+        Next
+    End Sub
+#End Region
+#Region "Procesamiento OK"
+    Private Sub ocultarProcesamientoOk()
+        Try
+            Dim prefijos As String() = {"lbl", "txt", "img", "tbl", "btn", "ddl", "gv", "mvi", "check"}
+            Dim content As System.Web.UI.Control = Page.FindControl("ContentPlaceHolder2")
+            If content IsNot Nothing Then
+                OcultarControles(content.Controls, prefijos)
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Private Sub OcultarControles(ByVal controls As ControlCollection, ByVal prefijos As String())
+        For Each ctrl As System.Web.UI.Control In controls
+            If ctrl.ID IsNot Nothing Then
+                For Each prefijo As String In prefijos
+                    If ctrl.ID.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) Then
+                        ctrl.Visible = False
+                        Exit For
+                    End If
+                Next
+            End If
+            If ctrl.HasControls() Then
+                OcultarControles(ctrl.Controls, prefijos)
+            End If
+        Next
+    End Sub
+#End Region
+#Region "Control Error - Advertencia"
+    Private Sub reportarError(ByVal pi_sError As String)
+        Try
+            Me.lblError.Text = pi_sError
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        Catch ex As Exception
+            Me.lblError.Text = ex.Message
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarError()
+        Try
+            Me.lblError.Visible = False
+            Me.imgError.Visible = False
+        Catch ex As Exception
+            Me.lblError.Text = ex.Message
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        End Try
+    End Sub
+    Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
+        Try
+            Me.lblAdvertencia.Text = pi_sMensaje
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        Catch ex As Exception
+            Me.lblAdvertencia.Text = ex.Message
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarAdvertencia()
+        Try
+            Me.lblAdvertencia.Visible = False
+            Me.imgAdvertencia.Visible = False
+        Catch ex As Exception
+            Me.lblAdvertencia.Text = ex.Message
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        End Try
+    End Sub
+    Private Sub reportarExito(ByVal pi_sMensaje As String)
+        Try
+            Me.lblExito.Text = pi_sMensaje
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        Catch ex As Exception
+            Me.lblExito.Text = ex.Message
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarExito()
+        Try
+            Me.lblExito.Visible = False
+            Me.imgExito.Visible = False
+        Catch ex As Exception
+            Me.lblExito.Text = ex.Message
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        End Try
+    End Sub
+#End Region
+End Class

@@ -1,0 +1,399 @@
+﻿Imports System.ComponentModel.Composition
+Imports System.Data.SqlClient
+Imports System.Security.Policy
+Imports Azure.Core
+Imports Azure.Storage
+Imports Azure.Storage.Files.Shares
+Public Class IncapacidadesHusi
+    Inherits System.Web.UI.Page
+#Region "Propiedades Forma"
+    Dim cls As New clsDatos
+    Dim sql As String
+    Dim ds As DataSet
+    Dim dsDos As DataSet
+    Dim mdIncap As New ModelIncapacidad
+    Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+#End Region
+    Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
+        Try
+            If Not IsPostBack Then
+                Dim numeroRadicado As String = Session("numRadicado")
+                Dim noRadicacion As String = Session("NoRadicacion")
+                If Not String.IsNullOrEmpty(numeroRadicado) Then
+                    sql = "SELECT NIT FROM empresas WHERE CODEMP ='" & Session("empresa") & "'"
+                    ds = cls.CrearDS(sql)
+                    If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                        Me.hdfNitSesion.Value = ds.Tables(0).Rows(0).Item("NIT").ToString
+                    End If
+                    cargardetalle()
+                    CargarContabilidad()
+                    VerificarValorAprobado()
+                    CargarHispagos()
+                    panelPagosEps.Visible = True
+                End If
+            End If
+        Catch ex As Exception
+            Response.Write("Error en Page_Load: " & ex.Message)
+        End Try
+    End Sub
+
+#Region "Acciones objetos"
+#End Region
+#Region "Funciones empleado"
+    Private Sub cargardetalle()
+        Try
+            Dim sql As String = "SELECT * FROM " & database & "..HISTORIAL_HUSI h " &
+            "LEFT JOIN radicaciones r ON (r.no_radicacion = secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
+            "OR (r.txtmedtelcto = secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
+            "WHERE SECUENCIAL_KACTUS = '" & Session("numRadicado") & "' " &
+            "ORDER BY CAST(DIAS_RECONOCIDOS AS INT) DESC"
+            Dim ds As DataSet = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count > 0 Then
+                Dim firstRow As DataRow = ds.Tables(0).Rows(0)
+                txtNumRadicado.Text = GetSafeString(firstRow("NO_RADICACION"))
+                txtNumKactus.Text = GetSafeString(firstRow("SECUENCIAL_KACTUS"))
+                txtEps.Text = GetSafeString(firstRow("EPS"))
+                Dim periodoPlanti As String = GetSafeString(firstRow("PERIODO_PLANTILLA"))
+                txtNumIdentificacion.Text = GetSafeString(firstRow("NO_IDENTIFICACION"))
+                txtNombre.Text = GetSafeString(firstRow("APELLIDOS_NOMBRES"))
+                txtAnoRecepcion.Text = GetSafeString(firstRow("ANO_RECEPCION"))
+                txtFecInicia.Text = GetSafeDate(firstRow("FECHA_INICIO_INCAPACIDAD"))
+                txtFecFinal.Text = GetSafeDate(firstRow("FECHA_FIN_INCAPACIDAD"))
+                txtDiasInc.Text = GetSafeString(firstRow("DIAS_INCAPACIDAD"))
+                txtNoIncapacidad.Text = GetSafeString(firstRow("NO_INCAPACIDAD"))
+                txtTipoIncapacidad.Text = GetSafeString(firstRow("TIPO_INCAPACIDAD"))
+                txtContingencia.Text = GetSafeString(firstRow("CONTINGENCIA"))
+                Dim valorIncap As Integer = GetSafeInt(firstRow("VALOR_HUSI"))
+                Dim valorAjuste As Integer = GetSafeInt(firstRow("VALOR_AJUSTE"))
+                txtValIncap.Text = String.Format("{0:n0}", valorIncap)
+                txtValAjuste.Text = String.Format("{0:n0}", valorAjuste)
+                txtDiasRec.Text = GetSafeInt(firstRow("DIAS_RECONOCIDOS")).ToString()
+                Dim valorAprobado As Integer = GetSafeInt(firstRow("VALOR_APROBADO"))
+                txtValAprobado.Text = String.Format("{0:n0}", valorAprobado)
+                txtFecPagoConta.Text = GetSafeString(firstRow("FECHA_PAGO_CONTABILIZACIÓN"))
+                txtRCHusi.Text = GetSafeString(firstRow("RC_HUSI"))
+                Dim Difpagado As Integer = valorAprobado - valorIncap
+                txtDifpagado.Text = String.Format("{0:n0}", Difpagado)
+                If Difpagado > 0 Then
+                    txtDifpagado.BackColor = Drawing.Color.LightGreen
+                ElseIf Difpagado < 0 Then
+                    txtDifpagado.BackColor = Drawing.Color.LightCoral
+                Else
+                    txtDifpagado.BackColor = Drawing.Color.White
+                End If
+                txtTramiteHusi.Text = GetSafeString(firstRow("ESTADO_CARGUE_INICIAL"))
+                txtTramiteFyF.Text = GetSafeString(firstRow("ESTADO_INCAPACIDAD"))
+                Dim valorContabilidad As Integer
+                If Not PERIODOPLANTI.ToUpper().Contains("PLANTILLA") Then
+                    valorContabilidad = valorIncap + valorAjuste
+                Else
+                    valorContabilidad = GetSafeInt(firstRow("VALOR_CONTABILIDAD"))
+                End If
+                txtValorContabilida.Text = String.Format("{0:n0}", valorContabilidad)
+                Dim valorAplicar As Integer = valorContabilidad - valorAprobado
+                txtValorAplicar.Text = String.Format("{0:n0}", valorAplicar)
+                Dim valorDiferenci As Integer = valorContabilidad - valorAprobado
+                If valorAplicar > 0 Then
+                    txtValorAplicar.BackColor = Drawing.Color.LightGreen
+                ElseIf valorAplicar < 0 Then
+                    txtValorAplicar.BackColor = Drawing.Color.LightCoral
+                Else
+                    txtValorAplicar.BackColor = Drawing.Color.White
+                End If
+                txtDifContabilidad.Text = String.Format("{0:n0}", valorDiferenci)
+                txtObservacion.Text = GetSafeString(firstRow("OBSERVACIONES"))
+                txtNumRadicado.Enabled = False
+                txtNumIdentificacion.Enabled = False
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Private Sub LimpiarControles()
+        txtNumRadicado.Text = ""
+        txtNumKactus.Text = ""
+        txtEps.Text = ""
+        txtNumIdentificacion.Text = ""
+        txtNombre.Text = ""
+        txtAnoRecepcion.Text = ""
+        txtFecInicia.Text = ""
+        txtFecFinal.Text = ""
+        txtDiasInc.Text = ""
+        txtNoIncapacidad.Text = ""
+        txtTipoIncapacidad.Text = ""
+        txtContingencia.Text = ""
+        txtValIncap.Text = ""
+        txtValAjuste.Text = ""
+        txtDiasRec.Text = ""
+        txtValAprobado.Text = ""
+        txtFecPagoConta.Text = ""
+        txtRCHusi.Text = ""
+        txtDifpagado.Text = ""
+        txtTramiteHusi.Text = ""
+        txtTramiteFyF.Text = ""
+        txtObservacion.Text = ""
+    End Sub
+    Private Sub CargarContabilidad()
+        Dim sql As String = "SELECT * FROM CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '" & Session("numRadicado") & "' ORDER BY FECHA_ACUMULA ASC"
+        Dim ds As DataSet = cls.CrearDS(sql)
+        gvContabilidad.DataSource = ds
+        gvContabilidad.DataBind()
+    End Sub
+    Private Sub CargarHispagos()
+        Try
+            Dim noRadicacion As String = txtNumRadicado.Text
+            If String.IsNullOrEmpty(noRadicacion) Then
+                reportarError("No se ha recibido el número de radicación.")
+                Exit Sub
+            End If
+            Dim sqlRadicaciones As String = "SELECT numrad FROM RADICACIONES WHERE no_radicacion = '" & noRadicacion & "' AND ESTADO_INCAPACIDAD NOT IN (6, 8)"
+            Dim dsRadicaciones As DataSet = cls.CrearDS(sqlRadicaciones)
+            If dsRadicaciones IsNot Nothing AndAlso dsRadicaciones.Tables.Count > 0 AndAlso dsRadicaciones.Tables(0).Rows.Count > 0 Then
+                Dim numrad As String = dsRadicaciones.Tables(0).Rows(0)("numrad").ToString()
+                Dim sqlRtaEps As String = "SELECT * FROM HISPAGOS WHERE numrad = '" & numrad & "'"
+                Dim dsRtaEps As DataSet = cls.CrearDS(sqlRtaEps)
+                If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 AndAlso dsRtaEps.Tables(0).Rows.Count > 0 Then
+                    Dim valAprobado As Decimal = Convert.ToDecimal(dsRtaEps.Tables(0).Rows(0)("valapr"))
+                    If valAprobado = 0 Then
+
+                        sqlRtaEps = "SELECT * FROM RTAEPS WHERE numrad = '" & numrad & "'"
+                        dsRtaEps = cls.CrearDS(sqlRtaEps)
+                    End If
+                Else
+                    sqlRtaEps = "SELECT * FROM RTAEPS WHERE numrad = '" & numrad & "'"
+                    dsRtaEps = cls.CrearDS(sqlRtaEps)
+                End If
+                gvhispagos.DataSource = dsRtaEps.Tables(0)
+                gvhispagos.DataBind()
+            Else
+                reportarError("No se encontró el número de radicación.")
+            End If
+
+        Catch ex As Exception
+            reportarError("Error al cargar datos de pagos: " & ex.Message)
+        End Try
+    End Sub
+    Private Sub VerificarValorAprobado()
+        Dim valorIncapacidad As Decimal
+        Dim valorAprobado As Decimal
+        If Decimal.TryParse(txtValIncap.Text.Replace(",", "").Replace("$", "").Trim(), valorIncapacidad) AndAlso
+       Decimal.TryParse(txtValAprobado.Text.Replace(",", "").Replace("$", "").Trim(), valorAprobado) Then
+            If valorAprobado < (valorIncapacidad / 2) Then
+                txtValAprobado.ForeColor = Drawing.Color.Red
+            Else
+                txtValAprobado.ForeColor = Drawing.Color.Black
+            End If
+        End If
+    End Sub
+
+    Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
+        Try
+            Response.Redirect(Request.UrlReferrer.ToString())
+        Catch ex As Exception
+            reportarError("No se pudo regresar a la página anterior: " & ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub btnDescargarPDF_Click(sender As Object, e As EventArgs)
+        Try
+            Dim nit As String = Me.hdfNitSesion.Value
+            Dim numIdentificacion As String = Me.txtNumIdentificacion.Text
+            Dim numRadicado As String = Me.txtNumRadicado.Text & ".pdf"
+            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
+            Dim shareName As String = "soportes"
+            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
+            Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
+            If fileClient.Exists() Then
+                Dim downloadResponse = fileClient.Download()
+                Response.Clear()
+                Response.ContentType = "application/pdf"
+                Response.AddHeader("Content-Disposition", "attachment; filename=" & numRadicado)
+                Using stream As IO.Stream = downloadResponse.Value.Content
+                    stream.CopyTo(Response.OutputStream)
+                End Using
+                Response.Flush()
+                Response.End()
+            Else
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('El archivo PDF no se encontró en Azure0');", True)
+            End If
+        Catch ex As Exception
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Ocurrió un error al descargar el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
+        End Try
+    End Sub
+    Private totalCantidad As Integer = 0
+    Private totalValor As Decimal = 0
+    Protected Sub gvContabilidad_RowDataBound(sender As Object, e As GridViewRowEventArgs)
+        If e.Row.RowType = DataControlRowType.DataRow Then
+            totalCantidad += Convert.ToInt32(DataBinder.Eval(e.Row.DataItem, "CANTIDAD"))
+            totalValor += Convert.ToDecimal(DataBinder.Eval(e.Row.DataItem, "VALOR"))
+        ElseIf e.Row.RowType = DataControlRowType.Footer Then
+            e.Row.Cells(1).Text = "TOTALES:"
+            e.Row.Cells(2).Text = totalCantidad.ToString()
+            e.Row.Cells(3).Text = totalValor.ToString("C")
+            e.Row.Cells(1).HorizontalAlign = HorizontalAlign.Right
+            e.Row.Font.Bold = True
+        End If
+    End Sub
+    Private Function GetSafeString(obj As Object) As String
+        If obj Is Nothing OrElse IsDBNull(obj) Then Return String.Empty
+        Return obj.ToString()
+    End Function
+    Private Function GetSafeInt(obj As Object) As Integer
+        Dim result As Integer = 0
+        If obj Is Nothing OrElse IsDBNull(obj) Then Return 0
+        Integer.TryParse(obj.ToString(), result)
+        Return result
+    End Function
+    Private Function GetSafeDate(obj As Object) As String
+        If obj Is Nothing OrElse IsDBNull(obj) Then Return ""
+        Dim dt As Date
+        If Date.TryParse(obj.ToString(), dt) Then
+            Return dt.ToString("yyyy-MM-dd")
+        Else
+            Return ""
+        End If
+    End Function
+#End Region
+#Region "Procesamiento OK"
+    Private Sub ocultarProcesamientoOk()
+        Try
+            For Each maestra As Control In Page.Controls
+                For Each pagina As Control In maestra.Controls
+                    For Each content As Control In pagina.Controls
+                        If content.ID = "ContentPlaceHolder2" Then
+                            For Each tabla As Control In content.Controls
+                                If TypeOf tabla Is GridView Then
+                                    Dim gv As GridView = CType(tabla, GridView)
+                                    For Each fila As GridViewRow In gv.Rows
+                                        For Each cell As TableCell In fila.Cells
+                                            For Each objetos As Control In cell.Controls
+                                                OcultarSiCorresponde(objetos)
+                                            Next
+                                        Next
+                                    Next
+                                Else
+                                    ' Si no es GridView, recorrer normalmente
+                                    For Each filastabla As Control In tabla.Controls
+                                        For Each celdasFilas As Control In filastabla.Controls
+                                            For Each objetos As Control In celdasFilas.Controls
+                                                OcultarSiCorresponde(objetos)
+                                            Next
+                                        Next
+                                    Next
+                                End If
+                            Next
+                        End If
+                    Next
+                Next
+            Next
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub OcultarSiCorresponde(objetos As Control)
+        Dim ocultar As Boolean = False
+        If Not objetos.ID Is Nothing Then
+            Dim prefix As String = objetos.ID.ToString()
+            If prefix.Length >= 3 Then
+                prefix = prefix.Substring(0, 3)
+            ElseIf prefix.Length >= 2 Then
+                prefix = prefix.Substring(0, 2)
+            Else
+                prefix = ""
+            End If
+
+            If prefix = "lbl" OrElse prefix = "txt" OrElse prefix = "img" OrElse prefix = "tbl" OrElse prefix = "btn" OrElse prefix = "ddl" OrElse prefix = "mvi" Then
+                ocultar = True
+            ElseIf prefix.Length >= 2 AndAlso prefix = "gv" Then
+                ocultar = True
+            ElseIf objetos.ID.ToString().StartsWith("check") OrElse objetos.ID.ToString().StartsWith("scroll") Then
+                ocultar = True
+            End If
+
+            If ocultar Then objetos.Visible = False
+        End If
+    End Sub
+    Private Sub ocultarMensajes()
+        Try
+            Me.lblError.Text = ""
+            Me.lblError.Visible = False
+            Me.imgError.Visible = False
+            Me.lblAdvertencia.Text = ""
+            Me.lblAdvertencia.Visible = False
+            Me.imgAdvertencia.Visible = False
+            Me.lblExito.Text = ""
+            Me.lblExito.Visible = False
+            Me.imgExito.Visible = False
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+#End Region
+#Region "Control Error - Advertencia"
+    Private Sub reportarError(ByVal pi_sError As String)
+        Try
+            Me.lblError.Text = pi_sError
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        Catch ex As Exception
+            Me.lblError.Text = ex.Message
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarError()
+        Try
+            Me.lblError.Visible = False
+            Me.imgError.Visible = False
+        Catch ex As Exception
+            Me.lblError.Text = ex.Message
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        End Try
+    End Sub
+    Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
+        Try
+            Me.lblAdvertencia.Text = pi_sMensaje
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        Catch ex As Exception
+            Me.lblAdvertencia.Text = ex.Message
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarAdvertencia()
+        Try
+            Me.lblAdvertencia.Visible = False
+            Me.imgAdvertencia.Visible = False
+        Catch ex As Exception
+            Me.lblAdvertencia.Text = ex.Message
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        End Try
+    End Sub
+    Private Sub reportarExito(ByVal pi_sMensaje As String)
+        Try
+            Me.lblExito.Text = pi_sMensaje
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        Catch ex As Exception
+            Me.lblExito.Text = ex.Message
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarExito()
+        Try
+            Me.lblExito.Visible = False
+            Me.imgExito.Visible = False
+        Catch ex As Exception
+            Me.lblExito.Text = ex.Message
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        End Try
+    End Sub
+#End Region
+End Class

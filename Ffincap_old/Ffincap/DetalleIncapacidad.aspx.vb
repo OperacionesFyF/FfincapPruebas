@@ -1,0 +1,256 @@
+Imports System.ComponentModel.Composition
+Imports System.Security.Policy
+Imports Azure.Core
+Imports Azure.Storage
+Imports Azure
+Imports Azure.Storage.Files.Shares
+Imports Azure.Storage.Files.Shares.Models
+Imports Org.BouncyCastle.Asn1
+Imports MailKit.Net
+Public Class DetalleIncapacida
+    Inherits System.Web.UI.Page
+#Region "Propiedades Forma"
+    Dim cls As New clsDatos
+    Dim sql As String
+    Dim dsDos As DataSet
+    Dim mdIncap As New ModelIncapacidad
+    Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+#End Region
+
+
+    Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
+        If Not IsPostBack Then
+            Dim radicado As String = Session("numRadicado")
+            Dim nit As String = Session("nit")
+            Button1.Visible = True
+            If Not String.IsNullOrEmpty(radicado) Then
+                CargarDetalle(radicado, nit)
+            Else
+                errorNumRadicado.Text = "Número de radicado no especificado."
+            End If
+        End If
+    End Sub
+
+#Region "Acciones objetos"
+
+
+
+
+    Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
+        Try
+            Response.Redirect("~/ListadoIncapacidadesEmpresas.aspx", False)
+        Catch ex As Exception
+            ' Puedes loggear el error si es necesario
+        End Try
+    End Sub
+
+
+
+#End Region
+#Region "Funciones empleado"
+    Private Sub CargarDetalle(numRadicado As String, nit As String)
+        Try
+            Dim sql As String = "SELECT TOP 1 * FROM " & database & "..RADICACIONES WHERE NUMRAD = '" & numRadicado & "' AND NIT = '" & nit & "'"
+            Dim ds As DataSet = cls.CrearDS(sql)
+
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                Dim row As DataRow = ds.Tables(0).Rows(0)
+
+                ' Cargar campos básicos
+                txtNit.Text = row("NIT").ToString()
+                txtIdentificacion.Text = row("NUMERO_IDENTIFICACION").ToString()
+                txtNomMedico.Text = row("NUMRAD").ToString()
+                txtfecRecepcion.Text = row("FECHA_RECEPCION").ToString()
+                txtFecInicio.Text = row("FECHA_INICIO_INCAPACIDAD").ToString()
+                txtFecFin.Text = row("FECHA_FIN_INCAPACIDAD").ToString()
+                txtDiasIncap.Text = row("DIAS_INCAPACIDAD").ToString()
+                txtDiagnostico.Text = row("DIAGNOSTICO").ToString()
+                txtFecCausacion.Text = row("FECCAU").ToString()
+                txtValorIncapacidad.Text = row("VALINC").ToString()
+                txtDescripcion.Text = row("OBSERV").ToString()
+
+                Dim diagnostico As String = row("DIAGNOSTICO").ToString()
+                Dim origenEnfermedad As String = row("ORIGEN_ENFERMEDAD").ToString()
+                Dim contingencia As String = row("TIPO_CONTINGENCIA").ToString()
+                Dim estado As String = row("ESTADO_INCAPACIDAD").ToString()
+                Dim CAUDEV As String = row("CAUDEV").ToString()
+                ' Descripción del estado
+                sql = "SELECT DESCIPCION_ESTADO_INCAPACIDAD FROM " & database & "..ESTADOS_INCAPACIDAD WHERE ESTADO_INCAPACIDAD = '" & estado & "'"
+                Dim dsEstado As DataSet = cls.CrearDS(sql)
+                If dsEstado.Tables(0).Rows.Count > 0 Then
+                    txtEstado.Text = dsEstado.Tables(0).Rows(0)("DESCIPCION_ESTADO_INCAPACIDAD").ToString()
+                End If
+
+                ' Obtener nombre del empleado y ARL
+                sql = "SELECT TOP 1 APELLIDOS_NOMBRES, CODARL FROM " & database & "..EMPLEADO WHERE NUMERO_IDENTIFICACION = '" & txtIdentificacion.Text & "'"
+                Dim dsEmp As DataSet = cls.CrearDS(sql)
+                Dim arl As String = ""
+                If dsEmp.Tables(0).Rows.Count > 0 Then
+                    Dim empRow As DataRow = dsEmp.Tables(0).Rows(0)
+                    txtNombre.Text = empRow("APELLIDOS_NOMBRES").ToString()
+                    arl = empRow("CODARL").ToString()
+                End If
+
+                ' EPS actual
+                Dim fecIni As Date = CDate(txtFecInicio.Text)
+                Dim fecFin As Date = CDate(txtFecFin.Text)
+                sql = "SELECT NOMBRE_EPS FROM " & database & "..EPSS WHERE EPS = " &
+                  "(SELECT TOP 1 CODEPS FROM " & database & "..HISTORICO_EPSS " &
+                  "WHERE NUM_IDENTIFICACION_EMPLEADO = '" & txtIdentificacion.Text & "' " &
+                  "AND '" & fecIni.ToString("yyyy-MM-dd") & "' >= FECHA_INICIAL AND '" & fecFin.ToString("yyyy-MM-dd") & "' <= FECHA_FINAL)"
+                ds = cls.CrearDS(sql)
+                If ds.Tables(0).Rows.Count > 0 Then
+                    txtEps.Text = ds.Tables(0).Rows(0)("NOMBRE_EPS").ToString()
+                End If
+
+                ' ARL
+                If Not String.IsNullOrEmpty(arl) Then
+                    sql = "SELECT NOMBRE_ARL FROM " & database & "..ARLS WHERE ARL = '" & arl & "'"
+                    ds = cls.CrearDS(sql)
+                    If ds.Tables(0).Rows.Count > 0 Then
+                        txtArl.Text = ds.Tables(0).Rows(0)("NOMBRE_ARL").ToString()
+                    End If
+                End If
+
+                ' Contingencia
+                sql = "SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM " & database & "..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA = '" & contingencia & "'"
+                ds = cls.CrearDS(sql)
+                If ds.Tables(0).Rows.Count > 0 Then
+                    txtContingencia.Text = ds.Tables(0).Rows(0)("DESCRIPCION_TIPO_CONTINGENCIA").ToString()
+                End If
+
+                ' Datos de respuesta EPS
+                sql = "SELECT TOP 1 * FROM " & database & "..RTAEPS WHERE NUMRAD = '" & txtNomMedico.Text & "'"
+                ds = cls.CrearDS(sql)
+                If ds.Tables(0).Rows.Count > 0 Then
+                    Dim rta As DataRow = ds.Tables(0).Rows(0)
+                    txtDiasRec.Text = rta("ULTNUMDIAREC").ToString()
+                    txtValorPag.Text = rta("VALAPR").ToString()
+                    txtFecPag.Text = rta("FECPAG").ToString()
+                    txtRecibo.Text = rta("NUMCOMPAG").ToString()
+                End If
+                sql = "SELECT DESDEV FROM " & database & "..TIPOSDEV WHERE CODDEV = '" & CAUDEV & "'"
+                ds = cls.CrearDS(sql)
+
+                If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                    txtDevolucion.Text = ds.Tables(0).Rows(0)("DESDEV").ToString()
+                Else
+                    txtDevolucion.Text = "Sin Cansual de devolucion"
+                End If
+
+            Else
+                errorNumRadicado.Text = "No se encontró información para el radicado."
+            End If
+        Catch ex As Exception
+            errorNumRadicado.Text = "Error al consultar los datos: " & ex.Message
+        End Try
+    End Sub
+    Protected Sub btnDescargarPDF_Click(sender As Object, e As EventArgs)
+        Try
+            Dim nit As String = Session("nit")
+            Dim numIdentificacion As String = Me.txtIdentificacion.Text
+            Dim numRadicado As String = Me.txtNomMedico.Text & ".pdf"
+
+            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
+            Dim shareName As String = "soportes"
+            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
+            Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
+            If fileClient.Exists() Then
+                btnSubirPDF.Visible = False
+                Dim downloadResponse = fileClient.Download()
+                Response.Clear()
+                Response.ContentType = "application/pdf"
+                Response.AddHeader("Content-Disposition", "attachment; filename=" & numRadicado)
+
+                Using stream As IO.Stream = downloadResponse.Value.Content
+                    stream.CopyTo(Response.OutputStream)
+                End Using
+                Response.Flush()
+                Response.End()
+            Else
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('El archivo PDF no se encontró en Azure Files. Puede subirlo manualmente.');", True)
+
+            End If
+
+        Catch ex As Exception
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Ocurrió un error al descargar el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
+        End Try
+    End Sub
+    Protected Sub btnSubirPDF_Click(sender As Object, e As EventArgs)
+        divUploadControls.Visible = True
+    End Sub
+    Protected Sub btnConfirmarSubida_Click(sender As Object, e As EventArgs)
+        Try
+            If fuPDF.HasFile Then
+                Dim extension As String = System.IO.Path.GetExtension(fuPDF.FileName).ToLower()
+
+                If extension = ".pdf" Then
+                    Dim nit As String = Session("nit")
+                    Dim numIdentificacion As String = Me.txtIdentificacion.Text
+                    Dim numRadicado As String = Me.txtNomMedico.Text & ".pdf"
+
+
+                    Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
+                    Dim shareName As String = "soportes"
+                    Dim shareClient As New ShareClient(connectionString, shareName)
+                    Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
+                    directoryClient.CreateIfNotExists()
+                    Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
+                    fileClient.Create(fuPDF.PostedFile.ContentLength)
+                    Using stream As IO.Stream = fuPDF.PostedFile.InputStream
+                        fileClient.UploadRange(New HttpRange(0, fuPDF.PostedFile.ContentLength), stream)
+                    End Using
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('El archivo PDF se ha subido correctamente a Azure Files.');", True)
+                    fuPDF.Visible = False
+                    btnConfirmarSubida.Visible = False
+                    btnSubirPDF.Visible = False
+                Else
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Por favor seleccione un archivo PDF.');", True)
+                End If
+            Else
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Por favor seleccione un archivo para subir.');", True)
+            End If
+        Catch ex As Exception
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Error al subir el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
+        End Try
+    End Sub
+
+
+#End Region
+#Region "Procesamiento OK"
+    Private Sub ocultarProcesamientoOk()
+        Try
+            Dim prefijos As String() = {"lbl", "txt", "img", "tbl", "btn", "ddl", "gv", "mvi", "check"}
+            Dim content As Control = Page.FindControl("ContentPlaceHolder2")
+            If content IsNot Nothing Then
+                OcultarControles(content.Controls, prefijos)
+            End If
+        Catch ex As Exception
+
+        End Try
+    End Sub
+    Private Sub OcultarControles(ByVal controls As ControlCollection, ByVal prefijos As String())
+        For Each ctrl As Control In controls
+            If ctrl.ID IsNot Nothing Then
+                For Each prefijo As String In prefijos
+                    If ctrl.ID.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) Then
+                        ctrl.Visible = False
+                        Exit For
+                    End If
+                Next
+            End If
+            If ctrl.HasControls() Then
+                OcultarControles(ctrl.Controls, prefijos)
+            End If
+        Next
+    End Sub
+
+#End Region
+#Region "Control Error - Advertencia"
+
+
+
+
+#End Region
+End Class

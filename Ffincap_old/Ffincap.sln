@@ -1,0 +1,32 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.6.33829.357
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "Ffincap", "Ffincap\Ffincap.vbproj", "{20F2AF1E-FCD9-431A-A2F7-B014E13A752A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{A398989A-594C-4AB6-A5F2-0CFF7D9F98B9}"
+	ProjectSection(SolutionItems) = preProject
+		.editorconfig = .editorconfig
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Elementos de la solución", "Elementos de la solución", "{DC706B35-0A78-4FBF-BE67-54769641B76D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{20F2AF1E-FCD9-431A-A2F7-B014E13A752A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{20F2AF1E-FCD9-431A-A2F7-B014E13A752A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{20F2AF1E-FCD9-431A-A2F7-B014E13A752A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{20F2AF1E-FCD9-431A-A2F7-B014E13A752A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {AB8AFF10-69C9-4506-A9C2-43B8C225ADDD}
+	EndGlobalSection
+EndGlobal
