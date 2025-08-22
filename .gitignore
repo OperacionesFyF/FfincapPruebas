@@ -1,0 +1,10 @@
+# .gitignore
+
+.vs/
+.vscode/
+.idea/
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
