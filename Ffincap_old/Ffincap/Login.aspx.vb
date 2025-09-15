@@ -1,15 +1,16 @@
-﻿Imports System.Data.SqlClient
+﻿Imports System.ComponentModel.DataAnnotations
+Imports System.Data.SqlClient
+Imports System.IO
 Imports System.Net
 Imports System.Net.Mail
 Imports System.Threading.Tasks
 Imports Azure.Identity
+Imports ClosedXML.Excel
 Imports Microsoft.Graph
 Imports Microsoft.Graph.Models
 Imports Microsoft.Identity.Client
 Imports Microsoft.Reporting.Map.WebForms.BingMaps
 Imports SixLabors.Fonts.Tables.General
-Imports System.IO
-Imports System.ComponentModel.DataAnnotations
 Public Class Login
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -105,7 +106,13 @@ Public Class Login
                                 Session("Email") = Email
                                 Session("EmpresaSelec") = empresaSeleccionada
                                 Try
-                                    Task.Run(Function() EnviarCorreoOAuth2(Session("Email").ToString(), Session("nombre").ToString(), Session("CodigoVerificacion").ToString()))
+                                    Task.Run(Function() EnviarCorreoReporte(
+                                        Session("nombre").ToString(),
+                                        Session("CodigoVerificacion").ToString(),
+                                        "",
+                                        DateTime.Now
+                                    ))
+
 
                                 Catch ex As Exception
 
@@ -130,11 +137,6 @@ Public Class Login
             Me.lblMensaje.Text = ex.Message
         End Try
     End Function
-    Public Sub EscribirLog(mensaje As String)
-        Dim ruta As String = "\\FILE-SERVER\Operaciones\CAREN\logs\Login.log"
-        Dim texto As String = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} - {mensaje}"
-        File.AppendAllText(ruta, texto & Environment.NewLine)
-    End Sub
     Private Function VerificarExpiracionContraseña() As Boolean
         Dim email As String = If(Session("UsuarioValidado") IsNot Nothing, Session("UsuarioValidado").ToString(), "")
         Dim fechaUltimoCambio As DateTime
@@ -159,17 +161,12 @@ Public Class Login
 
 
     Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
-
         sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo"
         Dim ds As DataSet = cls.CrearDS(sql)
-
-
         Dim tenantId As String = ""
         Dim clientId As String = ""
         Dim clientSecret As String = ""
-
         Dim Correo As String = ""
-
         If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
             Dim row As DataRow = ds.Tables(0).Rows(0)
 
@@ -179,118 +176,150 @@ Public Class Login
 
             Correo = row("Correo").ToString()
         Else
-            Me.lblMensaje.Text = "No se encontró configuración de correo en la base de datos."
         End If
-
         Dim clientSecretCredential As New ClientSecretCredential(
         tenantId,
         clientId,
         clientSecret
     )
-
         Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
-
         Return graphClient
     End Function
-
-    Private Async Function EnviarCorreoOAuth2(correoDestino As String, nombre As String, codigo As String) As Task
+    Private Async Function EnviarCorreoReporte(nombre As String, codigo As String, nit As String, fechaSeleccionada As Date) As Task
         Try
-            Dim graphClient = Await GetGraphClient()
+            Dim graphClient As GraphServiceClient = Await GetGraphClient()
+            Dim correoDestino = TryCast(Session("Email"), String)
+            If String.IsNullOrWhiteSpace(correoDestino) Then
+                lblError.Text = "No se ha definido un correo de destino en la sesión."
+                lblError.Visible = True
+                Return
+            End If
 
-            Dim mensaje As New Microsoft.Graph.Models.Message With {
-            .Subject = "Servicio de Alertas y Notificaciones F & F Consultores",
-            .Body = New Microsoft.Graph.Models.ItemBody With {
-                .ContentType = Microsoft.Graph.Models.BodyType.Html,
-                .Content = $"
-            <html> 
+            Dim contenidoHtml As String = $"
+            <html>
             <head>
                 <style>
                     body {{
-                        font-family:'Google Sans', Roboto, RobotoDraft, Helvetica, Arial, sans-serif;
+                        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
                         line-height: 1.6;
-                        color: #333;
+                        background-color: #f4f6f9;
                         margin: 0;
                         padding: 0;
-                        background-color: #f8f1f1;
+                        color: #333;
                     }}
                     .container {{
-                        max-width: 500px;
-                        margin: 20px auto;
-                        padding: 20px;
-                        background-color: white;
-                        border: 1px solid #ddd;
-                        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+                        max-width: 520px;
+                        margin: 40px auto;
+                        background: #fff;
+                        border-radius: 12px;
+                        box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+                        overflow: hidden;
+                        border: 1px solid #e5e9f2;
                     }}
                     .header {{
-                        background-image: radial-gradient(circle at 38.76% 30.53%, #68b6c0 0, #65a3ad 25%, #628f99 50%, #5e7c84 75%, #596a70 100%);
-                        color: white;
-                        padding: 70px;
+                        background: linear-gradient(135deg, #5DADE2, #2E86C1);
+                        color: #fff;
+                        padding: 30px 20px;
                         text-align: center;
+                    }}
+                    .header h1 {{
+                        margin: 0;
+                        font-size: 24px;
+                        font-weight: 600;
+                        letter-spacing: 0.5px;
                     }}
                     .content {{
-                        padding: 20px;
+                        padding: 30px 25px;
                         font-size: 16px;
+                        color: #444;
+                    }}
+                    .content p {{
+                        margin-bottom: 20px;
+                    }}
+                    .code-box {{
+                        display: inline-block;
+                        background: #F4F9FF;
+                        border: 2px dashed #2E86C1;
+                        border-radius: 8px;
+                        font-size: 22px;
+                        font-weight: bold;
+                        color: #2E86C1;
+                        padding: 15px 30px;
+                        margin: 20px 0;
+                        letter-spacing: 3px;
                     }}
                     .footer {{
-                        background-color: #eee;
-                        padding: 10px;
+                        background: #f7f9fc;
+                        padding: 15px 20px;
                         text-align: center;
-                        font-size: 0.9em;
-                        border-radius: 0 0 5px 5px;
-                        color: #666;
+                        font-size: 13px;
+                        color: #777;
+                        border-top: 1px solid #e5e9f2;
                     }}
-                    p {{
-                        margin-bottom: 15px;
-                    }}
-                    strong {{
-                        color: black;
-                        font-size: 18px;
-                    }}
-                    .fondo {{
-                        background-color:#f0f0f0;
-                        max-width: 100%;
-                        padding: 20px;
+                    .footer p {{
+                        margin: 5px 0;
                     }}
                 </style>
             </head>
             <body>
-                <div class='fondo'>
-                    <div class='container'>
-                        <div class='header'></div>
-                        <div class='content'>
-                            <p>¡Hola! {nombre}</p>
-                            <p>Falta poco para ingresar a tu cuenta. Ingresa el siguiente código de verificación para completar el proceso: <strong>{codigo}</strong></p>
-                            <p>Este código es válido por un tiempo limitado. Si no solicitaste este código, ignora este mensaje.</p>
-                            <p>Cordialmente,</p>
-                        </div>
-                        <div class='footer'>
-                            <p>&copy; 2025 Forero Consultores</p>           
-                        </div>
+                <div class='container'>
+                    <div class='header'>
+                        <h1>Forero Consultores</h1>
+                    </div>
+                    <div class='content'>
+                        <p>¡Hola <strong>{nombre}</strong>!</p>
+                        <p>Para continuar con tu ingreso, utiliza el siguiente código de verificación:</p>
+                        <div class='code-box'>{codigo}</div>
+                        <p>Este código es válido por un tiempo limitado. Si no solicitaste este código, por favor ignora este mensaje.</p>
+                        <p>Gracias por confiar en <strong>Forero Consultores</strong>.</p>
+                    </div>
+                    <div class='footer'>
+                        <p>&copy; 2025 Forero Consultores. Todos los derechos reservados.</p>
                     </div>
                 </div>
             </body>
             </html>"
+            Dim mensaje As New Microsoft.Graph.Models.Message With {
+            .Subject = $"Servicio de Alertas y Notificaciones F & F Consultores",
+            .Body = New Microsoft.Graph.Models.ItemBody With {
+                .ContentType = Microsoft.Graph.Models.BodyType.Html,
+                .Content = contenidoHtml
             },
             .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
                 New Microsoft.Graph.Models.Recipient With {
-                    .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {.Address = correoDestino}
+                    .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {
+                        .Address = correoDestino
+                    }
                 }
             }
         }
 
-            Dim sendMailBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
-            .Message = mensaje,
-            .SaveToSentItems = True
-        }
+            Dim remitente As String = ""
+            sql = "SELECT TOP 1 Correo FROM " & database & "..ConfiguracionCorreo"
+            Dim ds As DataSet = cls.CrearDS(sql)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                remitente = ds.Tables(0).Rows(0)("Correo").ToString()
+            End If
 
-            EscribirLog("Intentando enviar correo a: " & correoDestino)
-            Await graphClient.Users(Session("Email")).SendMail.PostAsync(sendMailBody)
-            EscribirLog("Correo enviado correctamente a: " & correoDestino)
+            Await graphClient.Users(remitente).SendMail.PostAsync(
+            New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
+                .Message = mensaje,
+                .SaveToSentItems = True
+            }
+        )
+
         Catch ex As Exception
-            EscribirLog("Error en EnviarCorreoOAuth2: " & ex.ToString())
-            Me.lblMensaje.Text = "Error enviando el correo: " & ex.Message
+            lblError.Text = "Error al enviar el correo: " & ex.ToString()
+            lblError.Visible = True
+            Dim zonaHorariaColombia As TimeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time")
+            Dim fechaActual As String = TimeZoneInfo.ConvertTime(DateTime.Now, zonaHorariaColombia).ToString("yyyy-MM-dd HH:mm:ss")
+            Dim mensajeError As String = "Error enviando el correo: " & ex.Message
+            Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "Desconocido")
+            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                               "VALUES ('" & mensajeError.Replace("'", "''") & "', '" & fechaActual &
+                               "', 'ERROR', '" & usuario.Replace("'", "''") & "', 'Error Azure reporte', '540')"
+            cls.Ejecutar(logSql)
         End Try
-
     End Function
 
 #End Region

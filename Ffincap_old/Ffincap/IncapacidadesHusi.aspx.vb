@@ -40,39 +40,62 @@ Public Class IncapacidadesHusi
 #Region "Acciones objetos"
 #End Region
 #Region "Funciones empleado"
-    Private Sub cargardetalle()
+    Private Sub cargarDetalle()
         Try
-            Dim sql As String = "SELECT * FROM " & database & "..HISTORIAL_HUSI h " &
-            "LEFT JOIN radicaciones r ON (r.no_radicacion = secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
-            "OR (r.txtmedtelcto = secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
-            "WHERE SECUENCIAL_KACTUS = '" & Session("numRadicado") & "' " &
-            "ORDER BY CAST(DIAS_RECONOCIDOS AS INT) DESC"
+            Dim sql As String = "SELECT * " &
+            "FROM " & database & "..HISTORIAL_HUSI h " &
+            "LEFT JOIN radicaciones r ON ( " &
+            "   (r.no_radicacion = h.secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
+            "   OR " &
+            "   (r.txtmedtelcto = h.secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
+            ") " &
+            "WHERE h.SECUENCIAL_KACTUS LIKE '%" & Session("numRadicado") & "%' " &
+            "ORDER BY " &
+            "CASE WHEN TRY_CAST(h.SECUENCIAL_KACTUS AS INT) IS NOT NULL THEN 0 ELSE 1 END, " &
+            "CAST(h.DIAS_RECONOCIDOS AS INT) DESC"
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count > 0 Then
                 Dim firstRow As DataRow = ds.Tables(0).Rows(0)
                 txtNumRadicado.Text = GetSafeString(firstRow("NO_RADICACION"))
                 txtNumKactus.Text = GetSafeString(firstRow("SECUENCIAL_KACTUS"))
                 txtEps.Text = GetSafeString(firstRow("EPS"))
-                Dim periodoPlanti As String = GetSafeString(firstRow("PERIODO_PLANTILLA"))
                 txtNumIdentificacion.Text = GetSafeString(firstRow("NO_IDENTIFICACION"))
                 txtNombre.Text = GetSafeString(firstRow("APELLIDOS_NOMBRES"))
                 txtAnoRecepcion.Text = GetSafeString(firstRow("ANO_RECEPCION"))
                 txtFecInicia.Text = GetSafeDate(firstRow("FECHA_INICIO_INCAPACIDAD"))
                 txtFecFinal.Text = GetSafeDate(firstRow("FECHA_FIN_INCAPACIDAD"))
                 txtDiasInc.Text = GetSafeString(firstRow("DIAS_INCAPACIDAD"))
-                txtNoIncapacidad.Text = GetSafeString(firstRow("NO_INCAPACIDAD"))
-                txtTipoIncapacidad.Text = GetSafeString(firstRow("TIPO_INCAPACIDAD"))
+                txtNoIncapacidad.Text = GetSafeString(firstRow("TXTNUMINCEPS"))
+                txtTipoIncapacidad.Text = GetSafeString(firstRow("PRORGA"))
                 txtContingencia.Text = GetSafeString(firstRow("CONTINGENCIA"))
                 Dim valorIncap As Integer = GetSafeInt(firstRow("VALOR_HUSI"))
                 Dim valorAjuste As Integer = GetSafeInt(firstRow("VALOR_AJUSTE"))
                 txtValIncap.Text = String.Format("{0:n0}", valorIncap)
                 txtValAjuste.Text = String.Format("{0:n0}", valorAjuste)
                 txtDiasRec.Text = GetSafeInt(firstRow("DIAS_RECONOCIDOS")).ToString()
-                Dim valorAprobado As Integer = GetSafeInt(firstRow("VALOR_APROBADO"))
-                txtValAprobado.Text = String.Format("{0:n0}", valorAprobado)
+                Dim totalAprobado As Integer = 0
+                For Each row As DataRow In ds.Tables(0).Rows
+                    totalAprobado += GetSafeInt(row("VALOR_APROBADO"))
+                Next
+                txtValAprobado.Text = String.Format("{0:n0}", totalAprobado)
                 txtFecPagoConta.Text = GetSafeString(firstRow("FECHA_PAGO_CONTABILIZACIÓN"))
                 txtRCHusi.Text = GetSafeString(firstRow("RC_HUSI"))
-                Dim Difpagado As Integer = valorAprobado - valorIncap
+                txtTramiteHusi.Text = GetSafeString(firstRow("ESTADO_CARGUE_INICIAL"))
+                txtTramiteFyF.Text = GetSafeString(firstRow("ESTADO_INCAPACIDAD"))
+                Dim periodoPlanti As String = GetSafeString(firstRow("PERIODO_PLANTILLA"))
+                Dim valorContabilidad As Integer
+                If Not periodoPlanti.ToUpper().Contains("PLANTILLA") Then
+                    Dim sqlC As String = "SELECT COALESCE(SUM(TRY_CAST(VALOR AS BIGINT)), 0) AS TOTAL_VALOR 
+                                      FROM CONTABILIDAD 
+                                      WHERE SECUENCIAL_INCAPACIDAD = '" & Session("numRadicado") & "'"
+                    Dim dsC As DataSet = cls.CrearDS(sqlC)
+                    If dsC.Tables(0).Rows.Count > 0 Then
+                        valorContabilidad = GetSafeInt(dsC.Tables(0).Rows(0)("TOTAL_VALOR"))
+                    End If
+                Else
+                    valorContabilidad = valorIncap + valorAjuste
+                End If
+                Dim Difpagado As Integer = totalAprobado - valorContabilidad
                 txtDifpagado.Text = String.Format("{0:n0}", Difpagado)
                 If Difpagado > 0 Then
                     txtDifpagado.BackColor = Drawing.Color.LightGreen
@@ -81,18 +104,9 @@ Public Class IncapacidadesHusi
                 Else
                     txtDifpagado.BackColor = Drawing.Color.White
                 End If
-                txtTramiteHusi.Text = GetSafeString(firstRow("ESTADO_CARGUE_INICIAL"))
-                txtTramiteFyF.Text = GetSafeString(firstRow("ESTADO_INCAPACIDAD"))
-                Dim valorContabilidad As Integer
-                If Not PERIODOPLANTI.ToUpper().Contains("PLANTILLA") Then
-                    valorContabilidad = valorIncap + valorAjuste
-                Else
-                    valorContabilidad = GetSafeInt(firstRow("VALOR_CONTABILIDAD"))
-                End If
                 txtValorContabilida.Text = String.Format("{0:n0}", valorContabilidad)
-                Dim valorAplicar As Integer = valorContabilidad - valorAprobado
+                Dim valorAplicar As Integer = valorContabilidad - totalAprobado
                 txtValorAplicar.Text = String.Format("{0:n0}", valorAplicar)
-                Dim valorDiferenci As Integer = valorContabilidad - valorAprobado
                 If valorAplicar > 0 Then
                     txtValorAplicar.BackColor = Drawing.Color.LightGreen
                 ElseIf valorAplicar < 0 Then
@@ -100,14 +114,75 @@ Public Class IncapacidadesHusi
                 Else
                     txtValorAplicar.BackColor = Drawing.Color.White
                 End If
+                Dim valorDiferenci As Integer = valorContabilidad - totalAprobado
                 txtDifContabilidad.Text = String.Format("{0:n0}", valorDiferenci)
                 txtObservacion.Text = GetSafeString(firstRow("OBSERVACIONES"))
                 txtNumRadicado.Enabled = False
                 txtNumIdentificacion.Enabled = False
             End If
+            If ds.Tables(0).Rows.Count > 1 Then
+                Dim otherRows As New DataTable()
+                otherRows.Columns.Add("EPS", GetType(String))
+                otherRows.Columns.Add("ANO_RECEPCION", GetType(String))
+                otherRows.Columns.Add("NO_RADICACION", GetType(String))
+                otherRows.Columns.Add("SECUENCIAL_KACTUS", GetType(String))
+                otherRows.Columns.Add("DIAS_RECONOCIDOS", GetType(Integer))
+                otherRows.Columns.Add("VALOR_APROBADO", GetType(Decimal))
+                otherRows.Columns.Add("FECHA_PAGO_CONTABILIZACIÓN", GetType(String))
+                otherRows.Columns.Add("RC_HUSI", GetType(String))
+                otherRows.Columns.Add("DIF_VALOR_EPS_HUSI", GetType(Decimal))
+                Dim totalDias As Integer = 0
+                Dim totalAprobadoOtros As Decimal = 0
+                Dim totalDif As Decimal = 0
+                For Each row As DataRow In ds.Tables(0).Rows
+                    Dim noRadicacion As String = GetSafeString(row("NO_RADICACION"))
+                    Dim secuencial As String = GetSafeString(row("SECUENCIAL_KACTUS"))
+                    Dim newRow As DataRow = otherRows.NewRow()
+                    newRow("EPS") = GetSafeString(row("EPS"))
+                    newRow("ANO_RECEPCION") = GetSafeString(row("ANO_RECEPCION"))
+                    newRow("NO_RADICACION") = noRadicacion
+                    newRow("SECUENCIAL_KACTUS") = secuencial
+                    newRow("DIAS_RECONOCIDOS") = GetSafeInt(row("DIAS_RECONOCIDOS"))
+                    newRow("VALOR_APROBADO") = GetSafeInt(row("VALOR_APROBADO"))
+                    newRow("FECHA_PAGO_CONTABILIZACIÓN") = GetSafeString(row("FECHA_PAGO_CONTABILIZACIÓN"))
+                    newRow("RC_HUSI") = GetSafeString(row("RC_HUSI"))
+                    Dim valorAprobadoRow As Integer = GetSafeInt(row("VALOR_APROBADO"))
+                    Dim valorHusi As Integer = GetSafeInt(row("VALOR_HUSI"))
+                    newRow("DIF_VALOR_EPS_HUSI") = GetSafeInt(row("DIF_VALOR_EPS_HUSI"))
+                    totalDias += GetSafeInt(row("DIAS_RECONOCIDOS"))
+                    Dim difValorEpsHusi As Integer = GetSafeInt(row("DIF_VALOR_EPS_HUSI"))
+                    totalAprobadoOtros += valorAprobadoRow
+                    totalDif += difValorEpsHusi
+                    otherRows.Rows.Add(newRow)
+                Next
+                If otherRows.Rows.Count > 0 Then
+                    ViewState("TotalDias") = totalDias
+                    ViewState("TotalAprobado") = totalAprobadoOtros
+                    ViewState("TotalDif") = totalDif
+                    GridView1.DataSource = otherRows
+                    GridView1.DataBind()
+                    otrosRadicadosContainer.Visible = True
+                Else
+                    GridView1.DataSource = Nothing
+                    GridView1.DataBind()
+                    otrosRadicadosContainer.Visible = False
+                End If
+            Else
+                GridView1.DataSource = Nothing
+                GridView1.DataBind()
+            End If
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
+    End Sub
+    Protected Sub GridView1_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles GridView1.RowDataBound
+        If e.Row.RowType = DataControlRowType.Footer Then
+            e.Row.Cells(3).Text = "TOTALES:"
+            e.Row.Cells(4).Text = ViewState("TotalDias").ToString()
+            e.Row.Cells(5).Text = String.Format("{0:n0}", ViewState("TotalAprobado"))
+            e.Row.Cells(8).Text = String.Format("{0:n0}", ViewState("TotalDif"))
+        End If
     End Sub
     Private Sub LimpiarControles()
         txtNumRadicado.Text = ""
@@ -155,7 +230,6 @@ Public Class IncapacidadesHusi
                 If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 AndAlso dsRtaEps.Tables(0).Rows.Count > 0 Then
                     Dim valAprobado As Decimal = Convert.ToDecimal(dsRtaEps.Tables(0).Rows(0)("valapr"))
                     If valAprobado = 0 Then
-
                         sqlRtaEps = "SELECT * FROM RTAEPS WHERE numrad = '" & numrad & "'"
                         dsRtaEps = cls.CrearDS(sqlRtaEps)
                     End If
@@ -185,7 +259,6 @@ Public Class IncapacidadesHusi
             End If
         End If
     End Sub
-
     Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
         Try
             Response.Redirect(Request.UrlReferrer.ToString())
@@ -193,7 +266,6 @@ Public Class IncapacidadesHusi
             reportarError("No se pudo regresar a la página anterior: " & ex.Message)
         End Try
     End Sub
-
     Protected Sub btnDescargarPDF_Click(sender As Object, e As EventArgs)
         Try
             Dim nit As String = Me.hdfNitSesion.Value
@@ -258,38 +330,30 @@ Public Class IncapacidadesHusi
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
         Try
-            For Each maestra As Control In Page.Controls
-                For Each pagina As Control In maestra.Controls
-                    For Each content As Control In pagina.Controls
-                        If content.ID = "ContentPlaceHolder2" Then
-                            For Each tabla As Control In content.Controls
-                                If TypeOf tabla Is GridView Then
-                                    Dim gv As GridView = CType(tabla, GridView)
-                                    For Each fila As GridViewRow In gv.Rows
-                                        For Each cell As TableCell In fila.Cells
-                                            For Each objetos As Control In cell.Controls
-                                                OcultarSiCorresponde(objetos)
-                                            Next
-                                        Next
-                                    Next
-                                Else
-                                    ' Si no es GridView, recorrer normalmente
-                                    For Each filastabla As Control In tabla.Controls
-                                        For Each celdasFilas As Control In filastabla.Controls
-                                            For Each objetos As Control In celdasFilas.Controls
-                                                OcultarSiCorresponde(objetos)
-                                            Next
-                                        Next
-                                    Next
-                                End If
-                            Next
-                        End If
-                    Next
-                Next
-            Next
+            Dim content As Control = Page.FindControl("ContentPlaceHolder2")
+            If content IsNot Nothing Then
+                ProcesarControles(content)
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
+    End Sub
+    Private Sub ProcesarControles(parent As Control)
+        For Each ctrl As Control In parent.Controls
+            If TypeOf ctrl Is GridView Then
+                Dim gv As GridView = CType(ctrl, GridView)
+                For Each fila As GridViewRow In gv.Rows
+                    For Each cell As TableCell In fila.Cells
+                        ProcesarControles(cell)
+                    Next
+                Next
+            Else
+                OcultarSiCorresponde(ctrl)
+                If ctrl.HasControls() Then
+                    ProcesarControles(ctrl)
+                End If
+            End If
+        Next
     End Sub
 
     Private Sub OcultarSiCorresponde(objetos As Control)
@@ -303,7 +367,6 @@ Public Class IncapacidadesHusi
             Else
                 prefix = ""
             End If
-
             If prefix = "lbl" OrElse prefix = "txt" OrElse prefix = "img" OrElse prefix = "tbl" OrElse prefix = "btn" OrElse prefix = "ddl" OrElse prefix = "mvi" Then
                 ocultar = True
             ElseIf prefix.Length >= 2 AndAlso prefix = "gv" Then

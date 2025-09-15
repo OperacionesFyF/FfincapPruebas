@@ -106,21 +106,43 @@ Public Class CargaContabilidad
                         Decimal.TryParse(dataParts(7).Trim(), valorArchivo)
                         Dim noIdentificacion As String = dataParts(2).Trim()
                         secuencialKactus = dataParts(0).Trim()
-                        Dim sqlBuscaHistorial As String = $"SELECT VALOR_APROBADO FROM {database}..HISTORIAL_HUSI WHERE SECUENCIAL_KACTUS = '{secuencialKactus}' AND NO_IDENTIFICACION = '{noIdentificacion}'"
+                        Dim sqlBuscaHistorial As String = $"SELECT VALOR_APROBADO,VALOR_HUSI FROM {database}..HISTORIAL_HUSI WHERE SECUENCIAL_KACTUS = '{secuencialKactus}' AND NO_IDENTIFICACION = '{noIdentificacion}'"
+
                         ds = cls.CrearDS(sqlBuscaHistorial)
                         If ds.Tables(0).Rows.Count > 0 Then
                             Dim valorHusi As Decimal
+                            Dim valorHusiR As Decimal = 0
                             Decimal.TryParse(ds.Tables(0).Rows(0)("VALOR_APROBADO").ToString().Replace(",", "."), Globalization.NumberStyles.Any, CultureInfo.InvariantCulture, valorHusi)
-                            Dim sqlValor As String = $"SELECT SUM(VALOR) AS TOTAL_VALOR FROM {database}..CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '{secuencialKactus}' AND NUMERO_IDENTIFICACION = '{noIdentificacion}'"
+                            Decimal.TryParse(ds.Tables(0).Rows(0)("VALOR_HUSI").ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, valorHusiR)
+
+                            Dim sqlValor As String = $"SELECT SUM(VALOR) AS TOTAL_VALOR, SUM(CANTIDAD) AS TOTAL_CANTIDAD 
+                           FROM {database}..CONTABILIDAD 
+                           WHERE SECUENCIAL_INCAPACIDAD = '{secuencialKactus}' 
+                           AND NUMERO_IDENTIFICACION = '{noIdentificacion}'"
+
                             Dim dsValor As DataSet = cls.CrearDS(sqlValor)
+
                             Dim totalValor As Decimal = 0
-                            If dsValor IsNot Nothing AndAlso dsValor.Tables(0).Rows.Count > 0 AndAlso Not IsDBNull(dsValor.Tables(0).Rows(0)("TOTAL_VALOR")) Then
-                                totalValor = Convert.ToDecimal(dsValor.Tables(0).Rows(0)("TOTAL_VALOR"))
+                            Dim totalCantidad As Integer = 0
+
+                            If dsValor IsNot Nothing AndAlso dsValor.Tables(0).Rows.Count > 0 Then
+                                Dim row = dsValor.Tables(0).Rows(0)
+
+                                If Not IsDBNull(row("TOTAL_VALOR")) Then
+                                    totalValor = Convert.ToDecimal(row("TOTAL_VALOR"))
+                                End If
+
+                                If Not IsDBNull(row("TOTAL_CANTIDAD")) Then
+                                    totalCantidad = Convert.ToInt32(row("TOTAL_CANTIDAD"))
+                                End If
                             End If
+
                             Dim diferencia As Decimal = valorHusi - totalValor
+                            Dim difHusiCon As Decimal = valorHusiR - totalValor
                             Dim sqlActualiza As String = $"UPDATE {database}..HISTORIAL_HUSI 
                                 SET VALOR_DIFERENCIA_EPS_CONTABILIDAD = {diferencia.ToString().Replace(",", ".")}, 
-                                    VALOR_CONTABILIDAD = {totalValor}
+                                    VALOR_CONTABILIDAD = {totalValor},
+                                    DIAS_CONTABILIDAD = {totalCantidad}
                                 WHERE SECUENCIAL_KACTUS = '{secuencialKactus}' 
                                   AND NO_IDENTIFICACION = '{noIdentificacion}'"
                             cls.Ejecutar(sqlActualiza)

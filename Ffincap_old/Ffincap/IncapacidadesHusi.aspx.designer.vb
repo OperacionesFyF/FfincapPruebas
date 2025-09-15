@@ -590,6 +590,24 @@ Partial Public Class IncapacidadesHusi
     Protected WithEvents lblExito As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
+    '''Control otrosRadicadosContainer.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents otrosRadicadosContainer As Global.System.Web.UI.HtmlControls.HtmlGenericControl
+
+    '''<summary>
+    '''Control GridView1.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents GridView1 As Global.System.Web.UI.WebControls.GridView
+
+    '''<summary>
     '''Control panelPagosEps.
     '''</summary>
     '''<remarks>

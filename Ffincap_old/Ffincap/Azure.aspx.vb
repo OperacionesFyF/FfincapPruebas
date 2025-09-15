@@ -1,16 +1,18 @@
+Imports System.Configuration
+Imports System.Data.SqlClient
 Imports System.IO
 Imports System.Net
 Imports System.Net.Mail
+Imports System.Threading.Tasks
+Imports System.Web.Services.Description
+Imports Azure
+Imports Azure.Identity
 Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
-Imports System.Configuration
-Imports Azure
-Imports System.Threading.Tasks
-Imports System.Data.SqlClient
-Imports System.Web.Services.Description
 Imports iText.Kernel.Pdf
 Imports iText.Kernel.Utils
-
+Imports Microsoft.Graph
+Imports Microsoft.Graph.Models
 
 Partial Class Azure
     Inherits System.Web.UI.Page
@@ -24,6 +26,8 @@ Partial Class Azure
             lblSuccess.Visible = False
         End If
     End Sub
+
+
     Protected Async Sub btnSubir_Click(sender As Object, e As EventArgs) Handles btnSubir.Click
         Try
             Dim opcion As String = ddlEmpresa.SelectedValue
@@ -45,18 +49,26 @@ Partial Class Azure
                 lblError.Visible = True
                 Return
             End Try
+
             Dim connectionString As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
             Dim shareName As String = "soportes"
             Dim shareClient As New ShareClient(connectionString, shareName)
             shareClient.CreateIfNotExists()
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit)
             directoryClient.CreateIfNotExists()
+
             Dim contador As Integer = 0
             Dim totalCarpetasLeidas As Integer = 0
             Dim totalCarpetasCreadas As Integer = 0
             Dim archivosPorCedula As New Dictionary(Of String, Integer)
             Dim archivosRepetidos As New List(Of String)
+
+            ' NUEVAS LISTAS
+            Dim archivosSubidosPorCedula As New Dictionary(Of String, List(Of String))()
+            Dim archivosFallidos As New List(Of String)()
+
             Dim bufferSize As Integer = 4 * 1024 * 1024
+
             If opcion = "Husi" Then
                 For Each carpetaCedula As String In Directory.GetDirectories(rutaLocal)
                     totalCarpetasLeidas += 1
@@ -64,40 +76,164 @@ Partial Class Azure
                     Dim cedulaDirectory As ShareDirectoryClient = directoryClient.GetSubdirectoryClient(cedula)
                     Await cedulaDirectory.CreateIfNotExistsAsync()
                     totalCarpetasCreadas += 1
+
                     For Each subcarpeta As String In Directory.GetDirectories(carpetaCedula)
                         For Each archivo As String In Directory.GetFiles(subcarpeta).Where(Function(f) f.ToLower().EndsWith(".pdf"))
                             Dim nombreArchivoPDF As String = Path.GetFileName(archivo)
                             Dim fileClient As ShareFileClient = cedulaDirectory.GetFileClient(nombreArchivoPDF)
                             Dim archivoTemporalAzure As String = $"\\FILE-SERVER\Operaciones\SUBIR-PDF-AZURE-TEMP\AZURE_{nombreArchivoPDF}"
                             Dim archivoCombinado As String = $"\\FILE-SERVER\Operaciones\SUBIR-PDF-AZURE-TEMP\COMBINADO_{nombreArchivoPDF}"
+
+                            Try
+                                If Await fileClient.ExistsAsync() Then
+                                    ' Descargar versión actual
+                                    Dim downloadResponse = Await fileClient.DownloadAsync()
+                                    Using azureFileStream As FileStream = File.Create(archivoTemporalAzure)
+                                        Await downloadResponse.Value.Content.CopyToAsync(azureFileStream)
+                                    End Using
+
+                                    If Not EsPdfValido(archivoTemporalAzure) Then
+                                        ' Reemplazar archivo corrupto
+                                        Using fileStream As FileStream = File.OpenRead(archivo)
+                                            Await fileClient.DeleteIfExistsAsync()
+                                            Await fileClient.CreateAsync(fileStream.Length)
+                                            Dim offset As Long = 0
+                                            Dim bytesRead As Integer
+                                            Dim buffer As Byte() = New Byte(bufferSize - 1) {}
+                                            Do
+                                                bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
+                                                If bytesRead > 0 Then
+                                                    Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
+                                                        Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
+                                                    End Using
+                                                    offset += bytesRead
+                                                End If
+                                            Loop While bytesRead > 0
+                                        End Using
+                                    Else
+                                        ' Unir PDFs si ya existe válido
+                                        UnirPDFs(New List(Of String) From {archivoTemporalAzure, archivo}, archivoCombinado)
+                                        archivosRepetidos.Add(cedula & "/" & nombreArchivoPDF)
+                                        Using fileStream As FileStream = File.OpenRead(archivoCombinado)
+                                            Await fileClient.DeleteIfExistsAsync()
+                                            Await fileClient.CreateAsync(fileStream.Length)
+                                            Dim offset As Long = 0
+                                            Dim bytesRead As Integer
+                                            Dim buffer As Byte() = New Byte(bufferSize - 1) {}
+                                            Do
+                                                bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
+                                                If bytesRead > 0 Then
+                                                    Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
+                                                        Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
+                                                    End Using
+                                                    offset += bytesRead
+                                                End If
+                                            Loop While bytesRead > 0
+                                        End Using
+                                    End If
+
+                                    Try
+                                        If File.Exists(archivoTemporalAzure) Then File.Delete(archivoTemporalAzure)
+                                        If File.Exists(archivoCombinado) Then File.Delete(archivoCombinado)
+                                    Catch ex As IOException
+                                    End Try
+                                Else
+                                    ' Subida normal
+                                    Using fileStream As FileStream = File.OpenRead(archivo)
+                                        Await fileClient.CreateAsync(fileStream.Length)
+                                        Dim offset As Long = 0
+                                        Dim bytesRead As Integer
+                                        Dim buffer As Byte() = New Byte(bufferSize - 1) {}
+                                        Do
+                                            bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
+                                            If bytesRead > 0 Then
+                                                Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
+                                                    Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
+                                                End Using
+                                                offset += bytesRead
+                                            End If
+                                        Loop While bytesRead > 0
+                                    End Using
+                                End If
+
+                                ' MARCAR EXITOSO
+                                If Not archivosSubidosPorCedula.ContainsKey(cedula) Then archivosSubidosPorCedula(cedula) = New List(Of String)()
+                                archivosSubidosPorCedula(cedula).Add(nombreArchivoPDF)
+
+                            Catch exSubida As Exception
+                                archivosFallidos.Add(cedula & "/" & nombreArchivoPDF & " - " & exSubida.Message)
+                            End Try
+
+                            contador += 1
+                            If Not archivosPorCedula.ContainsKey(cedula) Then archivosPorCedula(cedula) = 0
+                            archivosPorCedula(cedula) += 1
+                        Next
+                    Next
+                Next
+            Else
+                ' --- OTRAS EMPRESAS ---
+                For Each carpetaCedula As String In Directory.GetDirectories(rutaLocal)
+                    totalCarpetasLeidas += 1
+                    Dim cedula As String = Path.GetFileName(carpetaCedula)
+                    Dim cedulaDirectory As ShareDirectoryClient = directoryClient.GetSubdirectoryClient(cedula)
+                    Await cedulaDirectory.CreateIfNotExistsAsync()
+                    totalCarpetasCreadas += 1
+
+                    For Each archivo As String In Directory.GetFiles(carpetaCedula).Where(Function(f) f.ToLower().EndsWith(".pdf"))
+                        Dim nombreArchivoPDF As String = Path.GetFileName(archivo)
+                        Dim fileClient As ShareFileClient = cedulaDirectory.GetFileClient(nombreArchivoPDF)
+                        Dim archivoTemporalAzure As String = $"\\FILE-SERVER\Operaciones\SUBIR-PDF-AZURE-TEMP\AZURE_{nombreArchivoPDF}"
+                        Dim archivoCombinado As String = $"\\FILE-SERVER\Operaciones\SUBIR-PDF-AZURE-TEMP\COMBINADO_{nombreArchivoPDF}"
+
+                        Try
                             If Await fileClient.ExistsAsync() Then
                                 Dim downloadResponse = Await fileClient.DownloadAsync()
                                 Using azureFileStream As FileStream = File.Create(archivoTemporalAzure)
                                     Await downloadResponse.Value.Content.CopyToAsync(azureFileStream)
                                 End Using
-                                UnirPDFs(New List(Of String) From {archivoTemporalAzure, archivo}, archivoCombinado)
-                                archivosRepetidos.Add(cedula & "/" & nombreArchivoPDF)
-                                Using fileStream As FileStream = File.OpenRead(archivoCombinado)
-                                    Await fileClient.DeleteIfExistsAsync()
-                                    Await fileClient.CreateAsync(fileStream.Length)
-                                    Dim offset As Long = 0
-                                    Dim bytesRead As Integer
-                                    Dim buffer As Byte() = New Byte(bufferSize - 1) {}
-                                    Do
-                                        bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
-                                        If bytesRead > 0 Then
-                                            Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
-                                                Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
-                                            End Using
-                                            offset += bytesRead
-                                        End If
-                                    Loop While bytesRead > 0
-                                End Using
+
+                                If Not EsPdfValido(archivoTemporalAzure) Then
+                                    Using fileStream As FileStream = File.OpenRead(archivo)
+                                        Await fileClient.DeleteIfExistsAsync()
+                                        Await fileClient.CreateAsync(fileStream.Length)
+                                        Dim offset As Long = 0
+                                        Dim bytesRead As Integer
+                                        Dim buffer As Byte() = New Byte(bufferSize - 1) {}
+                                        Do
+                                            bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
+                                            If bytesRead > 0 Then
+                                                Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
+                                                    Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
+                                                End Using
+                                                offset += bytesRead
+                                            End If
+                                        Loop While bytesRead > 0
+                                    End Using
+                                Else
+                                    UnirPDFs(New List(Of String) From {archivoTemporalAzure, archivo}, archivoCombinado)
+                                    archivosRepetidos.Add(cedula & "/" & nombreArchivoPDF)
+                                    Using fileStream As FileStream = File.OpenRead(archivoCombinado)
+                                        Await fileClient.DeleteIfExistsAsync()
+                                        Await fileClient.CreateAsync(fileStream.Length)
+                                        Dim offset As Long = 0
+                                        Dim bytesRead As Integer
+                                        Dim buffer As Byte() = New Byte(bufferSize - 1) {}
+                                        Do
+                                            bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
+                                            If bytesRead > 0 Then
+                                                Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
+                                                    Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
+                                                End Using
+                                                offset += bytesRead
+                                            End If
+                                        Loop While bytesRead > 0
+                                    End Using
+                                End If
+
                                 Try
                                     If File.Exists(archivoTemporalAzure) Then File.Delete(archivoTemporalAzure)
                                     If File.Exists(archivoCombinado) Then File.Delete(archivoCombinado)
                                 Catch ex As IOException
-                                    Console.WriteLine(" No se pudieron borrar los archivos temporales: " & ex.Message)
                                 End Try
                             Else
                                 Using fileStream As FileStream = File.OpenRead(archivo)
@@ -116,70 +252,14 @@ Partial Class Azure
                                     Loop While bytesRead > 0
                                 End Using
                             End If
-                            contador += 1
-                            If Not archivosPorCedula.ContainsKey(cedula) Then archivosPorCedula(cedula) = 0
-                            archivosPorCedula(cedula) += 1
-                        Next
-                    Next
-                Next
-            Else
 
-                For Each carpetaCedula As String In Directory.GetDirectories(rutaLocal)
-                    totalCarpetasLeidas += 1
-                    Dim cedula As String = Path.GetFileName(carpetaCedula)
-                    Dim cedulaDirectory As ShareDirectoryClient = directoryClient.GetSubdirectoryClient(cedula)
-                    Await cedulaDirectory.CreateIfNotExistsAsync()
-                    totalCarpetasCreadas += 1
-                    For Each archivo As String In Directory.GetFiles(carpetaCedula).Where(Function(f) f.ToLower().EndsWith(".pdf"))
-                        Dim nombreArchivoPDF As String = Path.GetFileName(archivo)
-                        Dim fileClient As ShareFileClient = cedulaDirectory.GetFileClient(nombreArchivoPDF)
-                        Dim archivoTemporalAzure As String = $"\\FILE-SERVER\Operaciones\SUBIR-PDF-AZURE-TEMP\AZURE_{nombreArchivoPDF}"
-                        Dim archivoCombinado As String = $"\\FILE-SERVER\Operaciones\SUBIR-PDF-AZURE-TEMP\COMBINADO_{nombreArchivoPDF}"
-                        If (Await fileClient.ExistsAsync()).Value Then
-                            Dim downloadResponse = Await fileClient.DownloadAsync()
-                            Using azureFileStream As FileStream = File.Create(archivoTemporalAzure)
-                                Await downloadResponse.Value.Content.CopyToAsync(azureFileStream)
-                            End Using
-                            UnirPDFs(New List(Of String) From {archivoTemporalAzure, archivo}, archivoCombinado)
-                            archivosRepetidos.Add(cedula & "/" & nombreArchivoPDF)
-                            Using fileStream As FileStream = File.OpenRead(archivoCombinado)
-                                Await fileClient.DeleteIfExistsAsync()
-                                Await fileClient.CreateAsync(fileStream.Length)
-                                Dim offset As Long = 0
-                                Dim bytesRead As Integer
-                                Dim buffer As Byte() = New Byte(bufferSize - 1) {}
-                                Do
-                                    bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
-                                    If bytesRead > 0 Then
-                                        Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
-                                            Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
-                                        End Using
-                                        offset += bytesRead
-                                    End If
-                                Loop While bytesRead > 0
-                            End Using
-                            Try
-                                If File.Exists(archivoTemporalAzure) Then File.Delete(archivoTemporalAzure)
-                                If File.Exists(archivoCombinado) Then File.Delete(archivoCombinado)
-                            Catch ex As IOException
-                            End Try
-                        Else
-                            Using fileStream As FileStream = File.OpenRead(archivo)
-                                Await fileClient.CreateAsync(fileStream.Length)
-                                Dim offset As Long = 0
-                                Dim bytesRead As Integer
-                                Dim buffer As Byte() = New Byte(bufferSize - 1) {}
-                                Do
-                                    bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
-                                    If bytesRead > 0 Then
-                                        Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
-                                            Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
-                                        End Using
-                                        offset += bytesRead
-                                    End If
-                                Loop While bytesRead > 0
-                            End Using
-                        End If
+                            ' MARCAR EXITOSO
+                            If Not archivosSubidosPorCedula.ContainsKey(cedula) Then archivosSubidosPorCedula(cedula) = New List(Of String)()
+                            archivosSubidosPorCedula(cedula).Add(nombreArchivoPDF)
+
+                        Catch exSubida As Exception
+                            archivosFallidos.Add(cedula & "/" & nombreArchivoPDF & " - " & exSubida.Message)
+                        End Try
 
                         contador += 1
                         If Not archivosPorCedula.ContainsKey(cedula) Then archivosPorCedula(cedula) = 0
@@ -187,17 +267,32 @@ Partial Class Azure
                     Next
                 Next
             End If
-            Dim htmlReporte As String = GenerarReporteHtml(opcion, nit, fechaSeleccionada, contador, totalCarpetasLeidas, totalCarpetasCreadas, archivosPorCedula, archivosRepetidos)
+
+            ' === REPORTE ===
+            Dim htmlReporte As String = GenerarReporteHtml(opcion, nit, fechaSeleccionada, contador, totalCarpetasLeidas, totalCarpetasCreadas, archivosPorCedula, archivosRepetidos, archivosSubidosPorCedula, archivosFallidos)
             Await EnviarCorreoReporte(htmlReporte, nit, fechaSeleccionada)
+
             lblSuccess.Text = "Los archivos se subieron correctamente y el reporte fue enviado."
             lblSuccess.Visible = True
             lblError.Visible = False
+
         Catch ex As Exception
             lblError.Text = "Error: " & ex.Message
             lblError.Visible = True
             lblSuccess.Visible = False
         End Try
     End Sub
+    Public Function EsPdfValido(rutaArchivo As String) As Boolean
+        Try
+            Using pdfReader As New PdfReader(rutaArchivo)
+                Using pdfDoc As New PdfDocument(pdfReader)
+                    Return pdfDoc.GetNumberOfPages() > 0
+                End Using
+            End Using
+        Catch ex As Exception
+            Return False
+        End Try
+    End Function
     Private Function ObtenerRutaYNit(opcion As String, fechaSeleccionada As Date) As (RutaLocal As String, Nit As String)
         Select Case opcion
             Case "SAI"
@@ -240,7 +335,7 @@ Partial Class Azure
                 Throw New ArgumentException("Seleccione una opción válida.")
         End Select
     End Function
-    Private Function GenerarReporteHtml(opcion As String, nit As String, fechaSeleccionada As Date, contador As Integer, totalCarpetasLeidas As Integer, totalCarpetasCreadas As Integer, archivosPorCedula As Dictionary(Of String, Integer), archivosRepetidos As List(Of String)) As String
+    Private Function GenerarReporteHtml(opcion As String, nit As String, fechaSeleccionada As Date, contador As Integer, totalCarpetasLeidas As Integer, totalCarpetasCreadas As Integer, archivosPorCedula As Dictionary(Of String, Integer), archivosRepetidos As List(Of String), archivosSubidosPorCedula As Dictionary(Of String, List(Of String)), archivosFallidos As List(Of String)) As String
         Dim report As New StringBuilder()
         report.AppendLine("<html><head><style>")
         report.AppendLine("body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f8f9fa; margin: 0; padding: 20px; color: #333; }")
@@ -256,6 +351,7 @@ Partial Class Azure
         report.AppendLine("<h2>Reporte de Subida de Archivos a Azure</h2>")
         report.AppendLine("<p><strong>Empresa:</strong> " & opcion & " &nbsp;&nbsp;|&nbsp;&nbsp; <strong>NIT:</strong> " & nit & "</p>")
         report.AppendLine("<p><strong>Fecha:</strong> " & fechaSeleccionada.ToString("dd/MM/yyyy") & "</p>")
+
         If contador > 0 Then
             report.AppendLine("<table>")
             report.AppendLine("<tr><th>Total de Archivos Subidos</th><td>" & contador & "</td></tr>")
@@ -265,21 +361,49 @@ Partial Class Azure
         Else
             report.AppendLine("<p style='color: red; font-weight: bold;'>No se han subido archivos PDF.</p>")
         End If
+
+        ' === Detalle por Cédula ===
         If archivosPorCedula.Count > 0 Then
             report.AppendLine("<h3>Detalle por Cédula</h3>")
             report.AppendLine("<table>")
-            report.AppendLine("<tr><th>Cédula</th><th>Archivos Subidos</th><th>Estado Carpeta</th></tr>")
+            report.AppendLine("<tr><th>Cédula</th><th>Total Archivos</th><th>Estado Carpeta</th></tr>")
             For Each cedula In archivosPorCedula.Keys
                 report.AppendLine("<tr><td>" & cedula & "</td><td>" & archivosPorCedula(cedula) & "</td><td>Creada</td></tr>")
             Next
             report.AppendLine("</table>")
         End If
+
+        ' === Archivos subidos ===
+        If archivosSubidosPorCedula.Count > 0 Then
+            report.AppendLine("<h3>Archivos Subidos</h3>")
+            report.AppendLine("<table>")
+            report.AppendLine("<tr><th>Cédula</th><th>Archivo</th></tr>")
+            For Each cedula In archivosSubidosPorCedula.Keys
+                For Each archivo In archivosSubidosPorCedula(cedula)
+                    report.AppendLine("<tr><td>" & cedula & "</td><td>" & archivo & "</td></tr>")
+                Next
+            Next
+            report.AppendLine("</table>")
+        End If
+
+        ' === Archivos repetidos ===
         If archivosRepetidos.Count > 0 Then
             report.AppendLine("<h3>Archivos Repetidos (Unidos)</h3>")
             report.AppendLine("<table>")
             report.AppendLine("<tr><th>Ruta</th></tr>")
             For Each archivo In archivosRepetidos
                 report.AppendLine("<tr><td>" & archivo & "</td></tr>")
+            Next
+            report.AppendLine("</table>")
+        End If
+
+        ' === Archivos fallidos ===
+        If archivosFallidos.Count > 0 Then
+            report.AppendLine("<h3>Archivos que NO se pudieron subir</h3>")
+            report.AppendLine("<table>")
+            report.AppendLine("<tr><th>Ruta / Error</th></tr>")
+            For Each archivo In archivosFallidos
+                report.AppendLine("<tr><td style='color:red;'>" & archivo & "</td></tr>")
             Next
             report.AppendLine("</table>")
         End If
@@ -301,58 +425,67 @@ Partial Class Azure
             End Using
         End Using
     End Sub
-    Private Function ObtenerConfiguracionCorreo() As (String, String, String, Integer)
-        Dim correo As String = ""
-        Dim clave As String = ""
-        Dim host As String = ""
-        Dim puerto As Integer = 587
-        Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
-        Using con As New SqlConnection(connectionString)
-            Dim query As String = "SELECT TOP 1 Correo, Clave, Host, Puerto FROM ConfiguracionCorreo"
-            Using cmd As New SqlCommand(query, con)
-                con.Open()
-                Using reader = cmd.ExecuteReader()
-                    If reader.Read() Then
-                        correo = reader("Correo").ToString()
-                        clave = reader("Clave").ToString()
-                        host = reader("Host").ToString()
-                        If Not IsDBNull(reader("Puerto")) Then
-                            puerto = Convert.ToInt32(reader("Puerto"))
-                        End If
-                    End If
-                End Using
-            End Using
-        End Using
-        Return (correo, clave, host, puerto)
+
+    Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
+        sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo"
+        Dim ds As DataSet = cls.CrearDS(sql)
+        Dim tenantId As String = ""
+        Dim clientId As String = ""
+        Dim clientSecret As String = ""
+        Dim Correo As String = ""
+        If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+            Dim row As DataRow = ds.Tables(0).Rows(0)
+
+            tenantId = row("tenantId").ToString()
+            clientId = row("clientId").ToString()
+            clientSecret = row("clientSecret").ToString()
+
+            Correo = row("Correo").ToString()
+        Else
+        End If
+        Dim clientSecretCredential As New ClientSecretCredential(
+        tenantId,
+        clientId,
+        clientSecret
+    )
+        Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
+        Return graphClient
     End Function
     Private Async Function EnviarCorreoReporte(reporte As String, nit As String, fechaSeleccionada As Date) As Task
         Try
-            Dim configuracion = ObtenerConfiguracionCorreo()
-            Dim correoOrigen As String = configuracion.Item1
-            Dim clave As String = configuracion.Item2
-            Dim host As String = configuracion.Item3
-            Dim puerto As Integer = configuracion.Item4
-            Dim correoDestino = Session("Email")
+            Dim graphClient As GraphServiceClient = Await GetGraphClient()
+            Dim correoDestino = TryCast(Session("Email"), String)
             If String.IsNullOrWhiteSpace(correoDestino) Then
                 lblError.Text = "No se ha definido un correo de destino en la sesión."
                 lblError.Visible = True
                 Return
             End If
-            Using smtp As New SmtpClient(host) With {
-                .Port = puerto,
-                .Credentials = New NetworkCredential(correoOrigen, clave),
-                .EnableSsl = True
-            }
-                Using mensaje As New MailMessage() With {
-                    .From = New MailAddress(correoOrigen, "F Y F Consultores - Notificaciones"),
-                    .IsBodyHtml = True,
-                    .Subject = $"Reporte de Subida de Archivos a Azure | NIT: {nit} con fecha {fechaSeleccionada:dd/MM/yyyy}",
-                    .Body = reporte
+            Dim mensaje As New Microsoft.Graph.Models.Message With {
+                .Subject = $"Reporte de Subida de Archivos a Azure | NIT: {nit} CON fecha {fechaSeleccionada:dd/MM/yyyy}",
+                .Body = New Microsoft.Graph.Models.ItemBody With {
+                    .ContentType = Microsoft.Graph.Models.BodyType.Html,
+                    .Content = reporte
+                },
+                .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
+                    New Microsoft.Graph.Models.Recipient With {
+                        .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {
+                            .Address = correoDestino
+                        }
+                    }
                 }
-                    mensaje.To.Add(correoDestino)
-                    Await smtp.SendMailAsync(mensaje)
-                End Using
-            End Using
+            }
+            Dim remitente As String = ""
+            sql = "SELECT TOP 1 Correo FROM " & database & "..ConfiguracionCorreo"
+            Dim ds As DataSet = cls.CrearDS(sql)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                remitente = ds.Tables(0).Rows(0)("Correo").ToString()
+            End If
+            Await graphClient.Users(remitente).SendMail.PostAsync(
+                    New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
+                        .Message = mensaje,
+                        .SaveToSentItems = True
+                    }
+                )
         Catch ex As Exception
             lblError.Text = "Error al enviar el correo: " & ex.ToString()
             lblError.Visible = True
@@ -366,4 +499,5 @@ Partial Class Azure
             cls.Ejecutar(logSql)
         End Try
     End Function
+
 End Class

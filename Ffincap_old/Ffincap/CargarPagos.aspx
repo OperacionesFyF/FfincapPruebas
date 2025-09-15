@@ -44,6 +44,15 @@
             <tr>
                 <td>&nbsp;</td>
             </tr>
+
+              <tr>
+                <td class="primeraColumna">
+                            <asp:Label ID="Label1" runat="server" Text="EPS *" CssClass="fijoLabel"/>
+                        </td>
+                        <td>
+                            <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso" Width="98%"></asp:DropDownList>
+                        </td>
+                    </tr>
             <tr>
                 <td class="primeraColumna">
                     <asp:Label ID="lblAfp" runat="server" Text="Archivo a cargar: *" CssClass="fijoLabel"/>

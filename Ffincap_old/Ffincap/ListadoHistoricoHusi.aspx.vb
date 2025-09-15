@@ -13,7 +13,6 @@ Imports DocumentFormat.OpenXml.Spreadsheet
 Imports System.Data
 Imports System.Web.UI
 Imports System.Web.UI.Control
-
 Public Class ListadoHistoricoHusi
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -93,21 +92,19 @@ Public Class ListadoHistoricoHusi
             ds = cls.CrearDS(sql)
             Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
             sql = "WITH CTE AS (
-           SELECT *,
-                  ROW_NUMBER() OVER (
-                      PARTITION BY SECUENCIAL_KACTUS 
-                      ORDER BY DIAS_RECONOCIDOS DESC
-                  ) AS rn
-           FROM " & database & "..HISTORIAL_HUSI
-           WHERE NIT = '" & nit & "'
-       )
-       SELECT TOP 100 *,
-              (CAST(ISNULL(VALOR_HUSI, 0) AS DECIMAL(18,2)) + CAST(ISNULL(VALOR_AJUSTE, 0) AS DECIMAL(18,2))) AS VALOR_TOTAL
-       FROM CTE
-       WHERE rn = 1
-       ORDER BY ANO_RECEPCION DESC"
-
-
+                       SELECT *,
+                              ROW_NUMBER() OVER (
+                                  PARTITION BY SECUENCIAL_KACTUS 
+                                  ORDER BY DIAS_RECONOCIDOS DESC
+                              ) AS rn
+                       FROM " & database & "..HISTORIAL_HUSI
+                       WHERE NIT = '" & nit & "'
+                   )
+                   SELECT TOP 100 *,
+                          (CAST(ISNULL(VALOR_HUSI, 0) AS DECIMAL(18,2)) + CAST(ISNULL(VALOR_AJUSTE, 0) AS DECIMAL(18,2))) AS VALOR_TOTAL
+                   FROM CTE
+                   WHERE rn = 1
+                   ORDER BY ANO_RECEPCION DESC"
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe historial")
@@ -130,7 +127,6 @@ Public Class ListadoHistoricoHusi
             Dim ValAprob As Long = 0
             Dim Diferencia As Long = 0
             Dim TotalRegistros As Integer = 0
-
             If ds.Tables(0).Rows.Count > 0 Then
                 If Not IsDBNull(ds.Tables(0).Rows(0)("ValorInc")) Then
                     ValorHusi = Convert.ToInt64(ds.Tables(0).Rows(0)("ValorInc"))
@@ -142,14 +138,11 @@ Public Class ListadoHistoricoHusi
                     TotalRegistros = Convert.ToInt32(ds.Tables(0).Rows(0)("TotalRegistros"))
                 End If
             End If
-
             Diferencia = ValorHusi - ValAprob
-
             Me.lblValor.Text = String.Format("{0:n0}", ValorHusi)
             Me.lblValorAprob.Text = String.Format("{0:n0}", ValAprob)
             Me.lblDiferencias.Text = String.Format("{0:n0}", Diferencia)
             Me.lblCantidad.Text = TotalRegistros.ToString()
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -198,10 +191,11 @@ Public Class ListadoHistoricoHusi
             Dim DiferenciaC As Integer = 0
             Dim nit As String
             Dim filtros As New List(Of String)
-            sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+            sql = "SELECT NIT FROM " & database & "..EMPRESAS  WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             nit = ds.Tables(0).Rows(0)("NIT").ToString()
             filtros.Add("NIT = '" & nit & "'")
+
             If Me.txtBusNumRad.Text.Trim() <> "" Then
                 filtros.Add("NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "'")
             End If
@@ -212,7 +206,7 @@ Public Class ListadoHistoricoHusi
                 filtros.Add("FECHA_INICIO_INCAPACIDAD = '" & Me.txtBusFecIni.Text.Trim() & "'")
             End If
             If Me.txtBusFecFF.Text.Trim() <> "" Then
-                filtros.Add("SECUENCIAL_KACTUS = '" & Me.txtBusFecFF.Text.Trim() & "'")
+                filtros.Add("SECUENCIAL_KACTUS like '%" & Me.txtBusFecFF.Text.Trim() & "%'")
             End If
             If Me.txtRchusi.Text.Trim() <> "" Then
                 filtros.Add("RC_HUSI = '" & Me.txtRchusi.Text.Trim() & "'")
@@ -247,11 +241,9 @@ Public Class ListadoHistoricoHusi
                 filtros.Add("FECHA_INICIO_INCAPACIDAD <= '" & Me.txtBusFecFFRango.Text.Trim() & "'")
             End If
             Dim whereClause As String = String.Join(" AND ", filtros)
-
+            Session("whereClause") = whereClause
             If Me.txtRchusi.Text.Trim() <> "" Then
-
                 Dim rcHusi As String = Me.txtRchusi.Text.Trim()
-
                 sql = "SELECT 
                       R.NO_RADICACION,
                       H.SECUENCIAL_KACTUS,
@@ -286,7 +278,6 @@ Public Class ListadoHistoricoHusi
                     btnExportarExcel.Visible = True
                     btnExportarPdf.Visible = True
                 End If
-
                 sql = "                      
                     SELECT 
                         SUM(TRY_CAST(H.VALOR_HUSI AS BIGINT)+ TRY_CAST(H.VALOR_AJUSTE AS BIGINT)) AS ValorInc, 
@@ -312,14 +303,11 @@ Public Class ListadoHistoricoHusi
                     If Not IsDBNull(ds.Tables(0).Rows(0)("TotalRegistros")) Then
                         TotalRegistros = Convert.ToInt32(ds.Tables(0).Rows(0)("TotalRegistros"))
                     End If
-
                     Diferencia = ValorHusi - ValAprob
-
                     Me.lblValor.Text = String.Format("{0:n0}", ValorHusi)
                     Me.lblValorAprob.Text = String.Format("{0:n0}", ValAprob)
                     Me.lblDiferencias.Text = String.Format("{0:n0}", Diferencia)
                     Me.lblCantidad.Text = TotalRegistros.ToString()
-
                     sql = "    
                      SELECT 
                         R.VALOR_PAGADO, 
@@ -329,7 +317,6 @@ Public Class ListadoHistoricoHusi
                     WHERE H.RC_HUSI = '" & rcHusi & "'
                     GROUP BY R.VALOR_PAGADO"
                     ds = cls.CrearDS(sql)
-
                     If Not IsDBNull(ds.Tables(0).Rows(0)("VALOR_PAGADO")) Then
                         ValorHAPROBA = Convert.ToInt64(ds.Tables(0).Rows(0)("VALOR_PAGADO"))
                     End If
@@ -337,11 +324,9 @@ Public Class ListadoHistoricoHusi
                         ValACAJA = Convert.ToInt64(ds.Tables(0).Rows(0)("CAJA"))
                     End If
                     DiferenciaC = ValorHAPROBA - ValACAJA
-
                     Me.lblRcRR.Text = String.Format("{0:n0}", ValorHAPROBA)
                     Me.lblRcTT.Text = String.Format("{0:n0}", ValACAJA)
                     Me.lblDiferee.Text = String.Format("{0:n0}", DiferenciaC)
-
                     lblRcR.Visible = True
                     lblRcRR.Visible = True
                     lblRcT.Visible = True
@@ -357,10 +342,8 @@ Public Class ListadoHistoricoHusi
                     lblCant.Visible = False
                     lblCantidad.Visible = False
                 End If
-
                 Return
             End If
-
             If String.IsNullOrEmpty(whereClause) Then
                 sql = "
                 SELECT *,
@@ -404,9 +387,7 @@ Public Class ListadoHistoricoHusi
                     COUNT(*) AS TotalRegistros
                 FROM " & database & "..HISTORIAL_HUSI
                 WHERE " & whereClause
-
             ds = cls.CrearDS(sql)
-
             If ds.Tables(0).Rows.Count > 0 Then
                 If Not IsDBNull(ds.Tables(0).Rows(0)("ValorInc")) Then
                     ValorHusi = Convert.ToInt64(ds.Tables(0).Rows(0)("ValorInc"))
@@ -418,44 +399,120 @@ Public Class ListadoHistoricoHusi
                     TotalRegistros = Convert.ToInt32(ds.Tables(0).Rows(0)("TotalRegistros"))
                 End If
             End If
-
             Diferencia = ValorHusi - ValAprob
-
             Me.lblValor.Text = String.Format("{0:n0}", ValorHusi)
             Me.lblValorAprob.Text = String.Format("{0:n0}", ValAprob)
             Me.lblDiferencias.Text = String.Format("{0:n0}", Diferencia)
             Me.lblCantidad.Text = TotalRegistros.ToString()
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnExportarExcel_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
+            Dim whereClause As String = TryCast(Session("whereClause"), String)
+            If String.IsNullOrWhiteSpace(whereClause) Then whereClause = "1=1"
 
-            Dim sqlNit As String = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
-            Dim dsNit As DataSet = cls.CrearDS(sqlNit)
-            Dim nit As String = ""
-            If dsNit.Tables.Count > 0 AndAlso dsNit.Tables(0).Rows.Count > 0 Then
-                nit = dsNit.Tables(0).Rows(0)("NIT").ToString()
-            End If
-
-
-            Dim whereClause As String = "1=1"
-            If Not String.IsNullOrEmpty(nit) Then
-                whereClause &= $" AND NIT = '{nit}'"
-            End If
             Dim sql As String = "
-                     SELECT *
-                     FROM " & database & "..HISTORIAL_HUSI
-                     WHERE " & whereClause & "
-                 ORDER BY ANO_RECEPCION DESC"
+WITH H0 AS (
+    SELECT *
+    FROM " & database & "..HISTORIAL_HUSI
+    WHERE " & whereClause & "
+),
+Base AS (
+    SELECT 
+        H.EPS,
+        H.ANO_RECEPCION,
+        H.NO_RADICACION,
+        H.SECUENCIAL_KACTUS,
+        H.NO_IDENTIFICACION,
+        H.APELLIDOS_NOMBRES,
+        H.FECHA_INICIO_INCAPACIDAD,
+        H.FECHA_FIN_INCAPACIDAD,
+        H.DIAS_INCAPACIDAD,
+        H.NO_INCAPACIDAD,
+        H.TIPO_INCAPACIDAD,
+        H.CONTINGENCIA,
+        TRY_CAST(REPLACE(H.VALOR_HUSI,',','.') AS DECIMAL(18,2)) AS VALOR_HUSI,
+        TRY_CAST(REPLACE(H.VALOR_AJUSTE,',','.') AS DECIMAL(18,2)) AS VALOR_AJUSTE,
+        H.DIAS_RECONOCIDOS,
+        TRY_CAST(REPLACE(H.VALOR_APROBADO,',','.') AS DECIMAL(18,2)) AS VALOR_APROBADO,
+        P.FECPAG AS FECHA_PAGO_CONTABILIZACIÓN,
+        H.RC_HUSI,
+        TRY_CAST(REPLACE(H.DIF_VALOR_EPS_HUSI,',','.') AS DECIMAL(18,2)) AS DIF_VALOR_EPS_HUSI,
+        TRY_CAST(REPLACE(H.VALOR_DIFERENCIA_EPS_CONTABILIDAD,',','.') AS DECIMAL(18,2)) AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+        H.ESTADO_FINAL_PROCESO,
+        H.ESTADO_CARGUE_INICIAL,
+        H.PERIODO_PLANTILLA,
+        H.OBSERVACIONES,
+        H.NIT AS NIT_HUSI,
+        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS VALOR_CONTABILIDAD,
+        ISNULL(C.CANTIDAD,0) AS DIAS_CONTABILIDAD,
+        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS VALOR_CONTABLE,
+        C.FECHA_ACUMULA AS FECHA_CONTABLE,
+        0 AS CXC,
+        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS Valor_contable_pagado,
+        ROW_NUMBER() OVER (PARTITION BY H.NO_RADICACION ORDER BY H.ANO_RECEPCION DESC, H.NO_RADICACION, C.FECHA_ACUMULA) AS rn,
+        COUNT(C.SECUENCIAL_INCAPACIDAD) OVER (PARTITION BY H.NO_RADICACION) AS total_registros
+    FROM H0 H
+    INNER JOIN " & database & "..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
+    INNER JOIN " & database & "..HISPAGOS P  ON R.NUMRAD = P.NUMRAD
+    LEFT JOIN " & database & "..CONTABILIDAD C 
+           ON H.SECUENCIAL_KACTUS <> 'SRK'
+          AND TRY_CAST(NULLIF(H.SECUENCIAL_KACTUS,'') AS INT) = C.SECUENCIAL_INCAPACIDAD
+),
+Pagos AS (
+    SELECT *,
+           SUM(Valor_contable_pagado) OVER (PARTITION BY NO_RADICACION ORDER BY rn ROWS UNBOUNDED PRECEDING) AS acumulado_pagado,
+           MAX(CASE WHEN rn = 1 THEN VALOR_APROBADO END) OVER (PARTITION BY NO_RADICACION) AS Valor_aprobado_total,
+           MAX(VALOR_HUSI) OVER (PARTITION BY NO_RADICACION) - 
+           SUM(Valor_contable_pagado) OVER (PARTITION BY NO_RADICACION ORDER BY rn ROWS UNBOUNDED PRECEDING) AS DIFERENCIA_HUSI_CONTABILIDAD
+    FROM Base
+)
+SELECT
+    EPS,
+    ANO_RECEPCION,
+    NO_RADICACION,
+    SECUENCIAL_KACTUS,
+    NO_IDENTIFICACION,
+    APELLIDOS_NOMBRES,
+    FECHA_INICIO_INCAPACIDAD,
+    FECHA_FIN_INCAPACIDAD,
+    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE DIAS_INCAPACIDAD END AS DIAS_INCAPACIDAD,
+    NO_INCAPACIDAD,
+    TIPO_INCAPACIDAD,
+    CONTINGENCIA,
+    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_HUSI END AS VALOR_HUSI,
+    VALOR_AJUSTE,
+    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE DIAS_RECONOCIDOS END AS DIAS_RECONOCIDOS,
+    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_APROBADO END AS VALOR_APROBADO,
+    FECHA_PAGO_CONTABILIZACIÓN,
+    RC_HUSI,
+    DIF_VALOR_EPS_HUSI,
+    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_DIFERENCIA_EPS_CONTABILIDAD END AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+    ESTADO_FINAL_PROCESO,
+    ESTADO_CARGUE_INICIAL,
+    PERIODO_PLANTILLA,
+    OBSERVACIONES,
+    NIT_HUSI,
+    VALOR_CONTABILIDAD,
+    DIAS_CONTABILIDAD,
+    DIFERENCIA_HUSI_CONTABILIDAD,
+    VALOR_CONTABLE,
+    FECHA_CONTABLE,
+    CXC,
+    Valor_contable_pagado,
+    (Valor_aprobado_total - acumulado_pagado) AS [Deposito x aplicar]
+FROM Pagos
+ORDER BY ANO_RECEPCION DESC, NO_RADICACION, FECHA_CONTABLE;
+"
+
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No se encontraron registros para exportar.")
                 Return
             End If
+
             Using wb As New ClosedXML.Excel.XLWorkbook()
                 wb.Worksheets.Add(ds.Tables(0), "Historial")
                 Response.Clear()
@@ -474,6 +531,9 @@ Public Class ListadoHistoricoHusi
             reportarError("Error al exportar Excel: " & ex.Message)
         End Try
     End Sub
+
+
+
     Protected Sub btnExportarPdf_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnExportarPdf.Click
         Try
             Dim dt As DataTable = TryCast(Session("resultadoBusqueda"), DataTable)

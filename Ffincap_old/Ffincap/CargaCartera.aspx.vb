@@ -50,23 +50,17 @@ Public Class CargaCartera
             Dim numEmpleadosNoCargas As Integer = 0
             Dim listaNoCargados As New List(Of String)
             Dim resumenDiferencias As New System.Text.StringBuilder()
-
-
             If Not Me.FileUploader.HasFile Then
                 reportarError("El archivo especificado no existe. Favor validar.")
                 Return
             End If
-
             Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then Directory.CreateDirectory(uploadFolderPath)
-
             Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             FileUploader.SaveAs(csvFilePath)
-
             Dim fechaHoraColombia As DateTime = TimeZoneInfo.ConvertTime(DateTime.Now, TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"))
             Dim fechaActual As String = fechaHoraColombia.ToString("yyyy-MM-dd HH:mm:ss")
-
             Dim dtResumen As New DataTable()
             dtResumen.Columns.AddRange({
             New DataColumn("Recibo Caja"),
@@ -86,7 +80,6 @@ Public Class CargaCartera
             New DataColumn("VALAPR"),
             New DataColumn("RC_HUSI")
         })
-
             Using reader As New StreamReader(csvFilePath)
                 Dim leeCsvEncabezado As Boolean = False
                 While Not reader.EndOfStream
@@ -96,7 +89,6 @@ Public Class CargaCartera
                         leeCsvEncabezado = True
                         Continue While
                     End If
-
                     Dim dataParts As String() = line.Split(";"c)
                     totalIncapLeidas += 1
                     If dataParts.Length < 5 Then
@@ -104,19 +96,16 @@ Public Class CargaCartera
                         listaNoCargados.Add(dataParts(0).Trim())
                         Continue While
                     End If
-
                     Dim ReciboCaja As String = dataParts(0).Trim()
                     Dim nit As String = dataParts(1).Trim()
                     Dim FechaPago As String = dataParts(2).Trim()
                     Dim ValorReportado As String = dataParts(4).Trim()
-
                     Dim sql As String = $"SELECT 
                                         (SELECT COUNT(*) FROM {database}..EMPRESAS WHERE NIT='{nit}') AS NIT_EXISTE,
                                         (SELECT COUNT(*) FROM {database}..CARTERA WHERE RECIBO_CAJA='{ReciboCaja}' AND NIT='{nit}') AS RECIBO_EXISTE"
                     Dim dsVal = cls.CrearDS(sql)
                     Dim nitExiste As Integer = Convert.ToInt32(dsVal.Tables(0).Rows(0)("NIT_EXISTE"))
                     Dim reciboExiste As Integer = Convert.ToInt32(dsVal.Tables(0).Rows(0)("RECIBO_EXISTE"))
-
                     If reciboExiste = 0 AndAlso nitExiste > 0 Then
                         Dim fechaAcumula As DateTime
                         If Not DateTime.TryParse(FechaPago, fechaAcumula) Then
@@ -126,10 +115,8 @@ Public Class CargaCartera
                                      VALUES ('Fecha inválida para secuencial {ReciboCaja}. Valor: {FechaPago}', '{fechaActual}', 'ERROR', '{Session("usuario")}', 'Carga cartera', '{ReciboCaja}')")
                             Continue While
                         End If
-
                         Dim sqlNumrads As String = $"SELECT * FROM {database}..HISPAGOS WHERE NUMCOMPAG = '{ReciboCaja}'"
                         Dim dsRad = cls.CrearDS(sqlNumrads)
-
                         For Each fila In dsRad.Tables(0).Rows
                             Dim numrad As String = fila("NUMRAD").ToString()
                             Dim NUMDIAREC As String = fila("NUMDIAREC").ToString()
@@ -137,7 +124,6 @@ Public Class CargaCartera
                             Dim FECCOB As String = fila("FECCOB").ToString()
                             Dim sqlInfoRadicacion As String = $"SELECT * FROM {database}..RADICACIONES WHERE NUMRAD = '{numrad}'"
                             Dim dsInfo = cls.CrearDS(sqlInfoRadicacion)
-
                             If dsInfo.Tables(0).Rows.Count > 0 Then
                                 Dim cedula As String = dsInfo.Tables(0).Rows(0)("NUMERO_IDENTIFICACION").ToString()
                                 Dim fechaInicio As String = CDate(dsInfo.Tables(0).Rows(0)("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM-dd")
@@ -152,7 +138,6 @@ Public Class CargaCartera
                                 Dim sqlInfoEMPLEADO As String = $"SELECT * FROM {database}..EMPLEADO WHERE NUMERO_IDENTIFICACION = '{cedula}'"
                                 Dim dsInfoEMPLEADO = cls.CrearDS(sqlInfoEMPLEADO)
                                 Dim nombres As String = dsInfoEMPLEADO.Tables(0).Rows(0)("APELLIDOS_NOMBRES").ToString()
-
                                 Dim descripcionContingencia As String = ""
                                 If tipoContingencia <> "" Then
                                     Dim dsCont = cls.CrearDS($"SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA = '{tipoContingencia}'")
@@ -164,32 +149,25 @@ Public Class CargaCartera
                                 Dim prorroga As String = dsInfo.Tables(0).Rows(0)("PRORGA").ToString()
                                 Dim estadoIncapacidad As String = dsInfo.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString()
                                 Dim estadoCargueInicial = ObtenerEstadoInicial(estadoIncapacidad, prorroga, dias)
-
                                 Dim SqlEps As String = $" select * from  {database}.. empleado where numero_identificacion='{cedula}'"
                                 Dim dsInfoeps = cls.CrearDS(SqlEps)
                                 Dim codigoEps As String = dsInfoeps.Tables(0).Rows(0)("CODEPS").ToString()
                                 Dim codepss As String = $"select * from epss where eps='{codigoEps}'"
                                 Dim dscodepss = cls.CrearDS(codepss)
                                 Dim entidad As String = dscodepss.Tables(0).Rows(0)("NOMBRE_EPS").ToString()
-
                                 Dim sqlExisteHistorial As String = $"SELECT COUNT(*) AS Coincidencias FROM {database}..HISTORIAL_HUSI 
                                 WHERE NO_IDENTIFICACION = '{cedula}' AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio}' AND FECHA_FIN_INCAPACIDAD = '{fechaFin}' AND NO_RADICACION='{noRad}'"
                                 Dim dsHist = cls.CrearDS(sqlExisteHistorial)
-
                                 If Integer.Parse(dsHist.Tables(0).Rows(0)("Coincidencias").ToString()) > 0 Then
                                     Dim sqlValinc As String = $"SELECT VALINC FROM {database}..RADICACIONES WHERE NUMRAD = '{numrad}'"
                                     Dim valinc As Double = Convert.ToDouble(cls.EjecutarScalar(sqlValinc))
-
                                     Dim sqlPagos As String = $"SELECT COALESCE(SUM(VALAPR), 0) FROM {database}..HISPAGOS WHERE NUMRAD = '{numrad}'"
                                     Dim valapr As Double = Convert.ToDouble(cls.EjecutarScalar(sqlPagos))
-
                                     Dim sqldIAS As String = $"SELECT COALESCE(SUM(NUMDIAREC), 0) FROM {database}..HISPAGOS WHERE NUMRAD = '{numrad}'"
                                     Dim numdiarecT As Double = Convert.ToDouble(cls.EjecutarScalar(sqldIAS))
-
                                     Dim variacionCincoPorcT As Double = valinc * 0.05
                                     Dim nuevoEstado As String = If(valapr >= (valinc - variacionCincoPorcT), "7", "11")
                                     Dim descripcionEstado As String = If(nuevoEstado = "7", "PAGADA", "CXC PAGO PARCIAL")
-
                                     Dim diferenciaEpsHusi As String = valinc - valapr
                                     Dim sqlUpdateHistorial As String = $"
                                     UPDATE {database}..HISTORIAL_HUSI 
@@ -208,12 +186,10 @@ Public Class CargaCartera
                                         AND NO_RADICACION='{noRad}'
                                         AND SECUENCIAL_KACTUS='{Secuencial}'"
                                     cls.Ejecutar(sqlUpdateHistorial)
-
                                     Dim sqlUpdaterteps As String = $"UPDATE {database}..HISPAGOS SET FECPAG = '{FechaPago}' WHERE NUMRAD = '{numrad}' AND NUMDIAREC ='{numdiarecT}'"
                                     cls.Ejecutar(sqlUpdaterteps)
                                     Dim sqlUpdateRadic As String = $"UPDATE {database}..RADICACIONES SET TXTMEDTELCTO = '{Secuencial}' WHERE NUMRAD = '{numrad}'"
                                     cls.Ejecutar(sqlUpdateRadic)
-
                                     Dim sqlValCoin = $"
                                             WITH Coincidencias AS (
                                                 SELECT 
@@ -240,7 +216,6 @@ Public Class CargaCartera
                                         Dim valValaprCoinc As Decimal = 0D
                                         Decimal.TryParse(row("VALOR_APROBADO").ToString().Replace(".", "").Replace(",", ""), valAprobadoCoinc)
                                         Decimal.TryParse(row("VALAPR").ToString().Replace(".", "").Replace(",", ""), valValaprCoinc)
-
                                         dtCoincidencias.Rows.Add(
                                         row("NUMERO_IDENTIFICACION").ToString(),
                                         row("NO_RADICACION").ToString(),
@@ -268,7 +243,6 @@ Public Class CargaCartera
                                 End If
                             End If
                         Next
-
                         Dim sqlSuma = $"
                             SELECT 
                                 SUM(VALOR_APROBADO) AS TOTAL_VALOR_HUSI
@@ -294,7 +268,6 @@ Public Class CargaCartera
                         Dim mayor As String = If(valorHUSI > valorReportadoDecimal, "VALOR EN FYF", If(valorReportadoDecimal > valorHUSI, "VALOR REPORTADO", "IGUALES"))
                         resumenDiferencias.Append($"<tr><td>{ReciboCaja}</td><td>{valorHUSI:C0}</td><td>{valorReportadoDecimal:C0}</td><td>{diferencia:C0}</td><td>{mayor}</td></tr>")
                         dtResumen.Rows.Add(ReciboCaja, valorHUSI.ToString("C0"), valorReportadoDecimal.ToString("C0"), diferencia.ToString("C0"), mayor)
-
                         sql = $"INSERT INTO {database}..CARTERA (RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO) 
                         VALUES ('{ReciboCaja}', '{nit}', '{fechaAcumula:yyyy-MM-dd}', '{dataParts(3).Trim()}', '{dataParts(4).Trim()}')"
                         cls.Ejecutar(sql)
@@ -305,23 +278,18 @@ Public Class CargaCartera
                     End If
                 End While
             End Using
-
             Dim rutaResumenExcel As String = Server.MapPath("~/Upload/ResumenCartera.xlsx")
             If File.Exists(rutaResumenExcel) Then File.Delete(rutaResumenExcel)
             Using wb As New XLWorkbook()
                 wb.Worksheets.Add(dtResumen, "Resumen")
                 wb.SaveAs(rutaResumenExcel)
             End Using
-
             Dim rutaCoincidenciasExcel As String = Server.MapPath("~/Upload/DetalleCoincidencias.xlsx")
             If File.Exists(rutaCoincidenciasExcel) Then File.Delete(rutaCoincidenciasExcel)
             Using wb As New XLWorkbook()
                 wb.Worksheets.Add(dtCoincidencias, "Coincidencias")
                 wb.SaveAs(rutaCoincidenciasExcel)
             End Using
-
-
-
             Task.Run(Function() EnviarCorreoOAuth2(totalIncapLeidas,
             empleadosCargaExitosas,
             numEmpleadosNoCargas,
@@ -329,8 +297,6 @@ Public Class CargaCartera
             resumenDiferencias.ToString(),
             rutaResumenExcel,
             rutaCoincidenciasExcel))
-
-
             File.Delete(csvFilePath)
             ocultarProcesamientoOk()
             reportarExito($"Archivo: {FileUploader.FileName} fue cargado exitosamente.")
@@ -338,17 +304,14 @@ Public Class CargaCartera
             txtNumCargaExitosa.Text = empleadosCargaExitosas.ToString()
             txtNumCargaError.Text = numEmpleadosNoCargas.ToString()
             txtNumRadCargaError.Text = numEmpleadosNoCargas.ToString()
-
             lblTotalLeidas.Visible = True
             lblNumCargaExitosa.Visible = True
             lblNumCargaError.Visible = True
             lblNumRadCargaError.Visible = True
-
             txtTotalLeidas.Visible = True
             txtNumCargaExitosa.Visible = True
             txtNumCargaError.Visible = True
             txtNumRadCargaError.Visible = True
-
         Catch ex As Exception
             reportarError("Error durante la carga: " & ex.Message)
         End Try
@@ -405,7 +368,6 @@ Public Class CargaCartera
 
         Return graphClient
     End Function
-
     Private Async Function EnviarCorreoOAuth2(total As Integer,
                                          exitosos As Integer,
                                          errores As Integer,
@@ -416,59 +378,57 @@ Public Class CargaCartera
         Try
             Dim graphClient = Await GetGraphClient()
             Dim correoDestino = Session("Email").ToString()
-
-            ' Cuerpo del mensaje
             Dim mensaje As New Microsoft.Graph.Models.Message With {
             .Subject = "Servicio de Alertas y Notificaciones F & F Consultores",
             .Body = New Microsoft.Graph.Models.ItemBody With {
                 .ContentType = Microsoft.Graph.Models.BodyType.Html,
                 .Content =
-$"<html>
-<head>
-    <style>
-        body {{ font-family: 'Segoe UI', sans-serif; color: #333; }}
-        .container {{
-            background-color: #f9f9f9;
-            padding: 20px;
-            border-radius: 10px;
-            max-width: 700px;
-            margin: auto;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }}
-        table {{
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }}
-        th, td {{
-            padding: 10px;
-            border: 1px solid #ccc;
-            text-align: center;
-        }}
-        th {{ background-color: #eee; }}
-    </style>
-</head>
-<body>
-    <div class='container'>
-        <h2>Resumen de carga de cartera</h2>
-        <p><strong>Total registros leídos:</strong> {total}</p>
-        <p><strong>Registros cargados exitosamente:</strong> {exitosos}</p>
-        <p><strong>Registros con error:</strong> {errores}</p>
-        <p><strong>Recibo de caja no cargado:</strong> {radicacionesError}</p>
-        <h3>Diferencias de valores</h3>
-        <table>
-            <tr>
-                <th>Recibo Caja</th>
-                <th>VALOR FYF HISTORIAL</th>
-                <th>VALOR REPORTADO CARTERA</th>
-                <th>Diferencia</th>
-                <th>Mayor</th>
-            </tr>
-            {diferenciasHtml}
-        </table>
-    </div>
-</body>
-</html>"
+            $"<html>
+            <head>
+                <style>
+                    body {{ font-family: 'Segoe UI', sans-serif; color: #333; }}
+                    .container {{
+                        background-color: #f9f9f9;
+                        padding: 20px;
+                        border-radius: 10px;
+                        max-width: 700px;
+                        margin: auto;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+                    }}
+                    table {{
+                        width: 100%;
+                        border-collapse: collapse;
+                        margin-top: 20px;
+                    }}
+                    th, td {{
+                        padding: 10px;
+                        border: 1px solid #ccc;
+                        text-align: center;
+                    }}
+                    th {{ background-color: #eee; }}
+                </style>
+            </head>
+            <body>
+                <div class='container'>
+                    <h2>Resumen de carga de cartera</h2>
+                    <p><strong>Total registros leídos:</strong> {total}</p>
+                    <p><strong>Registros cargados exitosamente:</strong> {exitosos}</p>
+                    <p><strong>Registros con error:</strong> {errores}</p>
+                    <p><strong>Recibo de caja no cargado:</strong> {radicacionesError}</p>
+                    <h3>Diferencias de valores</h3>
+                    <table>
+                        <tr>
+                            <th>Recibo Caja</th>
+                            <th>VALOR FYF HISTORIAL</th>
+                            <th>VALOR REPORTADO CARTERA</th>
+                            <th>Diferencia</th>
+                            <th>Mayor</th>
+                        </tr>
+                        {diferenciasHtml}
+                    </table>
+                </div>
+            </body>
+            </html>"
             },
             .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
                 New Microsoft.Graph.Models.Recipient With {
@@ -476,10 +436,7 @@ $"<html>
                 }
             }
         }
-
-            ' Adjuntar archivos con Graph (no con System.Net.Mail)
             mensaje.Attachments = New List(Of Microsoft.Graph.Models.Attachment)()
-
             If Not String.IsNullOrEmpty(rutaExcel) AndAlso File.Exists(rutaExcel) Then
                 Dim bytes = File.ReadAllBytes(rutaExcel)
                 mensaje.Attachments.Add(New Microsoft.Graph.Models.FileAttachment With {
@@ -488,7 +445,6 @@ $"<html>
                 .ContentBytes = bytes
             })
             End If
-
             If Not String.IsNullOrEmpty(rutaCoincidenciasExcel) AndAlso File.Exists(rutaCoincidenciasExcel) Then
                 Dim bytes = File.ReadAllBytes(rutaCoincidenciasExcel)
                 mensaje.Attachments.Add(New Microsoft.Graph.Models.FileAttachment With {
@@ -497,28 +453,21 @@ $"<html>
                 .ContentBytes = bytes
             })
             End If
-
-            ' Enviar
             Dim sendMailBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
             .Message = mensaje,
             .SaveToSentItems = True
         }
-
             Await graphClient.Users(correoDestino).SendMail.PostAsync(sendMailBody)
-
         Catch ex As Exception
             reportarError("Error al enviar correo: " & ex.ToString())
         End Try
     End Function
-
-
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
         Try
             Dim prefijos As String() = {"lbl", "txt", "img", "tbl", "btn", "ddl", "gv", "mvi", "check"}
             Dim content As System.Web.UI.Control = Page.FindControl("ContentPlaceHolder2")
-
             If content IsNot Nothing Then
                 OcultarControles(content.Controls, prefijos)
             End If
@@ -526,13 +475,11 @@ $"<html>
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub OcultarControles(ByVal controls As System.Web.UI.ControlCollection, ByVal prefijos As String())
         For Each ctrl As System.Web.UI.Control In controls
             If ctrl.ID IsNot Nothing Then
                 For Each prefijo As String In prefijos
                     If ctrl.ID.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) Then
-                        ' Solo si se puede castear a WebControl (tiene propiedad Visible)
                         If TypeOf ctrl Is WebControl Then
                             CType(ctrl, WebControl).Visible = False
                         End If
@@ -540,8 +487,6 @@ $"<html>
                     End If
                 Next
             End If
-
-            ' Procesar hijos recursivamente
             If ctrl.HasControls() Then
                 OcultarControles(ctrl.Controls, prefijos)
             End If

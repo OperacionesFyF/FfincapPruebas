@@ -79,7 +79,11 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:BoundField DataField="TOTALPAGO" HeaderText="Valor Pagado" DataFormatString="{0:n0}" ItemStyle-ForeColor="Red">
+                        <asp:BoundField DataField="TOTALPAGO" HeaderText="Valor Pagado EPS" DataFormatString="{0:n0}" ItemStyle-ForeColor="Red">
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
+                        </asp:BoundField>
+                        <asp:BoundField DataField="TOTAL_ARL" HeaderText="Valor Pagado ARL" DataFormatString="{0:n0}" ItemStyle-ForeColor="Red">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>

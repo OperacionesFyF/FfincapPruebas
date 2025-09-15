@@ -1,5 +1,6 @@
 ﻿Imports System.Data.OleDb
 Imports System.Data.SqlClient
+Imports System.Globalization
 Imports System.IO
 Imports Microsoft.VisualBasic.FileIO
 Public Class CargarPagos
@@ -18,19 +19,37 @@ Public Class CargarPagos
             inicializarAdvertencia()
             inicializarError()
             inicializarExito()
+
+            If Not IsPostBack Then
+                LlenarEPS()
+            End If
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
+
+
 #End Region
 #Region "Acciones objetos"
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
         Try
-            CargarArchivo()
+
+            If String.IsNullOrWhiteSpace(ddlEPS.SelectedValue) Then
+                reportarError("Debe seleccionar una EPS.")
+                Exit Sub
+            End If
+            If ddlEPS.SelectedItem.Text.Trim().ToUpper() = "ALIANSALUD" Then
+                CargarArchivoAliansalud()
+            Else
+                CargarArchivo()
+            End If
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub btnResultado_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnResultado.Click
         Try
             Response.Redirect("~/ListadoCargaPagos.aspx", False)
@@ -40,30 +59,26 @@ Public Class CargarPagos
     End Sub
 #End Region
 #Region "Funciones usuario"
+    Private Sub CargarArchivoAliansalud()
 
-
+    End Sub
     Private Sub CargarArchivo()
         Try
             If Not FileUploader.HasFile Then
                 reportarError("El archivo especificado no existe. Favor validar.")
                 Return
             End If
-
             Dim usuario As String = Session("usuario")
             Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then
                 Directory.CreateDirectory(uploadFolderPath)
             End If
-
             Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             Dim fechaActual As Date = Date.Now
-
             sql = $"DELETE FROM {database}..PAGOS_RESULTADO_CARGA WHERE USUARIO_CARGA = '{usuario}'"
             ds = cls.CrearDS(sql)
-
             FileUploader.SaveAs(csvFilePath)
-
             Dim totalPagLeidos As Integer = 0
             Dim pagCargaExitosos As Integer = 0
             Dim pagNoCargos As Integer = 0
@@ -76,7 +91,6 @@ Public Class CargarPagos
                 Dim encabezadoLeido As Boolean = False
                 While Not parser.EndOfData
                     Dim dataParts As String() = parser.ReadFields()
-
                     If Not encabezadoLeido Then
                         encabezadoLeido = True
                         Continue While
@@ -159,7 +173,14 @@ Public Class CargarPagos
         End Try
     End Sub
     Private Function ParseFecha(fechaStr As String) As String
-        Return DateTime.ParseExact(fechaStr.Trim(), "yyyyMMdd", Nothing).ToString("yyyy-MM-dd")
+        If String.IsNullOrWhiteSpace(fechaStr) Then
+            Return String.Empty
+        End If
+        Dim fecha As DateTime
+        If DateTime.TryParse(fechaStr.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, fecha) Then
+            Return fecha.ToString("yyyy-MM-dd")
+        End If
+        Return String.Empty
     End Function
     Private Function DeterminarEstadoIncapacidad(incap As Integer, estado As String, tipo As String, valor As String) As String
         If incap <= 0 Then Return "No existe incap"
@@ -167,6 +188,27 @@ Public Class CargarPagos
         If tipo = "5" AndAlso {"0", "1"}.Contains(valor) Then Return "LMA SIN VL"
         Return "Ok"
     End Function
+
+    Private Sub LlenarEPS()
+        Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+        Dim query As String = "SELECT EPS, Nombre_EPS FROM EPSS WHERE Nombre_EPS IS NOT NULL ORDER BY Nombre_EPS ASC"
+
+        Using con As New SqlConnection(connectionString)
+            Using cmd As New SqlCommand(query, con)
+                con.Open()
+                Dim dt As New DataTable()
+                dt.Load(cmd.ExecuteReader())
+
+                ddlEPS.DataSource = dt
+                ddlEPS.DataTextField = "Nombre_EPS"
+                ddlEPS.DataValueField = "EPS"
+                ddlEPS.DataBind()
+            End Using
+        End Using
+
+        ddlEPS.Items.Insert(0, New ListItem("--Seleccione EPS--", "0"))
+    End Sub
+
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()

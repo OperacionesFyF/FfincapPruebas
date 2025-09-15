@@ -123,7 +123,17 @@
             Dim numRadicacion As String = hdfNumRadicado.Value
             Dim identificacion As String = hdfNumIdentificacion.Value
             Dim fechaInicioTexto As String = hdfFecInicio.Value
-            Dim fechaInicio As String = CDate(fechaInicioTexto).ToString("yyyy-MM-dd")
+            Dim fechaInicio As DateTime
+
+            If Not DateTime.TryParseExact(fechaInicioTexto, "dd/MM/yyyy",
+                              Globalization.CultureInfo.InvariantCulture,
+                              Globalization.DateTimeStyles.None, fechaInicio) Then
+                reportarError("Formato de fecha inválido: " & fechaInicioTexto)
+                Exit Sub
+            End If
+
+            Dim fechaInicioSql As String = fechaInicio.ToString("yyyy-MM-dd")
+
             Dim usuario As String = Session("usuario").ToString()
             sql = $"DELETE FROM {database}..AUT_SIN_PAGO_RES_CARGA 
                 WHERE ID = '{id}' 

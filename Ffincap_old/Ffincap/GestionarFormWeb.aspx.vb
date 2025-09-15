@@ -13,8 +13,8 @@ Imports PdfSharp.Pdf
 Imports PdfSharp.Pdf.IO
 Imports System.Web.UI
 Imports System.Web.UI.WebControls
-
-
+Imports iText.Kernel.Pdf
+Imports iText.Kernel.Utils
 
 Public Class GestionarFormWeb
     Inherits System.Web.UI.Page
@@ -38,15 +38,12 @@ Public Class GestionarFormWeb
             BindGrid()
         End If
     End Sub
-
     Private Sub BindGrid()
         Dim dt As DataTable = CType(Session("dtDatos"), DataTable)
         GridView1.DataSource = dt
         GridView1.DataBind()
     End Sub
-
 #Region "Acciones objetos"
-
     Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         Try
             If String.IsNullOrWhiteSpace(Me.txtFecDesde.Text) Then
@@ -70,7 +67,6 @@ Public Class GestionarFormWeb
                 End Using
             End Using
             Dim query As String = "SELECT * FROM RADICACIONES_FORMULARIOS WHERE CONVERT(DATE, FEC_RADICACION_SIST) BETWEEN @Fecha AND @Fechafin AND NIT = @NIT"
-
             Dim dt As New DataTable()
             Using conn As New SqlConnection(connectionString)
                 Using cmd As New SqlCommand(query, conn)
@@ -111,11 +107,13 @@ Public Class GestionarFormWeb
         Dim remoteDir As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
         Dim share = New ShareClient(AZURE_CONNECTION_STRING, shareName)
         Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
+
         If Not dirClient.Exists().Value Then
             lblMensaje.Text = $"No existe la carpeta: {remoteDir} en el File Share."
             lblMensaje.ForeColor = System.Drawing.Color.Red
             Exit Sub
         End If
+
         Dim pdfStreams As New List(Of MemoryStream)
         For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
             If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
@@ -127,29 +125,43 @@ Public Class GestionarFormWeb
                             stream.CopyTo(tmp)
                         End Using
                         tmp.Position = 0
-                        pdfStreams.Add(New MemoryStream(tmp.ToArray()))
+
+
+                        Dim unlockedBytes As Byte()
+                        Try
+                            unlockedBytes = DesbloquearPdfConPassword(tmp.ToArray(), numeroIdent)
+                        Catch ex As Exception
+
+                            unlockedBytes = tmp.ToArray()
+                        End Try
+
+                        pdfStreams.Add(New MemoryStream(unlockedBytes))
                     End Using
                 Catch ex As Exception
-
                     Continue For
                 End Try
             End If
         Next
+
         If pdfStreams.Count = 0 Then
-            lblMensaje.Text = " No se encontraron archivos PDF válidos para unir."
+            lblMensaje.Text = "No se encontraron archivos PDF válidos para unir."
             lblMensaje.ForeColor = System.Drawing.Color.Red
             Exit Sub
         End If
-        Dim outputDoc As New PdfDocument()
+
+
+        Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
         For Each msStream In pdfStreams
-            Dim input = PdfReader.Open(msStream, PdfDocumentOpenMode.Import)
+            Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msStream, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
             For i = 0 To input.PageCount - 1
                 outputDoc.AddPage(input.Pages(i))
             Next
         Next
+
         Dim mergedStream As New MemoryStream()
         outputDoc.Save(mergedStream, False)
         mergedStream.Position = 0
+
         Dim mergedName = $"{numRadicacion}.pdf"
         Response.Clear()
         Response.ContentType = "application/pdf"
@@ -158,6 +170,7 @@ Public Class GestionarFormWeb
         Response.Flush()
         Response.End()
     End Sub
+
     Protected Sub imgbttCargar_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim btn As ImageButton = CType(sender, ImageButton)
@@ -364,7 +377,6 @@ Public Class GestionarFormWeb
                           "FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' AND " &
                           "FECHA_FIN_INCAPACIDAD = '" & fechaFin & "' " &
                           "ORDER BY FECHA_FIN_INCAPACIDAD DESC"
-
                     ds = cls.CrearDS(sql)
                     If ds.Tables(0).Rows.Count > 0 Then
                         Dim NUMRAD As String = ds.Tables(0).Rows(0)("NUMRAD").ToString()
@@ -414,9 +426,11 @@ Public Class GestionarFormWeb
             Dim remoteDirOrigen As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
             Dim remoteDirDestino As String = $"{nit}/{numeroIdent}"
             Dim nombreArchivoUnido As String = $"{numRadicacion}.pdf"
+
             Try
                 Dim dirOrigen = share.GetDirectoryClient(remoteDirOrigen)
                 If Not dirOrigen.Exists().Value Then Continue For
+
                 Dim pdfStreams As New List(Of MemoryStream)
                 For Each item As ShareFileItem In dirOrigen.GetFilesAndDirectories()
                     If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
@@ -428,43 +442,74 @@ Public Class GestionarFormWeb
                                     stream.CopyTo(tmp)
                                 End Using
                                 tmp.Position = 0
-                                pdfStreams.Add(New MemoryStream(tmp.ToArray()))
+
+
+                                Dim unlockedBytes As Byte() = DesbloquearPdfConPassword(tmp.ToArray(), numeroIdent)
+                                pdfStreams.Add(New MemoryStream(unlockedBytes))
                             End Using
                         Catch ex As Exception
                             Continue For
                         End Try
                     End If
                 Next
+
                 If pdfStreams.Count = 0 Then Continue For
-                Dim outputDoc As New PdfDocument()
+
+
+                Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
                 For Each msStream In pdfStreams
-                    Dim input = PdfReader.Open(msStream, PdfDocumentOpenMode.Import)
+                    Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msStream, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
                     For i = 0 To input.PageCount - 1
                         outputDoc.AddPage(input.Pages(i))
                     Next
                 Next
+
                 Dim mergedStream As New MemoryStream()
                 outputDoc.Save(mergedStream, False)
                 mergedStream.Position = 0
+
+
                 Dim dirDestino = share.GetDirectoryClient(remoteDirDestino)
-                If Not dirDestino.Exists().Value Then
-                    dirDestino.Create()
-                End If
+                If Not dirDestino.Exists().Value Then dirDestino.Create()
+
                 Dim finalFileClient = dirDestino.GetFileClient(nombreArchivoUnido)
                 finalFileClient.Create(mergedStream.Length)
-                finalFileClient.UploadRange(New HttpRange(0, mergedStream.Length), mergedStream)
+
+                Dim blockSize As Integer = 4 * 1024 * 1024
+                Dim buffer(blockSize - 1) As Byte
+                Dim bytesRead As Integer
+                Dim offset As Long = 0
+
+                Do
+                    bytesRead = mergedStream.Read(buffer, 0, blockSize)
+                    If bytesRead > 0 Then
+                        Using chunkStream As New MemoryStream(buffer, 0, bytesRead)
+                            finalFileClient.UploadRange(New HttpRange(offset, bytesRead), chunkStream)
+                        End Using
+                        offset += bytesRead
+                    End If
+                Loop While bytesRead > 0
+
             Catch ex As Exception
                 Continue For
             End Try
         Next
-        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Proceso completado. PDFs unidos y subidos.');", True)
+
+        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Proceso completado. PDFs desbloqueados, unidos y subidos en bloques.');", True)
     End Sub
+
+
     Protected Sub btnDescargarPdfs_Click(sender As Object, e As EventArgs) Handles btnDescargarPdfs.Click
         Const shareName As String = "soportes"
         Const nit As String = "860015536"
-        Dim fechaActual As String = DateTime.Now.ToString("yyyyMMdd")
-        Dim rutaBaseLocal As String = $"C:\Users\Public\Operaciones\DescargasPDF\{fechaActual}"
+        Dim fechaIniSelec As String = CDate(Me.txtFecDesde.Text).ToString("yyyyMMdd")
 
+        Dim carpetaServidor As String = Server.MapPath("~/TempPdfs/")
+        If Not Directory.Exists(carpetaServidor) Then
+            Directory.CreateDirectory(carpetaServidor)
+        End If
+
+        Dim rutaBaseLocal As String = Path.Combine(carpetaServidor, fechaIniSelec)
         If Not Directory.Exists(rutaBaseLocal) Then
             Directory.CreateDirectory(rutaBaseLocal)
         End If
@@ -481,8 +526,6 @@ Public Class GestionarFormWeb
                 If GridView1.DataKeys IsNot Nothing AndAlso row.RowIndex < GridView1.DataKeys.Count Then
                     numRadicacion = GridView1.DataKeys(row.RowIndex)("NUM_RADICACION_WEB").ToString().Trim()
                 End If
-
-
                 If txtNumeroIdentificacion IsNot Nothing Then
                     numeroIdent = txtNumeroIdentificacion.Text.Trim()
                 End If
@@ -513,7 +556,17 @@ Public Class GestionarFormWeb
                                     stream.CopyTo(tmp)
                                 End Using
                                 tmp.Position = 0
-                                pdfStreams.Add(New MemoryStream(tmp.ToArray()))
+
+
+                                Dim pdfBytes As Byte() = tmp.ToArray()
+                                Try
+                                    pdfBytes = DesbloquearPdfConPassword(pdfBytes, numeroIdent)
+                                Catch ex As Exception
+                                    errores.Add($"El PDF {item.Name} no se pudo abrir con la contraseña {numeroIdent}: {ex.Message}")
+                                    Continue For
+                                End Try
+
+                                pdfStreams.Add(New MemoryStream(pdfBytes))
                             End Using
                         Catch ex As Exception
                             errores.Add($"Error al descargar {item.Name} en {remoteDir}: {ex.Message}")
@@ -528,14 +581,13 @@ Public Class GestionarFormWeb
                 End If
 
                 Try
-                    Dim outputDoc As New PdfDocument()
+                    Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
                     For Each msStream In pdfStreams
-                        Dim input = PdfReader.Open(msStream, PdfDocumentOpenMode.Import)
+                        Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msStream, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
                         For i = 0 To input.PageCount - 1
                             outputDoc.AddPage(input.Pages(i))
                         Next
                     Next
-
 
                     Dim rutaIdent As String = Path.Combine(rutaBaseLocal, numeroIdent)
                     If Not Directory.Exists(rutaIdent) Then
@@ -544,22 +596,51 @@ Public Class GestionarFormWeb
 
                     Dim rutaPDF As String = Path.Combine(rutaIdent, $"{numRadicacion}.pdf")
                     outputDoc.Save(rutaPDF)
-
                     totalUnidos += 1
-
                 Catch ex As Exception
                     errores.Add($"Error al unir y guardar PDF {numRadicacion}: {ex.Message}")
                 End Try
             End If
         Next
 
-        Dim mensajeFinal As String = $"PDFs generados: {totalUnidos}"
-        If errores.Count > 0 Then
-            mensajeFinal &= "\n\nErrores:\n" & String.Join("\n", errores)
+        Dim zipPath As String = rutaBaseLocal & ".zip"
+        If File.Exists(zipPath) Then
+            File.Delete(zipPath)
         End If
+        ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath)
 
-        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "msg", $"alert('{mensajeFinal}');", True)
+        Response.Clear()
+        Response.ContentType = "application/zip"
+        Response.AddHeader("Content-Disposition", $"attachment; filename={fechaIniSelec}.zip")
+        Response.TransmitFile(zipPath)
+        Response.Flush()
+        Try
+            Directory.Delete(rutaBaseLocal, True)
+            File.Delete(zipPath)
+        Catch
+        End Try
+        Response.End()
     End Sub
+    Private Function DesbloquearPdfConPassword(pdfBytes As Byte(), password As String) As Byte()
+        Using msInput As New MemoryStream(pdfBytes)
+            Using msOutput As New MemoryStream()
+                Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
+                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(password))
+
+                Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
+                    Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
+                        Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
+
+                        End Using
+                    End Using
+                End Using
+
+                Return msOutput.ToArray()
+            End Using
+        End Using
+    End Function
+
+
 
     Protected Sub chkSelectAll_CheckedChanged(sender As Object, e As EventArgs)
         Dim chkAll As CheckBox = CType(sender, CheckBox)
@@ -753,7 +834,6 @@ Public Class GestionarFormWeb
     End Function
     Private Function ObtenerDocsFaltantes(tipo As String, docIncMed As String, docResAte As String, docFotCed As String, docRegCiv As String, docFurips As String, docIncMad As String) As String
         Dim faltan As New List(Of String)
-
         If tipo = "GENERAL" Then
             If docIncMed = "N" Then faltan.Add("Incapacidad médica")
             If docFotCed = "N" Then faltan.Add("Fotocopia cédula")
@@ -777,7 +857,6 @@ Public Class GestionarFormWeb
             If docFotCed = "N" Then faltan.Add("Fotocopia cédula")
             If docResAte = "N" Then faltan.Add("Resumen de atención")
         End If
-
         Return String.Join(", ", faltan)
     End Function
     Protected Sub btnExcelVpn_Click(sender As Object, e As EventArgs) Handles btnExcelVpn.Click
@@ -837,10 +916,8 @@ Public Class GestionarFormWeb
                 row("RUTA_PDF") = $"rutaServidorHusi/{nombrePDF}"
                 row("NOMBRE_PDF") = nombrePDF
             Next
-
             Dim wb As New ClosedXML.Excel.XLWorkbook()
             Dim ws = wb.Worksheets.Add("csv_pdfs_husi")
-
             Dim currentRow As Integer = 1
             For Each row As DataRow In ds.Tables(0).Rows
                 For colIndex As Integer = 0 To ds.Tables(0).Columns.Count - 1
@@ -848,22 +925,17 @@ Public Class GestionarFormWeb
                 Next
                 currentRow += 1
             Next
-
-
             Dim fileName = $"csv_pdfs_husi.xlsx"
             Dim filePath = HttpContext.Current.Server.MapPath("~/TempExcel/" & fileName)
             Dim carpetaTemporal = Path.GetDirectoryName(filePath)
             If Not Directory.Exists(carpetaTemporal) Then Directory.CreateDirectory(carpetaTemporal)
             wb.SaveAs(filePath)
-
-
             HttpContext.Current.Response.Clear()
             HttpContext.Current.Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             HttpContext.Current.Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
             HttpContext.Current.Response.TransmitFile(filePath)
             HttpContext.Current.Response.Flush()
             HttpContext.Current.ApplicationInstance.CompleteRequest()
-
             Return True
         Catch ex As Exception
             reportarError("Error al generar Excel: " & ex.Message)
@@ -872,14 +944,15 @@ Public Class GestionarFormWeb
     End Function
     Private Function ObtenerRutaBaseLocal() As String
         Dim fechaActual As String = DateTime.Now.ToString("yyyyMMdd")
-        Dim rutaBaseLocal As String = $"C:\Users\Public\Operaciones\{fechaActual}\HUSI"
-
+        Dim carpetaDescargas As String = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
+        Dim rutaBaseLocal As String = Path.Combine(carpetaDescargas, fechaActual, "HUSI")
         If Not Directory.Exists(rutaBaseLocal) Then
             Directory.CreateDirectory(rutaBaseLocal)
         End If
 
         Return rutaBaseLocal
     End Function
+
     Private Function ProcesarFila(row As GridViewRow, nit As String, rutaBaseLocal As String, ByRef errores As List(Of String), fechaIniSelec As String) As Boolean
         Const shareName As String = "soportes"
 
@@ -908,7 +981,6 @@ Public Class GestionarFormWeb
             End If
 
             Dim pdfStreams As New List(Of MemoryStream)
-
             For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
                 If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
                     Dim fileClient = dirClient.GetFileClient(item.Name)
@@ -932,24 +1004,27 @@ Public Class GestionarFormWeb
                 Return False
             End If
 
-            Dim outputDoc As New PdfDocument()
+            ' Usa PdfSharp explícitamente
+            Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
             For Each msStream In pdfStreams
-                Dim input = PdfReader.Open(msStream, PdfDocumentOpenMode.Import)
+                Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msStream, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
                 For i = 0 To input.PageCount - 1
                     outputDoc.AddPage(input.Pages(i))
                 Next
             Next
+
             Dim rutaPDF As String = Path.Combine(rutaBaseLocal, $"{numeroIdent}_{numRadicacion}_{fechaYyyymmdd}.pdf")
             outputDoc.Save(rutaPDF)
+
             Return True
         Catch ex As Exception
             errores.Add($"Error al procesar fila {row.RowIndex + 1}: {ex.Message}")
             Return False
         End Try
     End Function
+
     Private Function CrearTablaTemporal() As DataTable
         Dim dt As New DataTable()
-
         dt.Columns.Add("NUM_RADICACION_WEB")
         dt.Columns.Add("NIT")
         dt.Columns.Add("OBSERVACION")
@@ -980,12 +1055,10 @@ Public Class GestionarFormWeb
         dt.Columns.Add("CAUDEV")
         dt.Columns.Add("FLGREL")
         dt.Columns.Add("TXTMEDRM")
-
         Return dt
     End Function
     Protected Sub btnAgregarFila_Click(sender As Object, e As EventArgs)
         Try
-
             If GridView1.FooterRow Is Nothing Then
                 reportarError("No se puede agregar fila: el GridView no tiene FooterRow.")
                 Return
@@ -1046,7 +1119,6 @@ Public Class GestionarFormWeb
             reportarError("Error al cambiar de página: " & ex.Message)
         End Try
     End Sub
-
 #End Region
 #Region "Funciones empleado"
     Private Sub descargarPdfs()

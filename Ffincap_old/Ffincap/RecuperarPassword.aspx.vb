@@ -3,6 +3,10 @@ Imports System.Data.SqlClient
 Imports System.Net
 Imports System.Net.Mail
 Imports System.Threading
+Imports System.Threading.Tasks
+Imports Azure.Identity
+Imports ClosedXML.Excel
+Imports Microsoft.Graph
 Imports OfficeOpenXml.FormulaParsing.Excel.Functions
 
 Public Class RecuperarPassword
@@ -21,7 +25,7 @@ Public Class RecuperarPassword
     End Sub
 
 
-    Protected Sub btnVerificar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnVerificar.Click
+    Protected Async Sub btnVerificar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnVerificar.Click
 
         Dim correoIngresado As String = txtCodigo.Text.Trim()
         If String.IsNullOrEmpty(correoIngresado) Then
@@ -38,7 +42,8 @@ Public Class RecuperarPassword
                 Dim nuevaContrasena As String = GenerarContrasenaProvisional(8)
                 Dim sqlUpdate As String = "UPDATE " & database & "..usuarios SET CLAVE = '" & nuevaContrasena & "' , CAMBIARCLAVE='1' WHERE EMAIL = '" & correoIngresado & "'"
                 cls.Ejecutar(sqlUpdate)
-                EnviarCorreo(correoIngresado, nombre, nuevaContrasena)
+                Await EnviarCorreoReporte(correoIngresado, nombre, nuevaContrasena)
+
                 lblMensaje.ForeColor = System.Drawing.Color.Green
                 lblMensaje.Text = "Se ha enviado una contraseña provisional a su correo."
                 btnVolverLogin.Visible = True
@@ -71,48 +76,42 @@ Public Class RecuperarPassword
 
         Return resultado.ToString()
     End Function
+    Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
+        sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo"
+        Dim ds As DataSet = cls.CrearDS(sql)
+        Dim tenantId As String = ""
+        Dim clientId As String = ""
+        Dim clientSecret As String = ""
+        Dim Correo As String = ""
+        If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+            Dim row As DataRow = ds.Tables(0).Rows(0)
 
-    Private Function ObtenerConfiguracionCorreo() As (String, String, String, Integer)
-        Dim correo As String = ""
-        Dim clave As String = ""
-        Dim host As String = ""
-        Dim puerto As Integer = 587
-        Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
-        Using con As New SqlConnection(connectionString)
-            Dim query As String = "SELECT TOP 1 Correo, Clave, Host, Puerto FROM ConfiguracionCorreo"
-            Using cmd As New SqlCommand(query, con)
-                con.Open()
-                Using reader = cmd.ExecuteReader()
-                    If reader.Read() Then
-                        correo = reader("Correo").ToString()
-                        clave = reader("Clave").ToString()
-                        host = reader("Host").ToString()
-                        If Not IsDBNull(reader("Puerto")) Then
-                            puerto = Convert.ToInt32(reader("Puerto"))
-                        End If
-                    End If
-                End Using
-            End Using
-        End Using
-        Return (correo, clave, host, puerto)
+            tenantId = row("tenantId").ToString()
+            clientId = row("clientId").ToString()
+            clientSecret = row("clientSecret").ToString()
+
+            Correo = row("Correo").ToString()
+        Else
+        End If
+        Dim clientSecretCredential As New ClientSecretCredential(
+        tenantId,
+        clientId,
+        clientSecret
+    )
+        Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
+        Return graphClient
     End Function
-    Private Sub EnviarCorreo(ByVal correoDestino As String, ByVal nombre As String, ByRef nuevaContrasena As String)
+    Private Async Function EnviarCorreoReporte(correoIngresado As String, nombre As String, nuevaContrasena As String) As Task
         Try
-            Dim configuracion = ObtenerConfiguracionCorreo()
-            Dim correoOrigen As String = configuracion.Item1
-            Dim clave As String = configuracion.Item2
-            Dim host As String = configuracion.Item3
-            Dim puerto As Integer = configuracion.Item4
-            Dim smtp As New SmtpClient(host)
-            smtp.Port = puerto
-            smtp.Credentials = New NetworkCredential(correoOrigen, clave)
-            smtp.EnableSsl = True
-            Dim mensaje As New MailMessage()
-            mensaje.From = New MailAddress(correoOrigen, "F Y F Consultores - Notificaciones")
-            mensaje.To.Add(correoDestino)
-            mensaje.IsBodyHtml = True
-            mensaje.Subject = "Servicio de Alertas y Notificaciones  F & F Consultores"
-            mensaje.Body = $"
+            Dim graphClient As GraphServiceClient = Await GetGraphClient()
+            Dim correoDestino As String = correoIngresado
+            If String.IsNullOrWhiteSpace(correoDestino) Then
+                lblError.Text = "No se ha definido un correo de destino en la sesión."
+                lblError.Visible = True
+                Return
+            End If
+
+            Dim contenidoHtml As String = $"
 <html>
 <head>
     <style>
@@ -217,18 +216,47 @@ Public Class RecuperarPassword
 </body>
 </html>"
 
+            Dim mensaje As New Microsoft.Graph.Models.Message With {
+            .Subject = $"Servicio de Alertas y Notificaciones F & F Consultores",
+            .Body = New Microsoft.Graph.Models.ItemBody With {
+                .ContentType = Microsoft.Graph.Models.BodyType.Html,
+                .Content = contenidoHtml
+            },
+            .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
+                New Microsoft.Graph.Models.Recipient With {
+                    .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {
+                        .Address = correoDestino
+                    }
+                }
+            }
+        }
 
-            smtp.Send(mensaje)
+            Dim remitente As String = ""
+            sql = "SELECT TOP 1 Correo FROM " & database & "..ConfiguracionCorreo"
+            Dim ds As DataSet = cls.CrearDS(sql)
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                remitente = ds.Tables(0).Rows(0)("Correo").ToString()
+            End If
+
+            Await graphClient.Users(remitente).SendMail.PostAsync(
+            New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
+                .Message = mensaje,
+                .SaveToSentItems = True
+            }
+        )
+
         Catch ex As Exception
-            Me.lblMensaje.Text = "Error enviando el correo: " & ex.Message
+            lblError.Text = "Error al enviar el correo: " & ex.ToString()
+            lblError.Visible = True
             Dim zonaHorariaColombia As TimeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time")
             Dim fechaActual As String = TimeZoneInfo.ConvertTime(DateTime.Now, zonaHorariaColombia).ToString("yyyy-MM-dd HH:mm:ss")
-            Dim mensajeError As String = "Error enviando el correo: " & ex.Message
+            Dim mensajeError As String = "Error enviando el correo de recuperacion: " & ex.Message
             Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "Desconocido")
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
                                "VALUES ('" & mensajeError.Replace("'", "''") & "', '" & fechaActual &
-                               "', 'ERROR', '" & usuario.Replace("'", "''") & "', 'Error', '540')"
+                               "', 'ERROR', '" & usuario.Replace("'", "''") & "', 'Error correo recuperacion', '540')"
             cls.Ejecutar(logSql)
         End Try
-    End Sub
+    End Function
+
 End Class

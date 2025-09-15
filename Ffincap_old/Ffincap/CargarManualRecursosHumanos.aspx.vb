@@ -24,14 +24,7 @@ Public Class CargarManualRecursosHumanos
                     hdfSecuancial.Value = row("SECUENCIAL_INCAPACIDAD").ToString()
                     hdfId.Value = row("SECUENCIAL_INCAPACIDAD").ToString()
                     hdfNumeroIdenti.Value = row("NUMERO_IDENTIFICACION").ToString()
-                    hdfFecIni.Value = row("
-
-
-
-
-
-
-_INICIO").ToString()
+                    hdfFecIni.Value = row("FECHA_INICIO").ToString()
                     hdfFecFin.Value = row("FECHA_FIN").ToString()
                     hdfDias.Value = row("NUMERO_DIAS").ToString()
                 Else

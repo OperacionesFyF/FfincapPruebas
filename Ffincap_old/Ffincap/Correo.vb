@@ -636,7 +636,7 @@ Public Class Correo
                         .Body = mensajeRadCompEmpl,
                         .IsBodyHtml = True
                     }
-                mensajeEmpleado.CC.Add("mammartinez@husi.org.co")
+
 
                 clienteSmtp.Send(mensajeEmpleado)
 
@@ -647,7 +647,7 @@ Public Class Correo
                     .Body = mensajeAnalista,
                     .IsBodyHtml = True
                 }
-                mensajeEmpleado.CC.Add("mammartinez@husi.org.co")
+
 
                 clienteSmtp.Send(mensajeEmpleado)
             End If

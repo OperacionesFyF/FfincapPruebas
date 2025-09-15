@@ -1,4 +1,4 @@
-<%@ Page Language="VB" AutoEventWireup="true" CodeBehind="RecuperarPassword.aspx.vb" Inherits="Ffincap.RecuperarPassword" %>
+<%@ Page Language="VB"  Async="true" AutoEventWireup="true" CodeBehind="RecuperarPassword.aspx.vb" Inherits="Ffincap.RecuperarPassword" %>
 
 <!DOCTYPE html>
 <html lang="es">
@@ -142,6 +142,8 @@
             <asp:Label ID="lblMensaje" runat="server" CssClass="error-message"></asp:Label>
             <asp:Button ID="btnVolverLogin" runat="server" Text="Iniciar sesion" CssClass="btn" OnClick="btnVolverLogin_Click" Visible="false" />
         </div>
+                 <asp:Label ID="lblSuccess" runat="server" CssClass="success" Visible="false" />
+ <asp:Label ID="lblError" runat="server" CssClass="error" Visible="false" />
     </form>
 </body>
 </html>

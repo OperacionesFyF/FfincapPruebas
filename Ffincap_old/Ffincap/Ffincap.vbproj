@@ -67,6 +67,9 @@
     <Reference Include="Azure.Storage.Files.Shares, Version=12.22.0.0, Culture=neutral, PublicKeyToken=92742159e12e44c8, processorArchitecture=MSIL">
       <HintPath>..\packages\Azure.Storage.Files.Shares.12.22.0\lib\netstandard2.0\Azure.Storage.Files.Shares.dll</HintPath>
     </Reference>
+    <Reference Include="Azure.Storage.Queues, Version=12.23.0.0, Culture=neutral, PublicKeyToken=92742159e12e44c8, processorArchitecture=MSIL">
+      <HintPath>..\packages\Azure.Storage.Queues.12.23.0\lib\netstandard2.0\Azure.Storage.Queues.dll</HintPath>
+    </Reference>
     <Reference Include="BouncyCastle.Crypto, Version=1.8.9.0, Culture=neutral, PublicKeyToken=0e99375e54769942, processorArchitecture=MSIL">
       <HintPath>..\packages\Portable.BouncyCastle.1.8.9\lib\net40\BouncyCastle.Crypto.dll</HintPath>
     </Reference>
@@ -527,11 +530,13 @@
     <Content Include="Imagenes\emp\emp_VigilanciaSantafe.png" />
     <Content Include="Imagenes\emp\emp_Zoficol.png" />
     <Content Include="Imagenes\error.jpg" />
+    <Content Include="Imagenes\excel.png" />
     <Content Include="Imagenes\exito.png" />
     <Content Include="Imagenes\fondo azul claro.jpg" />
     <Content Include="Imagenes\fondo azul oscuro.jpg" />
     <Content Include="Imagenes\fondo claro.jpg" />
     <Content Include="Imagenes\logoEjemploFormExterno.png" />
+    <Content Include="Imagenes\pdf.png" />
     <Content Include="Imagenes\rechazada.png" />
     <Content Include="Imagenes\rm222-mind-31.jpg" />
     <Content Include="Imagenes\seleccionar.png" />

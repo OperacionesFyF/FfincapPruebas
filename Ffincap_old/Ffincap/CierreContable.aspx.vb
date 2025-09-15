@@ -62,37 +62,27 @@ Public Class CierreContable
             Dim pdfDoc As New PdfDocument(writer)
             Dim document As New Document(pdfDoc, PageSize.A4)
             document.SetMargins(80, 36, 80, 36)
-
-
             Dim titleFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
             Dim normalFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
             Dim azulOscuro = New DeviceRgb(0, 70, 127)
-
             Dim imgPathLeft As String = HttpContext.Current.Server.MapPath("~/Imagenes/emp/emp_fyf.png")
             Dim imgPathRight As String = HttpContext.Current.Server.MapPath("~/Imagenes/emp/emp_sanignacio.png")
-
             If File.Exists(imgPathLeft) Then
                 Dim imgLeft = New iText.Layout.Element.Image(ImageDataFactory.Create(imgPathLeft))
                 imgLeft.SetFixedPosition(36, pdfDoc.GetDefaultPageSize().GetTop() - 60).ScaleToFit(100, 50)
                 document.Add(imgLeft)
             Else
-
                 Console.WriteLine("No se encontró la imagen izquierda: " & imgPathLeft)
             End If
-
             If File.Exists(imgPathRight) Then
                 Dim imgRight = New iText.Layout.Element.Image(ImageDataFactory.Create(imgPathRight))
                 imgRight.SetFixedPosition(pdfDoc.GetDefaultPageSize().GetWidth() - 136, pdfDoc.GetDefaultPageSize().GetTop() - 60).ScaleToFit(100, 50)
                 document.Add(imgRight)
             Else
-
                 Console.WriteLine("No se encontró la imagen derecha: " & imgPathRight)
             End If
-
             document.Add(New Paragraph("COMPROBANTE CIERRE CONTABLE HOSPITAL SAN IGNACION").SetFont(titleFont).SetFontSize(12).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
             document.Add(New Paragraph(" "))
-
-
             Dim info As New iText.Layout.Element.Table(UnitValue.CreatePercentArray({1, 2}))
             info.UseAllAvailableWidth()
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph("Empresa:").SetFont(titleFont).SetFontSize(9)))
@@ -105,76 +95,62 @@ Public Class CierreContable
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph(fecha.ToString("dd/MM/yyyy")).SetFont(normalFont).SetFontSize(9)))
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph("Total registros procesados:").SetFont(titleFont).SetFontSize(9)))
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph(totalRegistros.ToString("N0")).SetFont(normalFont).SetFontSize(9)))
-
             document.Add(info)
-
             document.Add(New Paragraph(" "))
-
-
             Dim tablaResumen = CrearTablaGerencial(2, {"Concepto", "Valor"})
             AgregarFila(tablaResumen, {"Total valor incapacidad", "$" & TotalValorIncapacidad.ToString("N0")})
             AgregarFila(tablaResumen, {"Total pagado", "$" & totalAprobado.ToString("N0")})
-            AgregarFila(tablaResumen, {"Diferencia", "$" & diferencia.ToString("N0")})
+            AgregarFila(tablaResumen, {"Saldo", "$" & diferencia.ToString("N0")})
             document.Add(tablaResumen)
-
             document.Add(New Paragraph(" "))
-
-            Dim resumenPorEstado = From row In dt.AsEnumerable()
-                                   Group row By Estado = row.Field(Of String)("ESTADO_CARGUE_INICIAL") Into Grupo = Group
-                                   Let ValorHusi = Grupo.Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
-                                   Let ValorAprobado = Grupo.
-                           Where(Function(r) Not String.IsNullOrEmpty(r("RC_HUSI").ToString()) AndAlso
-                                             Not String.IsNullOrEmpty(r("FECHA_PAGO_CONTABILIZACIÓN").ToString())).
-                           Sum(Function(r) ToSafeDecimal(r("VALOR_APROBADO")))
-                                   Select Estado,
-                              Cantidad = Grupo.Count(),
-                              ValorHusi,
-                              ValorAprobado,
-                              ValorPendiente = ValorHusi - ValorAprobado
-
-
-            document.Add(New Paragraph("Totales por Estado").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
+            Dim resumenPorAno = From row In dt.AsEnumerable()
+                                Group row By Ano = row.Field(Of Integer)("ANO_RECEPCION") Into Grupo = Group
+                                Let ValorHusi = Grupo.Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
+                                Let ValorAprobado = Grupo.
+                        Where(Function(r) Not String.IsNullOrEmpty(r("RC_HUSI").ToString()) AndAlso
+                                          Not String.IsNullOrEmpty(r("FECHA_PAGO_CONTABILIZACIÓN").ToString())).
+                        Sum(Function(r) ToSafeDecimal(r("VALOR_APROBADO")))
+                                Select Ano,
+                           Cantidad = Grupo.Count(),
+                           ValorHusi,
+                           ValorAprobado,
+                           ValorPendiente = ValorHusi - ValorAprobado
+            document.Add(New Paragraph("Totales por Año").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
             document.Add(New Paragraph(" "))
-
-            Dim tablaPorEstado = CrearTablaGerencial(5, {"Estado", "Cantidad", "Valor incapacidad", "Valor pagado", "Pendiente"})
-            For Each item In resumenPorEstado
-                AgregarFila(tablaPorEstado, {
-                item.Estado,
-                item.Cantidad.ToString("N0"),
-                "$" & item.ValorHusi.ToString("N0"),
-                "$" & item.ValorAprobado.ToString("N0"),
-                "$" & item.ValorPendiente.ToString("N0")
-            })
+            Dim tablaPorAno = CrearTablaGerencial(4, {"Año", "Valor incapacidad", "Valor pagado", "Pendiente"})
+            For Each item In resumenPorAno
+                AgregarFila(tablaPorAno, {
+                    item.Ano,
+                    "$" & item.ValorHusi.ToString("N0"),
+                    "$" & item.ValorAprobado.ToString("N0"),
+                    "$" & item.ValorPendiente.ToString("N0")
+                })
             Next
-            document.Add(tablaPorEstado)
-
+            document.Add(tablaPorAno)
             Dim resumenPorEPS = From row In dt.AsEnumerable()
-                                Group row By EPS = row.Field(Of String)("EPS") Into Grupo = Group
+                                Group row By EPS = row.Field(Of String)("EPS"),
+                                    Anio = row.Field(Of Integer)("ANO_RECEPCION") Into Grupo = Group
                                 Let ValorHusi = Grupo.Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
                                 Let ValorPagado = Grupo.
                         Where(Function(r) Not String.IsNullOrEmpty(r("RC_HUSI").ToString()) AndAlso
                                           Not String.IsNullOrEmpty(r("FECHA_PAGO_CONTABILIZACIÓN").ToString())).
                         Sum(Function(r) ToSafeDecimal(r("VALOR_APROBADO")))
                                 Select EPS,
+                           Anio,
                            Cantidad = Grupo.Count(),
                            ValorHusi,
                            ValorPagado,
                            ValorPendiente = ValorHusi - ValorPagado
 
-
-
-            document.Add(New Paragraph("Totales por EPS").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
+            document.Add(New Paragraph("Totales por EPS y Año").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
             document.Add(New Paragraph(" "))
-
-            Dim tablaPorEPS = CrearTablaGerencial(5, {"EPS", "Cantidad", "Valor incapacidad", "Valor Pagado", "Pendiente"})
-            For Each item In resumenPorEPS
+            Dim tablaPorEPS = CrearTablaGerencial(3, {"EPS", "Año Recepción", "Saldo"})
+            For Each item In resumenPorEPS.OrderBy(Function(x) x.EPS).ThenBy(Function(x) x.Anio)
                 AgregarFila(tablaPorEPS, {
-                    item.EPS,
-                    item.Cantidad.ToString("N0"),
-                    "$" & item.ValorHusi.ToString("N0"),
-                    "$" & item.ValorPagado.ToString("N0"),
-                    "$" & item.ValorPendiente.ToString("N0")
-                })
+                item.EPS,
+                item.Anio.ToString(),
+                "$" & item.ValorPendiente.ToString("N0")
+                          })
             Next
             document.Add(tablaPorEPS)
             document.Add(New Paragraph(" "))
@@ -272,7 +248,10 @@ Public Class CierreContable
             Dim mes As Integer = fecha.Month
             Dim anio As Integer = fecha.Year
             Dim usuarioRegistro As String = Session("usuario")
-            Dim sql = $"SELECT * FROM {database}..HISTORIAL_HUSI ORDER BY ANO_RECEPCION DESC"
+            Dim sql = $"SELECT * 
+                   FROM {database}..HISTORIAL_HUSI 
+                   WHERE FECHA_ACUMULA <= '{fecha:yyyy-MM-dd}'
+                   ORDER BY ANO_RECEPCION DESC"
             Dim dt As DataTable = cls.CrearDS(sql).Tables(0)
             If dt.Rows.Count = 0 Then
                 reportarAdvertencia("No hay datos para exportar.")

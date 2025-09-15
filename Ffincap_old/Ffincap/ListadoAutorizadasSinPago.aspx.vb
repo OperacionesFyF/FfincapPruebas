@@ -76,15 +76,19 @@ Public Class ListadoAutorizadasSinPago
             " WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
+            Dim fecInicio As Date = DateTime.ParseExact(Me.hdfFecInicio.Value, "dd/MM/yyyy", Globalization.CultureInfo.InvariantCulture)
+            Dim fecFinal As Date = DateTime.ParseExact(Me.hdfFecFinal.Value, "dd/MM/yyyy", Globalization.CultureInfo.InvariantCulture)
+
             sql = " UPDATE " & database & "..RADICACIONES SET " &
-                                " ESTADO_INCAPACIDAD = '12'" &
-                                " WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
-                                " NIT = '" & nit & "' AND " &
-                                " ESTADO_INCAPACIDAD <> '8' AND " &
-                                " ESTADO_INCAPACIDAD = '9' AND " &
-                                " NUMERO_IDENTIFICACION = '" & Me.hdfNumIdentificacion.Value & "' AND " &
-                                " FECHA_INICIO_INCAPACIDAD = '" & CDate(Me.hdfFecInicio.Value).ToString("yyyy-MM-dd") & "' AND " &
-                                " FECHA_FIN_INCAPACIDAD = '" & CDate(Me.hdfFecFinal.Value).ToString("yyyy-MM-dd") & "'"
+      " ESTADO_INCAPACIDAD = '12'" &
+      " WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
+      " NIT = '" & nit & "' AND " &
+      " ESTADO_INCAPACIDAD <> '8' AND " &
+      " ESTADO_INCAPACIDAD = '9' AND " &
+      " NUMERO_IDENTIFICACION = '" & Me.hdfNumIdentificacion.Value & "' AND " &
+      " FECHA_INICIO_INCAPACIDAD = '" & fecInicio.ToString("yyyy-MM-dd") & "' AND " &
+      " FECHA_FIN_INCAPACIDAD = '" & fecFinal.ToString("yyyy-MM-dd") & "'"
+
             cls.Ejecutar(sql)
             ocultarMensajes()
             mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)

@@ -1,4 +1,5 @@
 ﻿Imports System.Web.UI.WebControls.Expressions
+Imports Azure.Storage.Files.Shares
 
 Public Class ListadoIncapacidades
 
@@ -16,6 +17,10 @@ Public Class ListadoIncapacidades
 #Region "Acciones Forma"
 
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
+        If Request.QueryString("vistaPDF") = "true" Then
+            MostrarPdfDesdeAzure()
+            Return
+        End If
         Try
             inicializarAdvertencia()
             inicializarError()
@@ -136,28 +141,102 @@ Public Class ListadoIncapacidades
                 Me.grdConfi.DataSource = ds
                 Me.grdConfi.DataBind()
             End If
-            '''''' FIN NUEVO 30/11/2023 - 04/12/2023
 
-            '''''' INICIO ANTIGUO 30/11/2023
-            'sql = "SELECT *" &
-            '" FROM " & database & "..RADICACIONES" &
-            '" WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD = '1' AND " &
-            '" ( NO_RADICACION like '%" & Me.txtBusqueda.Text.Trim & "%' " &
-            '" OR FECHA_RECEPCION like '%" & Me.txtBusqueda.Text.Trim & "%' " &
-            '" OR NUMERO_IDENTIFICACION like '%" & Me.txtBusqueda.Text.Trim & "%' ) ORDER BY FECHA_RECEPCION"
-            'ds = cls.CrearDS(sql)
-            '
-            'If ds.Tables(0).Rows.Count = 0 Then
-            '    reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de busqueda.")
-            'End If
-            'Me.grdConfi.DataSource = ds
-            'Me.grdConfi.DataBind()
-            '''''' FIN ANTIGUO 30/11/2023
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
+    Protected Sub UnirYDescargarPdfs_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim boton As ImageButton = CType(sender, ImageButton)
+            Dim fila As GridViewRow = CType(boton.NamingContainer, GridViewRow)
 
+            If fila.RowIndex < 0 OrElse grdConfi.DataKeys Is Nothing OrElse grdConfi.DataKeys.Count <= fila.RowIndex Then
+                Throw New Exception("No se pudo obtener la fila seleccionada o los DataKeys.")
+            End If
+
+            Dim nit As String = fila.Cells(1).Text.Trim()
+            Dim numeroRadicacion As String = fila.Cells(2).Text.Trim()
+            Dim numeroIdent As String = fila.Cells(3).Text.Trim()
+
+            If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroRadicacion) OrElse String.IsNullOrEmpty(numeroIdent) Then
+                Throw New Exception("Los valores NIT, NUM_RADICACION o NUMERO_IDENTIFICACION están vacíos o nulos.")
+            End If
+
+            Dim url As String = $"{Request.Url.AbsolutePath}?vistaPDF=true&nit={nit}&numeroIdent={numeroIdent}&radicacion={numeroRadicacion}"
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirPDF", $"window.open('{url}', '_blank');", True)
+
+        Catch ex As Exception
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", $"alert('Error al abrir el PDF: {ex.Message.Replace("'", "\'")}');", True)
+        End Try
+    End Sub
+    Private Sub MostrarPdfDesdeAzure()
+        Try
+            Dim nit As String = Request.QueryString("nit")
+            Dim numeroIdent As String = Request.QueryString("numeroIdent")
+            Dim numeroRadicacion As String = Request.QueryString("radicacion")
+
+            If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroIdent) OrElse String.IsNullOrEmpty(numeroRadicacion) Then
+                Throw New Exception("Parámetros inválidos.")
+            End If
+
+            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
+            Dim shareName As String = "soportes"
+
+            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
+            Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
+
+            If fileClient.Exists() Then
+                Dim downloadResponse = fileClient.Download()
+
+                Response.Clear()
+                Response.ContentType = "application/pdf"
+                Response.AddHeader("Content-Disposition", $"inline; filename={numeroRadicacion}.pdf")
+
+                Using stream As IO.Stream = downloadResponse.Value.Content
+                    stream.CopyTo(Response.OutputStream)
+                End Using
+
+                Response.Flush()
+                HttpContext.Current.ApplicationInstance.CompleteRequest()
+            Else
+                Response.Write("<script>alert('El archivo PDF no se encontró.'); window.close();</script>")
+            End If
+
+        Catch ex As Exception
+            Response.Write("<script>alert('Error al mostrar el PDF: " & ex.Message.Replace("'", "\'") & "'); window.close();</script>")
+        End Try
+    End Sub
+    Protected Sub grdConfi_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
+        If e.Row.RowType = DataControlRowType.DataRow Then
+            Try
+                Dim nit = DataBinder.Eval(e.Row.DataItem, "NIT").ToString()
+                Dim numeroIdent = DataBinder.Eval(e.Row.DataItem, "NUMERO_IDENTIFICACION").ToString()
+                Dim numeroRadicacion = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
+
+                Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
+                Dim shareName As String = "soportes"
+                Dim shareClient As New ShareClient(connectionString, shareName)
+                Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
+                Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
+
+                Dim btnUnirYDescargarPdfs As ImageButton = CType(e.Row.FindControl("UnirYDescargarPdfs"), ImageButton)
+
+                If btnUnirYDescargarPdfs IsNot Nothing Then
+
+                    Try
+                        btnUnirYDescargarPdfs.Visible = fileClient.Exists()
+                    Catch ex As Exception
+                        btnUnirYDescargarPdfs.Visible = False
+                    End Try
+                End If
+
+            Catch ex As Exception
+
+            End Try
+        End If
+    End Sub
 #End Region
 
 #Region "Procesamiento OK"

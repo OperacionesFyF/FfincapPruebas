@@ -80,12 +80,23 @@ Public Class ListadoPagosTotales
 
             Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
 
-            sql = "SELECT TOP 100 R.*,TOTALPAGO,NUMDIAREC" &
-                  " FROM " & database & "..RADICACIONES R" &
-                  " LEFT JOIN (SELECT SUM(VALAPR)TOTALPAGO,SUM(NUMDIAREC)NUMDIAREC,NUMRAD FROM HISPAGOS GROUP BY NUMRAD) H ON R.NUMRAD=H.NUMRAD" &
-                  " WHERE NIT = '" & nit & "' AND " &
-                  " ESTADO_INCAPACIDAD IN ('5','7','10','11') ORDER BY FECHA_RECEPCION DESC"
+            sql = "SELECT TOP 100 R.*,H.TOTAL_ARL,H.TOTALPAGO,H.NUMDIAREC" &
+      " FROM " & database & "..RADICACIONES R" &
+      " LEFT JOIN (" &
+      "   SELECT H2.NUMRAD," &
+      "          SUM(CASE WHEN R2.ORIGEN_ENFERMEDAD = 2 THEN H2.VALAPR ELSE 0 END) AS TOTAL_ARL," &
+      "          SUM(CASE WHEN R2.ORIGEN_ENFERMEDAD <> 2 THEN H2.VALAPR ELSE 0 END) AS TOTALPAGO," &
+      "          SUM(H2.NUMDIAREC) AS NUMDIAREC" &
+      "   FROM HISPAGOS H2" &
+      "   INNER JOIN " & database & "..RADICACIONES R2 ON H2.NUMRAD = R2.NUMRAD" &
+      "   GROUP BY H2.NUMRAD" &
+      " ) H ON R.NUMRAD = H.NUMRAD" &
+      " WHERE R.NIT = '" & nit & "'" &
+      "   AND R.ESTADO_INCAPACIDAD IN ('5','7','10','11')" &
+      " ORDER BY R.FECHA_RECEPCION DESC"
+
             ds = cls.CrearDS(sql)
+
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen radicaciones de esta empresa")
             End If
@@ -112,8 +123,34 @@ Public Class ListadoPagosTotales
 
             nit = ds.Tables(0).Rows(0)("NIT").ToString()
 
-            queryInicio = "SELECT TOP 100 R.*,TOTALPAGO,NUMDIAREC FROM " & database & "..RADICACIONES R LEFT JOIN (SELECT SUM(VALAPR)TOTALPAGO,SUM(NUMDIAREC)NUMDIAREC,NUMRAD FROM HISPAGOS GROUP BY NUMRAD) H ON R.NUMRAD=H.NUMRAD WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD IN ('5','7','10','11') "
-            queryInicioBase = "SELECT TOP 100 R.*,TOTALPAGO,NUMDIAREC FROM " & database & "..RADICACIONES R LEFT JOIN (SELECT SUM(VALAPR)TOTALPAGO,SUM(NUMDIAREC)NUMDIAREC,NUMRAD FROM HISPAGOS GROUP BY NUMRAD) H ON R.NUMRAD=H.NUMRAD WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD IN ('5','7','10','11') "
+
+            queryInicio = "SELECT TOP 100 R.*,H.TOTAL_ARL,H.TOTALPAGO,H.NUMDIAREC " &
+              "FROM " & database & "..RADICACIONES R " &
+              "LEFT JOIN (" &
+              "   SELECT H2.NUMRAD, " &
+              "          SUM(CASE WHEN R2.ORIGEN_ENFERMEDAD = 2 THEN H2.VALAPR ELSE 0 END) AS TOTAL_ARL, " &
+              "          SUM(CASE WHEN R2.ORIGEN_ENFERMEDAD <> 2 THEN H2.VALAPR ELSE 0 END) AS TOTALPAGO, " &
+              "          SUM(H2.NUMDIAREC) AS NUMDIAREC " &
+              "   FROM HISPAGOS H2 " &
+              "   INNER JOIN " & database & "..RADICACIONES R2 ON H2.NUMRAD = R2.NUMRAD " &
+              "   GROUP BY H2.NUMRAD" &
+              ") H ON R.NUMRAD = H.NUMRAD " &
+              "WHERE R.NIT = '" & nit & "' " &
+              "AND R.ESTADO_INCAPACIDAD IN ('5','7','10','11') "
+
+            queryInicioBase = "SELECT TOP 100 R.*,H.TOTAL_ARL,H.TOTALPAGO,H.NUMDIAREC " &
+                  "FROM " & database & "..RADICACIONES R " &
+                  "LEFT JOIN (" &
+                  "   SELECT H2.NUMRAD, " &
+                  "          SUM(CASE WHEN R2.ORIGEN_ENFERMEDAD = 2 THEN H2.VALAPR ELSE 0 END) AS TOTAL_ARL, " &
+                  "          SUM(CASE WHEN R2.ORIGEN_ENFERMEDAD <> 2 THEN H2.VALAPR ELSE 0 END) AS TOTALPAGO, " &
+                  "          SUM(H2.NUMDIAREC) AS NUMDIAREC " &
+                  "   FROM HISPAGOS H2 " &
+                  "   INNER JOIN " & database & "..RADICACIONES R2 ON H2.NUMRAD = R2.NUMRAD " &
+                  "   GROUP BY H2.NUMRAD" &
+                  ") H ON R.NUMRAD = H.NUMRAD " &
+                  "WHERE R.NIT = '" & nit & "' " &
+                  "AND R.ESTADO_INCAPACIDAD IN ('5','7','10','11') "
 
             If Me.txtBusNumRad.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "

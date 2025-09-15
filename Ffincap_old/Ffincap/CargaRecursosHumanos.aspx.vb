@@ -6,6 +6,11 @@ Imports System.Threading.Tasks
 Imports Azure.Identity
 Imports Microsoft.Graph
 Imports SixLabors.Fonts.Tables.General
+Imports System.Data
+Imports System.Globalization
+Imports Azure.Storage.Queues
+Imports Azure.Storage.Queues.Models
+Imports System.Text
 Public Class CargaRecursosHumanos
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -36,7 +41,8 @@ Public Class CargaRecursosHumanos
     End Sub
 #End Region
 #Region "Funciones usuario"
-    Private Sub cargarArchivo()
+
+    Private Async Sub cargarArchivo()
         Try
             If Not FileUploader.HasFile Then
                 reportarError("El archivo especificado no existe. Favor validar.")
@@ -44,302 +50,228 @@ Public Class CargaRecursosHumanos
             End If
             Dim uploadFolderPath = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then Directory.CreateDirectory(uploadFolderPath)
-            Dim csvFilePath = Path.Combine(uploadFolderPath, Path.GetFileName(FileUploader.FileName))
-            FileUploader.SaveAs(csvFilePath)
+            Dim localCsvFile = Path.Combine(uploadFolderPath, Path.GetFileName(FileUploader.FileName))
+            FileUploader.SaveAs(localCsvFile)
+            Dim sqlConnectionString = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+            Dim queueConnectionString = ConfigurationManager.AppSettings("AzureQueueConnectionString")
+            Dim queueName = "cola-procesos-rrhh"
             Dim fechaInicioRango As Date, fechaFinRango As Date
-            If Not Date.TryParseExact(txtFechaInicio.Text, "dd/MM/yyyy", Nothing, Globalization.DateTimeStyles.None, fechaInicioRango) OrElse
-            Not Date.TryParseExact(txtFechaFin.Text, "dd/MM/yyyy", Nothing, Globalization.DateTimeStyles.None, fechaFinRango) Then
+            If Not Date.TryParseExact(txtFechaInicio.Text, "dd/MM/yyyy", CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fechaInicioRango) OrElse
+           Not Date.TryParseExact(txtFechaFin.Text, "dd/MM/yyyy", CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fechaFinRango) Then
                 Throw New Exception("Formato de fecha incorrecto. Use dd/mm/aaaa")
             End If
-            Dim fechaInicioRangoM = fechaInicioRango.AddMonths(-1)
-            Dim fechaFinRangoM = fechaFinRango.AddMonths(1)
-            Dim fechaActual = TimeZoneInfo.ConvertTime(DateTime.Now, TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time")).ToString("yyyy-MM-dd HH:mm:ss")
-            Dim totalLeidos As Integer = 0, exitosos As Integer = 0, fallidos As Integer = 0
-            Dim listaFallidos As New List(Of String)
-            btnDescargarExcel.Visible = False
-            Using reader As New StreamReader(csvFilePath)
-                Dim encabezadoLeido As Boolean = False
-                While Not reader.EndOfStream
-                    Dim line = reader.ReadLine()
-                    If String.IsNullOrWhiteSpace(line) Then Exit While
-                    If Not encabezadoLeido Then encabezadoLeido = True : Continue While
+            Dim dt As New DataTable()
+            dt.Columns.Add("Secuencial", GetType(String))
+            dt.Columns.Add("Nit", GetType(String))
+            dt.Columns.Add("Entidad", GetType(String))
+            dt.Columns.Add("Valor", GetType(Decimal))
+            dt.Columns.Add("Identificacion", GetType(String))
+            dt.Columns.Add("Nombres", GetType(String))
+            dt.Columns.Add("FechaInicio", GetType(Date))
+            dt.Columns.Add("FechaFin", GetType(Date))
+            dt.Columns.Add("Dias", GetType(Integer))
+            dt.Columns.Add("Observaciones", GetType(String))
+            dt.Columns.Add("Concepto", GetType(String))
+            dt.Columns.Add("TipoIncap", GetType(String))
+            dt.Columns.Add("NombreConcepto", GetType(String))
+            dt.Columns.Add("NumeroIncapacidad", GetType(String))
+            dt.Columns.Add("FechaRadicacion", GetType(Date))
+            Using sr As New StreamReader(localCsvFile, Encoding.Default)
+                Dim header = sr.ReadLine()
+                dt.BeginLoadData()
+                While Not sr.EndOfStream
+                    Dim line = sr.ReadLine()
+                    If String.IsNullOrWhiteSpace(line) Then Continue While
                     Dim parts = line.Split(";"c)
                     If parts.Length < 15 Then Continue While
-                    totalLeidos += 1
-                    Dim campos = parts.Select(Function(p) p.Trim()).ToArray()
-                    Dim secuencial = campos(0), nit = campos(1), entidad = campos(2), valor = campos(3), identificacion = campos(4)
-                    Dim nombres = campos(5), fechaInicio = campos(6), fechaFin = campos(7), dias = campos(8), observaciones = campos(9)
-                    Dim concepto = campos(10), tipoIncap = campos(11), nombreConcepto = campos(12), numeroIncapacidad = campos(13), fechaRadicacion = campos(14)
-                    Dim ds = cls.CrearDS($"
-                    SELECT COUNT(*) AS CANT, MAX(NO_RADICACION) AS NO_RAD, MAX(TXTNUMINCEPS) AS NUM_INCAP,
-                           MAX(FECINCEPS) AS FEC_RAD, MAX(TIPO_CONTINGENCIA) AS TIPO_CONT, MAX(PRORGA) AS PRORROGA,
-                           MAX(ESTADO_INCAPACIDAD) AS ESTADO, MAX(NUMRAD) AS NUMRAD
-                    FROM {database}..RADICACIONES
-                    WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{identificacion}' 
-                      AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio}' AND FECHA_FIN_INCAPACIDAD = '{fechaFin}'
-                      AND VALINC = '{valor}'
-                      AND FECHA_RECEPCION BETWEEN '{fechaInicioRangoM:yyyy-MM-dd}' AND '{fechaFinRangoM:yyyy-MM-dd}'
-                      AND (TXTMEDTELCTO = '{secuencial}' OR TXTMEDTELCTO IS NULL OR TXTMEDTELCTO = '')")
-                    Dim row = ds.Tables(0).Rows(0)
-                    Dim existeRad = CInt(row("CANT"))
-                    Dim noRad = row("NO_RAD"), numrad = row("NUMRAD")
-                    Dim numIncap = If(IsDBNull(row("NUM_INCAP")), "", row("NUM_INCAP").ToString())
-                    Dim fechaRad = If(IsDBNull(row("FEC_RAD")), "", Convert.ToDateTime(row("FEC_RAD")).ToString("yyyy-MM-dd"))
-                    Dim tipoContingencia = If(IsDBNull(row("TIPO_CONT")), "", row("TIPO_CONT").ToString())
-                    Dim prorroga = If(IsDBNull(row("PRORROGA")), "", row("PRORROGA").ToString())
-                    Dim estadoIncapacidad = If(IsDBNull(row("ESTADO")), "", row("ESTADO").ToString())
-                    Dim ano = If(String.IsNullOrEmpty(fechaRad), "", Convert.ToDateTime(fechaRad).Year.ToString())
-                    Dim descripcionContingencia As String = ""
-                    If tipoContingencia <> "" Then
-                        Dim dsCont = cls.CrearDS($"SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA = '{tipoContingencia}'")
-                        If dsCont.Tables(0).Rows.Count > 0 Then
-                            descripcionContingencia = dsCont.Tables(0).Rows(0)("DESCRIPCION_TIPO_CONTINGENCIA").ToString()
-                        End If
-                    End If
-                    Dim SQLP = cls.CrearDS($"SELECT MAX(NUMDIAREC) AS NUMDIAREC ,MAX(VALAPR) AS VALAPR, MAX(NUMCOMPAG) AS NUMCOMPAG ,MAX(FECPAG) AS FECPAG FROM {database}..RTAEPS WHERE NUMRAD='{numrad}'")
-                    Dim DiasReconocidos = If(SQLP.Tables(0).Rows.Count > 0 AndAlso Not IsDBNull(SQLP.Tables(0).Rows(0)("NUMDIAREC")), SQLP.Tables(0).Rows(0)("NUMDIAREC").ToString(), "")
-                    Dim valorPagado = If(SQLP.Tables(0).Rows.Count > 0 AndAlso Not IsDBNull(SQLP.Tables(0).Rows(0)("VALAPR")), SQLP.Tables(0).Rows(0)("VALAPR").ToString(), "")
-                    Dim NUMCOMPAG = If(SQLP.Tables(0).Rows.Count > 0 AndAlso Not IsDBNull(SQLP.Tables(0).Rows(0)("NUMCOMPAG")), SQLP.Tables(0).Rows(0)("NUMCOMPAG").ToString(), "")
-                    Dim FECCOB = ""
-                    If SQLP.Tables(0).Rows.Count > 0 AndAlso Not IsDBNull(SQLP.Tables(0).Rows(0)("FECPAG")) Then
-                        FECCOB = Convert.ToDateTime(SQLP.Tables(0).Rows(0)("FECPAG")).ToString("yyyy-MM-dd")
-                    End If
-                    Dim noRadProcesados As New HashSet(Of String)
+                    Dim valorDec As Decimal = 0
+                    Decimal.TryParse(parts(3).Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, valorDec)
+                    Dim fi As Date = Date.MinValue
+                    Dim ff As Date = Date.MinValue
+                    Date.TryParse(parts(6), fi)
+                    Date.TryParse(parts(7), ff)
+                    Dim diasInt As Integer = 0
+                    Integer.TryParse(parts(8), diasInt)
+                    Dim fechaRad As Date = Date.MinValue
+                    Date.TryParse(parts(14), fechaRad)
+                    dt.Rows.Add(parts(0), parts(1), parts(2), valorDec, parts(4),
+                            parts(5), If(fi = Date.MinValue, DBNull.Value, CType(fi, Object)),
+                            If(ff = Date.MinValue, DBNull.Value, CType(ff, Object)), diasInt,
+                            parts(9), parts(10), parts(11), parts(12), parts(13),
+                            If(fechaRad = Date.MinValue, DBNull.Value, CType(fechaRad, Object)))
+                End While
+                dt.EndLoadData()
+            End Using
+            Using con As New SqlConnection(sqlConnectionString)
+                con.Open()
 
-                    Dim estadoCargueInicial = ObtenerEstadoInicial(estadoIncapacidad, prorroga, dias, concepto)
-                    Dim dsH = cls.CrearDS($"SELECT * FROM {database}..HISPAGOS WHERE NUMRAD='{numrad}'")
-                    If existeRad > 0 AndAlso Not IsDBNull(noRad) Then
-
-                        Dim REV = cls.CrearDS($"SELECT SECUENCIAL_KACTUS FROM {database}..HISTORIAL_HUSI WHERE NO_RADICACION='{noRad}'")
-
-                        If REV IsNot Nothing AndAlso REV.Tables.Count > 0 AndAlso REV.Tables(0).Rows.Count > 0 Then
-
-                            fallidos += 1
-                            listaFallidos.Add(secuencial)
-                            cls.Ejecutar($"INSERT INTO {database}..Recursos_Humanos (SECUENCIAL_INCAPACIDAD, NIT, NOMBRE_ENTIDAD, VALOR_INCAP, NUMERO_IDENTIFICACION, APELLIDOS_NOMBRES, FECHA_INICIO, FECHA_FIN, NUMERO_DIAS, OBSERVACIONES, CONCEPTO, TIPO_INCAP, NUMERO_INCAPACIDAD, FECHA_RADICACION, NOMBRE_CONCEPTO, ERROR_CARGA, RANGO) VALUES ('{secuencial}', '{nit}', '{entidad}', '{valor}', '{identificacion}', '{nombres}', '{fechaInicio}', '{fechaFin}', '{dias}', '{observaciones}', '{concepto}', '{tipoIncap}', '{numeroIncapacidad}', '{fechaRadicacion}', '{nombreConcepto}', 'REPETIDA', 'Plantilla del {fechaInicioRango:dd/MM/yyyy} al {fechaFinRango:dd/MM/yyyy}')")
-
-                            Dim secuencialBD As String = If(IsDBNull(REV.Tables(0).Rows(0)("SECUENCIAL_KACTUS")), "", REV.Tables(0).Rows(0)("SECUENCIAL_KACTUS").ToString())
-
-
-                            If Not String.IsNullOrWhiteSpace(secuencial) AndAlso secuencial <> secuencialBD Then
-                                Dim sqlUpdateHistorial As String = $"
-                                        UPDATE {database}..HISTORIAL_HUSI 
-                                        SET SECUENCIAL_KACTUS = '{secuencial}'
-                                        WHERE NO_IDENTIFICACION = '{identificacion}' 
-                                          AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio}' 
-                                          AND FECHA_FIN_INCAPACIDAD = '{fechaFin}' 
-                                          AND NO_RADICACION='{noRad}'"
-                                cls.Ejecutar(sqlUpdateHistorial)
-
+                Using cmdTrunc As New SqlCommand("TRUNCATE TABLE dbo.TempCargaRH", con)
+                    cmdTrunc.CommandTimeout = 60
+                    cmdTrunc.ExecuteNonQuery()
+                End Using
+                Using bulk As New SqlBulkCopy(con, SqlBulkCopyOptions.TableLock Or SqlBulkCopyOptions.FireTriggers, Nothing)
+                    bulk.DestinationTableName = "dbo.TempCargaRH"
+                    bulk.BatchSize = 5000
+                    bulk.BulkCopyTimeout = 600
+                    For Each col As DataColumn In dt.Columns
+                        bulk.ColumnMappings.Add(col.ColumnName, col.ColumnName)
+                    Next
+                    bulk.WriteToServer(dt)
+                End Using
+                Using cmd As New SqlCommand("usp_ProcesarCargaRRHH", con)
+                    cmd.CommandType = CommandType.StoredProcedure
+                    cmd.Parameters.Add(New SqlParameter("@fechaInicio", SqlDbType.Date) With {.Value = fechaInicioRango})
+                    cmd.Parameters.Add(New SqlParameter("@fechaFin", SqlDbType.Date) With {.Value = fechaFinRango})
+                    Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "Sistema")
+                    cmd.Parameters.Add(New SqlParameter("@usuario", SqlDbType.VarChar, 100) With {.Value = usuario})
+                    cmd.CommandTimeout = 160
+                    Try
+                        Using reader = cmd.ExecuteReader()
+                            If reader.Read() Then
+                                Dim exitosos As Integer = reader("Exitosos")
+                                Dim repetidos As Integer = reader("Repetidos")
+                                Dim errores As Integer = reader("Errores")
+                                reportarExito($"Archivo cargado correctamente. Exitosos: {exitosos}, Repetidos: {repetidos}, Errores: {errores}")
+                                lblNumCargaExitosa.Visible = True
+                                txtNumCargaExitosa.Visible = True
+                                txtNumCargaExitosa.Text = exitosos.ToString()
+                                lblNumCargaError.Visible = True
+                                txtNumCargaError.Visible = True
+                                txtNumCargaError.Text = errores.ToString()
+                                lblNumRadCargaError.Visible = True
+                                txtNumRadCargaError.Visible = True
+                                txtNumRadCargaError.Text = repetidos.ToString()
+                                Dim totalLeidos As Integer = dt.Rows.Count
+                                Dim listaFallidos As New List(Of String)
+                                Await EnviarCorreoOAuth2(totalLeidos, exitosos, errores, listaFallidos)
+                            End If
+                        End Using
+                        btnDescargarExcel.Visible = True
+                    Catch exSql As SqlException
+                        If exSql.Number = -2 OrElse exSql.Message.ToLower().Contains("timeout") Then
+                            If Not String.IsNullOrEmpty(queueConnectionString) Then
+                                Dim queueClient = New QueueClient(queueConnectionString, queueName)
+                                queueClient.CreateIfNotExists()
+                                Dim payload = New With {
+                                Key .FilePath = localCsvFile,
+                                Key .Usuario = usuario,
+                                Key .FechaInicio = fechaInicioRango.ToString("yyyy-MM-dd"),
+                                Key .FechaFin = fechaFinRango.ToString("yyyy-MM-dd")
+                            }
+                                Dim json = Newtonsoft.Json.JsonConvert.SerializeObject(payload)
+                                queueClient.SendMessage(Convert.ToBase64String(Encoding.UTF8.GetBytes(json)))
+                                reportarExito("Archivo cargado correctamente. El procesamiento se ha encolado y se ejecutará en segundo plano.")
+                            Else
+                                reportarError("El procesamiento excedió el tiempo y no está configurada la cola para procesamiento en segundo plano.")
                             End If
                         Else
-                            RegistrarHistorialFinal(noRad, secuencial, nit, entidad, valor, identificacion, nombres, fechaInicio,
-                                            fechaFin, dias, observaciones, ano, numIncap, nombreConcepto, descripcionContingencia,
-                                            estadoCargueInicial, DiasReconocidos, valorPagado, fechaInicioRango, fechaFinRango, fechaActual, NUMCOMPAG, FECCOB)
-                            exitosos += 1
+                            Throw
                         End If
-                    Else
-                        Dim estadoRH = determinarEstadoRH(nit, identificacion, fechaInicio, fechaFin, secuencial, fechaInicioRango, fechaFinRango, valor)
-                        Dim dsSimilar = cls.CrearDS($"SELECT COUNT(*) AS CANT FROM {database}..RADICACIONES WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{identificacion}' AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio}' AND FECHA_FIN_INCAPACIDAD = '{fechaFin}' AND FECHA_RECEPCION BETWEEN '{fechaInicioRangoM:yyyy-MM-dd}' AND '{fechaFinRangoM:yyyy-MM-dd}' AND (TXTMEDTELCTO = '{secuencial}' OR TXTMEDTELCTO IS NULL OR TXTMEDTELCTO = '')")
-                        If CInt(dsSimilar.Tables(0).Rows(0)("CANT")) > 0 Then estadoRH = "Valores diferentes"
-                        cls.Ejecutar($"INSERT INTO {database}..Recursos_Humanos (SECUENCIAL_INCAPACIDAD, NIT, NOMBRE_ENTIDAD, VALOR_INCAP, NUMERO_IDENTIFICACION, APELLIDOS_NOMBRES, FECHA_INICIO, FECHA_FIN, NUMERO_DIAS, OBSERVACIONES, CONCEPTO, TIPO_INCAP, NUMERO_INCAPACIDAD, FECHA_RADICACION, NOMBRE_CONCEPTO, ERROR_CARGA, RANGO) VALUES ('{secuencial}', '{nit}', '{entidad}', '{valor}', '{identificacion}', '{nombres}', '{fechaInicio}', '{fechaFin}', '{dias}', '{observaciones}', '{concepto}', '{tipoIncap}', '{numeroIncapacidad}', '{fechaRadicacion}', '{nombreConcepto}', '{estadoRH}', 'Plantilla del {fechaInicioRango:dd/MM/yyyy} al {fechaFinRango:dd/MM/yyyy}')")
-                        fallidos += 1
-                        listaFallidos.Add(secuencial)
-                    End If
-                End While
+                    End Try
+                End Using
             End Using
-
-            Task.Run(Function() EnviarCorreoOAuth2(totalLeidos, exitosos, fallidos, listaFallidos))
-            MostrarResultados(totalLeidos, exitosos, fallidos, listaFallidos)
         Catch ex As Exception
             reportarError("Error al cargar archivo: " & ex.Message)
         End Try
     End Sub
-    Private Function ObtenerEstadoInicial(estadoIncapacidad As String, prorroga As String, dias As String, concepto As String) As String
-        Dim diasInt As Integer
-        Integer.TryParse(dias, diasInt)
-        Select Case estadoIncapacidad
+    Private Async Function GetGraphClient() As Task(Of (GraphServiceClient, String))
+        sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo"
+        Dim ds As DataSet = cls.CrearDS(sql)
 
-            Case "7" : Return "PAGADA"
-            Case "11" : Return "CXC PAGO PARCIAL"
-            Case "9" : Return "GASTO"
-            Case "2", "12" : Return "CXC"
-            Case Else
-                If prorroga = "S" Then
-                    Return "CXC"
-                ElseIf diasInt <= 2 Then
-                    Return "GASTO"
-                ElseIf concepto = 540 Then
-                    Return "PAGADA"
-                Else
-                    Return "CXC"
-                End If
-        End Select
-    End Function
-    Private Sub RegistrarHistorial(pagoRow As DataRow, noRad As String, secuencial As String, nit As String, entidad As String,
-                               valor As String, identificacion As String, nombres As String, fechaInicio As String,
-                               fechaFin As String, observaciones As String, ano As String, numIncap As String,
-                               nombreConcepto As String, descripcionContingencia As String, estadoCargueInicial As String,
-                               fechaInicioRango As Date, fechaFinRango As Date, fechaActual As String,
-                               NUMCOMPAG As String, FECCOB As String, noRadProcesados As HashSet(Of String))
+        Dim tenantId As String = ""
+        Dim clientId As String = ""
+        Dim clientSecret As String = ""
+        Dim Correo As String = ""
 
-        Dim diasIncapacidad = pagoRow("NUMDIAREC").ToString()
-        Dim valorAprobado = pagoRow("VALAPR").ToString()
-        Dim valorHUSI As String = "0"
-
-        ' Validar si ya se registró el valor para este noRad
-        Dim claveUnica = $"{noRad}|{secuencial}|{numIncap}"
-
-        If noRadProcesados.Contains(claveUnica) Then
-            valorHUSI = "0"
-        Else
-            noRadProcesados.Add(claveUnica)
+        If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+            Dim row As DataRow = ds.Tables(0).Rows(0)
+            tenantId = row("tenantId").ToString()
+            clientId = row("clientId").ToString()
+            clientSecret = row("clientSecret").ToString()
+            Correo = row("Correo").ToString()
         End If
 
+        Dim clientSecretCredential As New ClientSecretCredential(
+        tenantId,
+        clientId,
+        clientSecret
+    )
 
-        Dim ValorDiferenciaP = CDbl(valorHUSI) - CDbl(valorAprobado)
+        Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
 
-        cls.Ejecutar($"
-    INSERT INTO {database}..HISTORIAL_HUSI 
-    (NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES, 
-     FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_RECONOCIDOS, OBSERVACIONES, ANO_RECEPCION, 
-     NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL, DIAS_INCAPACIDAD, VALOR_APROBADO,
-     PERIODO_PLANTILLA, DIF_VALOR_EPS_HUSI, ESTADO_FINAL_PROCESO, RC_HUSI, FECHA_PAGO_CONTABILIZACIÓN) 
-    VALUES 
-    ('{noRad}', '{secuencial}', '{nit}', '{entidad}', '{valorHUSI}', '{identificacion}', '{nombres}', 
-     '{fechaInicio}', '{fechaFin}', '{diasIncapacidad}', '{observaciones}', '{ano}', '{numIncap}', 
-     '{nombreConcepto}', '{descripcionContingencia}', '{estadoCargueInicial}', '{diasIncapacidad}', '{valorAprobado}',
-     'Plantilla del {fechaInicioRango:dd/MM/yyyy} al {fechaFinRango:dd/MM/yyyy}', '{ValorDiferenciaP}', '{estadoCargueInicial}', '{NUMCOMPAG}', '{FECCOB}')")
-
-        cls.Ejecutar($"
-    INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
-    VALUES 
-    ('(Doble pago) Secuencial: {secuencial} para la empresa con NIT {nit}', '{fechaActual}', 
-     'INFO', '{Session("usuario")}', 'Carga Contabilidad HUSI', '{secuencial}')")
-    End Sub
-
-    Private Sub RegistrarHistorialFinal(noRad As String, secuencial As String, nit As String, entidad As String, valor As String,
-                                    identificacion As String, nombres As String, fechaInicio As String, fechaFin As String,
-                                    dias As String, observaciones As String, ano As String, numIncap As String,
-                                    nombreConcepto As String, descripcionContingencia As String, estadoCargueInicial As String,
-                                    diasReconocidos As String, valorPagado As String, fechaInicioRango As Date,
-                                    fechaFinRango As Date, fechaActual As String, NUMCOMPAG As String, FECCOB As String)
-        Dim ValorDiferencia = CDbl(valor) - CDbl(valorPagado)
-        cls.Ejecutar($"
-        INSERT INTO {database}..HISTORIAL_HUSI 
-        (NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES, 
-         FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_RECONOCIDOS, OBSERVACIONES, ANO_RECEPCION, 
-         NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL, DIAS_INCAPACIDAD, VALOR_APROBADO,
-         PERIODO_PLANTILLA, DIF_VALOR_EPS_HUSI, ESTADO_FINAL_PROCESO,RC_HUSI,FECHA_PAGO_CONTABILIZACIÓN) 
-        VALUES 
-        ('{noRad}', '{secuencial}', '{nit}', '{entidad}', '{valor}', '{identificacion}', '{nombres}', 
-         '{fechaInicio}', '{fechaFin}', '{dias}', '{observaciones}', '{ano}', '{numIncap}', 
-         '{nombreConcepto}', '{descripcionContingencia}', '{estadoCargueInicial}', '{diasReconocidos}', 
-         '{valorPagado}', 'Plantilla del {fechaInicioRango:dd/MM/yyyy} al {fechaFinRango:dd/MM/yyyy}', 
-         '{ValorDiferencia}', '{estadoCargueInicial}','{NUMCOMPAG}','{FECCOB}')")
-        cls.Ejecutar($"
-        INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
-        VALUES 
-        ('(HUSI) Secuencial: {secuencial} para la empresa con NIT {nit}', '{fechaActual}', 
-         'INFO', '{Session("usuario")}', 'Carga Contabilidad HUSI', '{secuencial}')")
-    End Sub
-    Private Sub MostrarResultados(totalLeidos As Integer, exitosos As Integer, fallidos As Integer, listaFallidos As List(Of String))
-        ocultarProcesamientoOk()
-        reportarExito($"Archivo: {FileUploader.PostedFile.FileName}<br>Cargado exitosamente.")
-        txtTotalLeidas.Text = totalLeidos.ToString()
-        txtNumCargaExitosa.Text = exitosos.ToString()
-        txtNumCargaError.Text = fallidos.ToString()
-        txtNumRadCargaError.Text = String.Join(Environment.NewLine, listaFallidos)
-        btnDescargarExcel.Visible = True
-        For Each ctrl As Control In New Control() {
-        lblTotalLeidas, lblNumCargaExitosa, lblNumCargaError, lblNumRadCargaError,
-        txtTotalLeidas, txtNumCargaExitosa, txtNumCargaError, txtNumRadCargaError}
-            ctrl.Visible = True
-        Next
-        lblExito.Text = $"Registros leídos: {totalLeidos}, exitosos: {exitosos}, No encontrados: {fallidos}"
-        If fallidos > 0 Then
-            lblError.Text = String.Join("<br>", listaFallidos)
-        Else
-            lblError.Text = ""
-        End If
-    End Sub
-    Private Function determinarEstadoRH(nit As String, identificacion As String, fechaInicio As String, fechaFin As String, secuencial As String, fechaRango As Date, fechaRangoFin As Date, valincEsperado As Decimal) As String
-        Dim f1 = fechaRango.ToString("yyyy-MM-dd")
-        Dim f2 = fechaRangoFin.ToString("yyyy-MM-dd")
-        Dim sql = $"SELECT FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, TXTMEDTELCTO, VALINC
-                FROM {database}..RADICACIONES 
-                WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{identificacion}' 
-                AND FECHA_RECEPCION BETWEEN '{f1}' AND '{f2}'"
-        Dim ds = cls.CrearDS(sql)
-        If ds.Tables(0).Rows.Count = 0 Then
-            Return "No se encontró"
-        End If
-        Dim coincideFechas As Boolean = False
-        Dim coincideSecuencial As Boolean = False
-        Dim coincideValor As Boolean = False
-        Dim secuencialDiferente As Boolean = False
-        Dim valorDiferente As Boolean = False
-        Dim secuencialSinFechas As Boolean = False
-
-        For Each row As DataRow In ds.Tables(0).Rows
-            Dim fi = row("FECHA_INICIO_INCAPACIDAD").ToString()
-            Dim ff = row("FECHA_FIN_INCAPACIDAD").ToString()
-            Dim sec = row("TXTMEDTELCTO").ToString()
-            Dim valincBD As Decimal = 0
-
-            If Not IsDBNull(row("VALINC")) Then
-                Decimal.TryParse(row("VALINC").ToString(), valincBD)
-            End If
-
-            Dim fechasIguales = (fi = fechaInicio AndAlso ff = fechaFin)
-            Dim secIgual = (sec = secuencial)
-            Dim valorIgual = (valincBD = valincEsperado)
-
-            If fechasIguales Then
-                coincideFechas = True
-                If secIgual Then coincideSecuencial = True
-                If valorIgual Then coincideValor = True
-
-                If sec <> secuencial Then secuencialDiferente = True
-                If valincBD <> valincEsperado Then valorDiferente = True
-            End If
-
-            If secIgual AndAlso Not fechasIguales Then
-                secuencialSinFechas = True
-            End If
-        Next
-
-        If coincideFechas AndAlso coincideSecuencial AndAlso coincideValor Then
-            Return "Coinciden fechas, secuencial y valor"
-        End If
-
-        If coincideFechas AndAlso coincideSecuencial AndAlso Not coincideValor Then
-            Return "Fechas y secuencial coinciden pero valor diferente"
-        End If
-
-        If coincideFechas AndAlso Not coincideSecuencial AndAlso coincideValor Then
-            Return "Fechas y valor coinciden pero secuencial diferente"
-        End If
-
-        If coincideFechas AndAlso Not coincideSecuencial AndAlso Not coincideValor Then
-            Return "Coinciden fechas pero secuencial y valor son diferentes"
-        End If
-
-        If secuencialSinFechas Then
-            Return "Con secuencial pero fechas sin coincidir"
-        End If
-
-        If coincideSecuencial Then
-            Return "Con secuencial"
-        End If
-
-        If coincideFechas Then
-            Return "Fechas coinciden pero valor diferente"
-        End If
-
-        Return "No se encontró"
+        Return (graphClient, Correo)
     End Function
 
+
+    Private Async Function EnviarCorreoOAuth2(totalLeidos As Integer,
+                                          exitosos As Integer,
+                                          fallidos As Integer,
+                                          listaFallidos As List(Of String)) As Task
+        Try
+            Dim result = Await GetGraphClient()
+            Dim graphClient As GraphServiceClient = result.Item1
+            Dim correoConfigurado As String = result.Item2
+            Dim correoDestino As String = If(Session("Email"), "").ToString()
+            If String.IsNullOrWhiteSpace(correoDestino) Then Exit Function
+            Dim textoFallidos As String = ""
+            If listaFallidos IsNot Nothing AndAlso listaFallidos.Count > 0 Then
+                textoFallidos = "<ul style='margin:0;padding-left:15px;'>" &
+                            String.Join("", listaFallidos.Select(Function(f) $"<li>{f}</li>")) &
+                            "</ul>"
+            Else
+                textoFallidos = "<p style='margin:0;'>No hubo registros con error.</p>"
+            End If
+            Dim htmlContent As String =
+$"<html>
+  <body style='font-family:Segoe UI, sans-serif; color:#333; background-color:#f9f9f9; padding:20px;'>
+    <div style='background-color:#ffffff; padding:20px; border-radius:10px; max-width:600px; margin:auto; box-shadow:0 2px 8px rgba(0,0,0,0.1);'>
+        <h2 style='color:#2C3E50; margin-top:0;'>Resultado de la carga de Registros</h2>
+        <p>Se realizó la carga de datos con los siguientes resultados:</p>
+        <table style='width:100%; border-collapse:collapse; margin-top:20px;'>
+            <tr>
+                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Total leídos</th>
+                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{totalLeidos}</td>
+            </tr>
+            <tr>
+                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Registros exitosos</th>
+                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{exitosos}</td>
+            </tr>
+            <tr>
+                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Fallidos</th>
+                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{fallidos}</td>
+            </tr>
+            <tr>
+                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Listado de registros no encontrados</th>
+                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{textoFallidos}</td>
+            </tr>
+        </table>
+        <div style='font-size:12px; color:#999; text-align:center; margin-top:30px;'>
+            Este correo fue generado automáticamente. Por favor, no responder.
+        </div>
+    </div>
+  </body>
+</html>"
+            Dim mensaje As New Microsoft.Graph.Models.Message With {
+            .Subject = "Servicio de Alertas y Notificaciones F & F Consultores",
+            .Body = New Microsoft.Graph.Models.ItemBody With {
+                .ContentType = Microsoft.Graph.Models.BodyType.Html,
+                .Content = htmlContent
+            },
+            .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
+                New Microsoft.Graph.Models.Recipient With {
+                    .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {.Address = correoDestino}
+                }
+            }
+        }
+            Dim sendMailBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
+            .Message = mensaje,
+            .SaveToSentItems = True
+        }
+            Await graphClient.Users(correoConfigurado).SendMail.PostAsync(sendMailBody)
+        Catch ex As Exception
+            reportarError("Error enviando correo: " & ex.Message)
+        End Try
+    End Function
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
         descargarExcelRecursosHumanos()
     End Sub
@@ -369,133 +301,6 @@ Public Class CargaRecursosHumanos
         End Try
     End Sub
 
-
-    Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
-
-        sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo"
-        Dim ds As DataSet = cls.CrearDS(sql)
-
-
-        Dim tenantId As String = ""
-        Dim clientId As String = ""
-        Dim clientSecret As String = ""
-
-        Dim Correo As String = ""
-
-        If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-            Dim row As DataRow = ds.Tables(0).Rows(0)
-
-            tenantId = row("tenantId").ToString()
-            clientId = row("clientId").ToString()
-            clientSecret = row("clientSecret").ToString()
-
-            Correo = row("Correo").ToString()
-        Else
-
-        End If
-
-        Dim clientSecretCredential As New ClientSecretCredential(
-        tenantId,
-        clientId,
-        clientSecret
-    )
-
-        Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
-
-        Return graphClient
-    End Function
-    Private Async Function EnviarCorreoOAuth2(totalLeidos As Integer,
-                                          exitosos As Integer,
-                                          fallidos As Integer,
-                                          listaFallidos As List(Of String)) As Task
-        Try
-            Dim graphClient = Await GetGraphClient()
-
-
-            Dim correoDestino As String = If(Session("Email"), "").ToString()
-            If String.IsNullOrWhiteSpace(correoDestino) Then Exit Function
-
-
-            Dim remitente As String = ObtenerCorreoConfigurado()
-
-
-            Dim textoFallidos As String = ""
-            If listaFallidos IsNot Nothing AndAlso listaFallidos.Count > 0 Then
-                textoFallidos = "<ul>" &
-                            String.Join("", listaFallidos.Select(Function(f) $"<li>{f}</li>")) &
-                            "</ul>"
-            Else
-                textoFallidos = "<p>No hubo registros con error.</p>"
-            End If
-
-
-            Dim mensaje As New Microsoft.Graph.Models.Message With {
-            .Subject = "Servicio de Alertas y Notificaciones F & F Consultores",
-            .Body = New Microsoft.Graph.Models.ItemBody With {
-                .ContentType = Microsoft.Graph.Models.BodyType.Html,
-                .Content =
-$"<html>
-<head>
-    <style>
-        body {{ font-family: 'Segoe UI', sans-serif; color: #333; }}
-        .container {{
-            background-color: #f9f9f9;
-            padding: 20px;
-            border-radius: 10px;
-            max-width: 600px;
-            margin: auto;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }}
-        h2 {{ color: #2C3E50; }}
-        table {{
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }}
-        th, td {{
-            padding: 10px;
-            border-bottom: 1px solid #ccc;
-            text-align: left;
-        }}
-        .footer {{ font-size: 12px; color: #999; text-align: center; margin-top: 30px; }}
-    </style>
-</head>
-<body>
-    <div class='container'>
-        <h2>Resultado de la carga de Registros</h2>
-        <p>Se realizó la carga de datos con los siguientes resultados:</p>
-        <table>
-            <tr><th>Total leídos</th><td>{totalLeidos}</td></tr>
-            <tr><th>Registros exitosos</th><td>{exitosos}</td></tr>
-            <tr><th>Fallidos</th><td>{fallidos}</td></tr>
-            <tr><th>Listado de registros no encontrados</th><td>{textoFallidos}</td></tr>
-        </table>
-        <div class='footer'>
-            Este correo fue generado automáticamente. Por favor, no responder.
-        </div>
-    </div>
-</body>
-</html>"
-            },
-            .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
-                New Microsoft.Graph.Models.Recipient With {
-                    .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {.Address = correoDestino}
-                }
-            }
-        }
-
-
-            Dim sendMailBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
-            .Message = mensaje,
-            .SaveToSentItems = True
-        }
-
-            Await graphClient.Users(remitente).SendMail.PostAsync(sendMailBody)
-
-        Catch ex As Exception
-            reportarError("Error enviando correo: " & ex.Message)
-        End Try
-    End Function
 
 #End Region
 #Region "Procesamiento OK"

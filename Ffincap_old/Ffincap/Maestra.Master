@@ -230,8 +230,12 @@ body {
   background-image: url('Imagenes/14473.jpg');
   background-repeat: no-repeat;
   background-position: center center;
-  background-size: cover;  /* escala la imagen para cubrir todo */
+  background-size: 100% 100%; /* Se estira para llenar todo */
+  background-attachment: fixed;
 }
+
+
+
 
                         
                      .auto-style1 {

@@ -56,16 +56,12 @@
     background: #fff;
     border-radius: 8px;
     overflow: hidden;
-
-
 }
-
 .modern-grids th, .modern-grids td {
     padding: 12px 16px;
     text-align: left;
     border-bottom: 1px solid #e0e0e0;
 }
-
 .modern-grids th {
     background-color: #4a90e2;
     color: white;
@@ -73,7 +69,6 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
 }
-
 .modern-grids tr:hover {
     background-color: #f5faff;
     cursor: pointer;
@@ -129,6 +124,17 @@
         .miBoton {
                  background-color: #c0392b;
         }
+        #gridContainer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+#gridContainer .modern-grids {
+  width: auto;  
+  min-width: 70%; 
+  max-width: 75%;
+}
 
     </style>
 </asp:Content>
@@ -207,7 +213,7 @@
                     <asp:TextBox ID="txtNoIncapacidad" runat="server"  CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
                 </td>
                 <td class="auto-style4" width="13%">
-                    <asp:Label ID="lblTipoIncapacidad" runat="server" Text="Tipo Incapacidad: " CssClass="SeguFijoLabel"/>
+                    <asp:Label ID="lblTipoIncapacidad" runat="server" Text="Prorroga: " CssClass="SeguFijoLabel"/>
                 </td>
                 <td width="21%">
                     <asp:TextBox ID="txtTipoIncapacidad" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
@@ -367,6 +373,58 @@
         </table>
     </div>
 
+ <div id="otrosRadicadosContainer" runat="server" class="d-flex justify-content-center w-100 flex-column align-items-center" visible="false">
+    <br />
+    <div id="toggleOtrosRadicadosContainer" style="cursor: pointer;" onclick="toggleOtrosRadicados()">
+        <h1 class="titulo-moderno">
+            OTROS RADICADOS RELACIONADOS
+            <span id="toggleOtrosRadicadosIcon" style="font-size: 20px;">▼</span>
+        </h1>
+    </div>
+    <br />
+    <div id="gridOtrosRadicadosContainer">
+        <asp:GridView 
+            ID="GridView1" 
+            runat="server" 
+            CssClass="table modern-grids" 
+            AutoGenerateColumns="False" 
+            ShowFooter="True"
+            OnRowDataBound="GridView1_RowDataBound"
+            EmptyDataText="No se encontraron otros radicados."
+            style="width: auto; margin: 0 auto;">
+            <Columns>
+                <asp:BoundField DataField="EPS" HeaderText="EPS" />
+                <asp:BoundField DataField="ANO_RECEPCION" HeaderText="Año Recepción" />
+                <asp:BoundField DataField="NO_RADICACION" HeaderText="No. Radicación" />
+                <asp:BoundField DataField="SECUENCIAL_KACTUS" HeaderText="Secuencial Kactus" />
+                <asp:BoundField DataField="DIAS_RECONOCIDOS" HeaderText="Días Reconocidos" />
+                <asp:BoundField DataField="VALOR_APROBADO" HeaderText="Valor Aprobado" DataFormatString="{0:N0}" HtmlEncode="False" />
+                <asp:BoundField DataField="FECHA_PAGO_CONTABILIZACIÓN" HeaderText="Fecha Pago/Contabilización" />
+                <asp:BoundField DataField="RC_HUSI" HeaderText="RC HUSI" />
+                <asp:BoundField DataField="DIF_VALOR_EPS_HUSI" HeaderText="Dif. EPS vs HUSI" DataFormatString="{0:N0}" HtmlEncode="False" />
+            </Columns>
+        </asp:GridView>
+    </div>
+</div>
+
+
+<script type="text/javascript">
+    function toggleOtrosRadicados() {
+        var grid = document.getElementById("gridOtrosRadicadosContainer");
+        var icon = document.getElementById("toggleOtrosRadicadosIcon");
+
+        if (grid.style.display === "none") {
+            grid.style.display = "block";
+            icon.textContent = "▼";
+        } else {
+            grid.style.display = "none";
+            icon.textContent = "►";
+        }
+    }
+</script>
+
+
+
 <asp:Panel ID="panelPagosEps" runat="server" Visible="false">
     <div class="d-flex justify-content-center w-100 flex-column align-items-center">
         <br />
@@ -424,16 +482,17 @@
     </div>
     <br />
     <div id="gridContainer">
-        <asp:GridView 
-            ID="gvContabilidad" 
-            runat="server" 
-            CssClass="table modern-grids" 
-            style="width: auto; margin: 0 auto;"
-            GridLines="None"
-            AutoGenerateColumns="False"
-            ShowFooter="True"
-            OnRowDataBound="gvContabilidad_RowDataBound"
-            EmptyDataText="No se encontraron registros contables.">
+       <asp:GridView 
+    ID="gvContabilidad" 
+    runat="server" 
+    CssClass="modern-grids"
+    GridLines="None"
+    AutoGenerateColumns="False"
+    ShowFooter="True"
+    OnRowDataBound="gvContabilidad_RowDataBound"
+    EmptyDataText="No se encontraron registros contables."
+    style="margin: 0 auto; width: auto;">
+
             <Columns>
                 <asp:BoundField DataField="CONCEPTO" HeaderText="Concepto" />
                 <asp:BoundField DataField="NOMBRE_CONCEPTO" HeaderText="Nombre Concepto" />

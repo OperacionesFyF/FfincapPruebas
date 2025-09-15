@@ -15,10 +15,6 @@
     border: 1px solid #ccc;
 }
 
-
-
-
-
     .editable {
         min-width: 100px;
         padding: 4px;
@@ -112,7 +108,7 @@
     </td>
 
     <td class="primeraColumna" width="15%" style="text-align: center; vertical-align: middle;">
-        <asp:Button ID="btnDescargarBD" runat="server" Text="Descargar BD" CssClass="miBoton btnRegistrar" />
+        <asp:Button ID="btnDescargarBD" runat="server" Text="Buscar" CssClass="miBoton btnRegistrar" />
     </td>
 </tr>
 
@@ -433,11 +429,7 @@
     </ItemTemplate>
 </asp:TemplateField>
 
-            <asp:TemplateField HeaderText="Cargar">
-                <ItemTemplate>
-                    <asp:ImageButton ID="imgbttCargar" runat="server" ImageUrl="~/Imagenes/seleccionar.png" Height="15px" OnClick="imgbttCargar_Click" />
-                </ItemTemplate>
-            </asp:TemplateField>
+ 
 
             <asp:TemplateField HeaderText="Seleccionar">
     <HeaderTemplate>
@@ -449,7 +441,6 @@
 </asp:TemplateField>
 
 
-
         </Columns>
 
         <FooterStyle CssClass="footer" />
@@ -458,12 +449,8 @@
         <RowStyle HorizontalAlign="Left" />
     </asp:GridView>
 </td>
-  
 
-                     </tr>
-
-
-
+ </tr>
      <tr>
   <td colspan="6" style="text-align: center; padding: 20px 0;">
     <div class="botones-contenedor">
@@ -502,14 +489,14 @@
       CssClass="btn-accion" 
       OnClick="btnExcelVpn_Click" 
    Visible="false" />
-                              <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" />
+<asp:Label ID="lblMensaje" runat="server" ForeColor="Red" />
 
+              
     
     </div>
 
 
   </td>
 </tr>
-
 
 </asp:Content>

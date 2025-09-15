@@ -95,6 +95,8 @@
             <asp:HyperLink ID="HyperLink1" runat="server" NavigateUrl="~/RecuperarPassword.aspx" Text="¿Olvidó su contraseña?" />
             <asp:Button ID="btnLogin" runat="server" Text="Ingresar" CssClass="btn btn-primary" />
         </div>
+         <asp:Label ID="lblSuccess" runat="server" CssClass="success" Visible="false" />
+ <asp:Label ID="lblError" runat="server" CssClass="error" Visible="false" />
     </form>
 </body>
 </html>
