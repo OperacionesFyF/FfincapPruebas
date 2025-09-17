@@ -178,7 +178,6 @@ Public Class GestionarFormWeb
                     End Using
                 Next
             End Using
-
             mergedStream.Position = 0
             Dim mergedName = $"{numRadicacion}.pdf"
             Response.Clear()
@@ -188,10 +187,7 @@ Public Class GestionarFormWeb
             Response.Flush()
             Response.End()
         End Using
-
     End Sub
-
-
     Protected Sub imgbttCargar_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim btn As ImageButton = CType(sender, ImageButton)
@@ -266,6 +262,7 @@ Public Class GestionarFormWeb
             reportarError("Error al insertar: " & ex.Message)
         End Try
     End Sub
+
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
         Try
             Dim sql As String = "SELECT NIT FROM " & databaseo & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
@@ -336,11 +333,15 @@ Public Class GestionarFormWeb
             Dim registrosInsertados As Integer = 0
             Dim duplicados As Integer = 0
             Dim errores As New List(Of String)
+            Dim noRegistrados As New List(Of String)
+            Dim duplicadosDetalle As New List(Of String)
+
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType <> DataControlRowType.DataRow Then Continue For
 
                 Dim chk As CheckBox = CType(row.FindControl("chkSeleccionar"), CheckBox)
                 If chk Is Nothing OrElse Not chk.Checked Then Continue For
+
                 Try
                     Dim noRadicacion As String = GridView1.DataKeys(row.RowIndex).Value.ToString()
                     Dim nit As String = CType(row.FindControl("txtNIT"), TextBox).Text.Trim()
@@ -362,6 +363,17 @@ Public Class GestionarFormWeb
                     Dim TIPLOT As String = CType(row.FindControl("txtTIPLOT"), TextBox).Text.Trim()
                     Dim CAUDEV As String = CType(row.FindControl("txtCAUDEV"), TextBox).Text.Trim()
                     Dim FLGREL As String = CType(row.FindControl("txtFLGREL"), TextBox).Text.Trim()
+
+
+                    Dim sqlEmpleado As String =
+                    $"SELECT COUNT(*) FROM {databaseo}..EMPLEADO WHERE NIT_EMPRESA = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroIdent}'"
+                    Dim dsEmp As DataSet = cls.CrearDS(sqlEmpleado)
+                    Dim existeEmp As Integer = Convert.ToInt32(dsEmp.Tables(0).Rows(0)(0))
+                    If existeEmp = 0 Then
+                        noRegistrados.Add($" Identificación: {numeroIdent}")
+                    End If
+
+
                     Dim sqlVerifica As String =
                     $"SELECT COUNT(*) FROM {databaseo}..RADICACIONES " &
                     $"WHERE NO_RADICACION = '{noRadicacion}' AND NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroIdent}'"
@@ -369,43 +381,45 @@ Public Class GestionarFormWeb
                     Dim existe As Integer = Convert.ToInt32(dsExiste.Tables(0).Rows(0)(0))
                     If existe > 0 Then
                         duplicados += 1
+                        duplicadosDetalle.Add($"Identificación: {numeroIdent}, NoRadicación: {noRadicacion}")
                         Continue For
                     End If
+
                     Dim prorroga As String = ""
                     Dim valinc As String = "0"
                     Dim sqlInsert As String =
-                        $"INSERT INTO {databaseo}..RADICACIONES (
-                          NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD,
-                          FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA,
-                          TIPO_ATENCION, TRAMITE, TOTAL_DOCUMENTOS_ENTREGADOS, ESTADO_INCAPACIDAD, FECRECEMP,
-                          PRORGA, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS,
-                          TIPLOT, CAUDEV, FLGREL, FECCAU, VALINC)
-                        VALUES (
-                          '{noRadicacion}', '{nit}', '{numeroIdent}', '{fechaRecepcion}', '{fechaInicio}',
-                          '{fechaFin}', '{diasIncapacidad}', '{diagnostico}', '{origen}', '{contingencia}',
-                          '{tipoAtencion}', '{tramite}', '{totalDocs}', '1', '{fechaEmpresa}',
-                          '{prorroga}', '{observacion}',
-                          '', '', '{TXTMEDRM}', '', '', '{TIPLOT}', '{CAUDEV}', '{FLGREL}',
-                          '{fechaCausacion}', '{valinc}')"
+                    $"INSERT INTO {databaseo}..RADICACIONES (
+                        NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD,
+                        FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA,
+                        TIPO_ATENCION, TRAMITE, TOTAL_DOCUMENTOS_ENTREGADOS, ESTADO_INCAPACIDAD, FECRECEMP,
+                        PRORGA, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS,
+                        TIPLOT, CAUDEV, FLGREL, FECCAU, VALINC)
+                    VALUES (
+                        '{noRadicacion}', '{nit}', '{numeroIdent}', '{fechaRecepcion}', '{fechaInicio}',
+                        '{fechaFin}', '{diasIncapacidad}', '{diagnostico}', '{origen}', '{contingencia}',
+                        '{tipoAtencion}', '{tramite}', '{totalDocs}', '1', '{fechaEmpresa}',
+                        '{prorroga}', '{observacion}',
+                        '', '', '{TXTMEDRM}', '', '', '{TIPLOT}', '{CAUDEV}', '{FLGREL}',
+                        '{fechaCausacion}', '{valinc}')"
                     cls.CrearDS(sqlInsert)
                     registrosInsertados += 1
-                    Dim sql As String
-                    Dim ds As DataSet
 
-                    sql = "SELECT TOP 1 NUMRAD FROM " & databaseo & "..RADICACIONES " &
-                          "WHERE NO_RADICACION = '" & noRadicacion & "' AND " &
-                          "NUMERO_IDENTIFICACION = '" & numeroIdent & "' AND " &
-                          "FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' AND " &
-                          "FECHA_FIN_INCAPACIDAD = '" & fechaFin & "' " &
-                          "ORDER BY FECHA_FIN_INCAPACIDAD DESC"
-                    ds = cls.CrearDS(sql)
+
+                    Dim sql As String = "SELECT TOP 1 NUMRAD FROM " & databaseo & "..RADICACIONES " &
+                                    "WHERE NO_RADICACION = '" & noRadicacion & "' AND " &
+                                    "NUMERO_IDENTIFICACION = '" & numeroIdent & "' AND " &
+                                    "FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' AND " &
+                                    "FECHA_FIN_INCAPACIDAD = '" & fechaFin & "' " &
+                                    "ORDER BY FECHA_FIN_INCAPACIDAD DESC"
+                    Dim ds As DataSet = cls.CrearDS(sql)
                     If ds.Tables(0).Rows.Count > 0 Then
                         Dim NUMRAD As String = ds.Tables(0).Rows(0)("NUMRAD").ToString()
                         sql = "INSERT INTO " & databaseo & "..RADICACIONES_DOCUMENTOS_ANEXOS (NO_RADICACION, DOCUMENTO_ANEXO) " &
-                              "VALUES ('" & NUMRAD & "', '" & totalDocs & "')"
+                          "VALUES ('" & NUMRAD & "', '" & totalDocs & "')"
                         cls.Ejecutar(sql)
+
                         sql = "INSERT INTO " & databaseo & "..RTAEPS (NUMLOTE, NUMRAD, NUMDIAREC, ULTNUMDIAREC, FECCOB, FECPAG) " &
-                              "VALUES ('" & NUMRAD & "', '" & NUMRAD & "', '0', '0', NULL, NULL)"
+                          "VALUES ('" & NUMRAD & "', '" & NUMRAD & "', '0', '0', NULL, NULL)"
                         cls.Ejecutar(sql)
                     Else
                         Throw New Exception("No se encontró el NUMRAD para los parámetros especificados.")
@@ -415,21 +429,48 @@ Public Class GestionarFormWeb
                     errores.Add($"Fila {row.RowIndex + 1}: {exFila.Message}")
                 End Try
             Next
-            If errores.Count > 0 Then
-                lblError.Visible = True
-                lblError.Text = "Errores:<br/>• " & String.Join("<br/>• ", errores)
-            Else
-                lblError.Visible = False
+
+
+            Dim mensaje As New StringBuilder()
+            mensaje.AppendLine($"Insertados: {registrosInsertados}")
+            mensaje.AppendLine($"Duplicados: {duplicados}")
+            mensaje.AppendLine($"Empleados no registrados: {noRegistrados.Count}")
+            mensaje.AppendLine($"Errores: {errores.Count}")
+
+            If duplicadosDetalle.Count > 0 Then
+                mensaje.AppendLine()
+                mensaje.AppendLine("Duplicados encontrados:")
+                For Each dup In duplicadosDetalle
+                    mensaje.AppendLine(dup)
+                Next
             End If
-            lblExito.Visible = True
-            lblExito.Text =
-            $"Insertados: {registrosInsertados}. " &
-            $"Duplicados: {duplicados}. " &
-            $"Errores: {errores.Count}."
+
+            If noRegistrados.Count > 0 Then
+                mensaje.AppendLine()
+                mensaje.AppendLine("Empleados no encontrados:")
+                For Each emp In noRegistrados
+                    mensaje.AppendLine(emp)
+                Next
+            End If
+
+            If errores.Count > 0 Then
+                mensaje.AppendLine()
+                mensaje.AppendLine("Errores:")
+                For Each errorItem In errores
+                    mensaje.AppendLine(errorItem)
+                Next
+            End If
+
+            ' Mostrar en modal JS
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "mostrarModal",
+            $"mostrarModal('{mensaje.ToString().Replace("'", "\'").Replace(vbCrLf, "\n")}');", True)
+
         Catch ex As Exception
             reportarError("Error general: " & ex.Message)
         End Try
     End Sub
+
+
     Protected Sub btnAzure_Click(sender As Object, e As EventArgs) Handles btnAzure.Click
         Const shareName As String = "soportes"
         Const nit As String = "860015536"

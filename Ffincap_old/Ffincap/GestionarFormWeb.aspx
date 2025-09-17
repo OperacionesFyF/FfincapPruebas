@@ -6,7 +6,6 @@
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/formsDos.css"/>
 
   <style type="text/css">
-
 .scroll-container {
     width: 1500px;          
     margin: 0 auto;     
@@ -60,27 +59,51 @@
     background-color: #0056b3;
 }
 
+.modal {
+  display: none; 
+  position: fixed; 
+  z-index: 1000; 
+  top: 0; 
+  left: 0;
+  width: 100%; 
+  height: 100%; 
+  background: rgba(0,0,0,0.5);
+  justify-content: center; 
+  align-items: center;
+}
+
+.modal-content {
+  background: #fff;
+  padding: 20px 25px;
+  border: 2px solid #00cc66;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 600px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+  animation: fadeIn 0.3s ease;
+}
+
+.close {
+  color: #666;
+  float: right;
+  font-size: 26px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: #000;
+}
+
+@keyframes fadeIn {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
 </style>
 
 
-<script>
-    function guardarValor(cell) {
 
-        console.log("Nuevo valor:", cell.innerText);
-    }
-
-</script>
-    <script type="text/javascript">
-        function seleccionarTodos(chk) {
-            var grid = chk.closest("table"); 
-            var inputs = grid.getElementsByTagName("input");
-            for (var i = 0; i < inputs.length; i++) {
-                if (inputs[i].type === "checkbox" && inputs[i] !== chk) {
-                    inputs[i].checked = chk.checked;
-                }
-            }
-        }
-    </script>
 
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
@@ -498,5 +521,50 @@
 
   </td>
 </tr>
+<div id="resultadoModal" class="modal">
+  <div class="modal-content">
+    <span id="cerrarModal" class="close">&times;</span>
+    <pre id="modalMensaje"></pre>
+  </div>
+</div>
+
+<script type="text/javascript">
+    function guardarValor(cell) {
+        console.log("Nuevo valor:", cell.innerText);
+    }
+
+    function seleccionarTodos(chk) {
+        var grid = chk.closest("table");
+        var inputs = grid.getElementsByTagName("input");
+        for (var i = 0; i < inputs.length; i++) {
+            if (inputs[i].type === "checkbox" && inputs[i] !== chk) {
+                inputs[i].checked = chk.checked;
+            }
+        }
+    }
+
+    function mostrarModal(mensaje) {
+        var modal = document.getElementById("resultadoModal");
+        var mensajeContainer = document.getElementById("modalMensaje");
+        mensajeContainer.textContent = mensaje;
+        modal.style.display = "flex";
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        document.getElementById("cerrarModal").addEventListener("click", function () {
+            document.getElementById("resultadoModal").style.display = "none";
+        });
+
+
+        window.addEventListener("click", function (event) {
+            var modal = document.getElementById("resultadoModal");
+            if (event.target === modal) {
+                modal.style.display = "none";
+            }
+        });
+    });
+</script>
+
 
 </asp:Content>

@@ -54,65 +54,60 @@ Public Class CargarPagos
     End Sub
 #End Region
 #Region "Funciones usuario"
-    Private Function ParseFechaSeguro(valor As String) As String
-        If String.IsNullOrWhiteSpace(valor) Then
-            Return Nothing
-        End If
-        Dim fecha As DateTime
-        If DateTime.TryParse(valor, fecha) Then
-            If fecha.Year = 1900 Then
-                Return Nothing
+    Private Function ParseFechaSeguro(cell As IXLCell) As DateTime?
+        Try
+            If cell.IsEmpty() Then Return Nothing
+            If cell.DataType = XLDataType.DateTime Then
+                Return cell.GetDateTime().Date
             End If
-            Return fecha.ToString("yyyy-MM-dd")
-        End If
-        Return Nothing
+            If cell.DataType = XLDataType.Number Then
+                Return DateTime.FromOADate(cell.GetDouble()).Date
+            End If
+            Dim valor As String = cell.GetString().Trim()
+            If String.IsNullOrWhiteSpace(valor) Then Return Nothing
+            Dim fecha As DateTime
+            If DateTime.TryParse(valor, New Globalization.CultureInfo("es-CO"), Globalization.DateTimeStyles.None, fecha) Then
+                If fecha.Year = 1900 Then Return Nothing
+                Return fecha.Date
+            End If
+            Return Nothing
+        Catch
+            Return Nothing
+        End Try
     End Function
-
     Private Sub CargarArchivoAliansalud()
         Try
             errorArchIncor.Visible = False
             errorArchFalta.Visible = False
-
             If Not FileUploader.HasFile Then
                 errorArchFalta.Visible = True
                 Return
             End If
-
             Dim extension As String = Path.GetExtension(FileUploader.FileName).ToLower()
             If extension <> ".xls" AndAlso extension <> ".xlsx" Then
                 errorArchIncor.Visible = True
                 Return
             End If
-
             Dim usuario As String = Session("usuario")
             Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then Directory.CreateDirectory(uploadFolderPath)
-
             Dim excelFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim excelFilePath As String = Path.Combine(uploadFolderPath, excelFileName)
             FileUploader.SaveAs(excelFilePath)
-
-            ' Limpieza previa de cargas del usuario
             sql = $"DELETE FROM {database}..PAGOS_RESULTADO_CARGA WHERE USUARIO_CARGA = '{usuario}'"
             cls.Ejecutar(sql)
-
             Dim totalLeidos As Integer = 0
             Dim exitosos As Integer = 0
             Dim errores As String = ""
             Dim fechaActual As Date = Date.Now
             Dim inserts As New Text.StringBuilder()
-
-            ' --- 1. Traer todos los radicados relevantes de una sola vez ---
             sql = $"SELECT NUMERO_IDENTIFICACION, CONVERT(date, FECHA_INICIO_INCAPACIDAD) AS FECINI,
                        CONVERT(date, FECHA_FIN_INCAPACIDAD) AS FECFIN,
                        NUMRAD, ESTADO_INCAPACIDAD, NO_RADICACION, TIPO_CONTINGENCIA, VALINC
                 FROM {database}..RADICACIONES
                 WHERE NIT = '860007335'
                 AND ESTADO_INCAPACIDAD NOT IN ('8','6')"
-
             Dim dsRad As DataSet = cls.CrearDS(sql)
-
-            ' Crear diccionario para búsquedas rápidas
             Dim dictRad As New Dictionary(Of String, DataRow)(StringComparer.OrdinalIgnoreCase)
             For Each row As DataRow In dsRad.Tables(0).Rows
                 Dim key As String = $"{row("NUMERO_IDENTIFICACION")}_{CDate(row("FECINI")).ToString("yyyyMMdd")}_{CDate(row("FECFIN")).ToString("yyyyMMdd")}"
@@ -120,8 +115,6 @@ Public Class CargarPagos
                     dictRad.Add(key, row)
                 End If
             Next
-
-            ' --- 2. Leer Excel y procesar filas ---
             Using wb = New XLWorkbook(excelFilePath)
                 Dim ws = wb.Worksheet(1)
                 Dim lastRow As Integer = ws.LastRowUsed().RowNumber()
@@ -131,25 +124,26 @@ Public Class CargarPagos
                         Dim numeroId As String = Regex.Replace(ws.Cell(i, 1).GetValue(Of String).Trim(), "[^\d]", "")
                         If String.IsNullOrWhiteSpace(numeroId) Then Continue For
 
-                        Dim fecIniStr As String = ParseFechaSeguro(ws.Cell(i, 7).GetValue(Of String))
-                        Dim fecFinStr As String = ParseFechaSeguro(ws.Cell(i, 8).GetValue(Of String))
+                        Dim fecIniDate As DateTime? = ParseFechaSeguro(ws.Cell(i, 7))
+                        Dim fecFinDate As DateTime? = ParseFechaSeguro(ws.Cell(i, 8))
+
+                        Dim fecIniStr As String = If(fecIniDate.HasValue, fecIniDate.Value.ToString("yyyy-MM-dd"), Nothing)
+                        Dim fecFinStr As String = If(fecFinDate.HasValue, fecFinDate.Value.ToString("yyyy-MM-dd"), Nothing)
+
                         Dim fecIni As String = If(String.IsNullOrEmpty(fecIniStr), "", DateTime.Parse(fecIniStr).ToString("yyyyMMdd"))
                         Dim fecFin As String = If(String.IsNullOrEmpty(fecFinStr), "", DateTime.Parse(fecFinStr).ToString("yyyyMMdd"))
 
                         Dim Noautorizador As String = ws.Cell(i, 2).GetValue(Of String).Trim()
                         Dim diasReconocidos As Integer = ws.Cell(i, 23).GetValue(Of Integer)
                         Dim valorPagado As Decimal = ws.Cell(i, 26).GetValue(Of Decimal)
-                        Dim fechaPagoCobro As String = ParseFechaSeguro(ws.Cell(i, 30).GetValue(Of String))
+                        Dim fechaPagoCobro As DateTime? = ParseFechaSeguro(ws.Cell(i, 30))
                         Dim observaciones As String = "EPS"
                         Dim rcNoComprobante As String = If(String.IsNullOrEmpty(fechaPagoCobro), "ALIAN" & Now.ToString("yyyyMMdd"), "ALIAN" & DateTime.Parse(fechaPagoCobro).ToString("yyyyMMdd"))
-
-                        ' --- Buscar en diccionario ---
                         Dim key As String = $"{numeroId}_{fecIni}_{fecFin}"
                         Dim estadoIncap As String = ""
                         Dim numeroRadicado As String = "No encontrado"
                         Dim tipoConting As String = "No encontrado"
                         Dim valorIncap As String = "0"
-
                         If dictRad.ContainsKey(key) Then
                             Dim row = dictRad(key)
                             estadoIncap = row("ESTADO_INCAPACIDAD").ToString()
@@ -157,10 +151,7 @@ Public Class CargarPagos
                             tipoConting = row("TIPO_CONTINGENCIA").ToString()
                             valorIncap = row("VALINC").ToString().Trim()
                         End If
-
                         Dim estadoIncapacidad As String = DeterminarEstadoIncapacidad(If(dictRad.ContainsKey(key), 1, 0), estadoIncap, tipoConting, valorIncap)
-
-                        ' --- Acumular INSERT en batch ---
                         inserts.AppendLine($"INSERT INTO {database}..PAGOS_RESULTADO_CARGA 
                         (NUMERO_IDENTIFICACION, FECHA_INICIO, FECHA_FIN, DIAS_RECONOCIDOS, VALOR_PAGADO, FECHA_COBRO, FECHA_PAGO, 
                          OBSERVACION_EPS_ARL, RC_NO_COMPROBANTE_PAGO, FECUSUARIOCARGA, USUARIO_CARGA, NO_RADICACION, ESTADO_CARGA, NIT, NO_AUTORIZADOR) 
@@ -171,31 +162,22 @@ Public Class CargarPagos
                          {If(String.IsNullOrEmpty(fechaPagoCobro), "NULL", $"'{DateTime.Parse(fechaPagoCobro):yyyy-MM-dd}'")},
                          {If(String.IsNullOrEmpty(fechaPagoCobro), "NULL", $"'{DateTime.Parse(fechaPagoCobro):yyyy-MM-dd}'")},
                          '{observaciones}','{rcNoComprobante}','{fechaActual:yyyy-MM-dd}','{usuario}','{numeroRadicado}','{estadoIncapacidad}','860007335','{Noautorizador}')")
-
                         exitosos += 1
                         totalLeidos += 1
-
-                        ' Ejecutar cada 500 registros
                         If exitosos Mod 500 = 0 Then
                             cls.Ejecutar(inserts.ToString())
                             inserts.Clear()
                         End If
-
                     Catch ex As Exception
                         errores &= $"Fila {i}: {ex.Message} | "
                         totalLeidos += 1
                     End Try
                 Next
             End Using
-
-            ' Ejecutar lo que falte
             If inserts.Length > 0 Then
                 cls.Ejecutar(inserts.ToString())
             End If
-
             File.Delete(excelFilePath)
-
-            ' --- Reporte en pantalla ---
             If exitosos = 0 Then
                 reportarAdvertencia("No se cargaron registros. Verifique el archivo.")
             Else
@@ -220,9 +202,6 @@ Public Class CargarPagos
             reportarError("Error al cargar archivo Aliansalud: " & ex.Message)
         End Try
     End Sub
-
-
-
     Private Sub CargarArchivo()
         Try
             If Not FileUploader.HasFile Then
