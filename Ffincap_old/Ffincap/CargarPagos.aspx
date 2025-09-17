@@ -8,21 +8,22 @@
     <script type="text/javascript">
         function validarArchivo() {
             var fileUploader = document.getElementById("<%= FileUploader.ClientID %>");
+            if (!fileUploader) return true; // seguridad
+
             var archivo = fileUploader.files[0];
             var valido = true;
 
-            errorArchIncor.style.display = "none";
-            errorArchFalta.style.display = "none";
+            // Ocultar errores
+            document.getElementById("errorArchIncor").style.display = "none";
+            document.getElementById("errorArchFalta").style.display = "none";
 
-            if (fileUploader.files.length <= 0) {
-                errorArchFalta.style.display = "block";
+            if (!archivo) {
+                document.getElementById("errorArchFalta").style.display = "block";
                 valido = false;
             } else {
                 var extension = archivo.name.split('.').pop().toLowerCase();
-                if (extension === "csv") {
-
-                } else {
-                    errorArchIncor.style.display = "block";
+                if (extension !== "xls" && extension !== "xlsx") {
+                    document.getElementById("errorArchIncor").style.display = "block";
                     fileUploader.value = "";
                     valido = false;
                 }
@@ -65,7 +66,7 @@
                 <td class="primeraColumna">
                 </td>
                 <td>
-                    <asp:Label Id="errorArchIncor" runat="server" CssClass="mensajeError" ClientIDMode="Static" Text="Solo permite archivos Excel (.csv)" style="display: none;" />
+                    <asp:Label Id="errorArchIncor" runat="server" CssClass="mensajeError" ClientIDMode="Static"  Text="Solo permite archivos Excel (.xls o .xlsx)" style="display: none;" />
                     <asp:Label Id="errorArchFalta" runat="server" CssClass="mensajeError" ClientIDMode="Static" Text="El archivo excel es obligatorio" style="display: none;" />
                 </td>
             </tr>

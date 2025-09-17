@@ -49,6 +49,7 @@ Public Class GestionarFormWeb
             If String.IsNullOrWhiteSpace(Me.txtFecDesde.Text) Then
                 Throw New Exception("Debe ingresar una fecha válida.")
             End If
+
             Dim connectionString As String = System.Configuration.ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
             Dim fechaIniSelec As String = CDate(Me.txtFecDesde.Text).ToString("yyyy-MM-dd")
             Dim FechaFinSelec As String = CDate(Me.txtFecHasta.Text).ToString("yyyy-MM-dd")
@@ -67,6 +68,7 @@ Public Class GestionarFormWeb
                 End Using
             End Using
             Dim query As String = "SELECT * FROM RADICACIONES_FORMULARIOS WHERE CONVERT(DATE, FEC_RADICACION_SIST) BETWEEN @Fecha AND @Fechafin AND NIT = @NIT"
+
             Dim dt As New DataTable()
             Using conn As New SqlConnection(connectionString)
                 Using cmd As New SqlCommand(query, conn)
@@ -78,17 +80,21 @@ Public Class GestionarFormWeb
                     End Using
                 End Using
             End Using
+
             If dt.Rows.Count = 0 Then
                 Throw New Exception("No se encontraron registros para la fecha seleccionada.")
             End If
+
             GridView1.DataSource = dt
             GridView1.DataBind()
+
             btnDescargarExcel.Visible = True
             btnCargar.Visible = True
             btnAzure.Visible = True
             btnDescargarPdfs.Visible = True
             btnEnvairCorreo.Visible = True
             btnExcelVpn.Visible = True
+
         Catch ex As Exception
             reportarError("Error al descargar la base de datos: " & ex.Message)
         End Try
@@ -115,29 +121,28 @@ Public Class GestionarFormWeb
         End If
 
         Dim pdfStreams As New List(Of MemoryStream)
+
         For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
             If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
                 Dim fileClient = dirClient.GetFileClient(item.Name)
                 Try
-                    Using tmp As New MemoryStream()
+                    Using tmpStream As New MemoryStream()
                         Dim download = fileClient.Download()
                         Using stream As Stream = download.Value.Content
-                            stream.CopyTo(tmp)
+                            stream.CopyTo(tmpStream)
                         End Using
-                        tmp.Position = 0
-
+                        tmpStream.Position = 0
 
                         Dim unlockedBytes As Byte()
                         Try
-                            unlockedBytes = DesbloquearPdfConPassword(tmp.ToArray(), numeroIdent)
-                        Catch ex As Exception
-
-                            unlockedBytes = tmp.ToArray()
+                            unlockedBytes = DesbloquearPdfConPassword(tmpStream.ToArray(), numeroIdent)
+                        Catch
+                            unlockedBytes = tmpStream.ToArray()
                         End Try
 
                         pdfStreams.Add(New MemoryStream(unlockedBytes))
                     End Using
-                Catch ex As Exception
+                Catch
                     Continue For
                 End Try
             End If
@@ -149,27 +154,43 @@ Public Class GestionarFormWeb
             Exit Sub
         End If
 
+        Using mergedStream As New MemoryStream()
+            Dim pdfWriter As New iText.Kernel.Pdf.PdfWriter(mergedStream)
+            pdfWriter.SetCloseStream(False)
 
-        Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
-        For Each msStream In pdfStreams
-            Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msStream, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
-            For i = 0 To input.PageCount - 1
-                outputDoc.AddPage(input.Pages(i))
-            Next
-        Next
+            Using mergedDoc As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
+                Dim pdfMerger As New iText.Kernel.Utils.PdfMerger(mergedDoc)
 
-        Dim mergedStream As New MemoryStream()
-        outputDoc.Save(mergedStream, False)
-        mergedStream.Position = 0
+                For Each msStream In pdfStreams
+                    msStream.Position = 0
+                    Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
+                    Dim reader As iText.Kernel.Pdf.PdfReader
 
-        Dim mergedName = $"{numRadicacion}.pdf"
-        Response.Clear()
-        Response.ContentType = "application/pdf"
-        Response.AddHeader("Content-Disposition", $"attachment; filename={mergedName}")
-        mergedStream.CopyTo(Response.OutputStream)
-        Response.Flush()
-        Response.End()
+                    Try
+                        readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(numeroIdent))
+                        reader = New iText.Kernel.Pdf.PdfReader(msStream, readerProps)
+                    Catch
+                        reader = New iText.Kernel.Pdf.PdfReader(msStream)
+                    End Try
+
+                    Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(reader)
+                        pdfMerger.Merge(pdfDoc, 1, pdfDoc.GetNumberOfPages())
+                    End Using
+                Next
+            End Using
+
+            mergedStream.Position = 0
+            Dim mergedName = $"{numRadicacion}.pdf"
+            Response.Clear()
+            Response.ContentType = "application/pdf"
+            Response.AddHeader("Content-Disposition", $"attachment; filename={mergedName}")
+            mergedStream.CopyTo(Response.OutputStream)
+            Response.Flush()
+            Response.End()
+        End Using
+
     End Sub
+
 
     Protected Sub imgbttCargar_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
@@ -630,11 +651,15 @@ Public Class GestionarFormWeb
                 Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
                     Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
                         Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
-
+                            Dim numPages = pdfDoc.GetNumberOfPages()
+                            Dim newDoc As New iText.Kernel.Pdf.PdfDocument(New iText.Kernel.Pdf.PdfWriter(msOutput))
+                            For i As Integer = 1 To numPages
+                                newDoc.AddPage(pdfDoc.GetPage(i).CopyTo(newDoc))
+                            Next
+                            newDoc.Close()
                         End Using
                     End Using
                 End Using
-
                 Return msOutput.ToArray()
             End Using
         End Using
@@ -957,10 +982,13 @@ Public Class GestionarFormWeb
         Const shareName As String = "soportes"
 
         Try
+            ' Obtener número de identificación desde la fila
             Dim txtNumeroIdentificacion As TextBox = TryCast(row.FindControl("txtNumeroIdentificacion"), TextBox)
             Dim numeroIdent As String = If(txtNumeroIdentificacion IsNot Nothing, txtNumeroIdentificacion.Text.Trim(), "")
+
             Dim fechaYyyymmdd As String = CDate(fechaIniSelec).ToString("yyyyMMdd")
 
+            ' Obtener número de radicación desde DataKeys
             Dim numRadicacion As String = ""
             If GridView1.DataKeys IsNot Nothing AndAlso row.RowIndex < GridView1.DataKeys.Count Then
                 numRadicacion = GridView1.DataKeys(row.RowIndex)("NUM_RADICACION_WEB").ToString().Trim()
@@ -971,6 +999,7 @@ Public Class GestionarFormWeb
                 Return False
             End If
 
+            ' Conexión a Azure File Share
             Dim remoteDir As String = $"pruebaFormDos/{nit}/{numeroIdent}/{numRadicacion}"
             Dim share = New ShareClient(AZURE_CONNECTION_STRING, shareName)
             Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
@@ -980,6 +1009,7 @@ Public Class GestionarFormWeb
                 Return False
             End If
 
+            ' Descargar y desbloquear PDFs
             Dim pdfStreams As New List(Of MemoryStream)
             For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
                 If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
@@ -991,7 +1021,17 @@ Public Class GestionarFormWeb
                                 stream.CopyTo(tmp)
                             End Using
                             tmp.Position = 0
-                            pdfStreams.Add(New MemoryStream(tmp.ToArray()))
+
+                            ' Desbloquear PDF si tiene contraseña
+                            Dim pdfBytes As Byte() = tmp.ToArray()
+                            Dim unlockedBytes As Byte()
+                            Try
+                                unlockedBytes = DesbloquearPdfConPassword(pdfBytes, numeroIdent)
+                            Catch
+                                unlockedBytes = pdfBytes ' Si falla, usar PDF tal cual
+                            End Try
+
+                            pdfStreams.Add(New MemoryStream(unlockedBytes))
                         End Using
                     Catch ex As Exception
                         errores.Add($"Error al descargar {item.Name} en {remoteDir}: {ex.Message}")
@@ -1004,19 +1044,34 @@ Public Class GestionarFormWeb
                 Return False
             End If
 
-            ' Usa PdfSharp explícitamente
-            Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
-            For Each msStream In pdfStreams
-                Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msStream, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
-                For i = 0 To input.PageCount - 1
-                    outputDoc.AddPage(input.Pages(i))
-                Next
-            Next
-
+            ' Unir PDFs desbloqueados con iText7
             Dim rutaPDF As String = Path.Combine(rutaBaseLocal, $"{numeroIdent}_{numRadicacion}_{fechaYyyymmdd}.pdf")
-            outputDoc.Save(rutaPDF)
+            Using msOutput As New FileStream(rutaPDF, FileMode.Create, FileAccess.Write)
+                Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
+                    Using mergedDoc As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
+                        Dim pdfMerger As New iText.Kernel.Utils.PdfMerger(mergedDoc)
+                        For Each msStream In pdfStreams
+                            msStream.Position = 0
+                            Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
+                            Dim pdfReader As iText.Kernel.Pdf.PdfReader
+
+                            Try
+                                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(numeroIdent))
+                                pdfReader = New iText.Kernel.Pdf.PdfReader(msStream, readerProps)
+                            Catch
+                                pdfReader = New iText.Kernel.Pdf.PdfReader(msStream)
+                            End Try
+
+                            Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader)
+                                pdfMerger.Merge(pdfDoc, 1, pdfDoc.GetNumberOfPages())
+                            End Using
+                        Next
+                    End Using
+                End Using
+            End Using
 
             Return True
+
         Catch ex As Exception
             errores.Add($"Error al procesar fila {row.RowIndex + 1}: {ex.Message}")
             Return False
