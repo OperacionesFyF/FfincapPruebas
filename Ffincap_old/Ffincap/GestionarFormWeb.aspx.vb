@@ -2,19 +2,20 @@
 Imports System.Globalization
 Imports System.IO
 Imports System.IO.Compression
+Imports System.Web.UI
+Imports System.Web.UI.WebControls
 Imports Azure
 Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
+Imports ClosedXML.Excel
 Imports DocumentFormat.OpenXml.Spreadsheet
 Imports iText.Commons.Actions
 Imports iText.Commons.Utils
+Imports iText.Kernel.Pdf
+Imports iText.Kernel.Utils
 Imports Microsoft.ReportingServices.Rendering.WordRenderer.WordOpenXmlRenderer.Parser
 Imports PdfSharp.Pdf
 Imports PdfSharp.Pdf.IO
-Imports System.Web.UI
-Imports System.Web.UI.WebControls
-Imports iText.Kernel.Pdf
-Imports iText.Kernel.Utils
 
 Public Class GestionarFormWeb
     Inherits System.Web.UI.Page
@@ -931,10 +932,15 @@ Public Class GestionarFormWeb
             Dim sqlNIT As String = "SELECT NIT FROM " & databaseo & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
             Dim nit As String = dsNIT.Tables(0).Rows(0)("NIT").ToString()
-            If Not GenerarExcelRadicaciones(fechaIniSelec, nit) Then Return
-            Dim rutaBaseLocal As String = ObtenerRutaBaseLocal()
+
+
+            Dim rutaBaseLocal As String = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())
+            Directory.CreateDirectory(rutaBaseLocal)
+
             Dim totalUnidos As Integer = 0
             Dim errores As New List(Of String)
+
+
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType = DataControlRowType.DataRow Then
                     If ProcesarFila(row, nit, rutaBaseLocal, errores, fechaIniSelec) Then
@@ -942,30 +948,56 @@ Public Class GestionarFormWeb
                     End If
                 End If
             Next
-            Dim mensajeFinal As String = $"PDFs generados: {totalUnidos}"
-            If errores.Count > 0 Then
-                mensajeFinal &= "\n\nErrores:\n" & String.Join("\n", errores.Select(Function(err) err.Replace("'", "")))
+
+            If totalUnidos = 0 Then
+                reportarError("No se generaron PDFs.")
+                Return
             End If
-            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "msg", $"alert('{mensajeFinal}');", True)
+
+
+            Dim excelFilePath As String = Path.Combine(rutaBaseLocal, $"csv_pdfs_husi_{fechaIniSelec.Replace("-", "")}.xlsx")
+            If Not GenerarExcelRadicaciones(fechaIniSelec, nit, excelFilePath) Then
+                reportarError("Error al generar Excel.")
+                Return
+            End If
+
+
+            Dim zipPath As String = Path.Combine(Path.GetTempPath(), $"{fechaIniSelec.Replace("-", "")}.zip")
+            If File.Exists(zipPath) Then File.Delete(zipPath)
+            ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath)
+
+
+            Response.Clear()
+            Response.ContentType = "application/zip"
+            Response.AppendHeader("Content-Disposition", $"attachment; filename=Radicaciones_{fechaIniSelec.Replace("-", "")}.zip")
+            Response.TransmitFile(zipPath)
+            Response.Flush()
+            Response.End()
+
+
+            Directory.Delete(rutaBaseLocal, True)
+            If File.Exists(zipPath) Then File.Delete(zipPath)
 
         Catch ex As Exception
             reportarError("Error en la operación: " & ex.Message)
         End Try
     End Sub
-    Private Function GenerarExcelRadicaciones(fechaIniSelec As String, nit As String) As Boolean
+
+    Private Function GenerarExcelRadicaciones(fechaIniSelec As String, nit As String, excelFilePath As String) As Boolean
         Try
             Dim fechaYyyymmdd As String = CDate(fechaIniSelec).ToString("yyyyMMdd")
-            Dim sql As String = $"SELECT 
-                                R.FECHA_RECEPCION,
-                                T.DESCRIPCION_TRAMITE,
-                                R.NUMERO_IDENTIFICACION,
-                                R.NO_RADICACION
-                            FROM {databaseo}..RADICACIONES R
-                            LEFT JOIN {databaseo}..TRAMITES T ON R.TRAMITE = T.TRAMITE
-                            WHERE R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.NIT = '{nit}'"
 
+            Dim sql As String = $"SELECT 
+                               R.FECHA_RECEPCION,
+                               T.DESCRIPCION_TRAMITE,
+                               R.NUMERO_IDENTIFICACION,
+                               R.NO_RADICACION
+                             FROM {databaseo}..RADICACIONES R
+                             LEFT JOIN {databaseo}..TRAMITES T ON R.TRAMITE = T.TRAMITE
+                             WHERE R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.NIT = '{nit}'"
 
             Dim ds As DataSet = cls.CrearDS(sql)
+
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros para exportar.")
                 Return False
@@ -982,27 +1014,28 @@ Public Class GestionarFormWeb
                 row("RUTA_PDF") = $"rutaServidorHusi/{nombrePDF}"
                 row("NOMBRE_PDF") = nombrePDF
             Next
-            Dim wb As New ClosedXML.Excel.XLWorkbook()
+
+            Dim wb As New XLWorkbook()
             Dim ws = wb.Worksheets.Add("csv_pdfs_husi")
             Dim currentRow As Integer = 1
+
+
+            For colIndex As Integer = 0 To ds.Tables(0).Columns.Count - 1
+                ws.Cell(currentRow, colIndex + 1).Value = ds.Tables(0).Columns(colIndex).ColumnName
+            Next
+            currentRow += 1
+
+
             For Each row As DataRow In ds.Tables(0).Rows
                 For colIndex As Integer = 0 To ds.Tables(0).Columns.Count - 1
                     ws.Cell(currentRow, colIndex + 1).Value = row(colIndex).ToString()
                 Next
                 currentRow += 1
             Next
-            Dim fileName = $"csv_pdfs_husi.xlsx"
-            Dim filePath = HttpContext.Current.Server.MapPath("~/TempExcel/" & fileName)
-            Dim carpetaTemporal = Path.GetDirectoryName(filePath)
-            If Not Directory.Exists(carpetaTemporal) Then Directory.CreateDirectory(carpetaTemporal)
-            wb.SaveAs(filePath)
-            HttpContext.Current.Response.Clear()
-            HttpContext.Current.Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            HttpContext.Current.Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
-            HttpContext.Current.Response.TransmitFile(filePath)
-            HttpContext.Current.Response.Flush()
-            HttpContext.Current.ApplicationInstance.CompleteRequest()
+
+            wb.SaveAs(excelFilePath)
             Return True
+
         Catch ex As Exception
             reportarError("Error al generar Excel: " & ex.Message)
             Return False
@@ -1023,13 +1056,9 @@ Public Class GestionarFormWeb
         Const shareName As String = "soportes"
 
         Try
-            ' Obtener número de identificación desde la fila
             Dim txtNumeroIdentificacion As TextBox = TryCast(row.FindControl("txtNumeroIdentificacion"), TextBox)
             Dim numeroIdent As String = If(txtNumeroIdentificacion IsNot Nothing, txtNumeroIdentificacion.Text.Trim(), "")
-
             Dim fechaYyyymmdd As String = CDate(fechaIniSelec).ToString("yyyyMMdd")
-
-            ' Obtener número de radicación desde DataKeys
             Dim numRadicacion As String = ""
             If GridView1.DataKeys IsNot Nothing AndAlso row.RowIndex < GridView1.DataKeys.Count Then
                 numRadicacion = GridView1.DataKeys(row.RowIndex)("NUM_RADICACION_WEB").ToString().Trim()
@@ -1040,7 +1069,6 @@ Public Class GestionarFormWeb
                 Return False
             End If
 
-            ' Conexión a Azure File Share
             Dim remoteDir As String = $"pruebaFormDos/{nit}/{numeroIdent}/{numRadicacion}"
             Dim share = New ShareClient(AZURE_CONNECTION_STRING, shareName)
             Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
@@ -1050,7 +1078,6 @@ Public Class GestionarFormWeb
                 Return False
             End If
 
-            ' Descargar y desbloquear PDFs
             Dim pdfStreams As New List(Of MemoryStream)
             For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
                 If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
@@ -1063,13 +1090,12 @@ Public Class GestionarFormWeb
                             End Using
                             tmp.Position = 0
 
-                            ' Desbloquear PDF si tiene contraseña
                             Dim pdfBytes As Byte() = tmp.ToArray()
                             Dim unlockedBytes As Byte()
                             Try
                                 unlockedBytes = DesbloquearPdfConPassword(pdfBytes, numeroIdent)
                             Catch
-                                unlockedBytes = pdfBytes ' Si falla, usar PDF tal cual
+                                unlockedBytes = pdfBytes
                             End Try
 
                             pdfStreams.Add(New MemoryStream(unlockedBytes))
@@ -1085,8 +1111,9 @@ Public Class GestionarFormWeb
                 Return False
             End If
 
-            ' Unir PDFs desbloqueados con iText7
             Dim rutaPDF As String = Path.Combine(rutaBaseLocal, $"{numeroIdent}_{numRadicacion}_{fechaYyyymmdd}.pdf")
+
+
             Using msOutput As New FileStream(rutaPDF, FileMode.Create, FileAccess.Write)
                 Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
                     Using mergedDoc As New iText.Kernel.Pdf.PdfDocument(pdfWriter)

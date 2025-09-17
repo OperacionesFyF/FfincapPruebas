@@ -118,21 +118,16 @@ Public Class CargarPagos
             Using wb = New XLWorkbook(excelFilePath)
                 Dim ws = wb.Worksheet(1)
                 Dim lastRow As Integer = ws.LastRowUsed().RowNumber()
-
                 For i As Integer = 11 To lastRow
                     Try
                         Dim numeroId As String = Regex.Replace(ws.Cell(i, 1).GetValue(Of String).Trim(), "[^\d]", "")
                         If String.IsNullOrWhiteSpace(numeroId) Then Continue For
-
                         Dim fecIniDate As DateTime? = ParseFechaSeguro(ws.Cell(i, 7))
                         Dim fecFinDate As DateTime? = ParseFechaSeguro(ws.Cell(i, 8))
-
                         Dim fecIniStr As String = If(fecIniDate.HasValue, fecIniDate.Value.ToString("yyyy-MM-dd"), Nothing)
                         Dim fecFinStr As String = If(fecFinDate.HasValue, fecFinDate.Value.ToString("yyyy-MM-dd"), Nothing)
-
                         Dim fecIni As String = If(String.IsNullOrEmpty(fecIniStr), "", DateTime.Parse(fecIniStr).ToString("yyyyMMdd"))
                         Dim fecFin As String = If(String.IsNullOrEmpty(fecFinStr), "", DateTime.Parse(fecFinStr).ToString("yyyyMMdd"))
-
                         Dim Noautorizador As String = ws.Cell(i, 2).GetValue(Of String).Trim()
                         Dim diasReconocidos As Integer = ws.Cell(i, 23).GetValue(Of Integer)
                         Dim valorPagado As Decimal = ws.Cell(i, 26).GetValue(Of Decimal)
