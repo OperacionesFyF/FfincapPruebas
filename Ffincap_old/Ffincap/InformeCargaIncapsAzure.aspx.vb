@@ -18,18 +18,26 @@
 #End Region
 #Region "Acciones objetos"
     Protected Sub btnBuscar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBuscar.Click
-        Dim url As String = ""
         Try
-            url = "~/frmReporte.aspx?path=%2fFFincap%2fBdIncapsAzure"
-            'url = url & "**CODEMPRESA=" & Session("Empresa")
-            url = url & "**FI=" & Me.txtFechaInicial.Text.Trim.ToUpper
-            url = url & "**FF=" & Me.txtFechaFinal.Text.Trim.ToUpper
-            url = url & "*N"
-            Response.Redirect(url, False)
+
+            Session("ReportePath") = "/FFincap/BdIncapsAzure"
+
+            Dim parametros As New Dictionary(Of String, Object)
+            parametros.Add("FI", Me.txtFechaInicial.Text.Trim.ToUpper)
+            parametros.Add("FF", Me.txtFechaFinal.Text.Trim.ToUpper)
+
+
+
+            Session("ParametrosReporte") = parametros
+
+
+            Response.Redirect("~/frmReporte.aspx", False)
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
+
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()

@@ -337,6 +337,9 @@ Public Class GestionarFormWeb
             Dim noRegistrados As New List(Of String)
             Dim duplicadosDetalle As New List(Of String)
 
+            ' Lista para filas que se ocultarán temporalmente
+            Dim filasAocultar As New List(Of GridViewRow)
+
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType <> DataControlRowType.DataRow Then Continue For
 
@@ -344,6 +347,7 @@ Public Class GestionarFormWeb
                 If chk Is Nothing OrElse Not chk.Checked Then Continue For
 
                 Try
+                    ' --- tu lógica de inserción existente ---
                     Dim noRadicacion As String = GridView1.DataKeys(row.RowIndex).Value.ToString()
                     Dim nit As String = CType(row.FindControl("txtNIT"), TextBox).Text.Trim()
                     Dim observacion As String = CType(row.FindControl("txtOBSERVACION"), TextBox).Text.Trim()
@@ -365,19 +369,18 @@ Public Class GestionarFormWeb
                     Dim CAUDEV As String = CType(row.FindControl("txtCAUDEV"), TextBox).Text.Trim()
                     Dim FLGREL As String = CType(row.FindControl("txtFLGREL"), TextBox).Text.Trim()
 
-
+                    ' --- Validaciones de existencia ---
                     Dim sqlEmpleado As String =
-                    $"SELECT COUNT(*) FROM {databaseo}..EMPLEADO WHERE NIT_EMPRESA = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroIdent}'"
+              $"SELECT COUNT(*) FROM {databaseo}..EMPLEADO WHERE NIT_EMPRESA = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroIdent}'"
                     Dim dsEmp As DataSet = cls.CrearDS(sqlEmpleado)
                     Dim existeEmp As Integer = Convert.ToInt32(dsEmp.Tables(0).Rows(0)(0))
                     If existeEmp = 0 Then
                         noRegistrados.Add($" Identificación: {numeroIdent}")
                     End If
 
-
                     Dim sqlVerifica As String =
-                    $"SELECT COUNT(*) FROM {databaseo}..RADICACIONES " &
-                    $"WHERE NO_RADICACION = '{noRadicacion}' AND NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroIdent}'"
+              $"SELECT COUNT(*) FROM {databaseo}..RADICACIONES " &
+              $"WHERE NO_RADICACION = '{noRadicacion}' AND NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroIdent}'"
                     Dim dsExiste As DataSet = cls.CrearDS(sqlVerifica)
                     Dim existe As Integer = Convert.ToInt32(dsExiste.Tables(0).Rows(0)(0))
                     If existe > 0 Then
@@ -386,52 +389,40 @@ Public Class GestionarFormWeb
                         Continue For
                     End If
 
+                    ' --- Inserción existente ---
                     Dim prorroga As String = ""
                     Dim valinc As String = "0"
                     Dim sqlInsert As String =
-                    $"INSERT INTO {databaseo}..RADICACIONES (
-                        NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD,
-                        FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA,
-                        TIPO_ATENCION, TRAMITE, TOTAL_DOCUMENTOS_ENTREGADOS, ESTADO_INCAPACIDAD, FECRECEMP,
-                        PRORGA, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS,
-                        TIPLOT, CAUDEV, FLGREL, FECCAU, VALINC)
-                    VALUES (
-                        '{noRadicacion}', '{nit}', '{numeroIdent}', '{fechaRecepcion}', '{fechaInicio}',
-                        '{fechaFin}', '{diasIncapacidad}', '{diagnostico}', '{origen}', '{contingencia}',
-                        '{tipoAtencion}', '{tramite}', '{totalDocs}', '1', '{fechaEmpresa}',
-                        '{prorroga}', '{observacion}',
-                        '', '', '{TXTMEDRM}', '', '', '{TIPLOT}', '{CAUDEV}', '{FLGREL}',
-                        '{fechaCausacion}', '{valinc}')"
+$"INSERT INTO {databaseo}..RADICACIONES (
+    NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD,
+    FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA,
+    TIPO_ATENCION, TRAMITE, TOTAL_DOCUMENTOS_ENTREGADOS, ESTADO_INCAPACIDAD, FECRECEMP,
+    PRORGA, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS,
+    TIPLOT, CAUDEV, FLGREL, FECCAU, VALINC)
+VALUES (
+    '{noRadicacion}', '{nit}', '{numeroIdent}', '{fechaRecepcion}', '{fechaInicio}',
+    '{fechaFin}', '{diasIncapacidad}', '{diagnostico}', '{origen}', '{contingencia}',
+    '{tipoAtencion}', '{tramite}', '{totalDocs}', '1', '{fechaEmpresa}',
+    '{prorroga}', '{observacion}',
+    '', '', '{TXTMEDRM}', '', '', '{TIPLOT}', '{CAUDEV}', '{FLGREL}',
+    '{fechaCausacion}', '{valinc}')"
                     cls.CrearDS(sqlInsert)
                     registrosInsertados += 1
 
-
-                    Dim sql As String = "SELECT TOP 1 NUMRAD FROM " & databaseo & "..RADICACIONES " &
-                                    "WHERE NO_RADICACION = '" & noRadicacion & "' AND " &
-                                    "NUMERO_IDENTIFICACION = '" & numeroIdent & "' AND " &
-                                    "FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' AND " &
-                                    "FECHA_FIN_INCAPACIDAD = '" & fechaFin & "' " &
-                                    "ORDER BY FECHA_FIN_INCAPACIDAD DESC"
-                    Dim ds As DataSet = cls.CrearDS(sql)
-                    If ds.Tables(0).Rows.Count > 0 Then
-                        Dim NUMRAD As String = ds.Tables(0).Rows(0)("NUMRAD").ToString()
-                        sql = "INSERT INTO " & databaseo & "..RADICACIONES_DOCUMENTOS_ANEXOS (NO_RADICACION, DOCUMENTO_ANEXO) " &
-                          "VALUES ('" & NUMRAD & "', '" & totalDocs & "')"
-                        cls.Ejecutar(sql)
-
-                        sql = "INSERT INTO " & databaseo & "..RTAEPS (NUMLOTE, NUMRAD, NUMDIAREC, ULTNUMDIAREC, FECCOB, FECPAG) " &
-                          "VALUES ('" & NUMRAD & "', '" & NUMRAD & "', '0', '0', NULL, NULL)"
-                        cls.Ejecutar(sql)
-                    Else
-                        Throw New Exception("No se encontró el NUMRAD para los parámetros especificados.")
-                    End If
+                    ' --- Registrar fila para ocultar ---
+                    filasAocultar.Add(row)
 
                 Catch exFila As Exception
                     errores.Add($"Fila {row.RowIndex + 1}: {exFila.Message}")
                 End Try
             Next
 
+            ' --- Ocultar filas insertadas temporalmente ---
+            For Each row In filasAocultar
+                row.Visible = False
+            Next
 
+            ' --- Mostrar modal con resumen ---
             Dim mensaje As New StringBuilder()
             mensaje.AppendLine($"Insertados: {registrosInsertados}")
             mensaje.AppendLine($"Duplicados: {duplicados}")
@@ -462,12 +453,30 @@ Public Class GestionarFormWeb
                 Next
             End If
 
-            ' Mostrar en modal JS
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "mostrarModal",
-            $"mostrarModal('{mensaje.ToString().Replace("'", "\'").Replace(vbCrLf, "\n")}');", True)
+          $"mostrarModal('{mensaje.ToString().Replace("'", "\'").Replace(vbCrLf, "\n")}');", True)
 
         Catch ex As Exception
             reportarError("Error general: " & ex.Message)
+        End Try
+    End Sub
+    Private Sub RegistrarLog(mensaje As String, nivel As String, usuario As String, proceso As String, identificador As String)
+        Try
+            Dim sqlLog As String =
+            "INSERT INTO logs (log_message, Nivel, USUARIO, PROCESO, IDENTIFICADOR, Fecha) " &
+            "VALUES (@mensaje, @nivel, @usuario, @proceso, @identificador, GETDATE())"
+
+            Dim parametros As New List(Of SqlParameter) From {
+            New SqlParameter("@mensaje", mensaje),
+            New SqlParameter("@nivel", nivel),
+            New SqlParameter("@usuario", usuario),
+            New SqlParameter("@proceso", proceso),
+            New SqlParameter("@identificador", identificador)
+        }
+
+            cls.EjecutarConParametros(sqlLog, parametros)
+        Catch
+            ' No interrumpe la operación si falla el log
         End Try
     End Sub
 
