@@ -8,12 +8,11 @@
     <script type="text/javascript">
         function validarArchivo() {
             var fileUploader = document.getElementById("<%= FileUploader.ClientID %>");
-            if (!fileUploader) return true; // seguridad
+            if (!fileUploader) return true;
 
             var archivo = fileUploader.files[0];
             var valido = true;
 
-            // Ocultar errores
             document.getElementById("errorArchIncor").style.display = "none";
             document.getElementById("errorArchFalta").style.display = "none";
 

@@ -92,4 +92,24 @@ Public Class clsDatos
             End If
         End Try
     End Function
+    Public Function EjecutarConParametros(ByVal query As String, Optional ByVal parametros As List(Of SqlParameter) = Nothing) As Short
+        Dim Conn As New SqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
+        Try
+            Dim cmd As New SqlCommand(query, Conn)
+            If parametros IsNot Nothing AndAlso parametros.Count > 0 Then
+                For Each parametro In parametros
+                    cmd.Parameters.Add(parametro)
+                Next
+            End If
+            Conn.Open()
+            Dim res As Short = cmd.ExecuteNonQuery()
+            Conn.Close()
+            Return res
+        Catch ex As Exception
+            Throw New System.Exception("Ha ocurrido un error en EjecutarConParametros: " & ex.Message)
+        Finally
+            If Conn.State <> ConnectionState.Closed Then Conn.Close()
+        End Try
+    End Function
+
 End Class
