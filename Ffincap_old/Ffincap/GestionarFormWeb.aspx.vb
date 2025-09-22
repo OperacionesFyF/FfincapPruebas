@@ -50,7 +50,6 @@ Public Class GestionarFormWeb
             If String.IsNullOrWhiteSpace(Me.txtFecDesde.Text) Then
                 Throw New Exception("Debe ingresar una fecha válida.")
             End If
-
             Dim connectionString As String = System.Configuration.ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
             Dim fechaIniSelec As String = CDate(Me.txtFecDesde.Text).ToString("yyyy-MM-dd")
             Dim FechaFinSelec As String = CDate(Me.txtFecHasta.Text).ToString("yyyy-MM-dd")
@@ -337,7 +336,6 @@ Public Class GestionarFormWeb
             Dim noRegistrados As New List(Of String)
             Dim duplicadosDetalle As New List(Of String)
 
-            ' Lista para filas que se ocultarán temporalmente
             Dim filasAocultar As New List(Of GridViewRow)
 
             For Each row As GridViewRow In GridView1.Rows
@@ -347,7 +345,6 @@ Public Class GestionarFormWeb
                 If chk Is Nothing OrElse Not chk.Checked Then Continue For
 
                 Try
-                    ' --- tu lógica de inserción existente ---
                     Dim noRadicacion As String = GridView1.DataKeys(row.RowIndex).Value.ToString()
                     Dim nit As String = CType(row.FindControl("txtNIT"), TextBox).Text.Trim()
                     Dim observacion As String = CType(row.FindControl("txtOBSERVACION"), TextBox).Text.Trim()
@@ -369,7 +366,6 @@ Public Class GestionarFormWeb
                     Dim CAUDEV As String = CType(row.FindControl("txtCAUDEV"), TextBox).Text.Trim()
                     Dim FLGREL As String = CType(row.FindControl("txtFLGREL"), TextBox).Text.Trim()
 
-                    ' --- Validaciones de existencia ---
                     Dim sqlEmpleado As String =
               $"SELECT COUNT(*) FROM {databaseo}..EMPLEADO WHERE NIT_EMPRESA = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroIdent}'"
                     Dim dsEmp As DataSet = cls.CrearDS(sqlEmpleado)
@@ -389,27 +385,32 @@ Public Class GestionarFormWeb
                         Continue For
                     End If
 
-                    ' --- Inserción existente ---
+
                     Dim prorroga As String = ""
                     Dim valinc As String = "0"
                     Dim sqlInsert As String =
-$"INSERT INTO {databaseo}..RADICACIONES (
-    NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD,
-    FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA,
-    TIPO_ATENCION, TRAMITE, TOTAL_DOCUMENTOS_ENTREGADOS, ESTADO_INCAPACIDAD, FECRECEMP,
-    PRORGA, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS,
-    TIPLOT, CAUDEV, FLGREL, FECCAU, VALINC)
-VALUES (
-    '{noRadicacion}', '{nit}', '{numeroIdent}', '{fechaRecepcion}', '{fechaInicio}',
-    '{fechaFin}', '{diasIncapacidad}', '{diagnostico}', '{origen}', '{contingencia}',
-    '{tipoAtencion}', '{tramite}', '{totalDocs}', '1', '{fechaEmpresa}',
-    '{prorroga}', '{observacion}',
-    '', '', '{TXTMEDRM}', '', '', '{TIPLOT}', '{CAUDEV}', '{FLGREL}',
-    '{fechaCausacion}', '{valinc}')"
+                $"INSERT INTO {databaseo}..RADICACIONES (
+                    NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD,
+                    FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA,
+                    TIPO_ATENCION, TRAMITE, TOTAL_DOCUMENTOS_ENTREGADOS, ESTADO_INCAPACIDAD, FECRECEMP,
+                    PRORGA, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS,
+                    TIPLOT, CAUDEV, FLGREL, FECCAU, VALINC)
+                VALUES (
+                    '{noRadicacion}', '{nit}', '{numeroIdent}', '{fechaRecepcion}', '{fechaInicio}',
+                    '{fechaFin}', '{diasIncapacidad}', '{diagnostico}', '{origen}', '{contingencia}',
+                    '{tipoAtencion}', '{tramite}', '{totalDocs}', '1', '{fechaEmpresa}',
+                    '{prorroga}', '{observacion}',
+                    '', '', '{TXTMEDRM}', '', '', '{TIPLOT}', '{CAUDEV}', '{FLGREL}',
+                    '{fechaCausacion}', '{valinc}')"
                     cls.CrearDS(sqlInsert)
                     registrosInsertados += 1
-
-                    ' --- Registrar fila para ocultar ---
+                    RegistrarLog(
+                    $"Se insertó radicación: NIT={nit}, cedula={numeroIdent}, FechaInicio={fechaInicio}, FechaFin={fechaFin},Fecha_recepcion={fechaRecepcion}, Observaciones={observacion}",
+                    "INFO",
+                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "FormularioWebHusi"),
+                    "CARGA_RADICACIONES",
+                    noRadicacion
+                )
                     filasAocultar.Add(row)
 
                 Catch exFila As Exception
@@ -417,12 +418,11 @@ VALUES (
                 End Try
             Next
 
-            ' --- Ocultar filas insertadas temporalmente ---
+
             For Each row In filasAocultar
                 row.Visible = False
             Next
 
-            ' --- Mostrar modal con resumen ---
             Dim mensaje As New StringBuilder()
             mensaje.AppendLine($"Insertados: {registrosInsertados}")
             mensaje.AppendLine($"Duplicados: {duplicados}")
@@ -476,7 +476,6 @@ VALUES (
 
             cls.EjecutarConParametros(sqlLog, parametros)
         Catch
-            ' No interrumpe la operación si falla el log
         End Try
     End Sub
 

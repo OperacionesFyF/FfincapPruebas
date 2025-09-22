@@ -123,6 +123,8 @@
                 <td colspan="2">
                     <asp:Button ID="btnRegistrar" runat="server" Text="Registrar" CssClass="miBoton btnRegistrar" />
                     <asp:Button ID="btnEliminar" runat="server" Text="Eliminar" CssClass="miBoton btnEliminar" Visible="false"/>
+                    <asp:Button ID="btnRegresar" runat="server" Text="Regresar"  CssClass="miBoton btnEliminar"  OnClick="btnRegresar_Click" />
+
                 </td>
             </tr>
             <tr>

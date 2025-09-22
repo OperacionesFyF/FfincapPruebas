@@ -169,17 +169,24 @@
                     <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
                 </div>
                 <div class="form-row">
-    <asp:Label ID="lblValorInc" runat="server" CssClass="SeguFijoLabel" Text="Valor Total Inc: "  Visible="true"/>
+    <asp:Label ID="lblValorInc" runat="server" CssClass="SeguFijoLabel" Text="valor contabilidad: "  Visible="true"/>
     <asp:Label ID="lblValor" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
 
-    <asp:Label ID="lblValorAp" runat="server" CssClass="SeguFijoLabel" Text="Valor RC: "  Visible="true"/>
+    <asp:Label ID="lblValorAp" runat="server" CssClass="SeguFijoLabel" Text="valor pagado eps_rc: "  Visible="true"/>
     <asp:Label ID="lblValorAprob" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
 
-    <asp:Label ID="lblDif" runat="server" CssClass="SeguFijoLabel" Text="Diferencia: " Visible="true" />
+    <asp:Label ID="lblDif" runat="server" CssClass="SeguFijoLabel" Text="Diferencia valor eps vs husi: " Visible="true" />
     <asp:Label ID="lblDiferencias" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
-
-    <asp:Label ID="lblCant" runat="server" CssClass="SeguFijoLabel" Text="Cantidad registros: " Visible="true" />
+                    </div>
+                         <div class="form-row">
+    <asp:Label ID="lblCant" runat="server" CssClass="SeguFijoLabel" Text="cantidad incapacidades: " Visible="true" />
     <asp:Label ID="lblCantidad" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
+                    
+    <asp:Label ID="lblMayores" runat="server" CssClass="SeguFijoLabel" Text="mayores valores: " Visible="true" />
+    <asp:Label ID="lblMayoresC" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
+  
+    <asp:Label ID="lblMenores" runat="server" CssClass="SeguFijoLabel" Text="menores valores: " Visible="true" />
+   <asp:Label ID="lblMenoresC" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
 
 </div>
 

@@ -52,37 +52,53 @@ Public Class CierreContable
         Dim totalHusi As Decimal = dt.AsEnumerable().Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")))
         Dim ValorAjuste As Decimal = dt.AsEnumerable().Sum(Function(r) ToSafeDecimal(r("VALOR_AJUSTE")))
         Dim TotalValorIncapacidad As Decimal = totalHusi + ValorAjuste
+
         Dim totalAprobado As Decimal = dt.AsEnumerable().
-                Where(Function(r) Not String.IsNullOrEmpty(r("RC_HUSI").ToString()) AndAlso
-                                  Not String.IsNullOrEmpty(r("FECHA_PAGO_CONTABILIZACIÓN").ToString())).
-                Sum(Function(r) ToSafeDecimal(r("VALOR_APROBADO")))
+        Where(Function(r) Not String.IsNullOrEmpty(r("RC_HUSI").ToString()) AndAlso
+                          Not String.IsNullOrEmpty(r("FECHA_PAGO_CONTABILIZACIÓN").ToString())).
+        Sum(Function(r) ToSafeDecimal(r("VALOR_APROBADO")))
+
         Dim diferencia As Decimal = TotalValorIncapacidad - totalAprobado
+
+        ' ?? Cálculo de Mayores y Menores Valores (solo Pagadas Informe 7)
+        Dim mayoresValores As Decimal = dt.AsEnumerable().
+        Where(Function(r) r("ESTADO_CARGUE_INICIAL").ToString().Contains("Pagadas Informe 7") AndAlso
+                          ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")) > 0).
+        Sum(Function(r) ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")))
+
+        Dim menoresValores As Decimal = dt.AsEnumerable().
+        Where(Function(r) r("ESTADO_CARGUE_INICIAL").ToString().Contains("Pagadas Informe 7") AndAlso
+                          ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")) < 0).
+        Sum(Function(r) ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")))
+
         Using ms As New MemoryStream()
             Dim writer As New PdfWriter(ms)
             Dim pdfDoc As New PdfDocument(writer)
             Dim document As New Document(pdfDoc, PageSize.A4)
             document.SetMargins(80, 36, 80, 36)
+
             Dim titleFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
             Dim normalFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
             Dim azulOscuro = New DeviceRgb(0, 70, 127)
+
             Dim imgPathLeft As String = HttpContext.Current.Server.MapPath("~/Imagenes/emp/emp_fyf.png")
             Dim imgPathRight As String = HttpContext.Current.Server.MapPath("~/Imagenes/emp/emp_sanignacio.png")
+
             If File.Exists(imgPathLeft) Then
                 Dim imgLeft = New iText.Layout.Element.Image(ImageDataFactory.Create(imgPathLeft))
                 imgLeft.SetFixedPosition(36, pdfDoc.GetDefaultPageSize().GetTop() - 60).ScaleToFit(100, 50)
                 document.Add(imgLeft)
-            Else
-                Console.WriteLine("No se encontró la imagen izquierda: " & imgPathLeft)
             End If
             If File.Exists(imgPathRight) Then
                 Dim imgRight = New iText.Layout.Element.Image(ImageDataFactory.Create(imgPathRight))
                 imgRight.SetFixedPosition(pdfDoc.GetDefaultPageSize().GetWidth() - 136, pdfDoc.GetDefaultPageSize().GetTop() - 60).ScaleToFit(100, 50)
                 document.Add(imgRight)
-            Else
-                Console.WriteLine("No se encontró la imagen derecha: " & imgPathRight)
             End If
-            document.Add(New Paragraph("COMPROBANTE CIERRE CONTABLE HOSPITAL SAN IGNACION").SetFont(titleFont).SetFontSize(12).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
+
+            document.Add(New Paragraph("COMPROBANTE CIERRE CONTABLE HOSPITAL SAN IGNACION").
+                     SetFont(titleFont).SetFontSize(12).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
             document.Add(New Paragraph(" "))
+
             Dim info As New iText.Layout.Element.Table(UnitValue.CreatePercentArray({1, 2}))
             info.UseAllAvailableWidth()
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph("Empresa:").SetFont(titleFont).SetFontSize(9)))
@@ -97,50 +113,62 @@ Public Class CierreContable
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph(totalRegistros.ToString("N0")).SetFont(normalFont).SetFontSize(9)))
             document.Add(info)
             document.Add(New Paragraph(" "))
+
+            ' ?? Tabla resumen principal
             Dim tablaResumen = CrearTablaGerencial(2, {"Concepto", "Valor"})
             AgregarFila(tablaResumen, {"Total valor incapacidad", "$" & TotalValorIncapacidad.ToString("N0")})
             AgregarFila(tablaResumen, {"Total pagado", "$" & totalAprobado.ToString("N0")})
             AgregarFila(tablaResumen, {"Saldo", "$" & diferencia.ToString("N0")})
+            AgregarFila(tablaResumen, {"Mayores Valores", "$" & mayoresValores.ToString("N0")})
+            AgregarFila(tablaResumen, {"Menores Valores", "$" & menoresValores.ToString("N0")})
             document.Add(tablaResumen)
+
             document.Add(New Paragraph(" "))
+
+            ' ?? Totales por Año
             Dim resumenPorAno = From row In dt.AsEnumerable()
-                                Group row By Ano = row.Field(Of Integer)("ANO_RECEPCION") Into Grupo = Group
+                                Let Ano = If(IsDBNull(row("ANO_RECEPCION")) OrElse row("ANO_RECEPCION").ToString().Trim() = "" OrElse row("ANO_RECEPCION").ToString() = "0", 0, Convert.ToInt32(row("ANO_RECEPCION")))
+                                Group row By Ano Into Grupo = Group
                                 Let ValorHusi = Grupo.Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
                                 Let ValorAprobado = Grupo.
-                        Where(Function(r) Not String.IsNullOrEmpty(r("RC_HUSI").ToString()) AndAlso
-                                          Not String.IsNullOrEmpty(r("FECHA_PAGO_CONTABILIZACIÓN").ToString())).
-                        Sum(Function(r) ToSafeDecimal(r("VALOR_APROBADO")))
+                                Where(Function(r) Not String.IsNullOrEmpty(r("RC_HUSI").ToString()) AndAlso
+                                                  Not String.IsNullOrEmpty(r("FECHA_PAGO_CONTABILIZACIÓN").ToString())).
+                                Sum(Function(r) ToSafeDecimal(r("VALOR_APROBADO")))
                                 Select Ano,
-                           Cantidad = Grupo.Count(),
-                           ValorHusi,
-                           ValorAprobado,
-                           ValorPendiente = ValorHusi - ValorAprobado
+                                   Cantidad = Grupo.Count(),
+                                   ValorHusi,
+                                   ValorAprobado,
+                                   ValorPendiente = ValorHusi - ValorAprobado
+
             document.Add(New Paragraph("Totales por Año").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
             document.Add(New Paragraph(" "))
             Dim tablaPorAno = CrearTablaGerencial(4, {"Año", "Valor incapacidad", "Valor pagado", "Pendiente"})
             For Each item In resumenPorAno
                 AgregarFila(tablaPorAno, {
-                    item.Ano,
-                    "$" & item.ValorHusi.ToString("N0"),
-                    "$" & item.ValorAprobado.ToString("N0"),
-                    "$" & item.ValorPendiente.ToString("N0")
-                })
+                item.Ano,
+                "$" & item.ValorHusi.ToString("N0"),
+                "$" & item.ValorAprobado.ToString("N0"),
+                "$" & item.ValorPendiente.ToString("N0")
+            })
             Next
             document.Add(tablaPorAno)
+
+            ' ?? Totales por EPS y Año
             Dim resumenPorEPS = From row In dt.AsEnumerable()
-                                Group row By EPS = row.Field(Of String)("EPS"),
-                                    Anio = row.Field(Of Integer)("ANO_RECEPCION") Into Grupo = Group
+                                Let EPS = If(IsDBNull(row("EPS")), "", row("EPS").ToString())
+                                Let Anio = If(IsDBNull(row("ANO_RECEPCION")) OrElse row("ANO_RECEPCION").ToString().Trim() = "" OrElse row("ANO_RECEPCION").ToString() = "0", 0, Convert.ToInt32(row("ANO_RECEPCION")))
+                                Group row By EPS, Anio Into Grupo = Group
                                 Let ValorHusi = Grupo.Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
                                 Let ValorPagado = Grupo.
-                        Where(Function(r) Not String.IsNullOrEmpty(r("RC_HUSI").ToString()) AndAlso
-                                          Not String.IsNullOrEmpty(r("FECHA_PAGO_CONTABILIZACIÓN").ToString())).
-                        Sum(Function(r) ToSafeDecimal(r("VALOR_APROBADO")))
+                                Where(Function(r) Not String.IsNullOrEmpty(r("RC_HUSI").ToString()) AndAlso
+                                                  Not String.IsNullOrEmpty(r("FECHA_PAGO_CONTABILIZACIÓN").ToString())).
+                                Sum(Function(r) ToSafeDecimal(r("VALOR_APROBADO")))
                                 Select EPS,
-                           Anio,
-                           Cantidad = Grupo.Count(),
-                           ValorHusi,
-                           ValorPagado,
-                           ValorPendiente = ValorHusi - ValorPagado
+                                   Anio,
+                                   Cantidad = Grupo.Count(),
+                                   ValorHusi,
+                                   ValorPagado,
+                                   ValorPendiente = ValorHusi - ValorPagado
 
             document.Add(New Paragraph("Totales por EPS y Año").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
             document.Add(New Paragraph(" "))
@@ -150,16 +178,39 @@ Public Class CierreContable
                 item.EPS,
                 item.Anio.ToString(),
                 "$" & item.ValorPendiente.ToString("N0")
-                          })
+            })
             Next
             document.Add(tablaPorEPS)
+
+            ' ?? Totales por ESTADO_CARGUE_INICIAL
+            Dim resumenPorEstado = From row In dt.AsEnumerable()
+                                   Let Estado = If(IsDBNull(row("ESTADO_CARGUE_INICIAL")), "", row("ESTADO_CARGUE_INICIAL").ToString())
+                                   Group row By Estado Into Grupo = Group
+                                   Let ValorHusi = Grupo.Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
+                                   Select Estado, ValorHusi
+
+            document.Add(New Paragraph("Totales por Estado de Cargue").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
+            document.Add(New Paragraph(" "))
+            Dim tablaPorEstado = CrearTablaGerencial(2, {"Estado Cargue Inicial", "Valor incapacidad"})
+            For Each item In resumenPorEstado.OrderBy(Function(x) x.Estado)
+                AgregarFila(tablaPorEstado, {
+        item.Estado,
+        "$" & item.ValorHusi.ToString("N0")
+    })
+            Next
+            document.Add(tablaPorEstado)
+
+
             document.Add(New Paragraph(" "))
             document.Add(New Paragraph(" "))
-            document.Add(New Paragraph("Reporte generado automáticamente por el sistema FFincap.").SetFont(normalFont).SetFontSize(8).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
+            document.Add(New Paragraph("Reporte generado automáticamente por el sistema FFincap.").
+                     SetFont(normalFont).SetFontSize(8).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
+
             document.Close()
             Return ms.ToArray()
         End Using
     End Function
+
     Private Sub SubirPDFaAzure(pdfBytes As Byte(), nit As String, fecha As Date)
         Dim fechaSegura As String = fecha.ToString("yyyyMMdd")
         Dim shareName As String = "soportes"

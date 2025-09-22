@@ -9,10 +9,13 @@
 .scroll-container {
     width: 1500px;          
     margin: 0 auto;     
-    overflow-x: auto;      
+    overflow-x: auto;     
+    overflow-y: auto;     
+    max-height: 400px;  
     white-space: nowrap;
     border: 1px solid #ccc;
 }
+
 
     .editable {
         min-width: 100px;
@@ -179,7 +182,7 @@
       <asp:GridView ID="GridView1" runat="server"
           AutoGenerateColumns="False"
           CssClass="Grilla"
-          PageSize="17"
+          PageSize="30"
           Width="2000px"
           AllowPaging="True"
           OnPageIndexChanging="GridView1_PageIndexChanging"
@@ -269,7 +272,7 @@
                     <asp:TextBox ID="txtDiagnosticoFooter" runat="server" CssClass="editable" />
                 </FooterTemplate>
             </asp:TemplateField>
-            <asp:TemplateField HeaderText="CODEPS">
+            <asp:TemplateField HeaderText="CODEPS" Visible="false">
                 <ItemTemplate>
                     <asp:TextBox ID="txtCodeps" runat="server" CssClass="editable" Text='<%# Bind("CODEPS") %>'/>                    
                 </ItemTemplate>
@@ -325,7 +328,7 @@
                     <asp:TextBox ID="txtTotalDocFooter" runat="server" CssClass="editable" />
                 </FooterTemplate>
             </asp:TemplateField>
-            <asp:TemplateField HeaderText="DOCUMENTO_ANEXO">
+            <asp:TemplateField HeaderText="DOCUMENTO_ANEXO" Visible="false">
                 <ItemTemplate>
                     <asp:TextBox ID="txtdocumetnoAnex" runat="server" CssClass="editable" Text='<%# Bind("DOCUMENTO_ANEXO") %>'/>    
                 </ItemTemplate>
@@ -389,7 +392,7 @@
                     <asp:TextBox ID="txtFuripsFooter" runat="server" CssClass="editable" />
                 </FooterTemplate>
             </asp:TemplateField>
-                <asp:TemplateField HeaderText="DOC_INCAP_MEDICA_MADRE">
+                <asp:TemplateField HeaderText="DOC_INCAP_MEDICA_MADRE" Visible="false">
                     <ItemTemplate>
                         <asp:TextBox ID="txtDocIncMad" runat="server" CssClass="editable" Text='<%# Bind("DOC_INCAP_MEDICA_MADRE") %>'/>    
                     </ItemTemplate>

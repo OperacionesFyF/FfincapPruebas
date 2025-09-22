@@ -275,6 +275,42 @@ Partial Public Class ListadoHistoricoHusi
     Protected WithEvents lblCantidad As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
+    '''Control lblMayores.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblMayores As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblMayoresC.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblMayoresC As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblMenores.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblMenores As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblMenoresC.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblMenoresC As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
     '''Control lblRcR.
     '''</summary>
     '''<remarks>

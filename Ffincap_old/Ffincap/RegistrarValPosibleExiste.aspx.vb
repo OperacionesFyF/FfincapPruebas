@@ -104,19 +104,35 @@
 #Region "Funciones empleado"
     Private Sub cargardetalle()
         Try
-            Dim fechaInicio As String = CDate(Me.hdfFecIni.Value).ToString("yyyy-MM-dd")
+            Dim fechaInicio As DateTime
+            If Not DateTime.TryParseExact(Me.hdfFecIni.Value.Trim(),
+                                      "dd/MM/yyyy",
+                                      Globalization.CultureInfo.InvariantCulture,
+                                      Globalization.DateTimeStyles.None,
+                                      fechaInicio) Then
+                reportarError("Formato de fecha inválido: " & Me.hdfFecIni.Value)
+                Exit Sub
+            End If
+
+            Dim fechaInicioSql As String = fechaInicio.ToString("yyyy-MM-dd")
+
             Dim numeroId As String = Me.hdfNumeroIdenti.Value.ToString().Trim()
             Dim nit As String = Me.hdfNit.Value.ToString().Trim()
             Dim idRegistro As String = Me.hdfId.Value.ToString().Trim()
             Dim diasIncap As String = Me.hdfDiasIncap.Value.ToString().Trim()
             Dim diagnostico As String = Me.hdfDiagnostico.Value.ToString().Trim()
+
             Dim sql = $"SELECT APELLIDOS_NOMBRES FROM {database}..EMPLEADO WHERE NUMERO_IDENTIFICACION = '{numeroId}'"
             Dim ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count > 0 Then
                 Me.txtNombrePosExi.Text = ds.Tables(0).Rows(0)("APELLIDOS_NOMBRES").ToString()
             End If
-            sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES_RESULTADO_CARGA WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio}' AND ID = '{idRegistro}'"
+
+            sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES_RESULTADO_CARGA " &
+              $"WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' " &
+              $"AND FECHA_INICIO_INCAPACIDAD = '{fechaInicioSql}' AND ID = '{idRegistro}'"
             ds = cls.CrearDS(sql)
+
             If ds.Tables(0).Rows.Count > 0 Then
                 Dim row = ds.Tables(0).Rows(0)
                 Me.txtNumRadicadoPosExi.Text = row("NO_RADICACION").ToString()
@@ -126,19 +142,24 @@
                 Me.txtFecFFPosExi.Text = Convert.ToDateTime(row("FECHA_RECEPCION")).ToString("yyyy-MM-dd")
                 Me.txtFecIniciaPosExi.Text = Convert.ToDateTime(row("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM-dd")
                 Me.txtFecFinalPosExi.Text = Convert.ToDateTime(row("FECHA_FIN_INCAPACIDAD")).ToString("yyyy-MM-dd")
+
                 Dim diasTexto As String = row("DIAS_INCAPACIDAD").ToString()
                 Me.txtDiasIncPosExi.Text = If(String.IsNullOrWhiteSpace(diasTexto), "0", diasTexto)
+
                 Me.txtOriEnfermedadPosExi.Text = ObtenerDescripcion("ORIGEN_ENFERMEDADES", "DESCRIPCION_ORIGEN_ENFERMEDAD", "ORIGEN_ENFERMEDAD", row("ORIGEN_ENFERMEDAD"))
                 Me.txtTipoContinPosExi.Text = ObtenerDescripcion("TIPOS_CONTINGENCIAS", "DESCRIPCION_TIPO_CONTINGENCIA", "TIPO_CONTINGENCIA", row("TIPO_CONTINGENCIA"))
                 Me.txtTipoAtePosExi.Text = ObtenerDescripcion("TIPOS_ATENCION", "DESCRIPCION_TIPO_ATENCION", "TIPO_ATENCION", row("TIPO_ATENCION"))
                 Me.txtTramitePosExi.Text = ObtenerDescripcion("TRAMITES", "DESCRIPCION_TRAMITE", "TRAMITE", row("TRAMITE"))
             End If
+
             sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE " &
-              $"(NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' AND FECHA_INICIO_INCAPACIDAD <> '{fechaInicio}' AND DateAdd(day, 1, FECHA_INICIO_INCAPACIDAD) = '{fechaInicio}' AND DIAS_INCAPACIDAD = '{diasIncap}' AND DIAGNOSTICO = '{diagnostico}') " &
-              $"OR (NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' AND FECHA_INICIO_INCAPACIDAD <> '{fechaInicio}' AND DateAdd(day, -1, FECHA_INICIO_INCAPACIDAD) = '{fechaInicio}' AND DIAS_INCAPACIDAD = '{diasIncap}' AND DIAGNOSTICO = '{diagnostico}') " &
-              $"OR (NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio}')"
+              $"(NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' AND FECHA_INICIO_INCAPACIDAD <> '{fechaInicioSql}' AND DateAdd(day, 1, FECHA_INICIO_INCAPACIDAD) = '{fechaInicioSql}' AND DIAS_INCAPACIDAD = '{diasIncap}' AND DIAGNOSTICO = '{diagnostico}') " &
+              $"OR (NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' AND FECHA_INICIO_INCAPACIDAD <> '{fechaInicioSql}' AND DateAdd(day, -1, FECHA_INICIO_INCAPACIDAD) = '{fechaInicioSql}' AND DIAS_INCAPACIDAD = '{diasIncap}' AND DIAGNOSTICO = '{diagnostico}') " &
+              $"OR (NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' AND FECHA_INICIO_INCAPACIDAD = '{fechaInicioSql}')"
+
             Debug.WriteLine("CONSULTA DE POSIBLE EXISTE: " & sql)
             ds = cls.CrearDS(sql)
+
             If ds.Tables(0).Rows.Count > 0 Then
                 Dim row = ds.Tables(0).Rows(0)
                 Me.txtNumRadicado.Text = row("NO_RADICACION").ToString()
@@ -148,13 +169,16 @@
                 Me.txtFecFF.Text = Convert.ToDateTime(row("FECHA_RECEPCION")).ToString("yyyy-MM-dd")
                 Me.txtFecInicia.Text = Convert.ToDateTime(row("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM-dd")
                 Me.txtFecFinal.Text = Convert.ToDateTime(row("FECHA_FIN_INCAPACIDAD")).ToString("yyyy-MM-dd")
+
                 Dim diasTexto As String = row("DIAS_INCAPACIDAD").ToString()
                 Me.txtDiasIncPosExi.Text = If(String.IsNullOrWhiteSpace(diasTexto), "0", diasTexto)
+
                 sql = $"SELECT APELLIDOS_NOMBRES FROM {database}..EMPLEADO WHERE NUMERO_IDENTIFICACION = '{row("NUMERO_IDENTIFICACION")}'"
                 Dim dsDos = cls.CrearDS(sql)
                 If dsDos.Tables(0).Rows.Count > 0 Then
                     Me.txtNombre.Text = dsDos.Tables(0).Rows(0)("APELLIDOS_NOMBRES").ToString()
                 End If
+
                 Me.txtOriEnfermedad.Text = ObtenerDescripcion("ORIGEN_ENFERMEDADES", "DESCRIPCION_ORIGEN_ENFERMEDAD", "ORIGEN_ENFERMEDAD", row("ORIGEN_ENFERMEDAD"))
                 Me.txtTipoContin.Text = ObtenerDescripcion("TIPOS_CONTINGENCIAS", "DESCRIPCION_TIPO_CONTINGENCIA", "TIPO_CONTINGENCIA", row("TIPO_CONTINGENCIA"))
                 Me.txtTipoAte.Text = ObtenerDescripcion("TIPOS_ATENCION", "DESCRIPCION_TIPO_ATENCION", "TIPO_ATENCION", row("TIPO_ATENCION"))
@@ -164,6 +188,7 @@
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Function ObtenerDescripcion(tabla As String, campoDescripcion As String, campoClave As String, valor As Object) As String
         Try
             Dim sql = $"SELECT {campoDescripcion} FROM {database}..{tabla} WHERE {campoClave} = '{valor}'"
