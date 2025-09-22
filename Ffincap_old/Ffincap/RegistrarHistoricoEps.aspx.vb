@@ -117,6 +117,22 @@
         End If
         Return ""
     End Function
+
+    Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
+        Try
+            Dim identificacion As String = Session("cc")?.ToString()
+
+            If String.IsNullOrEmpty(identificacion) Then
+                reportarAdvertencia("No se encontró la identificación del empleado para regresar.")
+                Exit Sub
+            End If
+            Response.Redirect("~/RegistrarEmpleados.aspx", False)
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+
     Private Function obtenerNIT(codEmp As String) As String
         Dim ds = cls.CrearDS("SELECT NIT FROM " & database & "..empresas WHERE CODEMP = '" & codEmp & "'")
         If ds.Tables(0).Rows.Count > 0 Then

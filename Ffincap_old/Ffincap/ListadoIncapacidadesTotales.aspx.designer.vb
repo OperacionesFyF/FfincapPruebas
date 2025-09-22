@@ -86,6 +86,60 @@ Partial Public Class ListadoIncapacidadesTotales
     Protected WithEvents txtBusFecFF As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblEstado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblEstado As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlEstados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEstados As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control lblEPS.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblEPS As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlEPS.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEPS As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control lblOrigen.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblOrigen As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlOrigen.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlOrigen As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control btnBusqueda.
     '''</summary>
     '''<remarks>
@@ -93,6 +147,15 @@ Partial Public Class ListadoIncapacidadesTotales
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents btnBusqueda As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnLimpiar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnLimpiar As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
     '''Control grdConfi.

@@ -13,7 +13,6 @@ Public Class RegistrarEmpleados
             Dim regIncapInterac As String = Request.QueryString("regIncapInterac")
             Dim cargaIncap As String = Request.QueryString("cargaIncap")
             Dim cc As String = Session("cc")?.ToString()
-
             If regIncapInterac = "si" Then
                 btnRegresar.Visible = True
             ElseIf cargaIncap = "DesdeCarga" Then
