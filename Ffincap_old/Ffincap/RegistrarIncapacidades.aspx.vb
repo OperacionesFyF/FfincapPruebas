@@ -167,6 +167,10 @@ Public Class RegistrarIncapacidades
             Dim sqlLog As String =
             "INSERT INTO logs (log_message, Nivel, USUARIO, PROCESO, IDENTIFICADOR, Fecha) " &
             "VALUES (@mensaje, @nivel, @usuario, @proceso, @identificador, GETDATE())"
+<<<<<<< HEAD
+=======
+
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
             Dim parametros As New List(Of SqlParameter) From {
             New SqlParameter("@mensaje", mensaje),
             New SqlParameter("@nivel", nivel),
@@ -174,6 +178,10 @@ Public Class RegistrarIncapacidades
             New SqlParameter("@proceso", proceso),
             New SqlParameter("@identificador", identificador)
         }
+<<<<<<< HEAD
+=======
+
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
             cls.EjecutarConParametros(sqlLog, parametros)
         Catch
         End Try
@@ -862,6 +870,10 @@ Public Class RegistrarIncapacidades
                     If Me.txtNumComproPago.Text.Trim() = "" Or Me.txtFechaPagoLis.Text.Trim() = "" Then
                         reportarAdvertencia("Todos los campos deben estar completos.")
                     Else
+<<<<<<< HEAD
+=======
+                        ' === Conversión segura de fechas ===
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
                         Dim fechaCobro As DateTime
                         Dim fechaPago As DateTime
 

@@ -74,13 +74,22 @@ Public Class ListadoIncapacidadesTotales
 
     Private Sub CargarOrigen()
         Using con As New SqlConnection(connectionString)
+<<<<<<< HEAD
             Dim sql As String = "SELECT TIPO_CONTINGENCIA,DESCRIPCION_TIPO_CONTINGENCIA FROM TIPOS_CONTINGENCIAS"
+=======
+            Dim sql As String = "SELECT ORIGEN_ENFERMEDAD,DESCRIPCION_ORIGEN_ENFERMEDAD FROM ORIGEN_ENFERMEDADES"
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
             Dim cmd As New SqlCommand(sql, con)
             con.Open()
             Dim reader As SqlDataReader = cmd.ExecuteReader()
             ddlOrigen.DataSource = reader
+<<<<<<< HEAD
             ddlOrigen.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
             ddlOrigen.DataValueField = "TIPO_CONTINGENCIA"
+=======
+            ddlOrigen.DataTextField = "DESCRIPCION_ORIGEN_ENFERMEDAD"
+            ddlOrigen.DataValueField = "ORIGEN_ENFERMEDAD"
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
             ddlOrigen.DataBind()
         End Using
         ddlOrigen.Items.Insert(0, New ListItem("-- Seleccione Origen --", ""))
@@ -220,20 +229,32 @@ Public Class ListadoIncapacidadesTotales
               WHERE EM.CODEMP = '" & Session("empresa") & "'
               ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC;"
 
+<<<<<<< HEAD
+=======
+            sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
 
             If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No se encontró la empresa.")
+                Exit Sub
+            End If
+            Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
+            sql = "SELECT TOP 100 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' ORDER BY FECHA_INICIO_INCAPACIDAD DESC"
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
+            ds = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen radicaciones registradas.")
             End If
+<<<<<<< HEAD
 
+=======
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
             grdConfi.DataSource = ds
             grdConfi.DataBind()
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub grdConfi_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
             Try
@@ -273,6 +294,7 @@ Public Class ListadoIncapacidadesTotales
 
 
             queryInicio = "
+<<<<<<< HEAD
 SELECT TOP 200 
   R.NUMRAD,
   R.NIT,
@@ -301,6 +323,13 @@ LEFT JOIN " & database & "..ARLS ARL ON E.CODARL = ARL.ARL
 LEFT JOIN " & database & "..ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
 LEFT JOIN " & database & "..TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA 
 WHERE R.NIT = '" & nit & "' "
+=======
+            SELECT TOP 200 R.* 
+            FROM " & database & "..RADICACIONES R
+            LEFT JOIN " & database & "..EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION
+            LEFT JOIN " & database & "..EPSS EPS ON E.CODEPS = EPS.EPS
+            WHERE R.NIT = '" & nit & "' "
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
             queryInicioBase = queryInicio
             queryFinalBase = " ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC"
 
@@ -317,7 +346,11 @@ WHERE R.NIT = '" & nit & "' "
             End If
 
             If Me.txtBusFecFF.Text.Trim() <> "" Then
+<<<<<<< HEAD
                 queryInicio &= palabraAnd & " R.FECINCEPS = '" & Me.txtBusFecFF.Text.Trim() & "' "
+=======
+                queryInicio &= palabraAnd & " R.FECHA_RECEPCION = '" & Me.txtBusFecFF.Text.Trim() & "' "
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
             End If
 
 
@@ -331,7 +364,11 @@ WHERE R.NIT = '" & nit & "' "
             End If
 
             If ddlOrigen.SelectedValue <> "" Then
+<<<<<<< HEAD
                 queryInicio &= palabraAnd & " C.TIPO_CONTINGENCIA = " & ddlOrigen.SelectedValue & " "
+=======
+                queryInicio &= palabraAnd & " R.ORIGEN_ENFERMEDAD = " & ddlOrigen.SelectedValue & " "
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
             End If
             If queryInicio <> queryInicioBase Then
                 ds = cls.CrearDS(queryInicio & queryFinalBase)

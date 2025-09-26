@@ -3,6 +3,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
+<<<<<<< HEAD
              <style type="text/css">
 .nowrap-text {
     white-space: nowrap;
@@ -12,6 +13,72 @@
 }
      </style>
  
+=======
+     <style>
+    
+.filtrosBusqueda {
+    margin: 10px auto;
+    padding: 8px 2px;
+    font-size: 12px;
+    width: 90%;       
+    table-layout: auto;
+}
+
+
+
+.SeguFijoLabel {
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+    color: #444;
+    margin-bottom: 2px;
+}
+
+
+.textBoxDatosIngreso,
+.form-control {
+    width: 95%;
+    padding: 5px 8px;
+    font-size: 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    transition: 0.2s;
+    box-sizing: border-box;
+}
+
+
+.textBoxDatosIngreso:focus,
+.form-control:focus {
+    border-color: #4a90e2;
+    box-shadow: 0 0 3px rgba(74,144,226,0.3);
+    outline: none;
+}
+
+.myButton {
+    background: #4a90e2;
+    color: #fff;
+    font-size: 12px;
+    padding: 6px 1px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    margin:4px;
+    transition: background 0.3s ease;
+}
+
+.myButton:hover {
+    background: #357abd;
+}
+
+
+.filtrosBusqueda td {
+    padding: 2px 3px;
+}
+
+
+
+      </style>
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <table class="datagridListado" width="100%" >
@@ -20,7 +87,11 @@
         </tr>
         <tr class="filtrosBusqueda">
     <td align="center">
+<<<<<<< HEAD
         <table style="width:80%;" class="filtrosBusqueda">
+=======
+        <table style="width:50%;" class="filtrosBusqueda">
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
             <tr>
                 <td>
                     <asp:Label ID="lblBusNumRad" runat="server" Text="Núm radicado:" CssClass="SeguFijoLabel" />
@@ -37,6 +108,7 @@
                 <td>
                     <asp:Label ID="lblBusFecFF" runat="server" Text="Fecha F&F:" CssClass="SeguFijoLabel" />
                     <asp:TextBox ID="txtBusFecFF" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="140px" />
+<<<<<<< HEAD
                 </td>          
                 <td>
                     <asp:Label ID="lblEstado" runat="server" Text="Estado:" CssClass="SeguFijoLabel" />
@@ -54,6 +126,27 @@
                     <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
                 </td>
                  <td colspan="4" align="center">
+=======
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <asp:Label ID="lblEstado" runat="server" Text="Estado:" CssClass="SeguFijoLabel" />
+                    <asp:DropDownList ID="ddlEstados" runat="server" CssClass="form-control" Width="160px"></asp:DropDownList>
+                </td>
+                <td>
+                    <asp:Label ID="lblEPS" runat="server" Text="EPS:" CssClass="SeguFijoLabel" />
+                    <asp:DropDownList ID="ddlEPS" runat="server" CssClass="form-control" Width="160px"></asp:DropDownList>
+                </td>
+                <td>
+                    <asp:Label ID="lblOrigen" runat="server" Text="Origen:" CssClass="SeguFijoLabel" />
+                    <asp:DropDownList ID="ddlOrigen" runat="server" CssClass="form-control" Width="160px"></asp:DropDownList>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="4" align="center">
+                    <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
+>>>>>>> ce512ea5025986278b466c560a9eb19289102916
                     <asp:Button ID="btnLimpiar" runat="server" Text="Borrar filtros" CssClass="myButton" />
                 </td>
             </tr>
