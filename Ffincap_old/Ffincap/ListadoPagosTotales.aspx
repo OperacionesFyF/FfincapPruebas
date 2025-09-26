@@ -11,22 +11,56 @@
             <td>&nbsp;</td>
         </tr>
         <tr width="50%">
-            <td align="center">
-                <asp:Label ID="lblBusNumRad" runat="server" Text="Núm radicado: " CssClass="SeguFijoLabel" />
-                <asp:TextBox ID="txtBusNumRad" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
-                <asp:Label ID="lblBusNumIdent" runat="server" Text="Núm identificación: " CssClass="SeguFijoLabel" />
-                <asp:TextBox ID="txtBusNumIdent" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
-                <asp:Label ID="lblBusFecIni" runat="server" Text="Fecha inicio: " CssClass="SeguFijoLabel" />
-                <asp:TextBox ID="txtBusFecIni" runat="server" type="date" Format="yyyy-MM-dd" CssClass="textBoxDatosIngreso" Width="7%" />
-                <asp:Label ID="lblBusFecFF" runat="server" Text="Fecha F&F: " CssClass="SeguFijoLabel" />
-                <asp:TextBox ID="txtBusFecFF" runat="server" type="date" Format="yyyy-MM-dd" CssClass="textBoxDatosIngreso" Width="7%" />
-                <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
-            </td>            
+               <td align="center">
+        <table style="width:80%;" class="filtrosBusqueda">
+            <tr>
+                <td>
+                    <asp:Label ID="lblBusNumRad" runat="server" Text="Núm radicado:" CssClass="SeguFijoLabel" />
+                    <asp:TextBox ID="txtBusNumRad" runat="server" CssClass="textBoxDatosIngreso" Width="120px" />
+                </td>
+                <td>
+                    <asp:Label ID="lblBusNumIdent" runat="server" Text="Núm identificación:" CssClass="SeguFijoLabel" />
+                    <asp:TextBox ID="txtBusNumIdent" runat="server" CssClass="textBoxDatosIngreso" Width="120px" />
+                </td>
+                <td>
+                    <asp:Label ID="lblBusFecIni" runat="server" Text="Fecha inicio:" CssClass="SeguFijoLabel" />
+                    <asp:TextBox ID="txtBusFecIni" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="140px" />
+                </td>
+                <td>
+                    <asp:Label ID="lblBusFecFF" runat="server" Text="Fecha F&F:" CssClass="SeguFijoLabel" />
+                    <asp:TextBox ID="txtBusFecFF" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="140px" />
+                </td>          
+                <td>
+                    <asp:Label ID="lblEstado" runat="server" Text="Estado:" CssClass="SeguFijoLabel" />
+                    <asp:DropDownList ID="ddlEstados" runat="server" CssClass="textBoxDatosIngreso" Width="160px"></asp:DropDownList>
+                </td>
+                <td>
+                    <asp:Label ID="lblEPS" runat="server" Text="EPS:" CssClass="SeguFijoLabel" />
+                    <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso" Width="160px"></asp:DropDownList>
+                </td>
+                <td>
+                    <asp:Label ID="lblOrigen" runat="server" Text="Origen:" CssClass="SeguFijoLabel" />
+                    <asp:DropDownList ID="ddlOrigen" runat="server" CssClass="textBoxDatosIngreso" Width="160px"></asp:DropDownList>
+                </td>
+                   <td>
+                       <asp:Label ID="lblFecPago" runat="server" Text="Fecha Pago:" CssClass="SeguFijoLabel" />
+                       <asp:TextBox ID="txtFecPago" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="140px" />
+                   </td> 
+                <td colspan="4" align="center">
+                    <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
+                </td>
+
+                 <td colspan="4" align="center">
+                    <asp:Button ID="btnLimpiar" runat="server" Text="Borrar filtros" CssClass="myButton" />
+                </td>
+            </tr>
+        </table>
+    </td>       
         </tr>
         <tr>
             <td align="center">
                 <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="NUMRAD" 
-                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="17" Width="50%" AllowPaging="True" AllowSorting="true"
+                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="17" Width="85%" AllowPaging="True" AllowSorting="true"
                     OnPageIndexChanging="grdConfi_PageIndexChanging">
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
@@ -47,6 +81,14 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
+                             <asp:BoundField DataField="DESCRIPCION_ORIGEN_ENFERMEDAD" HeaderText="Origen">
+                          <HeaderStyle HorizontalAlign="Center" />
+                          <ItemStyle HorizontalAlign="Center" />
+                      </asp:BoundField>
+                            <asp:BoundField DataField="NOMBRE_ENTIDAD" HeaderText="Entidad">
+                         <HeaderStyle HorizontalAlign="Center" />
+                         <ItemStyle HorizontalAlign="Center" />
+                     </asp:BoundField>
                         <asp:BoundField DataField="FECHA_INICIO_INCAPACIDAD" HeaderText="Fecha inicio" DataFormatString="{0:dd/MM/yyyy}">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
@@ -67,7 +109,7 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:BoundField DataField="FECHA_RECEPCION" HeaderText="Fecha FF" DataFormatString="{0:dd/MM/yyyy}">
+                        <asp:BoundField DataField="FECINCEPS" HeaderText="Fecha Radicacion" DataFormatString="{0:dd/MM/yyyy}">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
@@ -86,16 +128,8 @@
                         <asp:BoundField DataField="TOTAL_ARL" HeaderText="Valor Pagado ARL" DataFormatString="{0:n0}" ItemStyle-ForeColor="Red">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
-                        </asp:BoundField>
-                        <asp:TemplateField HeaderText="Seleccionar">
-                            <ItemTemplate>
-                                <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
-                                    ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttDetalleSeleccion_Click"  />
-                            </ItemTemplate>
-                            <HeaderStyle HorizontalAlign="Center"/>
-                            <ItemStyle HorizontalAlign="Center" />
-                        </asp:TemplateField>  
-   <asp:TemplateField HeaderText="pdf">
+                        </asp:BoundField>                      
+                       <asp:TemplateField HeaderText="pdf">
     <ItemTemplate>
        <asp:ImageButton ID="UnirYDescargarPdfs" runat="server" 
     AlternateText="Seleccionar" 
@@ -110,6 +144,14 @@
     <HeaderStyle HorizontalAlign="Center"/>
     <ItemStyle HorizontalAlign="Center" />
 </asp:TemplateField>
+                      <asp:TemplateField HeaderText="Seleccionar">
+                      <ItemTemplate>
+                          <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                              ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttDetalleSeleccion_Click"  />
+                      </ItemTemplate>
+                      <HeaderStyle HorizontalAlign="Center"/>
+                      <ItemStyle HorizontalAlign="Center" />
+                  </asp:TemplateField>             
                     </Columns>
                     <FooterStyle CssClass="footer" />
                     <HeaderStyle HorizontalAlign="Center" />

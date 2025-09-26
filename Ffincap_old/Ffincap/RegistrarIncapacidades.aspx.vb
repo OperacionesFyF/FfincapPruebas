@@ -60,77 +60,91 @@ Public Class RegistrarIncapacidades
                 Me.ddlTramite.DataSource = ds
                 Me.ddlTramite.DataTextField = "DESCRIPCION_TRAMITE"
                 Me.ddlTramite.DataBind()
-                btnSubirPDF.Visible = True
+
                 If numeroRadicado <> "" Then
                     If tramite = "devuelta" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarDevuelta()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "tramite" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarTramite()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "rechazada" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarRechazo()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "autorizaPago" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarAutorizaPago()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "autorizaSinPago" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarAutorizaSinPago()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoPagos" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoPago()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoPagosTotales" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoPagoTotal()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoReenviadas" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoReenviadas()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoIncapTotales" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarlistadoIncapTotales()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoRepetidas" Then
                         Me.hdfNumRad.Value = 0
                         Me.hdfNumRadicado.Value = numeroRadicado
                         cargarlistadoRepetidas()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoAutorizadasSinPago" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarlistadoAutorizadasSinPago()
                         Button1.Visible = True
+                        btnSubirPDF.Visible = True
                     ElseIf tramite = "listadoEliminadas" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoEliminadas()
                         Button1.Visible = True
+                        btnSubirPDF.Visible = True
                     ElseIf tramite = "eliminar" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarParaEliminar()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoRechazadas" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoRechazadas()
+                        btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoReprocesadas" Then
                         Me.hdfNumRad.Value = numeroRadicado
@@ -153,7 +167,6 @@ Public Class RegistrarIncapacidades
             Dim sqlLog As String =
             "INSERT INTO logs (log_message, Nivel, USUARIO, PROCESO, IDENTIFICADOR, Fecha) " &
             "VALUES (@mensaje, @nivel, @usuario, @proceso, @identificador, GETDATE())"
-
             Dim parametros As New List(Of SqlParameter) From {
             New SqlParameter("@mensaje", mensaje),
             New SqlParameter("@nivel", nivel),
@@ -161,7 +174,6 @@ Public Class RegistrarIncapacidades
             New SqlParameter("@proceso", proceso),
             New SqlParameter("@identificador", identificador)
         }
-
             cls.EjecutarConParametros(sqlLog, parametros)
         Catch
         End Try
@@ -509,7 +521,7 @@ Public Class RegistrarIncapacidades
                                     Else
                                         prorroga = "N"
                                     End If
-                                    ' Inserta en RADICACIONES
+
                                     sql = "INSERT INTO " & database & "..RADICACIONES (" &
                                           "NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECHA_RECEPCION, FECRECEMP, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, FECCAU, " &
                                           "DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE, PRORGA, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, " &
@@ -521,19 +533,14 @@ Public Class RegistrarIncapacidades
                                           $"'{numDocumentos}', '1', '{Me.txtValIncap.Text}', '0', '0', 'S')"
                                     cls.Ejecutar(sql)
 
-                                    ' Log inserción
-                                    Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                                          "('Se creó una nueva incapacidad con número de radicación: " & Me.txtNumRadicado.Text &
-                                          ", empresa NIT: " & nitEmpresa &
-                                          ", identificación: " & Me.txtNumIdentificacion.Text &
-                                          ", recepción: " & Me.txtFecFF.Text &
-                                          ", inicio: " & Me.txtFecInicia.Text &
-                                          ", fin: " & Me.txtFecFinal.Text &
-                                          ", días: " & Me.txtDiasInc.Text &
-                                          ", diagnóstico: " & diagnostico &
-                                          ", origen enfermedad: " & origenEnfermedad &
-                                          "', SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time', 'INFO', '" & Session("usuario") & "', 'InsertarRadicacion', '" & Me.txtNumRadicado.Text & "')"
-                                    cls.Ejecutar(logSql)
+                                    RegistrarLog(
+                                    $"Se ingresó la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()} , para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text} . Fecha de inicio de la incapacidad: {Me.txtFecInicia.Text} , fecha de fin:  { Me.txtFecFinal.Text} con un diagnostico {diagnostico} para un orgigen enfermedad tipo {origenEnfermedad} ",
+                                    "INFO",
+                                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
+                                    "INGRESO MANUAL INCAPACIDAD ",
+                                    Me.hdfNumRadicado.Value
+                )
+                                    mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
 
                                     sql = " SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
                                         " WHERE NO_RADICACION = '" & Me.txtNumRadicado.Text.ToString().Trim() & "' AND " &
@@ -546,27 +553,14 @@ Public Class RegistrarIncapacidades
                                     " VALUES " &
                                     " ('" & Me.hdfNumRad.Value & "', '" & documentos & "')"
                                     cls.Ejecutar(sql)
-                                    Dim logSqlInsert As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                                    "('Se insertó un documento anexo para el numero de radicacion: " & Me.hdfNumRad.Value &
-                                    ", DOCUMENTO_ANEXO: " & documentos &
-                                    "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
-                                    "', 'InsertarDocumentoAnexo', '" & Me.hdfNumRad.Value & "')"
-                                    cls.Ejecutar(logSqlInsert)
+
                                     sql = "INSERT INTO " & database & "..RTAEPS (NUMLOTE,NUMRAD,NUMDIAREC,ULTNUMDIAREC,FECCOB,FECPAG) " &
                                         " VALUES " &
                                         " ('" & Me.hdfNumRad.Value & "', '" & Me.hdfNumRad.Value & "', '0', '0', NULL, NULL)"
                                     cls.Ejecutar(sql)
-                                    Dim logSqlInsertR As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                                    "('Se insertó un nuevo registro en RTAEPS - NUMLOTE: " & Me.hdfNumRad.Value &
-                                    ", NUMRAD: " & Me.hdfNumRad.Value &
-                                    ", NUMDIAREC: 0, ULTNUMDIAREC: 0, FECCOB: NULL, FECPAG: NULL" &
-                                    "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
-                                    "', 'InsertarRTAEPS', '" & Me.hdfNumRad.Value & "')"
-                                    cls.Ejecutar(logSqlInsertR)
+
                                     ocultarProcesamientoOk()
                                     reportarExito("Se registró correctamente")
-
-
 
                                     sql = $"SELECT TOP 1 * FROM {database}..RECURSOS_HUMANOS WHERE " &
                                       $"NIT = '{nitEmpresa}' AND NUMERO_IDENTIFICACION = '{Me.txtNumIdentificacion.Text}' AND (" &
@@ -594,8 +588,6 @@ Public Class RegistrarIncapacidades
                                         Dim numIncap As String = rowRH("NUMERO_INCAPACIDAD").ToString()
                                         Dim nombreConcepto As String = rowRH("NOMBRE_CONCEPTO").ToString()
                                         Dim rango As String = rowRH("RANGO").ToString()
-
-                                        ' Año de la fecha inicio
                                         Dim ano As String = ""
                                         If DateTime.TryParse(Me.txtFecInicia.Text, fechaInicio) Then
                                             ano = fechaInicio.Year.ToString()
@@ -603,8 +595,6 @@ Public Class RegistrarIncapacidades
                                             reportarError("Fecha de inicio inválida: " & Me.txtFecInicia.Text)
                                             Exit Sub
                                         End If
-
-                                        ' Descripción de la contingencia
                                         Dim descripcionContingencia As String = ""
                                         If tipoContingencia <> "" Then
                                             Dim dsCont = cls.CrearDS($"SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA = '{tipoContingencia}'")
@@ -697,13 +687,14 @@ Public Class RegistrarIncapacidades
                                 " OBSERV = '" & Me.txtOservacionesDos.Text.Trim() & "' " &
                                 " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                         cls.Ejecutar(sql)
-                        Dim logSqlUpdateRTAEPS As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                            "('Se actualizó pago de la incapacidad con numero de radicacion web : " & Me.hdfNumRad.Value.Trim() &
-                            ", por la causal de rechazo: " & rechazo &
-                            ", con las observaciones: " & Me.txtOservacionesDos.Text.Trim() &
-                            "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
-                            "', 'ActualizarRTAEPS', '" & Me.hdfNumRadicado.Value & "')"
-                        cls.Ejecutar(logSqlUpdateRTAEPS)
+                        RegistrarLog(
+                                    $"la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()}, para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text} fue rechazada con la causal {rechazo} con la observacion{Me.txtOservacionesDos.Text.Trim()}",
+                                    "INFO",
+                                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
+                                    "RECHAZADA",
+                                    Me.hdfNumRadicado.Value)
+
+
                         sql = " UPDATE " & database & "..RADICACIONES SET " &
                                 " ESTADO_INCAPACIDAD = '4'" &
                                 " WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
@@ -713,13 +704,13 @@ Public Class RegistrarIncapacidades
                                 " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
                                 " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
                         cls.Ejecutar(sql)
-                        Dim logSqlUpdateRADICACIONES As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                            "('Se actualizó la incapacidad con numero de radicacion: " & Me.hdfNumRadicado.Value &
-                            ", y numero de radicacion web: " & Me.hdfNumRad.Value.Trim() &
-                            ",el nuevo estado es : 4" &
-                            "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
-                            "', 'ActualizarRadicaciones', '" & Me.hdfNumRadicado.Value & "')"
-                        cls.Ejecutar(logSqlUpdateRADICACIONES)
+                        RegistrarLog(
+                                    $"Se realizó el cambio de estado a '4' para la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()} , para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text} se  ",
+                                    "INFO",
+                                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
+                                    "RECHAZADA",
+                                    Me.hdfNumRadicado.Value)
+
                         mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
                         Me.hdfNombreGestion.Value = "PasoEstadoDosACuatro"
                         ocultarProcesamientoOk()
@@ -761,13 +752,12 @@ Public Class RegistrarIncapacidades
                                 " OBSERV = '" & Me.txtObservacionesTres.Text.Trim() & "' " &
                                 " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                             cls.Ejecutar(sql)
-                            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                           "('Se autorizo para pago para el numero de radicado: " & Me.hdfNumRad.Value.Trim() &
-                           ", para los dias : " & Me.txtNumDiasRec.Text.Trim() &
-                           ", con un valor: " & Me.txtValorAprobado.Text.Trim() &
-                           "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
-                           "', 'ActualizarRTAEPS', '" & Me.hdfNumRadicado.Value & "')"
-                            cls.Ejecutar(logSql)
+                            RegistrarLog(
+                                    $"Se realizó autoriza para pago la incapacidad con el número de radicación {Me.txtNumRadicado.Text} con {Me.txtNumDiasRec.Text} dias por un valor de {Me.txtValorAprobado.Text} con una fecha de cobro { Me.txtFechaCobro.Text} ",
+                                    "INFO",
+                                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
+                                    "AUTORIZADO PAGO MANUAL",
+                                    Me.hdfNumRadicado.Value)
                             sql = "SELECT VALINC FROM " & database & "..RADICACIONES " &
                                 " WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
                                 " NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
@@ -789,15 +779,13 @@ Public Class RegistrarIncapacidades
                                     " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
                                     " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
                                 cls.Ejecutar(sql)
-                                Dim logSqlUpdate As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                                    "('Se actualizó el estado de incapacidad  a 5 en del numero de radicacion: " & Me.txtNumRadicado.Text.Trim() &
-                                    ", de la empresa con Nit: " & Me.hdfNitSesion.Value.Trim() &
-                                    ", para el empleado con numero de identificacion: " & Me.txtNumIdentificacion.Text &
-                                    ", en donde su incapacidad tiene fecha de inicio: " & Me.txtFecInicia.Text &
-                                    ", y fecha final: " & Me.txtFecFinal.Text &
-                                    "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
-                                    "', 'ActualizarEstadoIncapacidad', '" & Me.txtNumRadicado.Text.Trim() & "')"
-                                cls.Ejecutar(logSqlUpdate)
+                                RegistrarLog(
+                                    $"Se realizó el cambio de estado a '5' para la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()} , para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text} se  ",
+                                    "INFO",
+                                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
+                                    "AUTORIZADO PAGO",
+                                    Me.hdfNumRadicado.Value)
+
                                 mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
                                 Me.hdfNombreGestion.Value = "PasoEstadoDosACinco"
                                 ocultarProcesamientoOk()
@@ -814,15 +802,12 @@ Public Class RegistrarIncapacidades
                                     " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
                                     " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
                                 cls.Ejecutar(sql)
-                                Dim logSqlUpdates As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                                    "('Se actualizo el estado a 10 de la incapacidad con numero de radicado: " & Me.txtNumRadicado.Text &
-                                    ", para la empresa con numero Nit: " & Me.hdfNitSesion.Value.Trim() &
-                                    ", y el empleado con numero de identificacion: " & Me.txtNumIdentificacion.Text &
-                                    ", con una incapacidad que inicia el dia: " & Me.txtFecInicia.Text &
-                                    ", y termina: " & Me.txtFecFinal.Text &
-                                    "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
-                                    "', 'ActualizarEstadoIncapacidad', '" & Me.txtNumRadicado.Text & "')"
-                                cls.Ejecutar(logSqlUpdates)
+                                RegistrarLog(
+                                    $"Se realizó el cambio de estado a '10' para la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()} , para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text} se  ",
+                                    "INFO",
+                                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
+                                    "AUTORIZADO PAGO PARCIAL",
+                                    Me.hdfNumRadicado.Value)
                                 mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
                                 Me.hdfNombreGestion.Value = "PasoEstadoDosADiez"
                                 ocultarProcesamientoOk()
@@ -846,13 +831,12 @@ Public Class RegistrarIncapacidades
                                 " OBSERV = '" & Me.txtObservacionesTres.Text.Trim() & "' " &
                                 " WHERE NUMRAD = '" & Me.hdfNumRad.Value & "'"
                         cls.Ejecutar(sql)
-                        Dim logSqlRtaeps As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                            "('Se actualizó la incapacidad  para el numero de radicacion: " & Me.hdfNumRadicado.Value() &
-                            ", con fecha de cobro: " & Date.Now.ToString("yyyy-MM-dd") &
-                            ", y observaciones: " & Replace(Me.txtObservacionesTres.Text.Trim(), "'", "''") &
-                            "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
-                            "', 'ActualizarRTAEPS', '" & Me.hdfNumRadicado.Value.Trim() & "')"
-                        cls.Ejecutar(logSqlRtaeps)
+                        RegistrarLog(
+                                   $"Se realizó el cambio para la incapacidad con número de radicación {Me.txtNumRadicado.Text}, correspondiente a la empresa con NIT {Me.hdfNitSesion.Value.Trim()}, para el trabajador con número de identificación {Me.txtNumIdentificacion.Text}. Las observaciones fueron registradas de la siguiente manera: {Me.txtObservacionesTres.Text.Trim()}.",
+                                    "INFO",
+                                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
+                                    "AUTORIZADO SIN PAGO",
+                                    Me.hdfNumRadicado.Value)
                         sql = " UPDATE " & database & "..RADICACIONES SET " &
                                 " ESTADO_INCAPACIDAD = '9'" &
                                 " WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
@@ -862,15 +846,12 @@ Public Class RegistrarIncapacidades
                                 " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
                                 " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
                         cls.Ejecutar(sql)
-                        Dim logSqlRadicaciones As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                              "('Se actualizó el estado de la incapacidad a 9 para el número de radicación: " & Me.hdfNumRad.Value.Trim() &
-                              ", para la empresa con NIT: " & Me.hdfNitSesion.Value.Trim() &
-                              ", para el empleado con número de identificación: " & Me.txtNumIdentificacion.Text &
-                              ", para la fecha de inicio de incapacidad: " & Convert.ToDateTime(Me.txtFecInicia.Text).ToString("yyyy-MM-dd") &
-                              ", y fecha fin: " & Convert.ToDateTime(Me.txtFecFinal.Text).ToString("yyyy-MM-dd") &
-                              "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
-                              "', 'ActualizarEstadoIncapacidad', '" & Me.hdfNumRadicado.Value.Trim() & "')"
-                        cls.Ejecutar(logSqlRadicaciones)
+                        RegistrarLog(
+                                    $"Se realizó el cambio de estado a '9' para la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()} , para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text}  ",
+                                    "INFO",
+                                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
+                                    "AUTORIZADO SIN PAGO",
+                                    Me.hdfNumRadicado.Value)
                         mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
                         Me.hdfNombreGestion.Value = "PasoEstadoDosANueve"
                         ocultarProcesamientoOk()
@@ -1186,28 +1167,43 @@ Public Class RegistrarIncapacidades
         Return ds.Tables(0).Rows(0)("CODREC").ToString()
     End Function
     Private Sub ActualizarRadicacion()
-        If Me.txtFecRadEps.Text = "" Or Me.txtNumIncEps.Text.Trim() = "" Then
-            reportarAdvertencia("Todos los campos deben estar completos.")
+        Dim sql As String = ""
+
+        If String.IsNullOrWhiteSpace(Me.txtFecRadEps.Text) AndAlso String.IsNullOrWhiteSpace(Me.txtNumIncEps.Text) Then
+
+            sql = "UPDATE " & database & "..RADICACIONES SET " &
+              "OBSERV = '" & Me.txtOservacionesDos.Text.Replace("'", "''").Trim() & "' " &
+              "WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
+              "NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
+              "NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &
+              "NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
+              "FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
+              "FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
         Else
-            Dim sql As String = "UPDATE " & database & "..RADICACIONES SET " &
-                            "FECINCEPS = '" & Me.txtFecRadEps.Text & "', " &
-                            "TXTNUMINCEPS = '" & Me.txtNumIncEps.Text.ToUpper & "', " &
-                            "ESTADO_INCAPACIDAD = '2' " &
-                            "WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
-                            "NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
-                            "NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &
-                            "NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
-                            "FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
-                            "FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
-            cls.Ejecutar(sql)
-            InsertarLog("la incapacidad para el empleado con numero de radicado : " & Me.hdfNumRadicado.Value &
-                    ", con un numero de radicacion web: " & Me.hdfNumRad.Value.Trim() &
-                    ", y que se radico en la eps el dia : " & Me.txtFecRadEps.Text &
-                    ", por lo cual el nuevo estado de la incapacidad es : 2")
-            ocultarProcesamientoOk()
-            reportarExito("Se actualizó correctamente")
+
+            sql = "UPDATE " & database & "..RADICACIONES SET " &
+              "FECINCEPS = '" & Me.txtFecRadEps.Text & "', " &
+              "TXTNUMINCEPS = '" & Me.txtNumIncEps.Text.ToUpper & "', " &
+              "OBSERV = '" & Me.txtOservacionesDos.Text.Replace("'", "''").Trim() & "' " &
+              "WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
+              "NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
+              "NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &
+              "NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
+              "FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
+              "FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
         End If
+
+        cls.Ejecutar(sql)
+
+        InsertarLog("Se actualizó la incapacidad con radicado: " & Me.hdfNumRadicado.Value &
+                ", radicación web: " & Me.hdfNumRad.Value.Trim() &
+                ", observaciones: " & Me.txtOservacionesDos.Text)
+
+        ocultarProcesamientoOk()
+        reportarExito("Se actualizó correctamente")
     End Sub
+
+
     Private Sub InsertarLog(logMessage As String)
         Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
                            "('" & logMessage & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" &
@@ -2521,6 +2517,7 @@ Public Class RegistrarIncapacidades
     Private Sub cargarTramite()
         Try
             bloquearCampos()
+            Me.txtObservacion.Enabled = True
             Me.txtFecRadEps.Enabled = True
             Me.txtNumIncEps.Enabled = True
             Me.btnRegistrar.Text = "Actualizar"

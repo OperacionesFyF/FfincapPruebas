@@ -15,13 +15,13 @@
     }
     .form-actions{
          display: flex;         
- flex-wrap: wrap;        
- gap: 15px;               
- margin-bottom: 15px;     
- width: 50%;              
- justify-content: center; 
- margin-left: auto;       
- margin-right: auto;    
+     flex-wrap: wrap;        
+     gap: 15px;               
+     margin-bottom: 15px;     
+     width: 50%;              
+     justify-content: center; 
+     margin-left: auto;       
+     margin-right: auto;    
     }
     .form-row {
     display: flex;         
@@ -239,7 +239,7 @@
             <asp:BoundField DataField="FECHA_FIN_INCAPACIDAD" HeaderText="Fecha fin" DataFormatString="{0:dd/MM/yyyy}" />
             <asp:BoundField DataField="DIAS_INCAPACIDAD" HeaderText="Días" />
             <asp:BoundField DataField="CONTINGENCIA" HeaderText="Contingencia" />
-            <asp:BoundField DataField="ESTADO_CARGUE_INICIAL" HeaderText="Estado incapacidad" />
+            <asp:BoundField DataField="ESTADO_FINAL_PROCESO" HeaderText="Estado incapacidad" />
             <asp:BoundField DataField="RC_HUSI" HeaderText="Rc Husi" />
             <asp:BoundField DataField="VALOR_TOTAL" HeaderText="Valor incapacidad" DataFormatString="{0:n0}" />
             <asp:BoundField DataField="VALOR_APROBADO" HeaderText="Valor Aprobado" DataFormatString="{0:n0}" />

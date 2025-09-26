@@ -164,7 +164,7 @@ Public Class ListadoHistoricoHusi
 
     Protected Sub GridView1_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
-            Dim estado As String = Convert.ToString(DataBinder.Eval(e.Row.DataItem, "ESTADO_CARGUE_INICIAL")).ToUpper()
+            Dim estado As String = Convert.ToString(DataBinder.Eval(e.Row.DataItem, "ESTADO_FINAL_PROCESO")).ToUpper()
             Dim valIncapObj = DataBinder.Eval(e.Row.DataItem, "VALOR_HUSI")
             Dim valAprobadoObj = DataBinder.Eval(e.Row.DataItem, "VALOR_APROBADO")
             Dim valIncap As Double = 0
@@ -244,7 +244,7 @@ Public Class ListadoHistoricoHusi
                     Case "5" : estado = "CXC PAGO PARCIAL"
                 End Select
                 If estado <> "" Then
-                    filtros.Add("ESTADO_CARGUE_INICIAL = '" & estado & "'")
+                    filtros.Add("ESTADO_FINAL_PROCESO = '" & estado & "'")
                 End If
             End If
 

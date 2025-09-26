@@ -1,4 +1,5 @@
-﻿Imports System.Web.UI.WebControls.Expressions
+﻿Imports System.Data.SqlClient
+Imports System.Web.UI.WebControls.Expressions
 Imports Azure.Storage.Files.Shares
 
 Public Class ListadoIncapacidades
@@ -11,6 +12,7 @@ Public Class ListadoIncapacidades
     Dim sql As String
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
 
 #End Region
 
@@ -27,6 +29,9 @@ Public Class ListadoIncapacidades
             inicializarExito()
             If Not IsPostBack Then
                 cargarListado()
+                CargarEstados()
+                CargarEPS()
+                CargarOrigen()
             End If
         Catch ex As Exception
             reportarError(ex.Message)
@@ -53,7 +58,48 @@ Public Class ListadoIncapacidades
             reportarError(ex.Message)
         End Try
     End Sub
+    Private Sub CargarEstados()
+        Using con As New SqlConnection(connectionString)
+            Dim sql As String = "SELECT ESTADO_INCAPACIDAD, DESCIPCION_ESTADO_INCAPACIDAD FROM ESTADOS_INCAPACIDAD"
+            Dim cmd As New SqlCommand(sql, con)
+            con.Open()
+            Dim reader As SqlDataReader = cmd.ExecuteReader()
+            ddlEstados.DataSource = reader
+            ddlEstados.DataTextField = "DESCIPCION_ESTADO_INCAPACIDAD"
+            ddlEstados.DataValueField = "ESTADO_INCAPACIDAD"
+            ddlEstados.DataBind()
+        End Using
+        ddlEstados.Items.Insert(0, New ListItem("-- Seleccione Estado --", ""))
+    End Sub
 
+
+    Private Sub CargarEPS()
+        Using con As New SqlConnection(connectionString)
+            Dim sql As String = "SELECT NOMBRE_EPS FROM EPSS"
+            Dim cmd As New SqlCommand(sql, con)
+            con.Open()
+            Dim reader As SqlDataReader = cmd.ExecuteReader()
+            ddlEPS.DataSource = reader
+            ddlEPS.DataTextField = "NOMBRE_EPS"
+            ddlEPS.DataValueField = "NOMBRE_EPS"
+            ddlEPS.DataBind()
+        End Using
+        ddlEPS.Items.Insert(0, New ListItem("-- Seleccione EPS --", ""))
+    End Sub
+
+    Private Sub CargarOrigen()
+        Using con As New SqlConnection(connectionString)
+            Dim sql As String = "SELECT TIPO_CONTINGENCIA,DESCRIPCION_TIPO_CONTINGENCIA FROM TIPOS_CONTINGENCIAS"
+            Dim cmd As New SqlCommand(sql, con)
+            con.Open()
+            Dim reader As SqlDataReader = cmd.ExecuteReader()
+            ddlOrigen.DataSource = reader
+            ddlOrigen.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
+            ddlOrigen.DataValueField = "TIPO_CONTINGENCIA"
+            ddlOrigen.DataBind()
+        End Using
+        ddlOrigen.Items.Insert(0, New ListItem("-- Seleccione Origen --", ""))
+    End Sub
     Protected Sub imgbttDetalleSeleccion_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
@@ -66,6 +112,24 @@ Public Class ListadoIncapacidades
             reportarError(ex.Message)
         End Try
     End Sub
+    Protected Sub btnLimpiar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnLimpiar.Click
+        Try
+
+            txtBusNumRad.Text = String.Empty
+            txtBusNumIdent.Text = String.Empty
+            txtBusFecIni.Text = String.Empty
+            txtBusFecFF.Text = String.Empty
+
+            If ddlEstados.Items.Count > 0 Then ddlEstados.SelectedIndex = 0
+            If ddlEPS.Items.Count > 0 Then ddlEPS.SelectedIndex = 0
+            If ddlOrigen.Items.Count > 0 Then ddlOrigen.SelectedIndex = 0
+
+            cargarListado()
+
+        Catch ex As Exception
+            reportarError("Error al limpiar filtros: " & ex.Message)
+        End Try
+    End Sub
 
 #End Region
 
@@ -73,17 +137,44 @@ Public Class ListadoIncapacidades
 
     Private Sub cargarListado()
         Try
-            sql = "SELECT NIT " &
-            " FROM " & database & "..EMPRESAS " &
-                " WHERE CODEMP = '" & Session("empresa") & "'"
+
+            sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
 
-            Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
-
-            sql = "SELECT TOP 100 *" &
-            " FROM " & database & "..RADICACIONES " &
-                " WHERE NIT = '" & nit & "' AND " &
-                " ESTADO_INCAPACIDAD = '1' ORDER BY FECRECEMP"
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No se encontró la empresa.")
+                Exit Sub
+            End If
+            Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
+            sql = "SELECT TOP 200 " &
+  "R.NUMRAD, " &
+  "R.NIT, " &
+  "R.NO_RADICACION, " &
+  "R.NUMERO_IDENTIFICACION, " &
+  "R.FECHA_INICIO_INCAPACIDAD, " &
+  "R.FECHA_FIN_INCAPACIDAD, " &
+  "R.DIAS_INCAPACIDAD, " &
+  "R.FECRECEMP, " &
+  "R.FECHA_RECEPCION, " &
+  "R.DIAGNOSTICO, " &
+  "R.ESTADO_INCAPACIDAD, " &
+  "R.VALINC, " &
+  "R.FECINCEPS," &
+  "E.APELLIDOS_NOMBRES, " &
+  "C.DESCRIPCION_TIPO_CONTINGENCIA, " &
+  "CASE " &
+    "WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EP.NOMBRE_EPS " &
+    "WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL " &
+    "ELSE NULL " &
+  "END AS NOMBRE_ENTIDAD " &
+"FROM " & database & "..RADICACIONES R " &
+"LEFT JOIN ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD " &
+"LEFT JOIN EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION " &
+"LEFT JOIN EPSS EP ON E.CODEPS = EP.EPS " &
+"LEFT JOIN ARLS ARL ON E.CODARL = ARL.ARL " &
+"LEFT JOIN TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA " &
+"WHERE R.NIT = '" & nit & "' AND  R.ESTADO_INCAPACIDAD = '1'" &
+"ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC;"
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen radicaciones registradas.")
@@ -97,50 +188,91 @@ Public Class ListadoIncapacidades
 
     Private Sub cargarBusqueda()
         Try
-            '''''' INICIO NUEVO 30/11/2023 - 04/12/2023
             Dim nit As String
             Dim palabraAnd As String = " AND "
             Dim queryInicio As String
             Dim queryInicioBase As String
+            Dim queryFinalBase As String
 
-            sql = "SELECT NIT " &
-            " FROM " & database & "..EMPRESAS " &
-                " WHERE CODEMP = '" & Session("empresa") & "'"
+
+            sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
-
             nit = ds.Tables(0).Rows(0)("NIT").ToString()
 
-            queryInicio = "SELECT TOP 100 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD = '1' "
-            queryInicioBase = "SELECT TOP 100 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD = '1' "
+
+            queryInicio = "
+SELECT TOP 200 
+  R.NUMRAD,
+  R.NIT,
+  R.NO_RADICACION,
+  R.NUMERO_IDENTIFICACION,
+  R.FECHA_INICIO_INCAPACIDAD,
+  R.FECHA_FIN_INCAPACIDAD,
+  R.DIAS_INCAPACIDAD,
+  R.FECRECEMP,
+  R.FECHA_RECEPCION,
+  R.DIAGNOSTICO,
+  R.ESTADO_INCAPACIDAD,
+  R.VALINC,
+R.FECINCEPS,
+  E.APELLIDOS_NOMBRES,
+  C.DESCRIPCION_TIPO_CONTINGENCIA,
+  CASE 
+    WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EPS.NOMBRE_EPS
+    WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL
+    ELSE NULL
+  END AS NOMBRE_ENTIDAD
+FROM " & database & "..RADICACIONES R
+LEFT JOIN " & database & "..EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION
+LEFT JOIN " & database & "..EPSS EPS ON E.CODEPS = EPS.EPS
+LEFT JOIN " & database & "..ARLS ARL ON E.CODARL = ARL.ARL
+LEFT JOIN " & database & "..ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
+LEFT JOIN " & database & "..TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA 
+WHERE R.NIT = '" & nit & "' AND  ESTADO_INCAPACIDAD = '1' "
+            queryInicioBase = queryInicio
+            queryFinalBase = " ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC"
 
             If Me.txtBusNumRad.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "
-            End If
-            If Me.txtBusNumIdent.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
-            End If
-            If Me.txtBusFecIni.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " FECHA_INICIO_INCAPACIDAD = '" & Me.txtBusFecIni.Text.Trim() & "' "
-            End If
-            If Me.txtBusFecFF.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " FECHA_RECEPCION = '" & Me.txtBusFecFF.Text.Trim() & "' "
+                queryInicio &= palabraAnd & " R.NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "
             End If
 
-            If queryInicio <> queryInicioBase Then
-                ds = cls.CrearDS(queryInicio)
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de busqueda.")
-                End If
-                Me.grdConfi.DataSource = ds
-                Me.grdConfi.DataBind()
-            Else
-                ds = cls.CrearDS(queryInicioBase)
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de busqueda.")
-                End If
-                Me.grdConfi.DataSource = ds
-                Me.grdConfi.DataBind()
+            If Me.txtBusNumIdent.Text.Trim() <> "" Then
+                queryInicio &= palabraAnd & " R.NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
             End If
+
+            If Me.txtBusFecIni.Text.Trim() <> "" Then
+                queryInicio &= palabraAnd & " R.FECHA_INICIO_INCAPACIDAD = '" & Me.txtBusFecIni.Text.Trim() & "' "
+            End If
+
+            If Me.txtBusFecFF.Text.Trim() <> "" Then
+                queryInicio &= palabraAnd & " R.FECINCEPS = '" & Me.txtBusFecFF.Text.Trim() & "' "
+            End If
+
+
+            If ddlEstados.SelectedValue <> "" Then
+                queryInicio &= palabraAnd & " R.ESTADO_INCAPACIDAD = " & ddlEstados.SelectedValue & " "
+            End If
+
+
+            If ddlEPS.SelectedValue <> "" Then
+                queryInicio &= palabraAnd & " EPS.NOMBRE_EPS = '" & ddlEPS.SelectedValue & "' "
+            End If
+
+            If ddlOrigen.SelectedValue <> "" Then
+                queryInicio &= palabraAnd & " C.TIPO_CONTINGENCIA = " & ddlOrigen.SelectedValue & " "
+            End If
+            If queryInicio <> queryInicioBase Then
+                ds = cls.CrearDS(queryInicio & queryFinalBase)
+            Else
+                ds = cls.CrearDS(queryInicioBase & queryFinalBase)
+            End If
+
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
+            End If
+
+            Me.grdConfi.DataSource = ds
+            Me.grdConfi.DataBind()
 
         Catch ex As Exception
             reportarError(ex.Message)

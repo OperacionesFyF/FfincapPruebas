@@ -13,6 +13,7 @@
     height: 15px;
 }
 
+
 .TituloTabla {
     background-color: #507CD1;
     color: White;
@@ -635,10 +636,11 @@ div.dhtmlx_window_active, div.dhx_modal_cover_dv {
 
 .Grilla {
     background-color: #fff;
-    margin: 5px auto 30px auto;
+    margin: 20px auto 50px auto;
     color: #505050;
     width: 100%;
     font-size: 1em;
+
 }
 
     .Grilla td {
