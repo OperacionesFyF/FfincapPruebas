@@ -1,5 +1,6 @@
-﻿Imports System.IO
+﻿Imports System.Data.SqlClient
 Imports System.Globalization
+Imports System.IO
 Public Class CargarValorIncap
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -29,42 +30,53 @@ Public Class CargarValorIncap
     End Sub
 #End Region
 #Region "Funciones usuario"
+
     Private Sub CargarArchivo()
         Try
             If Not FileUploader.HasFile Then
                 reportarError("El archivo especificado no existe. Favor validar.")
                 Exit Sub
             End If
+
             Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then
                 Directory.CreateDirectory(uploadFolderPath)
             End If
+
             Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             FileUploader.SaveAs(csvFilePath)
+
             Dim totalIncapLeidas As Integer = 0
             Dim incapCargaExitosas As Integer = 0
             Dim incapNoCargas As Integer = 0
             Dim numRadIncapNoCargas As New List(Of String)
             Dim formatoFecha As String = "yyyyMMdd"
             Dim existioDato As Boolean = False
+
             Using reader As New StreamReader(csvFilePath)
                 Dim encabezadoLeido As Boolean = False
+
                 While Not reader.EndOfStream
                     Dim line As String = reader.ReadLine()
                     If String.IsNullOrWhiteSpace(line) Then Exit While
+
                     If Not encabezadoLeido Then
                         encabezadoLeido = True
                         Continue While
                     End If
+
                     Dim dataParts As String() = line.Split(";"c)
                     totalIncapLeidas += 1
+
                     Dim nit As String = dataParts(0).Trim()
                     Dim identificacion As String = dataParts(1).Trim()
                     Dim valinc As String = dataParts(4).Trim()
                     Dim txtMedTelcto As String = If(dataParts.Length > 5, dataParts(5).Trim(), "")
+
                     Dim fechaInicio As DateTime
                     Dim fechaFinal As DateTime
+
                     If Not DateTime.TryParseExact(dataParts(2).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaInicio) Then
                         reportarError("No se logró convertir la fecha inicio: " & dataParts(2).Trim())
                         Continue While
@@ -73,39 +85,68 @@ Public Class CargarValorIncap
                         reportarError("No se logró convertir la fecha fin: " & dataParts(3).Trim())
                         Continue While
                     End If
-                    Dim sqlConsulta As String = $"SELECT COUNT(*) AS CANTIDAD FROM {database}..RADICACIONES " &
-                                            $"WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{identificacion}' " &
-                                            $"AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio:yyyy-MM-dd}' AND FECHA_FIN_INCAPACIDAD = '{fechaFinal:yyyy-MM-dd}' " &
-                                            $"AND ESTADO_INCAPACIDAD NOT IN ('6','8')"
-                    ds = cls.CrearDS(sqlConsulta)
-                    Dim cantidad As Integer = Convert.ToInt32(ds.Tables(0).Rows(0)("CANTIDAD"))
-                    If cantidad > 0 Then
-                        Try
-                            Dim sqlUpdate As New StringBuilder()
-                            sqlUpdate.Append($"UPDATE {database}..RADICACIONES SET VALINC = '{valinc}'")
-                            If nit = "860015536" Then
-                                sqlUpdate.Append($", TXTMEDTELCTO = '{txtMedTelcto}'")
+
+                    ' Usar parámetros en vez de concatenar
+                    Using con As New SqlConnection(database)
+                        con.Open()
+
+                        ' Primero validar si existe
+                        Dim sqlConsulta As String = $"SELECT COUNT(*) FROM {database}..RADICACIONES 
+                                                WHERE NIT = @NIT 
+                                                  AND NUMERO_IDENTIFICACION = @Identificacion 
+                                                  AND FECHA_INICIO_INCAPACIDAD = @FechaInicio 
+                                                  AND FECHA_FIN_INCAPACIDAD = @FechaFin 
+                                                  AND ESTADO_INCAPACIDAD NOT IN ('6','8')"
+
+                        Using cmd As New SqlCommand(sqlConsulta, con)
+                            cmd.Parameters.AddWithValue("@NIT", nit)
+                            cmd.Parameters.AddWithValue("@Identificacion", identificacion)
+                            cmd.Parameters.AddWithValue("@FechaInicio", fechaInicio)
+                            cmd.Parameters.AddWithValue("@FechaFin", fechaFinal)
+
+                            Dim cantidad As Integer = Convert.ToInt32(cmd.ExecuteScalar())
+
+                            If cantidad > 0 Then
+                                Try
+                                    Dim sqlUpdate As String = $"UPDATE {database}..RADICACIONES 
+                                                           SET VALINC = @Valinc 
+                                                           {If(nit = "860015536", ", TXTMEDTELCTO = @TxtMedTelcto", "")}
+                                                           WHERE NIT = @NIT 
+                                                             AND NUMERO_IDENTIFICACION = @Identificacion 
+                                                             AND FECHA_INICIO_INCAPACIDAD = @FechaInicio 
+                                                             AND FECHA_FIN_INCAPACIDAD = @FechaFin 
+                                                             AND ESTADO_INCAPACIDAD NOT IN ('6','8')"
+
+                                    Using cmdUpd As New SqlCommand(sqlUpdate, con)
+                                        cmdUpd.Parameters.AddWithValue("@Valinc", valinc)
+                                        cmdUpd.Parameters.AddWithValue("@NIT", nit)
+                                        cmdUpd.Parameters.AddWithValue("@Identificacion", identificacion)
+                                        cmdUpd.Parameters.AddWithValue("@FechaInicio", fechaInicio)
+                                        cmdUpd.Parameters.AddWithValue("@FechaFin", fechaFinal)
+                                        If nit = "860015536" Then
+                                            cmdUpd.Parameters.AddWithValue("@TxtMedTelcto", txtMedTelcto)
+                                        End If
+
+                                        cmdUpd.ExecuteNonQuery()
+                                    End Using
+
+                                    incapCargaExitosas += 1
+                                    existioDato = True
+                                Catch ex As Exception
+                                    incapNoCargas += 1
+                                    numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - error inserción")
+                                End Try
+                            Else
+                                incapNoCargas += 1
+                                numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - no encontrado en BD")
                             End If
-                            sqlUpdate.Append($" WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{identificacion}'")
-                            sqlUpdate.Append($" AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio:yyyy-MM-dd}' AND FECHA_FIN_INCAPACIDAD = '{fechaFinal:yyyy-MM-dd}'")
-                            sqlUpdate.Append(" AND ESTADO_INCAPACIDAD NOT IN ('6','8')")
-                            cls.Ejecutar(sqlUpdate.ToString())
-
-                            incapCargaExitosas += 1
-                            existioDato = True
-                        Catch ex As Exception
-                            incapNoCargas += 1
-                            numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - error inserción")
-                        End Try
-                    Else
-
-                        incapNoCargas += 1
-                        numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - no encontrado en BD")
-                    End If
-
+                        End Using
+                    End Using
                 End While
             End Using
+
             File.Delete(csvFilePath)
+
             If Not existioDato Then
                 reportarAdvertencia("Deben existir datos en el archivo a cargar.")
             Else

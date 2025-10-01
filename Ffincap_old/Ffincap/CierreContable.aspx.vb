@@ -52,28 +52,59 @@ Public Class CierreContable
     Private Function GenerarPDF(dt As DataTable, empresa As String, nit As String, fecha As Date) As Byte()
         Dim totalRegistros As Integer = dt.Rows.Count
 
+        Dim obsCxc As String() = {"CXC Informe 1", "CXC Informe 2", "CXC Informe 3", "CXC Informe 4", "CXC Informe 5", "CXC Informe 6"}
+        Dim obsPagadas As String() = {"Pagadas Informe 7"}
+        Dim FechaAcumValida = Function(o As Object) As Boolean
+                                  If IsDBNull(o) Then Return True
+                                  Dim tmp As DateTime
+                                  If DateTime.TryParse(o.ToString(), tmp) Then
+                                      Return Not tmp = New DateTime(2024, 6, 30)
+                                  End If
+
+                                  Return True
+                              End Function
+
         Dim TotalValorIncapacidad As Decimal = dt.AsEnumerable().
-    Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
+        Where(Function(r)
+                  Dim obs = If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString())
+                  Return obsCxc.Contains(obs) AndAlso FechaAcumValida(r("FECHA_ACUMULA"))
+              End Function).
+        Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
 
         Dim totalAprobado As Decimal = dt.AsEnumerable().
-    Sum(Function(r) ToSafeDecimal(r("VALOR_APROBADO")))
-
-
+        Where(Function(r)
+                  Dim obs = If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString())
+                  Return obsPagadas.Contains(obs)
+              End Function).
+        Sum(Function(r) ToSafeDecimal(r("valor_aprobado")))
 
         Dim diferencia As Decimal = dt.AsEnumerable().
-    Where(Function(r) r("ESTADO_CARGUE_INICIAL").ToString().ToUpper().Contains("CXC")).
-    Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
-
+        Where(Function(r)
+                  Dim obs = If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString())
+                  Return obsPagadas.Contains(obs)
+              End Function).
+        Sum(Function(r) ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")))
 
         Dim mayoresValores As Decimal = dt.AsEnumerable().
-    Where(Function(r) ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")) > 0).
-    Sum(Function(r) ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")))
+        Where(Function(r)
+                  Dim obs = If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString())
+                  Return obsPagadas.Contains(obs)
+              End Function).
+        Sum(Function(r)
+                Dim v = ToSafeDecimal(r("DIF_VALOR_EPS_HUSI"))
+                If v > 0 Then Return v Else Return 0
+            End Function)
 
 
         Dim menoresValores As Decimal = dt.AsEnumerable().
-    Where(Function(r) ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")) < 0).
-    Sum(Function(r) ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")))
-
+        Where(Function(r)
+                  Dim obs = If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString())
+                  Return obsPagadas.Contains(obs)
+              End Function).
+        Sum(Function(r)
+                Dim v = ToSafeDecimal(r("DIF_VALOR_EPS_HUSI"))
+                If v < 0 Then Return v Else Return 0
+            End Function)
 
         Using ms As New MemoryStream()
             Dim writer As New PdfWriter(ms)
@@ -100,7 +131,7 @@ Public Class CierreContable
             End If
 
             document.Add(New Paragraph("COMPROBANTE CIERRE CONTABLE HOSPITAL SAN IGNACION").
-                     SetFont(titleFont).SetFontSize(12).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
+                 SetFont(titleFont).SetFontSize(12).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
             document.Add(New Paragraph(" "))
 
             Dim info As New iText.Layout.Element.Table(UnitValue.CreatePercentArray({1, 2}))
@@ -118,26 +149,26 @@ Public Class CierreContable
             document.Add(info)
             document.Add(New Paragraph(" "))
 
-            ' ?? Tabla resumen principal
+
             Dim tablaResumen = CrearTablaGerencial(2, {"Concepto", "Valor"})
-            AgregarFila(tablaResumen, {"Total valor incapacidad", TotalValorIncapacidad.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
+            AgregarFila(tablaResumen, {"CXC", TotalValorIncapacidad.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Total pagado", totalAprobado.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Mayores Valores", mayoresValores.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Menores Valores", menoresValores.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"cxc", diferencia.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
+            AgregarFila(tablaResumen, {"Diferencia eps vs husi", diferencia.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             document.Add(tablaResumen)
 
             document.Add(New Paragraph(" "))
+
             Dim resumenPorEPS = From row In dt.AsEnumerable()
                                 Let EPS = If(IsDBNull(row("EPS")), "", row("EPS").ToString())
+                                Let Obs = If(IsDBNull(row("OBSERVACIONES")), "", row("OBSERVACIONES").ToString())
                                 Group row By EPS Into Grupo = Group
                                 Let ValorCXC = Grupo.
-                        Where(Function(r) r("ESTADO_CARGUE_INICIAL").ToString().ToUpper().Contains("CXC")).
-                        Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
-                                Select EPS,
-                           Cantidad = Grupo.Count(),
-                           ValorCXC
-
+                    Where(Function(r) obsCxc.Contains(If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString())) AndAlso FechaAcumValida(r("FECHA_ACUMULA"))).
+                    Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
+                                Where ValorCXC <> 0
+                                Select EPS, ValorCXC
 
             document.Add(New Paragraph("Totales por EPS").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
             document.Add(New Paragraph(" "))
@@ -151,37 +182,38 @@ Public Class CierreContable
             Next
             document.Add(tablaPorEPS)
 
+            Dim resumenPorObservacion = From row In dt.AsEnumerable()
+                                        Let Observ = If(IsDBNull(row("OBSERVACIONES")), "", row("OBSERVACIONES").ToString())
+                                        Where obsCxc.Contains(Observ)
+                                        Group row By Observ Into Grupo = Group
+                                        Let ValorInc = Grupo.
+                            Where(Function(r) FechaAcumValida(r("FECHA_ACUMULA"))).
+                            Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
+                                        Select Observ, ValorInc
 
-
-
-            Dim resumenPorEstado = From row In dt.AsEnumerable()
-                                   Let Estado = If(IsDBNull(row("ESTADO_CARGUE_INICIAL")), "", row("ESTADO_CARGUE_INICIAL").ToString())
-                                   Group row By Estado Into Grupo = Group
-                                   Let ValorHusi = Grupo.Sum(Function(r) ToSafeDecimal(r("VALOR_HUSI")) + ToSafeDecimal(r("VALOR_AJUSTE")))
-                                   Select Estado, ValorHusi
-
-            document.Add(New Paragraph("Totales por Estado ").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
+            document.Add(New Paragraph("Totales por Observación").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
             document.Add(New Paragraph(" "))
-            Dim tablaPorEstado = CrearTablaGerencial(2, {"Estado Cargue Inicial", "Valor incapacidad"})
-            For Each item In resumenPorEstado.OrderBy(Function(x) x.Estado)
-                AgregarFila(tablaPorEstado, {
-        item.Estado,
-        item.ValorHusi.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+
+            Dim tablaPorObserv = CrearTablaGerencial(2, {"Observación", "Valor incapacidad"})
+            For Each item In resumenPorObservacion.OrderBy(Function(x) x.Observ)
+                AgregarFila(tablaPorObserv, {
+        item.Observ,
+        item.ValorInc.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
     })
             Next
-            document.Add(tablaPorEstado)
-
+            document.Add(tablaPorObserv)
 
 
             document.Add(New Paragraph(" "))
             document.Add(New Paragraph(" "))
             document.Add(New Paragraph("Reporte generado automáticamente por el sistema FFincap.").
-                     SetFont(normalFont).SetFontSize(8).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
+                 SetFont(normalFont).SetFontSize(8).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
 
             document.Close()
             Return ms.ToArray()
         End Using
     End Function
+
 
     Private Sub SubirPDFaAzure(pdfBytes As Byte(), nit As String, fecha As Date)
         Dim fechaSegura As String = fecha.ToString("yyyyMMdd")

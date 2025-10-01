@@ -1,0 +1,1 @@
+VRAC:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Ffincap.vbprojòVisualBasic17_13

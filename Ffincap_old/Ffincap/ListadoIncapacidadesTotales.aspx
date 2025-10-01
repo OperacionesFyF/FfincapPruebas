@@ -3,7 +3,6 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
-<<<<<<< HEAD
              <style type="text/css">
 .nowrap-text {
     white-space: nowrap;
@@ -11,10 +10,7 @@
     text-overflow: ellipsis;
     max-width: 200px; 
 }
-     </style>
  
-=======
-     <style>
     
 .filtrosBusqueda {
     margin: 10px auto;
@@ -78,7 +74,7 @@
 
 
       </style>
->>>>>>> ce512ea5025986278b466c560a9eb19289102916
+
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <table class="datagridListado" width="100%" >
@@ -87,11 +83,9 @@
         </tr>
         <tr class="filtrosBusqueda">
     <td align="center">
-<<<<<<< HEAD
+
         <table style="width:80%;" class="filtrosBusqueda">
-=======
-        <table style="width:50%;" class="filtrosBusqueda">
->>>>>>> ce512ea5025986278b466c560a9eb19289102916
+
             <tr>
                 <td>
                     <asp:Label ID="lblBusNumRad" runat="server" Text="Núm radicado:" CssClass="SeguFijoLabel" />
@@ -108,7 +102,7 @@
                 <td>
                     <asp:Label ID="lblBusFecFF" runat="server" Text="Fecha F&F:" CssClass="SeguFijoLabel" />
                     <asp:TextBox ID="txtBusFecFF" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="140px" />
-<<<<<<< HEAD
+
                 </td>          
                 <td>
                     <asp:Label ID="lblEstado" runat="server" Text="Estado:" CssClass="SeguFijoLabel" />
@@ -124,29 +118,6 @@
                 </td>
                 <td colspan="4" align="center">
                     <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
-                </td>
-                 <td colspan="4" align="center">
-=======
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <asp:Label ID="lblEstado" runat="server" Text="Estado:" CssClass="SeguFijoLabel" />
-                    <asp:DropDownList ID="ddlEstados" runat="server" CssClass="form-control" Width="160px"></asp:DropDownList>
-                </td>
-                <td>
-                    <asp:Label ID="lblEPS" runat="server" Text="EPS:" CssClass="SeguFijoLabel" />
-                    <asp:DropDownList ID="ddlEPS" runat="server" CssClass="form-control" Width="160px"></asp:DropDownList>
-                </td>
-                <td>
-                    <asp:Label ID="lblOrigen" runat="server" Text="Origen:" CssClass="SeguFijoLabel" />
-                    <asp:DropDownList ID="ddlOrigen" runat="server" CssClass="form-control" Width="160px"></asp:DropDownList>
-                </td>
-            </tr>
-            <tr>
-                <td colspan="4" align="center">
-                    <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
->>>>>>> ce512ea5025986278b466c560a9eb19289102916
                     <asp:Button ID="btnLimpiar" runat="server" Text="Borrar filtros" CssClass="myButton" />
                 </td>
             </tr>
@@ -178,7 +149,6 @@
                         <HeaderStyle HorizontalAlign="Center" />
                         <ItemStyle HorizontalAlign="Center" CssClass="nowrap-text" />
                     </asp:BoundField>
-
                         <asp:BoundField DataField="FECHA_INICIO_INCAPACIDAD" HeaderText="Fecha inicio" DataFormatString="{0:dd/MM/yyyy}">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />

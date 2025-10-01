@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ProjectInfo xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://www.sonarsource.com/msbuild/integration/2015/1">
+  <ProjectName>Ffincap</ProjectName>
+  <ProjectLanguage>VB</ProjectLanguage>
+  <ProjectType>Product</ProjectType>
+  <ProjectGuid>20f2af1e-fcd9-431a-a2f7-b014e13a752a</ProjectGuid>
+  <FullPath>C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Ffincap.vbproj</FullPath>
+  <IsExcluded>false</IsExcluded>
+  <AnalysisResultFiles>
+    <AnalysisResultFile Id="FilesToAnalyze" Location="C:\Users\Public\SistemaCentral\Ffincap_old\.sonarqube\conf\0\FilesToAnalyze.txt" />
+  </AnalysisResultFiles>
+  <AnalysisSettings>
+    <Property Name="sonar.vbnet.roslyn.reportFilePaths">C:\Users\Public\SistemaCentral\Ffincap_old\.sonarqube\out\0\Issues.json</Property>
+    <Property Name="sonar.vbnet.analyzer.projectOutPaths">C:\Users\Public\SistemaCentral\Ffincap_old\.sonarqube\out\0</Property>
+    <Property Name="sonar.vbnet.scanner.telemetry">C:\Users\Public\SistemaCentral\Ffincap_old\.sonarqube\out\0\Telemetry.json</Property>
+  </AnalysisSettings>
+  <Configuration>Debug</Configuration>
+  <Platform>AnyCPU</Platform>
+</ProjectInfo>

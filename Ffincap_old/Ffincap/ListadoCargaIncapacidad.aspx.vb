@@ -459,7 +459,6 @@ Public Class ListadoCargaIncapacidad
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnActualizar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnActualizar.Click
         vertificarCorrecciones()
         cargarListado()

@@ -117,31 +117,57 @@ Public Class ListadoHistoricoHusi
             grdConfi.DataSource = ds
             grdConfi.DataBind()
             sql = "
-            SELECT 
-                (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))) 
-                 FROM HISTORIAL_HUSI) 
-              + (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_AJUSTE, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))) 
-                 FROM HISTORIAL_HUSI) AS ValorInc,
+         SELECT
+    -- ValorInc: suma de VALOR_HUSI + VALOR_AJUSTE con filtros
+    (
+        (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)))
+         FROM HISTORIAL_HUSI
+         WHERE OBSERVACIONES IN ('CXC Informe 1','CXC Informe 2','CXC Informe 3','CXC Informe 4','CXC Informe 5','CXC Informe 6')
+           AND (FECHA_ACUMULA <> '2024-06-30' OR FECHA_ACUMULA IS NULL))
+        +
+        (SELECT SUM(
+            CASE 
+                WHEN (FECHA_ACUMULA <> '2024-06-30' OR FECHA_ACUMULA IS NULL) THEN
+                    TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_AJUSTE, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))
+                ELSE 0
+            END)
+         FROM HISTORIAL_HUSI
+         WHERE OBSERVACIONES IN ('CXC Informe 1','CXC Informe 2','CXC Informe 3','CXC Informe 4','CXC Informe 5','CXC Informe 6')
+           AND (FECHA_ACUMULA <> '2024-06-30' OR FECHA_ACUMULA IS NULL))
+    ) AS ValorInc,
 
-                (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(valor_aprobado, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))) 
-                 FROM HISTORIAL_HUSI) AS ValAprob,
+    -- ValAprob: suma de valor_aprobado con filtro solo por OBSERVACIONES
+(SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(valor_aprobado, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)))
+ FROM HISTORIAL_HUSI
+ WHERE OBSERVACIONES IN ('Pagadas Informe 7')) AS ValAprob,
 
-                (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))) 
-                 FROM HISTORIAL_HUSI) AS Diferencia,
+    -- Diferencia: suma de DIF_VALOR_EPS_HUSI con filtros
+    (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)))
+     FROM HISTORIAL_HUSI
+      WHERE OBSERVACIONES IN ('Pagadas Informe 7')) AS Diferencia,
 
-                (SELECT COUNT(*) FROM HISTORIAL_HUSI) AS TotalRegistros,
+    -- Total de registros con filtros
+    (SELECT COUNT(*)
+     FROM HISTORIAL_HUSI
+     WHERE OBSERVACIONES IN ('CXC Informe 1','CXC Informe 2','CXC Informe 3','CXC Informe 4','CXC Informe 5','CXC Informe 6')
+       AND (FECHA_ACUMULA <> '2024-06-30' OR FECHA_ACUMULA IS NULL)) AS TotalRegistros,
 
-                (SELECT SUM(CASE WHEN Valor >= 0 THEN Valor ELSE 0 END)
-                 FROM (
-                     SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) AS Valor
-                     FROM HISTORIAL_HUSI
-                 ) t) AS TotalPositivos,
+    -- Total de valores positivos con filtros
+    (SELECT SUM(CASE WHEN Valor >= 0 THEN Valor ELSE 0 END)
+     FROM (
+         SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) AS Valor
+         FROM HISTORIAL_HUSI
+ WHERE OBSERVACIONES IN ('Pagadas Informe 7'))
+      t) AS TotalPositivos,
 
-                (SELECT SUM(CASE WHEN Valor < 0 THEN Valor ELSE 0 END)
-                 FROM (
-                     SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) AS Valor
-                     FROM HISTORIAL_HUSI
-                 ) t) AS TotalNegativos"
+    -- Total de valores negativos con filtros
+    (SELECT SUM(CASE WHEN Valor < 0 THEN Valor ELSE 0 END)
+     FROM (
+         SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) AS Valor
+         FROM HISTORIAL_HUSI
+ WHERE OBSERVACIONES IN ('Pagadas Informe 7'))
+      t) AS TotalNegativos;
+"
             ds = cls.CrearDS(sql)
 
             If ds.Tables(0).Rows.Count > 0 Then

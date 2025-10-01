@@ -1,10 +1,7 @@
 ﻿Imports System.Data
-Imports System.Data.OleDb
-Imports System.Globalization
 Imports System.IO
-Imports DocumentFormat.OpenXml.Drawing.Diagrams
+Imports System.Data.OleDb
 Imports iText.Layout.Element
-Imports OfficeOpenXml.FormulaParsing.Excel.Functions
 Public Class CargarEstadoEmpleado
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -13,7 +10,6 @@ Public Class CargarEstadoEmpleado
     Dim sqlLog As String
     Dim ds As DataSet
     Dim mdIncap As New ModelIncapacidad
-    Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -39,7 +35,7 @@ Public Class CargarEstadoEmpleado
     Private Sub cargarArchivo()
         Try
             Dim nombre As String = Session("nombre")
-            If Not FileUploader.HasFile Then
+            If Not Me.FileUploader.HasFile Then
                 reportarError("El archivo especificado no existe. Favor validar.")
                 Return
             End If
@@ -54,94 +50,51 @@ Public Class CargarEstadoEmpleado
             FileUploader.SaveAs(csvFilePath)
 
             Dim existioDato As Boolean = False
-            Dim insertsHusi As New System.Text.StringBuilder()
-            Dim epsProcesadas As New HashSet(Of String)()
-
             Using reader As New StreamReader(csvFilePath)
                 Dim leeCsvEncabezado As Boolean = False
-                Dim batchCount As Integer = 0
-                Dim batchSize As Integer = 500 ' cantidad de INSERTs por lote
-
                 Do While Not reader.EndOfStream
-                    Dim line As String = reader.ReadLine()?.Trim()
-                    If String.IsNullOrEmpty(line) Then Continue Do
+                    Dim line As String = reader.ReadLine().Trim()
+                    If String.IsNullOrEmpty(line) Then
+                        Continue Do
+                    End If
+
+                    ' Saltar encabezado
                     If Not leeCsvEncabezado Then
                         leeCsvEncabezado = True
                         Continue Do
                     End If
 
-                    Dim dp As String() = line.Split(";"c)
-                    If dp.Length < 24 Then Continue Do
-
-                    ' Preprocesamiento
-                    Dim eps = dp(0).Trim()
-                    Dim anoRecepcion = limpiarValorEntero(dp(1))
-                    Dim noRadicacion = dp(2).Trim()
-                    Dim secuencialKactus = dp(3).Trim()
-                    Dim noIdentificacion = limpiarValorEntero(dp(4))
-                    Dim nombres = dp(5).Trim()
-                    Dim fechaInicio = ConvertirFecha(dp(6).Trim(), "FECHA_INICIO_INCAPACIDAD")
-                    Dim fechaFin = ConvertirFecha(dp(7).Trim(), "FECHA_FIN_INCAPACIDAD")
-                    Dim diasIncapacidad = limpiarValorEntero(dp(8))
-                    Dim noIncapacidad = dp(9).Trim()
-                    Dim tipoIncapacidad = dp(10).Trim()
-                    Dim contingencia = dp(11).Trim()
-
-                    ' Estas columnas son varchar(50) → se suben tal cual
-                    Dim valorHusi As String = dp(12).Trim()
-                    Dim valorAjuste As String = dp(13).Trim()
-                    Dim diasReconocidos As String = dp(14).Trim()
-                    Dim valorAprobado As String = dp(15).Trim()
-                    Dim fechaPago = ConvertirFecha(dp(16).Trim(), "FECHA_PAGO_CONTABILIZACIÓN")
-                    Dim rcHusi = dp(17).Trim()
-                    Dim difValorEpsHusi As String = dp(18).Trim() ' ahora también varchar
-                    Dim estadoFinal = dp(19).Trim()
-                    Dim estadoCargue = dp(20).Trim()
-                    Dim periodo = dp(21).Trim()
-                    Dim observaciones = dp(22).Trim()
-                    Dim fechaAcumula = ConvertirFecha(dp(23).Trim(), "FECHA_ACUMULA")
-
-                    insertsHusi.AppendLine($"
-INSERT INTO {database}..HISTORIAL_HUSI (
-    EPS, ANO_RECEPCION, NO_RADICACION, SECUENCIAL_KACTUS, NO_IDENTIFICACION, APELLIDOS_NOMBRES,
-    FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA,
-    VALOR_HUSI, VALOR_AJUSTE, DIAS_RECONOCIDOS, VALOR_APROBADO, FECHA_PAGO_CONTABILIZACIÓN, RC_HUSI,
-    DIF_VALOR_EPS_HUSI, ESTADO_FINAL_PROCESO, ESTADO_CARGUE_INICIAL, PERIODO_PLANTILLA, OBSERVACIONES, NIT, FECHA_ACUMULA
-) VALUES (
-    '{eps.Replace("'", "''")}', '{anoRecepcion}', '{noRadicacion.Replace("'", "''")}', '{secuencialKactus.Replace("'", "''")}', '{noIdentificacion}', '{nombres.Replace("'", "''")}',
-    {If(fechaInicio.HasValue, $"'{fechaInicio.Value:yyyy-MM-dd}'", "NULL")},
-    {If(fechaFin.HasValue, $"'{fechaFin.Value:yyyy-MM-dd}'", "NULL")},
-    '{diasIncapacidad}', '{noIncapacidad.Replace("'", "''")}', '{tipoIncapacidad.Replace("'", "''")}', '{contingencia.Replace("'", "''")}',
-    '{valorHusi.Replace("'", "''")}', '{valorAjuste.Replace("'", "''")}', '{diasReconocidos.Replace("'", "''")}', '{valorAprobado.Replace("'", "''")}',
-    {If(fechaPago.HasValue, $"'{fechaPago.Value:yyyy-MM-dd}'", "NULL")},
-    '{rcHusi.Replace("'", "''")}', '{difValorEpsHusi.Replace("'", "''")}', '{estadoFinal.Replace("'", "''")}',
-    '{estadoCargue.Replace("'", "''")}', '{periodo.Replace("'", "''")}', '{observaciones.Replace("'", "''")}', '860015536', {If(fechaAcumula.HasValue, $"'{fechaAcumula.Value:yyyy-MM-dd}'", "NULL")}
-);")
-
-                    batchCount += 1
-                    epsProcesadas.Add(eps)
-                    existioDato = True
-
-                    If batchCount >= batchSize Then
-                        cls.Ejecutar(insertsHusi.ToString())
-                        insertsHusi.Clear()
-                        batchCount = 0
+                    Dim dataParts As String() = line.Split(";"c)
+                    If dataParts.Length < 5 Then
+                        Continue Do
                     End If
+
+                    ' Manejo de FECHA_RADICACION (puede estar vacía)
+                    Dim fechaRadicacionSql As String
+                    If String.IsNullOrWhiteSpace(dataParts(4)) Then
+                        fechaRadicacionSql = "NULL"
+                    Else
+                        fechaRadicacionSql = "'" & Convert.ToDateTime(dataParts(4).Trim()).ToString("yyyy-MM-dd") & "'"
+                    End If
+
+                    ' Construir INSERT
+                    Dim sql As String = "INSERT INTO INCAPACIDADES (NUMERO_IDENTIFICACION, APELLIDOS_NOMBRES, FECHA_INICIO, FECHA_FIN, FECHA_RADICACION) " &
+                                    "VALUES ('" & dataParts(0).Trim() & "', " &
+                                    "N'" & dataParts(1).Trim().Replace("'", "''") & "', " &
+                                    "'" & Convert.ToDateTime(dataParts(2).Trim()).ToString("yyyy-MM-dd") & "', " &
+                                    "'" & Convert.ToDateTime(dataParts(3).Trim()).ToString("yyyy-MM-dd") & "', " &
+                                    fechaRadicacionSql & ");"
+
+                    cls.Ejecutar(sql)
+                    existioDato = True
                 Loop
             End Using
 
-            If existioDato AndAlso insertsHusi.Length > 0 Then
-                cls.Ejecutar(insertsHusi.ToString())
-            End If
-
-            If existioDato Then
-                For Each eps In epsProcesadas
-                    mdIncap.ActualizarFecRtaeps(eps)
-                Next
+            If Not existioDato Then
+                reportarAdvertencia("Deben existir datos en el archivo a cargar.")
+            Else
                 ocultarProcesamientoOk()
                 reportarExito("Archivo: " & FileUploader.FileName & " fue cargado exitosamente.")
-            Else
-                reportarAdvertencia("Deben existir datos en el archivo a cargar.")
             End If
 
             File.Delete(csvFilePath)
@@ -152,34 +105,6 @@ INSERT INTO {database}..HISTORIAL_HUSI (
     End Sub
 
 
-    Private Function ConvertirFecha(valor As String, campo As String) As Date?
-        If String.IsNullOrWhiteSpace(valor) Then Return Nothing
-
-        ' Si tiene un rango como "2/07/2018 - 05/07/2017", tomar solo la primera fecha
-        Dim fechaLimpia As String = valor.Split("-"c)(0).Trim()
-
-        Dim formatos() As String = {"dd/MM/yyyy", "d/M/yyyy", "d/MM/yyyy", "dd/M/yyyy"}
-
-        Dim fechaConvertida As Date
-        If Date.TryParseExact(fechaLimpia, formatos, Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fechaConvertida) Then
-            Return fechaConvertida
-        Else
-            Throw New Exception($"La fecha '{valor}' en el campo '{campo}' no tiene el formato válido 'dd/MM/yyyy'.")
-        End If
-    End Function
-
-
-
-
-    Private Function limpiarValorEntero(valorTexto As String) As Integer
-        Try
-            If String.IsNullOrWhiteSpace(valorTexto) Then Return 0
-            valorTexto = valorTexto.Replace("$", "").Replace(".", "").Replace(",", "").Trim()
-            Return Integer.Parse(valorTexto)
-        Catch
-            Return 0
-        End Try
-    End Function
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
