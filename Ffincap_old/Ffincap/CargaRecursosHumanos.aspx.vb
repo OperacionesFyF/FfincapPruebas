@@ -41,7 +41,6 @@ Public Class CargaRecursosHumanos
     End Sub
 #End Region
 #Region "Funciones usuario"
-
     Private Async Sub cargarArchivo()
         Try
             If Not FileUploader.HasFile Then
@@ -177,12 +176,10 @@ Public Class CargaRecursosHumanos
     Private Async Function GetGraphClient() As Task(Of (GraphServiceClient, String))
         sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo"
         Dim ds As DataSet = cls.CrearDS(sql)
-
         Dim tenantId As String = ""
         Dim clientId As String = ""
         Dim clientSecret As String = ""
         Dim Correo As String = ""
-
         If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
             Dim row As DataRow = ds.Tables(0).Rows(0)
             tenantId = row("tenantId").ToString()
@@ -190,19 +187,14 @@ Public Class CargaRecursosHumanos
             clientSecret = row("clientSecret").ToString()
             Correo = row("Correo").ToString()
         End If
-
         Dim clientSecretCredential As New ClientSecretCredential(
         tenantId,
         clientId,
         clientSecret
     )
-
         Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
-
         Return (graphClient, Correo)
     End Function
-
-
     Private Async Function EnviarCorreoOAuth2(totalLeidos As Integer,
                                           exitosos As Integer,
                                           fallidos As Integer,
@@ -300,8 +292,6 @@ $"<html>
             reportarError("Error al generar Excel: " & ex.Message)
         End Try
     End Sub
-
-
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()

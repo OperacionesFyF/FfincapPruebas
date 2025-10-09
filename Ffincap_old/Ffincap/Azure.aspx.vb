@@ -296,7 +296,7 @@ Partial Class Azure
     Private Function ObtenerRutaYNit(opcion As String, fechaSeleccionada As Date) As (RutaLocal As String, Nit As String)
         Select Case opcion
             Case "SAI"
-                Return ($"\\FILE-SERVER\Empresas_on_Drive\SAI\PDS_MES_INCAPACIDADES\{fechaSeleccionada:yyyyMMdd}", "892400643")
+                Return ($"C:\Users\CAREN\Desktop\{fechaSeleccionada:yyyyMMdd}", "892400643")
             Case "Husi"
                 Return ($"\\FILE-SERVER\Empresas_on_Drive\HOSPITAL SAN IGNACIO\PDS_MES_INCAPACIDADES\{fechaSeleccionada:yyyyMMdd}", "860015536")
             Case "QUALA"

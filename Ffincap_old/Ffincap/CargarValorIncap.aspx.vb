@@ -32,50 +32,50 @@ Public Class CargarValorIncap
 #Region "Funciones usuario"
 
     Private Sub CargarArchivo()
+        Dim totalIncapLeidas As Integer = 0
+        Dim incapCargaExitosas As Integer = 0
+        Dim incapNoCargas As Integer = 0
+        Dim numRadIncapNoCargas As New List(Of String)
+        Dim formatoFecha As String = "yyyyMMdd"
+        Dim existioDato As Boolean = False
+
+        ' Declarar estas variables al inicio
+        Dim identificacion As String = ""
+        Dim nit As String = ""
+        Dim fechaInicio As DateTime = DateTime.MinValue
+        Dim fechaFinal As DateTime = DateTime.MinValue
+        Dim valinc As String = ""
+        Dim txtMedTelcto As String = ""
+
         Try
             If Not FileUploader.HasFile Then
                 reportarError("El archivo especificado no existe. Favor validar.")
                 Exit Sub
             End If
-
             Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then
                 Directory.CreateDirectory(uploadFolderPath)
             End If
-
             Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             FileUploader.SaveAs(csvFilePath)
 
-            Dim totalIncapLeidas As Integer = 0
-            Dim incapCargaExitosas As Integer = 0
-            Dim incapNoCargas As Integer = 0
-            Dim numRadIncapNoCargas As New List(Of String)
-            Dim formatoFecha As String = "yyyyMMdd"
-            Dim existioDato As Boolean = False
-
             Using reader As New StreamReader(csvFilePath)
                 Dim encabezadoLeido As Boolean = False
-
                 While Not reader.EndOfStream
                     Dim line As String = reader.ReadLine()
                     If String.IsNullOrWhiteSpace(line) Then Exit While
-
                     If Not encabezadoLeido Then
                         encabezadoLeido = True
                         Continue While
                     End If
-
                     Dim dataParts As String() = line.Split(";"c)
+
                     totalIncapLeidas += 1
-
-                    Dim nit As String = dataParts(0).Trim()
-                    Dim identificacion As String = dataParts(1).Trim()
-                    Dim valinc As String = dataParts(4).Trim()
-                    Dim txtMedTelcto As String = If(dataParts.Length > 5, dataParts(5).Trim(), "")
-
-                    Dim fechaInicio As DateTime
-                    Dim fechaFinal As DateTime
+                    nit = dataParts(0).Trim()
+                    identificacion = dataParts(1).Trim()
+                    valinc = dataParts(4).Trim()
+                    txtMedTelcto = If(dataParts.Length > 5, dataParts(5).Trim(), "")
 
                     If Not DateTime.TryParseExact(dataParts(2).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaInicio) Then
                         reportarError("No se logró convertir la fecha inicio: " & dataParts(2).Trim())
@@ -86,18 +86,14 @@ Public Class CargarValorIncap
                         Continue While
                     End If
 
-                    ' Usar parámetros en vez de concatenar
                     Using con As New SqlConnection(database)
                         con.Open()
-
-                        ' Primero validar si existe
                         Dim sqlConsulta As String = $"SELECT COUNT(*) FROM {database}..RADICACIONES 
-                                                WHERE NIT = @NIT 
-                                                  AND NUMERO_IDENTIFICACION = @Identificacion 
-                                                  AND FECHA_INICIO_INCAPACIDAD = @FechaInicio 
-                                                  AND FECHA_FIN_INCAPACIDAD = @FechaFin 
-                                                  AND ESTADO_INCAPACIDAD NOT IN ('6','8')"
-
+                                                 WHERE NIT = @NIT 
+                                                   AND NUMERO_IDENTIFICACION = @Identificacion 
+                                                   AND FECHA_INICIO_INCAPACIDAD = @FechaInicio 
+                                                   AND FECHA_FIN_INCAPACIDAD = @FechaFin 
+                                                   AND ESTADO_INCAPACIDAD NOT IN ('6','8')"
                         Using cmd As New SqlCommand(sqlConsulta, con)
                             cmd.Parameters.AddWithValue("@NIT", nit)
                             cmd.Parameters.AddWithValue("@Identificacion", identificacion)
@@ -116,7 +112,6 @@ Public Class CargarValorIncap
                                                              AND FECHA_INICIO_INCAPACIDAD = @FechaInicio 
                                                              AND FECHA_FIN_INCAPACIDAD = @FechaFin 
                                                              AND ESTADO_INCAPACIDAD NOT IN ('6','8')"
-
                                     Using cmdUpd As New SqlCommand(sqlUpdate, con)
                                         cmdUpd.Parameters.AddWithValue("@Valinc", valinc)
                                         cmdUpd.Parameters.AddWithValue("@NIT", nit)
@@ -126,15 +121,16 @@ Public Class CargarValorIncap
                                         If nit = "860015536" Then
                                             cmdUpd.Parameters.AddWithValue("@TxtMedTelcto", txtMedTelcto)
                                         End If
-
                                         cmdUpd.ExecuteNonQuery()
                                     End Using
 
+                                    RegistrarLog($"Se actualizó el valor incapacidad del empleado con numero de identificacion {identificacion} de la empresa con  nit {nit} con fecha de inicio {fechaInicio} y fin {fechaFinal} de la incapacidad por un valor de {valinc} ", "INFO", Session("usuario"), "CargarArchivo", CLng(identificacion))
                                     incapCargaExitosas += 1
                                     existioDato = True
                                 Catch ex As Exception
                                     incapNoCargas += 1
                                     numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - error inserción")
+                                    RegistrarLog($"Error al actualizar VALINC para {identificacion} del NIT {nit}: {ex.Message}", "ERROR", Session("usuario"), "CargarArchivo", CLng(identificacion))
                                 End Try
                             Else
                                 incapNoCargas += 1
@@ -165,10 +161,39 @@ Public Class CargarValorIncap
                 txtNumCargaError.Visible = True
                 txtNumRadCargaError.Visible = True
             End If
+
         Catch ex As Exception
-            reportarError(ex.Message)
+
+            incapNoCargas += 1
+            numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - error inserción")
+            RegistrarLog($"Error crítico al procesar archivo para {identificacion} del NIT {nit}: {ex.Message}", "ERROR", User.Identity.Name, "CargarArchivo", If(identificacion <> "", CLng(identificacion), Nothing))
         End Try
     End Sub
+
+
+    Private Sub RegistrarLog(mensaje As String, nivel As String, usuario As String, proceso As String, identificador As Long?)
+        Try
+            Using con As New SqlConnection(database)
+                con.Open()
+                Dim sqlLog As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                                   "VALUES (@Mensaje, GETDATE(), @Nivel, @Usuario, @Proceso, @Identificador)"
+                Using cmd As New SqlCommand(sqlLog, con)
+                    cmd.Parameters.AddWithValue("@Mensaje", mensaje)
+                    cmd.Parameters.AddWithValue("@Nivel", nivel)
+                    cmd.Parameters.AddWithValue("@Usuario", usuario)
+                    cmd.Parameters.AddWithValue("@Proceso", proceso)
+                    If identificador.HasValue Then
+                        cmd.Parameters.AddWithValue("@Identificador", identificador.Value)
+                    Else
+                        cmd.Parameters.AddWithValue("@Identificador", DBNull.Value)
+                    End If
+                    cmd.ExecuteNonQuery()
+                End Using
+            End Using
+        Catch ex As Exception
+        End Try
+    End Sub
+
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()

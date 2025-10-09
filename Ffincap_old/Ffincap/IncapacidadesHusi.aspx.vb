@@ -42,20 +42,37 @@ Public Class IncapacidadesHusi
 #Region "Funciones empleado"
     Private Sub cargarDetalle()
         Try
+            ' Usar Session("SecKactus") que es lo que se pasa desde el listado
+            Dim secKactus As String = Session("SecKactus")
+
+            If String.IsNullOrEmpty(secKactus) Then
+                reportarError("No se recibió el secuencial de Kactus.")
+                Exit Sub
+            End If
+
             Dim sql As String = "SELECT * " &
-            "FROM " & database & "..HISTORIAL_HUSI h " &
-            "LEFT JOIN radicaciones r ON ( " &
-            "   (r.no_radicacion = h.secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
-            "   OR " &
-            "   (r.txtmedtelcto = h.secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
-            ") " &
-            "WHERE h.SECUENCIAL_KACTUS LIKE '%" & Session("numRadicado") & "%' " &
-            "ORDER BY " &
-            "CASE WHEN TRY_CAST(h.SECUENCIAL_KACTUS AS INT) IS NOT NULL THEN 0 ELSE 1 END, " &
-            "CAST(h.DIAS_RECONOCIDOS AS INT) DESC"
+        "FROM " & database & "..HISTORIAL_HUSI h " &
+        "LEFT JOIN radicaciones r ON ( " &
+        "   (r.no_radicacion = h.secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
+        "   OR " &
+        "   (r.txtmedtelcto = h.secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
+        ") " &
+        "WHERE h.SECUENCIAL_KACTUS = '" & secKactus & "' " &
+        "ORDER BY " &
+        "CASE WHEN TRY_CAST(h.SECUENCIAL_KACTUS AS INT) IS NOT NULL THEN 0 ELSE 1 END, " &
+        "TRY_CAST(h.DIAS_RECONOCIDOS AS DECIMAL(18,2)) DESC"
+
             Dim ds As DataSet = cls.CrearDS(sql)
+
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                reportarError("No se encontraron datos para el secuencial: " & secKactus)
+                Exit Sub
+            End If
+
             If ds.Tables(0).Rows.Count > 0 Then
                 Dim firstRow As DataRow = ds.Tables(0).Rows(0)
+
+                ' Asignar valores a los campos
                 txtNumRadicado.Text = GetSafeString(firstRow("NO_RADICACION"))
                 txtNumKactus.Text = GetSafeString(firstRow("SECUENCIAL_KACTUS"))
                 txtEps.Text = GetSafeString(firstRow("EPS"))
@@ -68,35 +85,47 @@ Public Class IncapacidadesHusi
                 txtNoIncapacidad.Text = GetSafeString(firstRow("TXTNUMINCEPS"))
                 txtTipoIncapacidad.Text = GetSafeString(firstRow("PRORGA"))
                 txtContingencia.Text = GetSafeString(firstRow("CONTINGENCIA"))
+
                 Dim valorIncap As Integer = GetSafeInt(firstRow("VALOR_HUSI"))
                 Dim valorAjuste As Integer = GetSafeInt(firstRow("VALOR_AJUSTE"))
+
                 txtValIncap.Text = String.Format("{0:n0}", valorIncap)
                 txtValAjuste.Text = String.Format("{0:n0}", valorAjuste)
                 txtDiasRec.Text = GetSafeInt(firstRow("DIAS_RECONOCIDOS")).ToString()
+
+                ' Calcular total aprobado
                 Dim totalAprobado As Integer = 0
                 For Each row As DataRow In ds.Tables(0).Rows
                     totalAprobado += GetSafeInt(row("VALOR_APROBADO"))
                 Next
+
                 txtValAprobado.Text = String.Format("{0:n0}", totalAprobado)
                 txtFecPagoConta.Text = GetSafeString(firstRow("FECHA_PAGO_CONTABILIZACIÓN"))
                 txtRCHusi.Text = GetSafeString(firstRow("RC_HUSI"))
                 txtTramiteHusi.Text = GetSafeString(firstRow("ESTADO_CARGUE_INICIAL"))
                 txtTramiteFyF.Text = GetSafeString(firstRow("ESTADO_INCAPACIDAD"))
+
+                ' Calcular valor contabilidad
                 Dim periodoPlanti As String = GetSafeString(firstRow("PERIODO_PLANTILLA"))
                 Dim valorContabilidad As Integer
+
                 If Not periodoPlanti.ToUpper().Contains("PLANTILLA") Then
-                    Dim sqlC As String = "SELECT COALESCE(SUM(TRY_CAST(VALOR AS BIGINT)), 0) AS TOTAL_VALOR 
-                                      FROM CONTABILIDAD 
-                                      WHERE SECUENCIAL_INCAPACIDAD = '" & Session("numRadicado") & "'"
+                    ' Usar secKactus en lugar de Session("numRadicado")
+                    Dim sqlC As String = "SELECT COALESCE(SUM(TRY_CAST(VALOR AS BIGINT)), 0) AS TOTAL_VALOR " &
+                                  "FROM CONTABILIDAD " &
+                                  "WHERE SECUENCIAL_INCAPACIDAD = '" & secKactus & "'"
                     Dim dsC As DataSet = cls.CrearDS(sqlC)
-                    If dsC.Tables(0).Rows.Count > 0 Then
+                    If dsC IsNot Nothing AndAlso dsC.Tables.Count > 0 AndAlso dsC.Tables(0).Rows.Count > 0 Then
                         valorContabilidad = GetSafeInt(dsC.Tables(0).Rows(0)("TOTAL_VALOR"))
                     End If
                 Else
                     valorContabilidad = valorIncap + valorAjuste
                 End If
+
+                ' Calcular diferencias
                 Dim Difpagado As Integer = totalAprobado - valorContabilidad
                 txtDifpagado.Text = String.Format("{0:n0}", Difpagado)
+
                 If Difpagado > 0 Then
                     txtDifpagado.BackColor = Drawing.Color.LightGreen
                 ElseIf Difpagado < 0 Then
@@ -104,9 +133,12 @@ Public Class IncapacidadesHusi
                 Else
                     txtDifpagado.BackColor = Drawing.Color.White
                 End If
+
                 txtValorContabilida.Text = String.Format("{0:n0}", valorContabilidad)
+
                 Dim valorAplicar As Integer = valorContabilidad - totalAprobado
                 txtValorAplicar.Text = String.Format("{0:n0}", valorAplicar)
+
                 If valorAplicar > 0 Then
                     txtValorAplicar.BackColor = Drawing.Color.LightGreen
                 ElseIf valorAplicar < 0 Then
@@ -114,12 +146,16 @@ Public Class IncapacidadesHusi
                 Else
                     txtValorAplicar.BackColor = Drawing.Color.White
                 End If
+
                 Dim valorDiferenci As Integer = valorContabilidad - totalAprobado
                 txtDifContabilidad.Text = String.Format("{0:n0}", valorDiferenci)
                 txtObservacion.Text = GetSafeString(firstRow("OBSERVACIONES"))
+
                 txtNumRadicado.Enabled = False
                 txtNumIdentificacion.Enabled = False
             End If
+
+            ' Manejo de múltiples registros (GridView secundario)
             If ds.Tables(0).Rows.Count > 1 Then
                 Dim otherRows As New DataTable()
                 otherRows.Columns.Add("EPS", GetType(String))
@@ -131,12 +167,15 @@ Public Class IncapacidadesHusi
                 otherRows.Columns.Add("FECHA_PAGO_CONTABILIZACIÓN", GetType(String))
                 otherRows.Columns.Add("RC_HUSI", GetType(String))
                 otherRows.Columns.Add("DIF_VALOR_EPS_HUSI", GetType(Decimal))
+
                 Dim totalDias As Integer = 0
                 Dim totalAprobadoOtros As Decimal = 0
                 Dim totalDif As Decimal = 0
+
                 For Each row As DataRow In ds.Tables(0).Rows
                     Dim noRadicacion As String = GetSafeString(row("NO_RADICACION"))
                     Dim secuencial As String = GetSafeString(row("SECUENCIAL_KACTUS"))
+
                     Dim newRow As DataRow = otherRows.NewRow()
                     newRow("EPS") = GetSafeString(row("EPS"))
                     newRow("ANO_RECEPCION") = GetSafeString(row("ANO_RECEPCION"))
@@ -146,15 +185,19 @@ Public Class IncapacidadesHusi
                     newRow("VALOR_APROBADO") = GetSafeInt(row("VALOR_APROBADO"))
                     newRow("FECHA_PAGO_CONTABILIZACIÓN") = GetSafeString(row("FECHA_PAGO_CONTABILIZACIÓN"))
                     newRow("RC_HUSI") = GetSafeString(row("RC_HUSI"))
+
                     Dim valorAprobadoRow As Integer = GetSafeInt(row("VALOR_APROBADO"))
-                    Dim valorHusi As Integer = GetSafeInt(row("VALOR_HUSI"))
-                    newRow("DIF_VALOR_EPS_HUSI") = GetSafeInt(row("DIF_VALOR_EPS_HUSI"))
-                    totalDias += GetSafeInt(row("DIAS_RECONOCIDOS"))
                     Dim difValorEpsHusi As Integer = GetSafeInt(row("DIF_VALOR_EPS_HUSI"))
+
+                    newRow("DIF_VALOR_EPS_HUSI") = difValorEpsHusi
+
+                    totalDias += GetSafeInt(row("DIAS_RECONOCIDOS"))
                     totalAprobadoOtros += valorAprobadoRow
                     totalDif += difValorEpsHusi
+
                     otherRows.Rows.Add(newRow)
                 Next
+
                 If otherRows.Rows.Count > 0 Then
                     ViewState("TotalDias") = totalDias
                     ViewState("TotalAprobado") = totalAprobadoOtros
@@ -170,10 +213,11 @@ Public Class IncapacidadesHusi
             Else
                 GridView1.DataSource = Nothing
                 GridView1.DataBind()
+                otrosRadicadosContainer.Visible = False
             End If
 
         Catch ex As Exception
-            reportarError(ex.Message)
+            reportarError("Error en cargarDetalle: " & ex.Message)
         End Try
     End Sub
     Protected Sub GridView1_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles GridView1.RowDataBound
@@ -216,31 +260,90 @@ Public Class IncapacidadesHusi
     End Sub
     Private Sub CargarHispagos()
         Try
+            ' Obtener el identificador desde la Session o desde txtNumRadicado
+            Dim secuencialKactus As String = Session("numRadicado")
             Dim noRadicacion As String = txtNumRadicado.Text
-            If String.IsNullOrEmpty(noRadicacion) Then
-                reportarError("No se ha recibido el número de radicación.")
+
+            ' Intentar buscar primero con el secuencial de Kactus
+            Dim sqlRadicaciones As String = ""
+
+            ' Si tenemos el número de radicación (NO_RADICACION), buscar por ese campo
+            If Not String.IsNullOrEmpty(noRadicacion) Then
+                sqlRadicaciones = "SELECT numrad FROM RADICACIONES WHERE no_radicacion = '" & noRadicacion & "' AND ESTADO_INCAPACIDAD NOT IN (6, 8)"
+                ' Si no, buscar por txtmedtelcto (SECUENCIAL_KACTUS)
+            ElseIf Not String.IsNullOrEmpty(secuencialKactus) Then
+                sqlRadicaciones = "SELECT numrad FROM RADICACIONES WHERE txtmedtelcto = '" & secuencialKactus & "' AND ESTADO_INCAPACIDAD NOT IN (6, 8)"
+            Else
+                reportarError("No se ha recibido el número de radicación ni el secuencial.")
                 Exit Sub
             End If
-            Dim sqlRadicaciones As String = "SELECT numrad FROM RADICACIONES WHERE no_radicacion = '" & noRadicacion & "' AND ESTADO_INCAPACIDAD NOT IN (6, 8)"
+
             Dim dsRadicaciones As DataSet = cls.CrearDS(sqlRadicaciones)
+
             If dsRadicaciones IsNot Nothing AndAlso dsRadicaciones.Tables.Count > 0 AndAlso dsRadicaciones.Tables(0).Rows.Count > 0 Then
                 Dim numrad As String = dsRadicaciones.Tables(0).Rows(0)("numrad").ToString()
+
+                ' Buscar primero en HISPAGOS
                 Dim sqlRtaEps As String = "SELECT * FROM HISPAGOS WHERE numrad = '" & numrad & "'"
                 Dim dsRtaEps As DataSet = cls.CrearDS(sqlRtaEps)
+
+                ' Si no hay datos en HISPAGOS o valapr = 0, buscar en RTAEPS
                 If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 AndAlso dsRtaEps.Tables(0).Rows.Count > 0 Then
-                    Dim valAprobado As Decimal = Convert.ToDecimal(dsRtaEps.Tables(0).Rows(0)("valapr"))
+                    Dim valAprobado As Decimal = 0
+                    If Not IsDBNull(dsRtaEps.Tables(0).Rows(0)("valapr")) Then
+                        valAprobado = Convert.ToDecimal(dsRtaEps.Tables(0).Rows(0)("valapr"))
+                    End If
+
                     If valAprobado = 0 Then
                         sqlRtaEps = "SELECT * FROM RTAEPS WHERE numrad = '" & numrad & "'"
                         dsRtaEps = cls.CrearDS(sqlRtaEps)
                     End If
                 Else
+                    ' Si no hay registros en HISPAGOS, buscar en RTAEPS
                     sqlRtaEps = "SELECT * FROM RTAEPS WHERE numrad = '" & numrad & "'"
                     dsRtaEps = cls.CrearDS(sqlRtaEps)
                 End If
-                gvhispagos.DataSource = dsRtaEps.Tables(0)
-                gvhispagos.DataBind()
+
+                ' Vincular datos al GridView
+                If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 Then
+                    gvhispagos.DataSource = dsRtaEps.Tables(0)
+                    gvhispagos.DataBind()
+                End If
             Else
-                reportarError("No se encontró el número de radicación.")
+                ' Si no encuentra por NO_RADICACION ni por txtmedtelcto, intentar buscar por ambos
+                If Not String.IsNullOrEmpty(secuencialKactus) Then
+                    sqlRadicaciones = "SELECT numrad FROM RADICACIONES WHERE (no_radicacion = '" & secuencialKactus & "' OR txtmedtelcto = '" & secuencialKactus & "') AND ESTADO_INCAPACIDAD NOT IN (6, 8)"
+                    dsRadicaciones = cls.CrearDS(sqlRadicaciones)
+
+                    If dsRadicaciones IsNot Nothing AndAlso dsRadicaciones.Tables.Count > 0 AndAlso dsRadicaciones.Tables(0).Rows.Count > 0 Then
+                        Dim numrad As String = dsRadicaciones.Tables(0).Rows(0)("numrad").ToString()
+
+                        Dim sqlRtaEps As String = "SELECT * FROM HISPAGOS WHERE numrad = '" & numrad & "'"
+                        Dim dsRtaEps As DataSet = cls.CrearDS(sqlRtaEps)
+
+                        If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 AndAlso dsRtaEps.Tables(0).Rows.Count > 0 Then
+                            Dim valAprobado As Decimal = 0
+                            If Not IsDBNull(dsRtaEps.Tables(0).Rows(0)("valapr")) Then
+                                valAprobado = Convert.ToDecimal(dsRtaEps.Tables(0).Rows(0)("valapr"))
+                            End If
+
+                            If valAprobado = 0 Then
+                                sqlRtaEps = "SELECT * FROM RTAEPS WHERE numrad = '" & numrad & "'"
+                                dsRtaEps = cls.CrearDS(sqlRtaEps)
+                            End If
+                        Else
+                            sqlRtaEps = "SELECT * FROM RTAEPS WHERE numrad = '" & numrad & "'"
+                            dsRtaEps = cls.CrearDS(sqlRtaEps)
+                        End If
+
+                        If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 Then
+                            gvhispagos.DataSource = dsRtaEps.Tables(0)
+                            gvhispagos.DataBind()
+                        End If
+                    Else
+                        reportarError("No se encontró el registro en RADICACIONES con el identificador: " & secuencialKactus)
+                    End If
+                End If
             End If
 
         Catch ex As Exception
@@ -311,12 +414,25 @@ Public Class IncapacidadesHusi
         If obj Is Nothing OrElse IsDBNull(obj) Then Return String.Empty
         Return obj.ToString()
     End Function
-    Private Function GetSafeInt(obj As Object) As Integer
-        Dim result As Integer = 0
+    Private Function GetSafeInt(obj As Object) As Long
         If obj Is Nothing OrElse IsDBNull(obj) Then Return 0
-        Integer.TryParse(obj.ToString(), result)
-        Return result
+
+        Dim str As String = obj.ToString().Trim()
+        If str = "" Then Return 0
+
+        ' Quitar separadores de miles y normalizar comas/puntos
+        str = str.Replace(".", "").Replace(",", "")
+
+        Dim result As Long
+        If Long.TryParse(str, result) Then
+            Return result
+        End If
+
+        Return 0
     End Function
+
+
+
     Private Function GetSafeDate(obj As Object) As String
         If obj Is Nothing OrElse IsDBNull(obj) Then Return ""
         Dim dt As Date

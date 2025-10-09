@@ -203,9 +203,14 @@ Public Class CargarIncapacidad
                                             dataParts(23).ToString().Trim() & ",'" & estadoIncapacidad & "','" &
                                             fechaActual.ToString("yyyy-MM-dd") & "','" & Session("usuario") & "')"
                                         cls.Ejecutar(sql)
-                                        Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)" &
-                                            " VALUES ('Se realizo una carga de radicacion para el empleado  con numero de identificacion " & dataParts(2).ToString().Trim() & " para la empresa con Nit  " & dataParts(1).ToString().Trim() & "  ', '" & fechaActual.ToString("yyyy-MM-dd HH:mm:ss") &
-                                            "', 'INFO', '" & Session("usuario") & "', 'Carga de Radicación', '" & dataParts(0).ToString().Trim() & "')"
+                                        Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES (" &
+                                            "'Se cargo  una incapacidad con no radicacion " & dataParts(0).ToString().Trim() &
+                                            " para el empleado con numero de identificacion " & dataParts(2).ToString().Trim() &
+                                            " para la empresa con Nit " & dataParts(1).ToString().Trim() &
+                                            " el dia " & fechaActual.ToString("yyyy-MM-dd HH:mm:ss") &
+                                            " con la fecha inicio " & fechaInicio.ToString("yyyy-MM-dd") &
+                                            " y fin de la incapacidad " & fechaFinal.ToString("yyyy-MM-dd") & "', " &
+                                            "'INFO', '" & Session("usuario") & "', 'CargaRadicacion', '" & dataParts(0).ToString().Trim() & "')"
                                         cls.Ejecutar(logSql)
                                         Debug.WriteLine("Insert en logs: " & logSql)
                                         incapCargaExitosas = incapCargaExitosas + 1

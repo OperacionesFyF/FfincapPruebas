@@ -1,6 +1,6 @@
-projectKey=Ffincap
+projectKey=Ffinca
 serverUrl=http://localhost:9000
 serverVersion=25.9.0.112764
-dashboardUrl=http://localhost:9000/dashboard?id=Ffincap
-ceTaskId=e5f8de03-b3db-456b-a675-dec6d83721f7
-ceTaskUrl=http://localhost:9000/api/ce/task?id=e5f8de03-b3db-456b-a675-dec6d83721f7
+dashboardUrl=http://localhost:9000/dashboard?id=Ffinca
+ceTaskId=da851381-8f6e-4fb4-903c-e841334bc9fc
+ceTaskUrl=http://localhost:9000/api/ce/task?id=da851381-8f6e-4fb4-903c-e841334bc9fc

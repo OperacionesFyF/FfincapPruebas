@@ -171,20 +171,37 @@ Public Class ListadoRecursosHumanos
                     Dim valorAprobado = rowPago("VALAPR").ToString()
                     Dim NUMCOMPAG = rowPago("NUMCOMPAG").ToString()
                     Dim FECPAG = rowPago("FECPAG").ToString()
+                    ' ?? 1. OBTENER VALOR TOTAL Y FECHA_ACUMULA DESDE CONTABILIDAD
+                    Dim sqlContab As String = $"SELECT SUM(VALOR) AS TOTAL_VALOR, MAX(FECHA_ACUMULA) AS FECHA_ACUMULA 
+                            FROM {database}..CONTABILIDAD 
+                            WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}'"
+                    Dim dsContab As DataSet = cls.CrearDS(sqlContab)
+                    Dim totalContabilidad As Decimal = 0
+                    Dim fechaAcumulaStr As String = ""
+
+                    If dsContab.Tables(0).Rows.Count > 0 Then
+                        Dim rowCont As DataRow = dsContab.Tables(0).Rows(0)
+                        If Not IsDBNull(rowCont("TOTAL_VALOR")) Then totalContabilidad = Convert.ToDecimal(rowCont("TOTAL_VALOR"))
+                        If Not IsDBNull(rowCont("FECHA_ACUMULA")) Then fechaAcumulaStr = Convert.ToDateTime(rowCont("FECHA_ACUMULA")).ToString("yyyy-MM-dd")
+                    End If
                     Dim valorAprobadoDouble As Double = 0
                     Double.TryParse(valorAprobado, valorAprobadoDouble)
                     Dim diferencia As Double = valorDouble - valorAprobadoDouble
                     cls.Ejecutar($"
-                    INSERT INTO {database}..HISTORIAL_HUSI (
-                        NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES, 
-                        FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_RECONOCIDOS, OBSERVACIONES, ANO_RECEPCION, 
-                        NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL, DIAS_INCAPACIDAD, VALOR_APROBADO,
-                        PERIODO_PLANTILLA, DIF_VALOR_EPS_HUSI, ESTADO_FINAL_PROCESO,RC_HUSI,FECHA_PAGO_CONTABILIZACIÓN) 
-                    VALUES (
-                        '{noRad}', '{numRadicacion}', '{nit}', '{entidad}', '{valorDouble}', '{cedula}', '{nombres}', 
-                        '{fechaInicio:yyyy-MM-dd}', '{fechaFin:yyyy-MM-dd}', '{diasIncapacidad}', '{observaciones}', '{ano}', '{numIncap}', 
-                        '{nombreConcepto}', '{descripcionContingencia}', '{estadoCargueInicial}', '{diasReconocidos}', '{valorAprobado}',
-                        '{rango}', '{diferencia}', '{estadoCargueInicial}','{NUMCOMPAG}','{FECPAG}')")
+INSERT INTO {database}..HISTORIAL_HUSI (
+    NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES, 
+    FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_RECONOCIDOS, OBSERVACIONES, ANO_RECEPCION, 
+    NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL, DIAS_INCAPACIDAD, VALOR_APROBADO,
+    PERIODO_PLANTILLA, DIF_VALOR_EPS_HUSI, RC_HUSI, FECHA_PAGO_CONTABILIZACIÓN,
+    VALOR_CONTABILIDAD, FECHA_ACUMULA
+) VALUES (
+    '{noRad}', '{numRadicacion}', '{nit}', '{entidad}', '{valorDouble}', '{cedula}', '{nombres}', 
+    '{fechaInicio:yyyy-MM-dd}', '{fechaFin:yyyy-MM-dd}', '{diasIncapacidad}', '{observaciones}', '{ano}', '{numIncap}', 
+    '{nombreConcepto}', '{descripcionContingencia}', '{estadoCargueInicial}', '{diasReconocidos}', '{valorAprobado}',
+    '{rango.ToString().Replace("'", "''")}', '{diferencia}', '{NUMCOMPAG}', {If(String.IsNullOrEmpty(FECPAG), "NULL", $"'{CDate(FECPAG).ToString("yyyy-MM-dd")}'")},
+    {totalContabilidad.ToString().Replace(",", ".")}, {If(String.IsNullOrEmpty(fechaAcumulaStr), "NULL", $"'{fechaAcumulaStr}'")}
+)")
+
                     cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}' AND ERROR_CARGA = 'Ok'")
                     reportarExito("Se cargaron correctamente las incapacidades.")
                 Else
@@ -193,12 +210,12 @@ Public Class ListadoRecursosHumanos
                         NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES, 
                         FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, OBSERVACIONES, ANO_RECEPCION, 
                         NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL,
-                        PERIODO_PLANTILLA, ESTADO_FINAL_PROCESO) 
+                        PERIODO_PLANTILLA) 
                     VALUES (
                         '{noRad}', '{numRadicacion}', '{nit}', '{entidad}', '{valorDouble}', '{cedula}', '{nombres}', 
                         '{fechaInicio:yyyy-MM-dd}', '{fechaFin:yyyy-MM-dd}', '{diasIncapacidads}', '{observaciones}', '{ano}', '{numIncap}', 
                         '{nombreConcepto}', '{descripcionContingencia}', '{estadoCargueInicial}',
-                        '{rango}', '{estadoCargueInicial}')")
+                        '{rango.ToString().Replace("'", "''")}')")
                     cls.Ejecutar($"UPDATE {database}..RADICACIONES SET VALINC = {valorDouble}, TXTMEDTELCTO ='{numRadicacion}' WHERE NO_RADICACION = '{noRad}'")
                     cls.Ejecutar($"
                     INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
@@ -259,14 +276,9 @@ Public Class ListadoRecursosHumanos
 #Region "Funciones usuario"
     Private Sub cargarListado()
         Try
-            sql = "SELECT NIT " &
-                " FROM " & database & "..EMPRESAS " &
-                " WHERE CODEMP = '" & Session("empresa") & "'"
-            ds = cls.CrearDS(sql)
-            Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
+
             sql = "SELECT  * " &
-            " FROM " & database & "..Recursos_Humanos" &
-                " WHERE NIT = '" & nit & "' ORDER BY FECHA_RADICACION DESC"
+            " FROM " & database & "..Recursos_Humanos"
             ds = cls.CrearDS(sql)
 
             If ds.Tables(0).Rows.Count = 0 Then
@@ -285,7 +297,7 @@ Public Class ListadoRecursosHumanos
             Dim ERROR_CARGA As String = DataBinder.Eval(e.Row.DataItem, "ERROR_CARGA").ToString()
             Dim imgbtt As ImageButton = CType(e.Row.FindControl("imgbttCargar"), ImageButton)
             If imgbtt IsNot Nothing Then
-                imgbtt.Visible = (ERROR_CARGA <> "YA EXISTE")
+                imgbtt.Visible = (ERROR_CARGA <> "REPETIDA")
             End If
         End If
     End Sub

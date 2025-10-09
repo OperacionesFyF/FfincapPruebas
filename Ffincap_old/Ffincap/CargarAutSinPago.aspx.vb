@@ -58,8 +58,6 @@ Public Class CargarAutSinPago
             Dim usuario As String = Session("usuario")
             sql = $"DELETE FROM {database}..AUT_SIN_PAGO_RES_CARGA WHERE USUARIO_CARGA = '{usuario}'"
             ds = cls.CrearDS(sql)
-            sql = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) VALUES ('Se eliminó registro en AUT_SIN_PAGO_RES_CARGA para USUARIO_CARGA: {usuario}', GETDATE(), 'INFO', '{usuario}', 'EliminarAutSinPago')"
-            cls.Ejecutar(sql)
             If Not Me.FileUploader.HasFile Then Exit Sub
             Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then
@@ -143,9 +141,6 @@ Public Class CargarAutSinPago
                 Dim mensajeEscapado As String = logMsg.ToString().Replace("'", "''")
                 sql = $"INSERT INTO {database}..AUD_RADICA_RESULTADO_CARGA (USUARIO, FECHA, NIT) " &
                  $"VALUES ('{usuario}', '{fechaActual:yyyy-MM-dd}', '{nit}')"
-                cls.Ejecutar(sql)
-                sql = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-                 $"VALUES ('{mensajeEscapado}', GETDATE(), 'INFO', '{usuario}', 'AUD_RADICA_RESULTADO_CARGA', '{nit}')"
                 cls.Ejecutar(sql)
                 ocultarProcesamientoOk()
                 reportarExito($"Archivo: {FileUploader.FileName} fue cargado exitosamente.")

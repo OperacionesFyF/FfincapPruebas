@@ -28,7 +28,12 @@ Public Class RegistrarAjusteIncapacidad
                 ds = cls.CrearDS(sql)
                 Me.txtTotalDiasRecon.Text = ds.Tables(0).Rows(0)("NUMDIAREC").ToString()
                 Me.txtTotalValorPagado.Text = ds.Tables(0).Rows(0)("VALAPR").ToString()
-                Me.txtFechaCobro.Text = ds.Tables(0).Rows(0)("FECCOB").ToString()
+                If Not IsDBNull(ds.Tables(0).Rows(0)("FECCOB")) Then
+                    Dim fecha As DateTime = Convert.ToDateTime(ds.Tables(0).Rows(0)("FECCOB"))
+                    Me.txtFechaCobro.Text = fecha.ToString("dd/MM/yyyy")
+                Else
+                    Me.txtFechaCobro.Text = ""
+                End If
                 Me.txtNumComprobante.Text = ds.Tables(0).Rows(0)("NUMCOMPAG").ToString()
                 Me.txtFechaPago.Text = ds.Tables(0).Rows(0)("FECPAG").ToString()
                 Me.txtMumAutPag.Text = ds.Tables(0).Rows(0)("NUMAUTPAG").ToString()

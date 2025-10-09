@@ -44,11 +44,9 @@ Public Class Login
             Dim Email As String = ""
             Dim estado As String = ""
             Dim empresaSeleccionada As String = ""
-
             If Me.txtUsuario.Text <> "" AndAlso Me.txtPassword.Text <> "" Then
                 If validacionUsuario(Me.txtUsuario.Text, perfil, nombre, password, cambioclave, empresa, DFA, Email, estado, empresaSeleccionada) Then
                     If cambioclave = "1" Then
-
                         Me.lblMensaje.Text = "Debe cambiar su contraseña."
                         Session("idUsuario") = Me.txtUsuario.Text
                         Session("usuario") = nombre
@@ -58,10 +56,8 @@ Public Class Login
                         Session("empresa") = empresa
                         Session("Email") = Email
                         Response.Redirect("~/ChangeLogin.aspx", False)
-
                     ElseIf estado = "0" Then
                         Me.lblMensaje.Text = "Usuario inactivo, por favor comuníquese con su administrador."
-
                     ElseIf DFA = "0" Then
                         Session("idUsuario") = Me.txtUsuario.Text
                         Session("usuario") = nombre
@@ -72,9 +68,7 @@ Public Class Login
                         Session("Email") = Email
                         Session("EmpresaSelec") = empresaSeleccionada
                         Response.Redirect("~/VentanaInicialModal.aspx", False)
-
                     Else
-
                         If validacionLogin.compararCadenas(Me.txtPassword.Text, password, errorDll, mensajeErrorDll) Then
                             Session("CodigoVerificacion") = New Random().Next(100000, 999999).ToString()
                             Session("CodigoExpiracion") = DateTime.Now.AddMinutes(1)
@@ -84,13 +78,10 @@ Public Class Login
                             Session("nombre") = nombre
                             Session("empresa") = empresa
                             Session("EmpresaSelec") = empresaSeleccionada
-
                             System.Diagnostics.Debug.WriteLine("Usuario validado: " & Me.txtUsuario.Text)
                             System.Diagnostics.Debug.WriteLine("Perfil: " & perfil)
                             System.Diagnostics.Debug.WriteLine("Empresa: " & empresa)
-
                             Dim contraseñaExpirada As Boolean = VerificarExpiracionContraseña()
-
                             If contraseñaExpirada Then
                                 System.Diagnostics.Debug.WriteLine("Su contraseña expiró")
                                 Session("idUsuario") = Me.txtUsuario.Text
@@ -100,7 +91,6 @@ Public Class Login
                                 Session("idperfil") = perfil
                                 Session("empresa") = empresa
                                 Session("EmpresaSelec") = empresaSeleccionada
-
                                 Response.Redirect("~/ChangeLogin.aspx", False)
                             Else
                                 Session("Email") = Email
@@ -112,8 +102,6 @@ Public Class Login
                                         "",
                                         DateTime.Now
                                     ))
-
-
                                 Catch ex As Exception
 
                                     Me.lblMensaje.Text = "Error enviando el correo: " & ex.Message

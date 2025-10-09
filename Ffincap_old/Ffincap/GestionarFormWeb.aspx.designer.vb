@@ -201,4 +201,229 @@ Partial Public Class GestionarFormWeb
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents lblMensaje As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control hfNoRadicacion.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfNoRadicacion As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hfNumeroIdent.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfNumeroIdent As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control txtNO_RADICACION.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtNO_RADICACION As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtIDENTIFICACION.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtIDENTIFICACION As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalNIT.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalNIT As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalOBSERV.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalOBSERV As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalFechaIni.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalFechaIni As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalFechaFin.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalFechaFin As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalDias.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalDias As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalDiagnostico.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalDiagnostico As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtCODEPS.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtCODEPS As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtFECCAU.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtFECCAU As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtFECHA_RECEPCION.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtFECHA_RECEPCION As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtORIGEN_ENFERMEDAD.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtORIGEN_ENFERMEDAD As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtTIPO_CONTINGENCIA.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtTIPO_CONTINGENCIA As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtTIPO_ATENCION.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtTIPO_ATENCION As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtTRAMITE.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtTRAMITE As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtFEC_RADICACION_SIST.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtFEC_RADICACION_SIST As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtDOC_INCAP_MEDICA.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtDOC_INCAP_MEDICA As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtDOC_RESUMEN_ATENCION.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtDOC_RESUMEN_ATENCION As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtDOC_FOTO_CEDULA.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtDOC_FOTO_CEDULA As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtDOC_REG_CIV_NACIMIENTO.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtDOC_REG_CIV_NACIMIENTO As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtDOC_FURIPS.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtDOC_FURIPS As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtTXTMEDRM.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtTXTMEDRM As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control btnActualizarModal.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnActualizarModal As Global.System.Web.UI.WebControls.Button
 End Class

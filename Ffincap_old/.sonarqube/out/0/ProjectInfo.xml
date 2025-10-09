@@ -14,6 +14,6 @@
     <Property Name="sonar.vbnet.analyzer.projectOutPaths">C:\Users\Public\SistemaCentral\Ffincap_old\.sonarqube\out\0</Property>
     <Property Name="sonar.vbnet.scanner.telemetry">C:\Users\Public\SistemaCentral\Ffincap_old\.sonarqube\out\0\Telemetry.json</Property>
   </AnalysisSettings>
-  <Configuration>Debug</Configuration>
+  <Configuration>Release</Configuration>
   <Platform>AnyCPU</Platform>
 </ProjectInfo>

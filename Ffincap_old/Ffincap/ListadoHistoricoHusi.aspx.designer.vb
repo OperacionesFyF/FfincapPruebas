@@ -221,6 +221,24 @@ Partial Public Class ListadoHistoricoHusi
     Protected WithEvents lblValor As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
+    '''Control lblValordD.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblValordD As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblValord.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblValord As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
     '''Control lblValorAp.
     '''</summary>
     '''<remarks>
@@ -237,24 +255,6 @@ Partial Public Class ListadoHistoricoHusi
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents lblValorAprob As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control lblDif.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblDif As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control lblDiferencias.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblDiferencias As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
     '''Control lblCant.
@@ -309,6 +309,24 @@ Partial Public Class ListadoHistoricoHusi
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents lblMenoresC As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblDoblesP2.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblDoblesP2 As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblDoblesP.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblDoblesP As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
     '''Control lblRcR.

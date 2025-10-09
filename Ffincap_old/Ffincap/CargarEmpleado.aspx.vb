@@ -69,12 +69,14 @@ Public Class CargarEmpleado
                     If empleadoExiste = 0 And nitExiste > 0 Then
                         sql = $"INSERT INTO {database}..EMPLEADO (NIT_EMPRESA,TIPO_EMPLEADO,TIPO_IDENTIFICACION,NUMERO_IDENTIFICACION,APELLIDOS_NOMBRES,FECHA_NACIMIENTO,NO_CARNE,AREA,FECHA_INGRESO,IBC,TURNO,CARGO,CENTRO_COSTO,DIRECCION,TELEFONO,CELULAR,EMAIL,CODEPS,CODAFP,CODARL) VALUES ('{nit}','{dataParts(3).Trim()}','{dataParts(4).Trim()}','{identificacion}','{dataParts(5).Trim()}','{dataParts(6).Trim()}','{dataParts(7).Trim()}','{dataParts(8).Trim()}','{dataParts(9).Trim()}','{dataParts(10).Trim()}','{dataParts(11).Trim()}','{dataParts(12).Trim()}','{dataParts(13).Trim()}','{dataParts(14).Trim()}','{dataParts(15).Trim()}','{dataParts(16).Trim()}','{dataParts(17).Trim()}','{dataParts(18).Trim()}','{dataParts(19).Trim()}','{dataParts(20).Trim()}')"
                         cls.Ejecutar(sql)
-                        Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES ('Empleado agregado con numero de identificación: {identificacion} para la empresa con NIT {nit}', '{fechaActual}', 'INFO', '{Session("usuario")}', 'Carga Empleado', '{identificacion}')"
+                        Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES ('Se agrego el empleado {dataParts(5).Trim()} con el siguiente numero de identificacion: {identificacion} para la empresa con NIT {nit}' en la fecha '{fechaActual}', 'INFO', '{Session("usuario")}', 'CargaEmpleado', '{identificacion}')"
                         cls.Ejecutar(sqlLog)
                         sql = $"UPDATE {database}..HISTORICO_EPSS SET ESTADO = '0' WHERE NUM_IDENTIFICACION_EMPLEADO = '{identificacion}'"
                         cls.Ejecutar(sql)
                         sql = $"INSERT INTO {database}..HISTORICO_EPSS (NUM_IDENTIFICACION_EMPLEADO,CODEPS,FECHA_INICIAL,FECHA_FINAL,ESTADO) VALUES ('{identificacion}', '{dataParts(18).Trim()}', '{fechaActual}', '{fechaActualFinDate:yyyy-MM-dd}', '1')"
                         cls.Ejecutar(sql)
+                        Dim sqlLogE As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES ('Se registro la eps con codigo {dataParts(18).Trim()}  prara el empleado {dataParts(5).Trim()} con el siguiente numero de identificacion: {identificacion} para la empresa con NIT {nit}' en la fecha '{fechaActual}', 'INFO', '{Session("usuario")}', 'CargaEmpleado', '{identificacion}')"
+                        cls.Ejecutar(sqlLogE)
                         empleadosCargaExitosas += 1
                     Else
                         numEmpleadosNoCargas += 1

@@ -57,18 +57,21 @@ Public Class ListadoHistoricoHusi
     End Sub
     Protected Sub imgbttDetalleSeleccion_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
-            Dim lbttEditar As ImageButton = CType(sender, ImageButton)
-            Dim filaSeleccionar As GridViewRow = CType(lbttEditar.NamingContainer, GridViewRow)
-            Dim numRadicado As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0)
-            Dim NoRadicacion As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values("NO_RADICACION").ToString()
-            Session("numRadicado") = numRadicado
-            Session("NoRadicacion") = NoRadicacion
-            Response.Redirect("~/IncapacidadesHusi.aspx?numRadicado=" & numRadicado, False)
+            Dim btn As ImageButton = CType(sender, ImageButton)
+            Dim fila As GridViewRow = CType(btn.NamingContainer, GridViewRow)
+            If fila IsNot Nothing AndAlso grdConfi.DataKeys(fila.RowIndex) IsNot Nothing Then
+                Dim numRadicado As String = grdConfi.DataKeys(fila.RowIndex).Values("NO_RADICACION").ToString()
+                Dim secKactus As String = grdConfi.DataKeys(fila.RowIndex).Values("SECUENCIAL_KACTUS").ToString()
+                Session("numRadicado") = numRadicado
+                Session("SecKactus") = secKactus
+                Response.Redirect("~/IncapacidadesHusi.aspx?numRadicado=" & numRadicado, False)
+            Else
+                reportarError("No se pudo obtener el número de radicación.")
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
 
     Protected Function ValorInc() As Integer
         Dim total As Decimal = 0
@@ -91,83 +94,169 @@ Public Class ListadoHistoricoHusi
                WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
-
             sql = "
-            WITH CTE AS (
-                SELECT *,
-                       ROW_NUMBER() OVER (
-                           PARTITION BY SECUENCIAL_KACTUS 
-                           ORDER BY DIAS_RECONOCIDOS DESC
-                       ) AS rn
-                FROM " & database & "..HISTORIAL_HUSI
-                WHERE NIT = '" & nit & "'
-            )
-            SELECT TOP 100 *,
-                   (TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) 
-                   + TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_AJUSTE, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))) AS VALOR_TOTAL
-            FROM CTE
-            WHERE rn = 1
-            ORDER BY ANO_RECEPCION DESC"
-            ds = cls.CrearDS(sql)
+WITH CTE AS (
+    SELECT *,
+           ROW_NUMBER() OVER (
+               PARTITION BY SECUENCIAL_KACTUS 
+               ORDER BY DIAS_RECONOCIDOS DESC
+           ) AS rn
+    FROM " & database & "..HISTORIAL_HUSI
+    WHERE NIT = '" & nit & "'
+)
+SELECT TOP 100 *,
+       CASE 
+           WHEN TRY_CAST(REPLACE(PERIODO_PLANTILLA, '.', '') AS INT) < 2025 THEN
+               COALESCE(
+                   TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)), 0
+               ) +
+               COALESCE(
+                   TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_AJUSTE, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)), 0
+               )
+           ELSE
+               COALESCE(
+                   TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_CONTABILIDAD, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)), 0
+               )
+       END AS VALOR_TOTAL
+FROM CTE
+WHERE rn = 1
+ORDER BY ANO_RECEPCION DESC"
 
+            ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe historial")
             End If
-
             grdConfi.DataSource = ds
             grdConfi.DataBind()
-            sql = "
-         SELECT
-    -- ValorInc: suma de VALOR_HUSI + VALOR_AJUSTE con filtros
-    (
-        (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)))
-         FROM HISTORIAL_HUSI
-         WHERE OBSERVACIONES IN ('CXC Informe 1','CXC Informe 2','CXC Informe 3','CXC Informe 4','CXC Informe 5','CXC Informe 6')
-           AND (FECHA_ACUMULA <> '2024-06-30' OR FECHA_ACUMULA IS NULL))
-        +
-        (SELECT SUM(
+            sql = "   SELECT
+    -- ValorInc: VALOR_HUSI (CXC) + VALOR_AJUSTE (excepto 2025-01-31) + VALOR_HUSI de periodo 2025
+    ISNULL((
+        SELECT SUM(
+            TRY_CAST(
+                NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_HUSI, '.', ''), ',', '.'))), '') 
+                AS DECIMAL(18,2)
+            )
+        )
+        FROM HISTORIAL_HUSI
+        WHERE OBSERVACIONES IN (
+            'CXC Informe 1','CXC Informe 2','CXC Informe 3',
+            'CXC Informe 4','CXC Informe 5','CXC Informe 6','CXC Informe 7'
+        )
+    ), 0)
+    +
+    ISNULL((
+        SELECT SUM(
             CASE 
-                WHEN (FECHA_ACUMULA <> '2024-06-30' OR FECHA_ACUMULA IS NULL) THEN
-                    TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_AJUSTE, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))
+                WHEN (FECHA_ACUMULA <> '2025-01-31' OR FECHA_ACUMULA IS NULL) 
+                THEN TRY_CAST(
+                    NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_AJUSTE, '.', ''), ',', '.'))), '') 
+                    AS DECIMAL(18,2)
+                )
                 ELSE 0
-            END)
-         FROM HISTORIAL_HUSI
-         WHERE OBSERVACIONES IN ('CXC Informe 1','CXC Informe 2','CXC Informe 3','CXC Informe 4','CXC Informe 5','CXC Informe 6')
-           AND (FECHA_ACUMULA <> '2024-06-30' OR FECHA_ACUMULA IS NULL))
-    ) AS ValorInc,
+            END
+        )
+        FROM HISTORIAL_HUSI
+        WHERE OBSERVACIONES IN (
+            'CXC Informe 1','CXC Informe 2','CXC Informe 3',
+            'CXC Informe 4','CXC Informe 5','CXC Informe 6','CXC Informe 7'
+        )
+    ), 0)
+    +
+    ISNULL((
+        SELECT SUM(ISNULL(VALOR, 0))
+        FROM CONTABILIDAD
+    ), 0) AS ValorInc,
 
-    -- ValAprob: suma de valor_aprobado con filtro solo por OBSERVACIONES
-(SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(valor_aprobado, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)))
- FROM HISTORIAL_HUSI
- WHERE OBSERVACIONES IN ('Pagadas Informe 7')) AS ValAprob,
 
-    -- Diferencia: suma de DIF_VALOR_EPS_HUSI con filtros
-    (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)))
-     FROM HISTORIAL_HUSI
-      WHERE OBSERVACIONES IN ('Pagadas Informe 7')) AS Diferencia,
+    -- RECIBO_CAJA sumando desde HISPAGOS
+    ISNULL((
+        SELECT SUM(
+            TRY_CAST(
+                NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(HP.VALAPR, '.', ''), ',', '.'))), '') 
+                AS DECIMAL(18,2)
+            )
+        )
+        FROM HISPAGOS HP
+        WHERE CAST(HP.NUMCOMPAG AS VARCHAR(50)) IN (
+            SELECT CAST(C.RECIBO_CAJA AS VARCHAR(50))
+            FROM CARTERA C
+            WHERE C.RECIBO_CAJA IS NOT NULL
+        )
+    ), 0) AS ValAprob,
 
-    -- Total de registros con filtros
-    (SELECT COUNT(*)
-     FROM HISTORIAL_HUSI
-     WHERE OBSERVACIONES IN ('CXC Informe 1','CXC Informe 2','CXC Informe 3','CXC Informe 4','CXC Informe 5','CXC Informe 6')
-       AND (FECHA_ACUMULA <> '2024-06-30' OR FECHA_ACUMULA IS NULL)) AS TotalRegistros,
 
-    -- Total de valores positivos con filtros
-    (SELECT SUM(CASE WHEN Valor >= 0 THEN Valor ELSE 0 END)
-     FROM (
-         SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) AS Valor
-         FROM HISTORIAL_HUSI
- WHERE OBSERVACIONES IN ('Pagadas Informe 7'))
-      t) AS TotalPositivos,
+    -- Total de registros
+    (SELECT COUNT(*) FROM HISTORIAL_HUSI) AS TotalRegistros,
 
-    -- Total de valores negativos con filtros
-    (SELECT SUM(CASE WHEN Valor < 0 THEN Valor ELSE 0 END)
-     FROM (
-         SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) AS Valor
-         FROM HISTORIAL_HUSI
- WHERE OBSERVACIONES IN ('Pagadas Informe 7'))
-      t) AS TotalNegativos;
-"
+    -- Total de positivos
+    ISNULL((
+        SELECT SUM(CASE WHEN Valor >= 0 THEN Valor ELSE 0 END)
+        FROM (
+            SELECT TRY_CAST(
+                NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') 
+                AS DECIMAL(18,2)
+            ) AS Valor
+            FROM HISTORIAL_HUSI
+            WHERE PERIODO_PLANTILLA = (
+                SELECT MAX(PERIODO_PLANTILLA)
+                FROM HISTORIAL_HUSI
+            )
+        ) t
+    ), 0) AS TotalPositivos,
+
+    -- Total de negativos
+    ISNULL((
+        SELECT SUM(CASE WHEN Valor < 0 THEN Valor ELSE 0 END)
+        FROM (
+            SELECT TRY_CAST(
+                NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') 
+                AS DECIMAL(18,2)
+            ) AS Valor
+            FROM HISTORIAL_HUSI
+            WHERE PERIODO_PLANTILLA = (
+                SELECT MAX(PERIODO_PLANTILLA)
+                FROM HISTORIAL_HUSI
+            )
+        ) t
+    ), 0) AS TotalNegativos,
+
+    -- Valor doble (DP)
+    (
+        ISNULL((
+            SELECT SUM(
+                TRY_CAST(
+                    NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(valor_aprobado, '.', ''), ',', '.'))), '') 
+                    AS DECIMAL(18,2)
+                )
+            )
+            FROM HISTORIAL_HUSI
+            WHERE OBSERVACIONES LIKE '%DP%'
+        ), 0)
+        +
+        ISNULL((
+            SELECT SUM(
+                TRY_CAST(
+                    NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(HH2.VALOR_APROBADO, '.', ''), ',', '.'))), '') 
+                    AS DECIMAL(18,2)
+                )
+            )
+            FROM HISTORIAL_HUSI HH2
+            WHERE 
+                HH2.PERIODO_PLANTILLA >= '2025'
+                AND HH2.FECHA_ACUMULA IS NOT NULL
+                AND LTRIM(RTRIM(HH2.FECHA_ACUMULA)) <> ''
+                AND EXISTS (
+                    SELECT 1
+                    FROM HISTORIAL_HUSI HBASE
+                    WHERE 
+                        CAST(HBASE.NO_IDENTIFICACION AS VARCHAR(50)) = CAST(HH2.NO_IDENTIFICACION AS VARCHAR(50))
+                        AND CAST(HBASE.FECHA_INICIO_INCAPACIDAD AS VARCHAR(50)) = CAST(HH2.FECHA_INICIO_INCAPACIDAD AS VARCHAR(50))
+                        AND CAST(HBASE.FECHA_FIN_INCAPACIDAD AS VARCHAR(50)) = CAST(HH2.FECHA_FIN_INCAPACIDAD AS VARCHAR(50))
+                        AND CAST(HBASE.NO_RADICACION AS VARCHAR(50)) + '1' = CAST(HH2.NO_RADICACION AS VARCHAR(50))
+                )
+        ), 0)
+    ) AS VALORDOBLE
+            "
             ds = cls.CrearDS(sql)
 
             If ds.Tables(0).Rows.Count > 0 Then
@@ -175,19 +264,16 @@ Public Class ListadoHistoricoHusi
 
                 Me.lblValor.Text = String.Format("{0:n0}", If(IsDBNull(row("ValorInc")), 0, row("ValorInc")))
                 Me.lblValorAprob.Text = String.Format("{0:n0}", If(IsDBNull(row("ValAprob")), 0, row("ValAprob")))
-                Me.lblDiferencias.Text = String.Format("{0:n0}", If(IsDBNull(row("Diferencia")), 0, row("Diferencia")))
                 Me.lblCantidad.Text = If(IsDBNull(row("TotalRegistros")), 0, row("TotalRegistros")).ToString()
                 Me.lblMayoresC.Text = String.Format("{0:n0}", If(IsDBNull(row("TotalPositivos")), 0, row("TotalPositivos")))
                 Me.lblMenoresC.Text = String.Format("{0:n0}", If(IsDBNull(row("TotalNegativos")), 0, row("TotalNegativos")))
+                Me.lblDoblesP.Text = String.Format("{0:n0}", If(IsDBNull(row("VALORDOBLE")), 0, row("VALORDOBLE")))
             End If
 
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
-
-
     Protected Sub GridView1_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
             Dim estado As String = Convert.ToString(DataBinder.Eval(e.Row.DataItem, "ESTADO_FINAL_PROCESO")).ToUpper()
@@ -235,7 +321,6 @@ Public Class ListadoHistoricoHusi
             ds = cls.CrearDS(sql)
             nit = ds.Tables(0).Rows(0)("NIT").ToString()
             filtros.Add("NIT = '" & nit & "'")
-
             If Me.txtBusNumRad.Text.Trim() <> "" Then
                 filtros.Add("NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "'")
             End If
@@ -273,8 +358,6 @@ Public Class ListadoHistoricoHusi
                     filtros.Add("ESTADO_FINAL_PROCESO = '" & estado & "'")
                 End If
             End If
-
-            ' Rango de fechas
             If Me.txtBusFecIniRango.Text.Trim() <> "" AndAlso Me.txtBusFecFFRango.Text.Trim() <> "" Then
                 filtros.Add("FECHA_INICIO_INCAPACIDAD BETWEEN '" & Me.txtBusFecIniRango.Text.Trim() & "' AND '" & Me.txtBusFecFFRango.Text.Trim() & "'")
             ElseIf Me.txtBusFecIniRango.Text.Trim() <> "" Then
@@ -282,178 +365,330 @@ Public Class ListadoHistoricoHusi
             ElseIf Me.txtBusFecFFRango.Text.Trim() <> "" Then
                 filtros.Add("FECHA_INICIO_INCAPACIDAD <= '" & Me.txtBusFecFFRango.Text.Trim() & "'")
             End If
-
             Dim whereClause As String = String.Join(" AND ", filtros)
             Session("whereClause") = whereClause
-
-            ' Consulta principal
             sql = "
-            SELECT *,
-                   (TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) 
-                    + TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_AJUSTE, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))) AS VALOR_TOTAL
-            FROM " & database & "..HISTORIAL_HUSI
-            " & If(whereClause <> "", "WHERE " & whereClause, "") & "
-            ORDER BY ANO_RECEPCION DESC"
+SELECT *,
+       CASE 
+           WHEN TRY_CAST(REPLACE(PERIODO_PLANTILLA, '.', '') AS INT) < 2025 THEN
+               COALESCE(
+                   TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)), 0
+               ) +
+               COALESCE(
+                   TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_AJUSTE, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)), 0
+               )
+           ELSE
+               COALESCE(
+                   TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_CONTABILIDAD, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)), 0
+               )
+       END AS VALOR_TOTAL
+FROM " & database & "..HISTORIAL_HUSI
+" & If(whereClause <> "", "WHERE " & whereClause, "") & "
+ORDER BY ANO_RECEPCION DESC"
+
 
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
             End If
-
             Me.grdConfi.DataSource = ds
             Me.grdConfi.DataBind()
-
-            ' Totales y sumatorias
             sql = "
-            SELECT 
-                (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))) 
-                 FROM HISTORIAL_HUSI WHERE " & whereClause & ") 
-              + (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_AJUSTE, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))) 
-                 FROM HISTORIAL_HUSI WHERE " & whereClause & ") AS ValorInc,
+        SELECT 
+            -- ========================================
+            -- ValorInc: Suma compleja de VALOR_HUSI
+            -- ========================================
+            ISNULL((
+                SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)))
+                FROM " & database & "..HISTORIAL_HUSI
+                WHERE " & whereClause & "
+                  AND OBSERVACIONES IN (
+                      'CXC Informe 1','CXC Informe 2','CXC Informe 3',
+                      'CXC Informe 4','CXC Informe 5','CXC Informe 6','CXC Informe 7'
+                  )
+            ), 0)
+            +
+            ISNULL((
+                SELECT SUM(
+                    CASE 
+                        WHEN (FECHA_ACUMULA <> '2025-01-31' OR FECHA_ACUMULA IS NULL) 
+                        THEN TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_AJUSTE, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))
+                        ELSE 0
+                    END
+                )
+                FROM " & database & "..HISTORIAL_HUSI
+                WHERE " & whereClause & "
+                  AND OBSERVACIONES IN (
+                      'CXC Informe 1','CXC Informe 2','CXC Informe 3',
+                      'CXC Informe 4','CXC Informe 5','CXC Informe 6','CXC Informe 7'
+                  )
+            ), 0)
+            +
+            ISNULL((
+                SELECT SUM(
+                    TRY_CAST(
+                        NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_CONTABILIDAD, ',', ''), ' ', ''))), '') AS DECIMAL(18,2))
+                )
+                FROM " & database & "..HISTORIAL_HUSI
+                WHERE " & whereClause & "
+                  AND TRY_CAST(REPLACE(PERIODO_PLANTILLA, '.', '') AS INT) >= 2025
+            ), 0) AS ValorInc,
+ -- ======================================
+    -- NUEVA RESTA SEGÚN CONDICIONES
+    -- ======================================
+ ISNULL((
+    SELECT SUM(
+        CASE 
+            WHEN TRY_CAST(REPLACE(PERIODO_PLANTILLA, '.', '') AS INT) < 2025
+                 AND OBSERVACIONES IN (
+                     'CXC Informe 1','CXC Informe 2','CXC Informe 3',
+                     'CXC Informe 4','CXC Informe 5','CXC Informe 6','CXC Informe 7'
+                 )
+            THEN 
+                (
+                    ISNULL(TRY_CAST(REPLACE(REPLACE(VALOR_HUSI, ',', ''), ' ', '') AS DECIMAL(18,2)),0)
+                    + ISNULL(TRY_CAST(REPLACE(REPLACE(VALOR_AJUSTE, ',', ''), ' ', '') AS DECIMAL(18,2)),0)
+                    - ISNULL(TRY_CAST(REPLACE(REPLACE(VALOR_APROBADO, ',', ''), ' ', '') AS DECIMAL(18,2)),0)
+                )
+            WHEN TRY_CAST(REPLACE(PERIODO_PLANTILLA, '.', '') AS INT) >= 2025
+                 AND FECHA_ACUMULA IS NOT NULL
+            THEN 
+                (
+                    ISNULL(TRY_CAST(REPLACE(REPLACE(VALOR_CONTABILIDAD, ',', ''), ' ', '') AS DECIMAL(18,2)),0)
+                    - ISNULL(TRY_CAST(REPLACE(REPLACE(VALOR_APROBADO, ',', ''), ' ', '') AS DECIMAL(18,2)),0)
+                )
+            ELSE 0
+        END
+    )
+    FROM " & database & "..HISTORIAL_HUSI
+    WHERE " & whereClause & "
+), 0) AS DiferenciaValor,
 
-                (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(valor_aprobado, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))) 
-                 FROM HISTORIAL_HUSI WHERE " & whereClause & ") AS ValAprob,
+            -- ========================================
+            -- ValAprob: Solo periodo máximo con FECHA_ACUMULA
+            -- ========================================
+            ISNULL((
+                SELECT SUM(
+                    TRY_CAST(
+                        NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(valor_aprobado, '.', ''), ',', '.'))), '') 
+                        AS DECIMAL(18,2)
+                    )
+                )
+                FROM " & database & "..HISTORIAL_HUSI
+                WHERE " & whereClause & "
+                  AND PERIODO_PLANTILLA = (
+                      SELECT MAX(PERIODO_PLANTILLA)
+                      FROM " & database & "..HISTORIAL_HUSI
+                      WHERE " & whereClause & "
+                  )
+                  AND FECHA_ACUMULA IS NOT NULL
+                  AND LTRIM(RTRIM(FECHA_ACUMULA)) <> ''
+            ), 0) AS ValAprob,
 
-                (SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))) 
-                 FROM HISTORIAL_HUSI WHERE " & whereClause & ") AS Diferencia,
+            -- ========================================
+            -- Diferencia: Solo 'Pagadas Informe 7'
+            -- ========================================
+            ISNULL((
+                SELECT SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)))
+                FROM " & database & "..HISTORIAL_HUSI
+                WHERE " & whereClause & "
+                  AND OBSERVACIONES IN ('Pagadas Informe 7')
+            ), 0) AS Diferencia,
 
-                (SELECT COUNT(*) FROM HISTORIAL_HUSI WHERE " & whereClause & ") AS TotalRegistros,
+            -- ========================================
+            -- Total de registros
+            -- ========================================
+            (SELECT COUNT(*) FROM " & database & "..HISTORIAL_HUSI WHERE " & whereClause & ") AS TotalRegistros,
 
-                (SELECT SUM(CASE WHEN Valor >= 0 THEN Valor ELSE 0 END)
-                 FROM (
-                     SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) AS Valor
-                     FROM HISTORIAL_HUSI WHERE " & whereClause & "
-                 ) t) AS TotalPositivos,
+            -- ========================================
+            -- Total de positivos (periodo máximo)
+            -- ========================================
+            ISNULL((
+                SELECT SUM(CASE WHEN Valor >= 0 THEN Valor ELSE 0 END)
+                FROM (
+                    SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) AS Valor
+                    FROM " & database & "..HISTORIAL_HUSI
+                    WHERE " & whereClause & "
+                      AND PERIODO_PLANTILLA = (
+                          SELECT MAX(PERIODO_PLANTILLA)
+                          FROM " & database & "..HISTORIAL_HUSI
+                          WHERE " & whereClause & "
+                      )
+                ) t
+            ), 0) AS TotalPositivos,
 
-                (SELECT SUM(CASE WHEN Valor < 0 THEN Valor ELSE 0 END)
-                 FROM (
-                     SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) AS Valor
-                     FROM HISTORIAL_HUSI WHERE " & whereClause & "
-                 ) t) AS TotalNegativos
+            -- ========================================
+            -- Total de negativos (periodo máximo)
+            -- ========================================
+            ISNULL((
+                SELECT SUM(CASE WHEN Valor < 0 THEN Valor ELSE 0 END)
+                FROM (
+                    SELECT TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) AS Valor
+                    FROM " & database & "..HISTORIAL_HUSI
+                    WHERE " & whereClause & "
+                      AND PERIODO_PLANTILLA = (
+                          SELECT MAX(PERIODO_PLANTILLA)
+                          FROM " & database & "..HISTORIAL_HUSI
+                          WHERE " & whereClause & "
+                      )
+                ) t
+            ), 0) AS TotalNegativos,
+
+            -- ========================================
+            -- VALRODOBLE: Dobles pagos (DP) + HISPAGOS relacionados
+            -- ========================================
+            (
+                ISNULL((
+                    SELECT 
+                        SUM(
+                            TRY_CAST(
+                                NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(valor_aprobado, '.', ''), ',', '.'))), '') 
+                                AS DECIMAL(18,2)
+                            )
+                        )
+                    FROM " & database & "..HISTORIAL_HUSI
+                    WHERE " & whereClause & "
+                      AND OBSERVACIONES LIKE '%DP%'
+                ), 0)
+                +
+                ISNULL((
+                    SELECT 
+                        SUM(TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(HP.VALAPR, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)))
+                    FROM " & database & "..HISTORIAL_HUSI HH
+                    INNER JOIN " & database & "..RADICACIONES R
+                        ON R.NIT = HH.NIT
+                        AND R.NUMERO_IDENTIFICACION = HH.NO_IDENTIFICACION
+                        AND R.FECHA_INICIO_INCAPACIDAD = HH.FECHA_INICIO_INCAPACIDAD
+                        AND R.FECHA_FIN_INCAPACIDAD = HH.FECHA_FIN_INCAPACIDAD
+                        AND R.NO_RADICACION = CONCAT(HH.NO_RADICACION, '1')
+                    INNER JOIN " & database & "..HISPAGOS HP
+                        ON HP.NUMRAD = R.NO_RADICACION
+                    WHERE HH.NIT = '" & nit & "'
+                      AND TRY_CAST(REPLACE(HH.PERIODO_PLANTILLA, '.', '') AS INT) >= 2025
+                      AND HH.FECHA_ACUMULA IS NOT NULL
+                      AND LTRIM(RTRIM(HH.FECHA_ACUMULA)) <> ''
+                ), 0)
+            ) AS VALRODOBLE
         "
-
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count > 0 Then
                 Dim row = ds.Tables(0).Rows(0)
-
                 Me.lblValor.Text = String.Format("{0:n0}", If(IsDBNull(row("ValorInc")), 0, row("ValorInc")))
+                Me.lblValord.Text = String.Format("{0:n0}", If(IsDBNull(row("DiferenciaValor")), 0, row("DiferenciaValor")))
                 Me.lblValorAprob.Text = String.Format("{0:n0}", If(IsDBNull(row("ValAprob")), 0, row("ValAprob")))
-                Me.lblDiferencias.Text = String.Format("{0:n0}", If(IsDBNull(row("Diferencia")), 0, row("Diferencia")))
                 Me.lblCantidad.Text = If(IsDBNull(row("TotalRegistros")), 0, row("TotalRegistros")).ToString()
                 Me.lblMayoresC.Text = String.Format("{0:n0}", If(IsDBNull(row("TotalPositivos")), 0, row("TotalPositivos")))
                 Me.lblMenoresC.Text = String.Format("{0:n0}", If(IsDBNull(row("TotalNegativos")), 0, row("TotalNegativos")))
-            End If
+                Me.lblDoblesP.Text = String.Format("{0:n0}", If(IsDBNull(row("VALRODOBLE")), 0, row("VALRODOBLE")))
 
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnExportarExcel_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim whereClause As String = TryCast(Session("whereClause"), String)
             If String.IsNullOrWhiteSpace(whereClause) Then whereClause = "1=1"
 
             Dim sql As String = "
-WITH H0 AS (
-    SELECT *
-    FROM " & database & "..HISTORIAL_HUSI
-    WHERE " & whereClause & "
-),
-Base AS (
-    SELECT 
-        H.EPS,
-        H.ANO_RECEPCION,
-        H.NO_RADICACION,
-        H.SECUENCIAL_KACTUS,
-        H.NO_IDENTIFICACION,
-        H.APELLIDOS_NOMBRES,
-        H.FECHA_INICIO_INCAPACIDAD,
-        H.FECHA_FIN_INCAPACIDAD,
-        H.DIAS_INCAPACIDAD,
-        H.NO_INCAPACIDAD,
-        H.TIPO_INCAPACIDAD,
-        H.CONTINGENCIA,
-        TRY_CAST(REPLACE(H.VALOR_HUSI,',','.') AS DECIMAL(18,2)) AS VALOR_HUSI,
-        TRY_CAST(REPLACE(H.VALOR_AJUSTE,',','.') AS DECIMAL(18,2)) AS VALOR_AJUSTE,
-        H.DIAS_RECONOCIDOS,
-        TRY_CAST(REPLACE(H.VALOR_APROBADO,',','.') AS DECIMAL(18,2)) AS VALOR_APROBADO,
-        P.FECPAG AS FECHA_PAGO_CONTABILIZACIÓN,
-        H.RC_HUSI,
-        TRY_CAST(REPLACE(H.DIF_VALOR_EPS_HUSI,',','.') AS DECIMAL(18,2)) AS DIF_VALOR_EPS_HUSI,
-        TRY_CAST(REPLACE(H.VALOR_DIFERENCIA_EPS_CONTABILIDAD,',','.') AS DECIMAL(18,2)) AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
-        H.ESTADO_FINAL_PROCESO,
-        H.ESTADO_CARGUE_INICIAL,
-        H.PERIODO_PLANTILLA,
-        H.OBSERVACIONES,
-        H.NIT AS NIT_HUSI,
-        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS VALOR_CONTABILIDAD,
-        ISNULL(C.CANTIDAD,0) AS DIAS_CONTABILIDAD,
-        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS VALOR_CONTABLE,
-        C.FECHA_ACUMULA AS FECHA_CONTABLE,
-        0 AS CXC,
-        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS Valor_contable_pagado,
-        ROW_NUMBER() OVER (PARTITION BY H.NO_RADICACION ORDER BY H.ANO_RECEPCION DESC, H.NO_RADICACION, C.FECHA_ACUMULA) AS rn,
-        COUNT(C.SECUENCIAL_INCAPACIDAD) OVER (PARTITION BY H.NO_RADICACION) AS total_registros
-    FROM H0 H
-    INNER JOIN " & database & "..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
-    INNER JOIN " & database & "..HISPAGOS P  ON R.NUMRAD = P.NUMRAD
-    LEFT JOIN " & database & "..CONTABILIDAD C 
-           ON H.SECUENCIAL_KACTUS <> 'SRK'
-          AND TRY_CAST(NULLIF(H.SECUENCIAL_KACTUS,'') AS INT) = C.SECUENCIAL_INCAPACIDAD
-),
-Pagos AS (
-    SELECT *,
-           SUM(Valor_contable_pagado) OVER (PARTITION BY NO_RADICACION ORDER BY rn ROWS UNBOUNDED PRECEDING) AS acumulado_pagado,
-           MAX(CASE WHEN rn = 1 THEN VALOR_APROBADO END) OVER (PARTITION BY NO_RADICACION) AS Valor_aprobado_total,
-           MAX(VALOR_HUSI) OVER (PARTITION BY NO_RADICACION) - 
-           SUM(Valor_contable_pagado) OVER (PARTITION BY NO_RADICACION ORDER BY rn ROWS UNBOUNDED PRECEDING) AS DIFERENCIA_HUSI_CONTABILIDAD
-    FROM Base
-)
-SELECT
-    EPS,
-    ANO_RECEPCION,
-    NO_RADICACION,
-    SECUENCIAL_KACTUS,
-    NO_IDENTIFICACION,
-    APELLIDOS_NOMBRES,
-    FECHA_INICIO_INCAPACIDAD,
-    FECHA_FIN_INCAPACIDAD,
-    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE DIAS_INCAPACIDAD END AS DIAS_INCAPACIDAD,
-    NO_INCAPACIDAD,
-    TIPO_INCAPACIDAD,
-    CONTINGENCIA,
-    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_HUSI END AS VALOR_HUSI,
-    VALOR_AJUSTE,
-    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE DIAS_RECONOCIDOS END AS DIAS_RECONOCIDOS,
-    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_APROBADO END AS VALOR_APROBADO,
-    FECHA_PAGO_CONTABILIZACIÓN,
-    RC_HUSI,
-    DIF_VALOR_EPS_HUSI,
-    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_DIFERENCIA_EPS_CONTABILIDAD END AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
-    ESTADO_FINAL_PROCESO,
-    ESTADO_CARGUE_INICIAL,
-    PERIODO_PLANTILLA,
-    OBSERVACIONES,
-    NIT_HUSI,
-    VALOR_CONTABILIDAD,
-    DIAS_CONTABILIDAD,
-    DIFERENCIA_HUSI_CONTABILIDAD,
-    VALOR_CONTABLE,
-    FECHA_CONTABLE,
-    CXC,
-    Valor_contable_pagado,
-    (Valor_aprobado_total - acumulado_pagado) AS [Deposito x aplicar]
-FROM Pagos
-ORDER BY ANO_RECEPCION DESC, NO_RADICACION, FECHA_CONTABLE;
-"
-
+                WITH H0 AS (
+                    SELECT *
+                    FROM " & database & "..HISTORIAL_HUSI
+                    WHERE " & whereClause & "
+                ),
+                Base AS (
+                    SELECT 
+                        H.EPS,
+                        H.ANO_RECEPCION,
+                        H.NO_RADICACION,
+                        H.SECUENCIAL_KACTUS,
+                        H.NO_IDENTIFICACION,
+                        H.APELLIDOS_NOMBRES,
+                        H.FECHA_INICIO_INCAPACIDAD,
+                        H.FECHA_FIN_INCAPACIDAD,
+                        H.DIAS_INCAPACIDAD,
+                        H.NO_INCAPACIDAD,
+                        H.TIPO_INCAPACIDAD,
+                        H.CONTINGENCIA,
+                        TRY_CAST(REPLACE(H.VALOR_HUSI,',','.') AS DECIMAL(18,2)) AS VALOR_HUSI,
+                        TRY_CAST(REPLACE(H.VALOR_AJUSTE,',','.') AS DECIMAL(18,2)) AS VALOR_AJUSTE,
+                        H.DIAS_RECONOCIDOS,
+                        TRY_CAST(REPLACE(H.VALOR_APROBADO,',','.') AS DECIMAL(18,2)) AS VALOR_APROBADO,
+                        P.FECPAG AS FECHA_PAGO_CONTABILIZACIÓN,
+                        H.RC_HUSI,
+                        TRY_CAST(REPLACE(H.DIF_VALOR_EPS_HUSI,',','.') AS DECIMAL(18,2)) AS DIF_VALOR_EPS_HUSI,
+                        TRY_CAST(REPLACE(H.VALOR_DIFERENCIA_EPS_CONTABILIDAD,',','.') AS DECIMAL(18,2)) AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+                        H.ESTADO_FINAL_PROCESO,
+                        H.ESTADO_CARGUE_INICIAL,
+                        H.PERIODO_PLANTILLA,
+                        H.OBSERVACIONES,
+                        H.NIT AS NIT_HUSI,
+                        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS VALOR_CONTABILIDAD,
+                        ISNULL(C.CANTIDAD,0) AS DIAS_CONTABILIDAD,
+                        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS VALOR_CONTABLE,
+                        C.FECHA_ACUMULA AS FECHA_CONTABLE,
+                        0 AS CXC,
+                        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS Valor_contable_pagado,
+                        ROW_NUMBER() OVER (PARTITION BY H.NO_RADICACION ORDER BY H.ANO_RECEPCION DESC, H.NO_RADICACION, C.FECHA_ACUMULA) AS rn,
+                        COUNT(C.SECUENCIAL_INCAPACIDAD) OVER (PARTITION BY H.NO_RADICACION) AS total_registros
+                    FROM H0 H
+                    INNER JOIN " & database & "..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
+                    INNER JOIN " & database & "..HISPAGOS P  ON R.NUMRAD = P.NUMRAD
+                    LEFT JOIN " & database & "..CONTABILIDAD C 
+                           ON H.SECUENCIAL_KACTUS <> 'SRK'
+                          AND TRY_CAST(NULLIF(H.SECUENCIAL_KACTUS,'') AS INT) = C.SECUENCIAL_INCAPACIDAD
+                ),
+                Pagos AS (
+                    SELECT *,
+                           SUM(Valor_contable_pagado) OVER (PARTITION BY NO_RADICACION ORDER BY rn ROWS UNBOUNDED PRECEDING) AS acumulado_pagado,
+                           MAX(CASE WHEN rn = 1 THEN VALOR_APROBADO END) OVER (PARTITION BY NO_RADICACION) AS Valor_aprobado_total,
+                           MAX(VALOR_HUSI) OVER (PARTITION BY NO_RADICACION) - 
+                           SUM(Valor_contable_pagado) OVER (PARTITION BY NO_RADICACION ORDER BY rn ROWS UNBOUNDED PRECEDING) AS DIFERENCIA_HUSI_CONTABILIDAD
+                    FROM Base
+                )
+                SELECT
+                    EPS,
+                    ANO_RECEPCION,
+                    NO_RADICACION,
+                    SECUENCIAL_KACTUS,
+                    NO_IDENTIFICACION,
+                    APELLIDOS_NOMBRES,
+                    FECHA_INICIO_INCAPACIDAD,
+                    FECHA_FIN_INCAPACIDAD,
+                    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE DIAS_INCAPACIDAD END AS DIAS_INCAPACIDAD,
+                    NO_INCAPACIDAD,
+                    TIPO_INCAPACIDAD,
+                    CONTINGENCIA,
+                    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_HUSI END AS VALOR_HUSI,
+                    VALOR_AJUSTE,
+                    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE DIAS_RECONOCIDOS END AS DIAS_RECONOCIDOS,
+                    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_APROBADO END AS VALOR_APROBADO,
+                    FECHA_PAGO_CONTABILIZACIÓN,
+                    RC_HUSI,
+                    DIF_VALOR_EPS_HUSI,
+                    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_DIFERENCIA_EPS_CONTABILIDAD END AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+                    ESTADO_FINAL_PROCESO,
+                    ESTADO_CARGUE_INICIAL,
+                    PERIODO_PLANTILLA,
+                    OBSERVACIONES,
+                    NIT_HUSI,
+                    VALOR_CONTABILIDAD,
+                    DIAS_CONTABILIDAD,
+                    DIFERENCIA_HUSI_CONTABILIDAD,
+                    VALOR_CONTABLE,
+                    FECHA_CONTABLE,
+                    CXC,
+                    Valor_contable_pagado,
+                    (Valor_aprobado_total - acumulado_pagado) AS [Deposito x aplicar]
+                FROM Pagos
+                ORDER BY ANO_RECEPCION DESC, NO_RADICACION, FECHA_CONTABLE;
+                "
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No se encontraron registros para exportar.")
                 Return
             End If
-
             Using wb As New ClosedXML.Excel.XLWorkbook()
                 wb.Worksheets.Add(ds.Tables(0), "Historial")
                 Response.Clear()
@@ -472,9 +707,6 @@ ORDER BY ANO_RECEPCION DESC, NO_RADICACION, FECHA_CONTABLE;
             reportarError("Error al exportar Excel: " & ex.Message)
         End Try
     End Sub
-
-
-
     Protected Sub btnExportarPdf_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnExportarPdf.Click
         Try
             Dim dt As DataTable = TryCast(Session("resultadoBusqueda"), DataTable)

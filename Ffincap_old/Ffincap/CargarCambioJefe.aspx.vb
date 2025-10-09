@@ -60,8 +60,8 @@ Public Class CargarCambioJefe
                     Dim emailJefe = parts(7).Trim()
                     Dim updateSql As String = $"UPDATE {database}..EMPLEADOS_FORM SET EMAIL='{email}', EMAIL_JEFE='{emailJefe}', IDENTIFICACION_JEFE='{identificacionJefe}' WHERE NUMERO_IDENTIFICACION='{identificacion}';"
                     cls.EjecutarFormWeb(updateSql)
-                    Dim logMessage As String = $"Se insertó un nuevo empleado con los siguientes datos: Identificación: {identificacion}, Email: {email}, Email del Jefe: {emailJefe}, Identificación del Jefe: {identificacionJefe}"
-                    Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES ('{logMessage.Replace("'", "''")}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '{nombre}', 'CargarCambioJefe', '{identificacion}')"
+                    Dim logMessage As String = $"Se modifico el jefe inmediato para el empleado con numero de identificacion: Identificación: {identificacion} y con un Email: {email} el nuevo jefe tiene el suigiente email: {emailJefe}, y su identificacion es {identificacionJefe}"
+                    Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES ('{logMessage.Replace("'", "''")}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '{nombre}', 'CambioJefeFormulario', '{identificacion}')"
                     cls.Ejecutar(logSql)
                 End While
                 ocultarProcesamientoOk()

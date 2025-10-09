@@ -1,8 +1,6 @@
 ﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ListadoHistoricoHusi.aspx.vb" Inherits="Ffincap.ListadoHistoricoHusi" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css" />
-
-
     </script>
     <style type="text/css">
     .form-container {
@@ -106,7 +104,6 @@
         <tr>
             <td>
                 <div class="form-row" >
-
                      <div class="form-group">
                          <asp:Label ID="lblano" runat="server" Text="Año:" CssClass="SeguFijoLabel" />
                          <asp:TextBox ID="txtano" runat="server" TextMode="Number" CssClass="textBoxDatosIngreso" />
@@ -148,7 +145,6 @@
                             <asp:ListItem Text="Paternidad" Value="Paternidad" />
                         </asp:DropDownList>
                     </div>
-
                     <div class="form-group">
                         <asp:Label ID="lblBusFecIni" runat="server" Text="Fecha inicio:" CssClass="SeguFijoLabel"/>
                         <asp:TextBox ID="txtBusFecIni" runat="server" TextMode="Date" CssClass="textBoxDatosIngreso" />
@@ -169,39 +165,31 @@
                     <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
                 </div>
                 <div class="form-row">
-    <asp:Label ID="lblValorInc" runat="server" CssClass="SeguFijoLabel" Text="valor contabilidad: "  Visible="true"/>
-    <asp:Label ID="lblValor" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
-
-    <asp:Label ID="lblValorAp" runat="server" CssClass="SeguFijoLabel" Text="valor pagado eps_rc: "  Visible="true"/>
-    <asp:Label ID="lblValorAprob" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
-
-    <asp:Label ID="lblDif" runat="server" CssClass="SeguFijoLabel" Text="Diferencia valor eps vs husi: " Visible="true" />
-    <asp:Label ID="lblDiferencias" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
+                        <asp:Label ID="lblValorInc" runat="server" CssClass="SeguFijoLabel" Text="Valor Contable: "  Visible="true"/>
+                        <asp:Label ID="lblValor" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
+                         <asp:Label ID="lblValordD" runat="server" CssClass="SeguFijoLabel" Text="CXC: "  Visible="true"/>
+                        <asp:Label ID="lblValord" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
+                        <asp:Label ID="lblValorAp" runat="server" CssClass="SeguFijoLabel" Text="valor pagado eps_rc: "  Visible="true"/>
+                        <asp:Label ID="lblValorAprob" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
                     </div>
                          <div class="form-row">
-    <asp:Label ID="lblCant" runat="server" CssClass="SeguFijoLabel" Text="cantidad incapacidades: " Visible="true" />
-    <asp:Label ID="lblCantidad" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
-                    
-    <asp:Label ID="lblMayores" runat="server" CssClass="SeguFijoLabel" Text="mayores valores: " Visible="true" />
-    <asp:Label ID="lblMayoresC" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
-  
-    <asp:Label ID="lblMenores" runat="server" CssClass="SeguFijoLabel" Text="menores valores: " Visible="true" />
-   <asp:Label ID="lblMenoresC" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
-
-</div>
-
-               
+                            <asp:Label ID="lblCant" runat="server" CssClass="SeguFijoLabel" Text="cantidad incapacidades: " Visible="true" />
+                            <asp:Label ID="lblCantidad" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>                  
+                            <asp:Label ID="lblMayores" runat="server" CssClass="SeguFijoLabel" Text="mayores valores: " Visible="true" />
+                            <asp:Label ID="lblMayoresC" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>  
+                            <asp:Label ID="lblMenores" runat="server" CssClass="SeguFijoLabel" Text="menores valores: " Visible="true" />
+                            <asp:Label ID="lblMenoresC" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
+                            <asp:Label ID="lblDoblesP2" runat="server" CssClass="SeguFijoLabel" Text="Dobles pagos: " Visible="true" />
+                            <asp:Label ID="lblDoblesP" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
+                          </div>           
                 <div class="form-row">
-    <asp:Label ID="lblRcR" runat="server" CssClass="SeguFijoLabel" Text="Recibo Caja reportado Cartera: "  Visible="false"/>
-    <asp:Label ID="lblRcRR" runat="server" CssClass="SeguFijoLabel" Visible="false"/>
-
-    <asp:Label ID="lblRcT" runat="server" CssClass="SeguFijoLabel" Text="Valor recibo caja aplicado: " Visible="false"/>
-    <asp:Label ID="lblRcTT" runat="server" CssClass="SeguFijoLabel" Visible="false"/>
-  <asp:Label ID="lblDifere" runat="server" CssClass="SeguFijoLabel" Text="Diferencia por aplicar" Visible="false"/>
-  <asp:Label ID="lblDiferee" runat="server" CssClass="SeguFijoLabel" Visible="false"/>
-
-</div>
-
+                    <asp:Label ID="lblRcR" runat="server" CssClass="SeguFijoLabel" Text="Recibo Caja reportado Cartera: "  Visible="false"/>
+                    <asp:Label ID="lblRcRR" runat="server" CssClass="SeguFijoLabel" Visible="false"/>
+                    <asp:Label ID="lblRcT" runat="server" CssClass="SeguFijoLabel" Text="Valor recibo caja aplicado: " Visible="false"/>
+                    <asp:Label ID="lblRcTT" runat="server" CssClass="SeguFijoLabel" Visible="false"/>
+                    <asp:Label ID="lblDifere" runat="server" CssClass="SeguFijoLabel" Text="Diferencia por aplicar" Visible="false"/>
+                    <asp:Label ID="lblDiferee" runat="server" CssClass="SeguFijoLabel" Visible="false"/>
+                </div>
                 <table style="width:100%; margin-top:10px;">
                     <tr>
                         <td colspan="6">
@@ -241,8 +229,8 @@
             <asp:BoundField DataField="CONTINGENCIA" HeaderText="Contingencia" />
             <asp:BoundField DataField="ESTADO_FINAL_PROCESO" HeaderText="Estado incapacidad" />
             <asp:BoundField DataField="RC_HUSI" HeaderText="Rc Husi" />
-            <asp:BoundField DataField="VALOR_TOTAL" HeaderText="Valor incapacidad" DataFormatString="{0:n0}" />
-            <asp:BoundField DataField="VALOR_APROBADO" HeaderText="Valor Aprobado" DataFormatString="{0:n0}" />
+            <asp:BoundField DataField="VALOR_TOTAL" HeaderText="Valor Contable" />
+            <asp:BoundField DataField="VALOR_APROBADO" HeaderText="Valor Aprobado" />
                         <asp:TemplateField HeaderText="Seleccionar">
                 <ItemTemplate>
                     <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server"
