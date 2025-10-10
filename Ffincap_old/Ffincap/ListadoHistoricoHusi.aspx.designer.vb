@@ -68,6 +68,60 @@ Partial Public Class ListadoHistoricoHusi
     Protected WithEvents txtBusFecFFRango As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblanoA.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblanoA As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtanoA.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtanoA As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control lblBusFecIniRangoA.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblBusFecIniRangoA As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtBusFecIniRangoA.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtBusFecIniRangoA As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control lblBusFecFFRangoA.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblBusFecFFRangoA As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtBusFecFFRangoA.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtBusFecFFRangoA As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
     '''Control lblBusNumRad.
     '''</summary>
     '''<remarks>

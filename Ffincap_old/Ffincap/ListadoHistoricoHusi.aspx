@@ -105,18 +105,32 @@
             <td>
                 <div class="form-row" >
                      <div class="form-group">
-                         <asp:Label ID="lblano" runat="server" Text="Año:" CssClass="SeguFijoLabel" />
+                         <asp:Label ID="lblano" runat="server" Text="Año Recepcion:" CssClass="SeguFijoLabel" />
                          <asp:TextBox ID="txtano" runat="server" TextMode="Number" CssClass="textBoxDatosIngreso" />
                     </div>
                     <div class="form-group">
-                        <asp:Label ID="lblBusFecIniRango" runat="server" Text="Fecha inicio Rango:" CssClass="SeguFijoLabel" />
+                        <asp:Label ID="lblBusFecIniRango" runat="server" Text="Fecha inicio Rango Pago:" CssClass="SeguFijoLabel" />
                         <asp:TextBox ID="txtBusFecIniRango" runat="server" TextMode="Date" CssClass="textBoxDatosIngreso"  />
                     </div>
                     <div class="form-group">
-                        <asp:Label ID="lblBusFecFFRango" runat="server" Text="Fecha final Rango:" CssClass="SeguFijoLabel" />
+                        <asp:Label ID="lblBusFecFFRango" runat="server" Text="Fecha final Rango Pago:" CssClass="SeguFijoLabel" />
                         <asp:TextBox ID="txtBusFecFFRango" runat="server" TextMode="Date" CssClass="textBoxDatosIngreso" />
                     </div>
                 </div>
+                 <div class="form-row" >
+      <div class="form-group">
+          <asp:Label ID="lblanoA" runat="server" Text="Perido plantilla:" CssClass="SeguFijoLabel" />
+          <asp:TextBox ID="txtanoA" runat="server" TextMode="Number" CssClass="textBoxDatosIngreso" />
+     </div>
+     <div class="form-group">
+         <asp:Label ID="lblBusFecIniRangoA" runat="server" Text="Fecha inicio Acumulado :" CssClass="SeguFijoLabel" />
+         <asp:TextBox ID="txtBusFecIniRangoA" runat="server" TextMode="Date" CssClass="textBoxDatosIngreso"  />
+     </div>
+     <div class="form-group">
+         <asp:Label ID="lblBusFecFFRangoA" runat="server" Text="Fecha fin Acumulado:" CssClass="SeguFijoLabel" />
+         <asp:TextBox ID="txtBusFecFFRangoA" runat="server" TextMode="Date" CssClass="textBoxDatosIngreso" />
+     </div>
+ </div>
                 <div id="trFiltros" class="form-row" >
                     <div class="form-group">
                         <asp:Label ID="lblBusNumRad" runat="server" Text="Núm rad:" CssClass="SeguFijoLabel " />
@@ -157,7 +171,8 @@
                             <asp:ListItem Text="CXC" Value="2" />
                             <asp:ListItem Text="CASTIGADA" Value="3" />
                             <asp:ListItem Text="GASTO" Value="4" />
-                            <asp:ListItem Text="CXC PAGO PARCIAL" Value="5" />                  
+                            <asp:ListItem Text="CXC PAGO PARCIAL" Value="5" />    
+                            <asp:ListItem Text="DP" Value="6" />  
                         </asp:DropDownList>
                     </div>
                 </div>
@@ -165,9 +180,9 @@
                     <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
                 </div>
                 <div class="form-row">
-                        <asp:Label ID="lblValorInc" runat="server" CssClass="SeguFijoLabel" Text="Valor Contable: "  Visible="true"/>
+                        <asp:Label ID="lblValorInc" runat="server" CssClass="SeguFijoLabel" Text="CXC: "  Visible="true"/>
                         <asp:Label ID="lblValor" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
-                         <asp:Label ID="lblValordD" runat="server" CssClass="SeguFijoLabel" Text="CXC: "  Visible="true"/>
+                         <asp:Label ID="lblValordD" runat="server" CssClass="SeguFijoLabel" Text="Valor contable: "  Visible="true"/>
                         <asp:Label ID="lblValord" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
                         <asp:Label ID="lblValorAp" runat="server" CssClass="SeguFijoLabel" Text="valor pagado eps_rc: "  Visible="true"/>
                         <asp:Label ID="lblValorAprob" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
@@ -229,7 +244,7 @@
             <asp:BoundField DataField="CONTINGENCIA" HeaderText="Contingencia" />
             <asp:BoundField DataField="ESTADO_FINAL_PROCESO" HeaderText="Estado incapacidad" />
             <asp:BoundField DataField="RC_HUSI" HeaderText="Rc Husi" />
-            <asp:BoundField DataField="VALOR_TOTAL" HeaderText="Valor Contable" />
+            <asp:BoundField DataField="VALOR_CONTABILIDAD" HeaderText="Valor Contable" />
             <asp:BoundField DataField="VALOR_APROBADO" HeaderText="Valor Aprobado" />
                         <asp:TemplateField HeaderText="Seleccionar">
                 <ItemTemplate>

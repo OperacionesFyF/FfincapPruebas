@@ -49,20 +49,16 @@ Public Class CargaCartera
 #Region "Funciones usuario"
     Private Sub cargarArchivo()
         Try
-            ' Variables de control
             Dim totalIncapLeidas As Integer = 0
             Dim empleadosCargaExitosas As Integer = 0
             Dim numEmpleadosNoCargas As Integer = 0
             Dim listaNoCargados As New List(Of String)
             Dim resumenDiferencias As New System.Text.StringBuilder()
-
-            ' Validación de archivo
             If Not Me.FileUploader.HasFile Then
                 reportarError("El archivo especificado no existe. Favor validar.")
                 Return
             End If
 
-            ' Configuración de rutas
             Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then Directory.CreateDirectory(uploadFolderPath)
 
@@ -70,41 +66,34 @@ Public Class CargaCartera
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             FileUploader.SaveAs(csvFilePath)
 
-            ' Fecha actual de Colombia
             Dim fechaHoraColombia As DateTime = TimeZoneInfo.ConvertTime(DateTime.Now,
-                TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"))
+            TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"))
             Dim fechaActual As String = fechaHoraColombia.ToString("yyyy-MM-dd HH:mm:ss")
-
-            ' DataTables para reportes
             Dim dtResumen As New DataTable()
             dtResumen.Columns.AddRange({
-                New DataColumn("Recibo Caja"),
-                New DataColumn("VALOR FYF HISTORIAL"),
-                New DataColumn("VALOR REPORTADA CARTERA"),
-                New DataColumn("Diferencia"),
-                New DataColumn("Mayor")
-            })
-
+            New DataColumn("Recibo Caja"),
+            New DataColumn("VALOR FYF HISTORIAL"),
+            New DataColumn("VALOR REPORTADA CARTERA"),
+            New DataColumn("Diferencia"),
+            New DataColumn("Mayor")
+        })
             Dim dtCoincidencias As New DataTable()
             dtCoincidencias.Columns.AddRange({
-                New DataColumn("NUMERO_IDENTIFICACION"),
-                New DataColumn("NO_RADICACION"),
-                New DataColumn("FECHA_INICIO"),
-                New DataColumn("FECHA_FIN"),
-                New DataColumn("VALOR_APROBADO"),
-                New DataColumn("VALAPR"),
-                New DataColumn("RC_HUSI")
-            })
+            New DataColumn("NUMERO_IDENTIFICACION"),
+            New DataColumn("NO_RADICACION"),
+            New DataColumn("FECHA_INICIO"),
+            New DataColumn("FECHA_FIN"),
+            New DataColumn("VALOR_APROBADO"),
+            New DataColumn("VALAPR"),
+            New DataColumn("RC_HUSI")
+        })
 
-            ' Lectura del CSV
             Using reader As New StreamReader(csvFilePath)
                 Dim leeCsvEncabezado As Boolean = False
 
                 While Not reader.EndOfStream
                     Dim line As String = reader.ReadLine()
                     If String.IsNullOrWhiteSpace(line) Then Exit While
-
-                    ' Saltar encabezado
                     If Not leeCsvEncabezado Then
                         leeCsvEncabezado = True
                         Continue While
@@ -112,33 +101,26 @@ Public Class CargaCartera
 
                     Dim dataParts As String() = line.Split(";"c)
                     totalIncapLeidas += 1
-
-                    ' Validación de columnas mínimas
                     If dataParts.Length < 5 Then
                         numEmpleadosNoCargas += 1
                         listaNoCargados.Add(dataParts(0).Trim())
                         RegistrarLog(fechaActual, $"Línea incompleta: {line}", "ERROR", dataParts(0).Trim())
                         Continue While
                     End If
-
-                    ' Extracción de datos
                     Dim ReciboCaja As String = dataParts(0).Trim()
                     Dim nit As String = dataParts(1).Trim()
                     Dim FechaPago As String = dataParts(2).Trim()
                     Dim nombreEntidad As String = dataParts(3).Trim()
                     Dim ValorReportado As String = dataParts(4).Trim()
-
-                    ' === VALIDACIÓN CRÍTICA DE FECHA ===
                     Dim fechaAcumula As DateTime
                     If Not DateTime.TryParse(FechaPago, fechaAcumula) Then
                         numEmpleadosNoCargas += 1
                         listaNoCargados.Add(ReciboCaja)
                         RegistrarLog(fechaActual, $"Fecha inválida para recibo {ReciboCaja}. Valor: {FechaPago}",
-                            "ERROR", ReciboCaja)
+                        "ERROR", ReciboCaja)
                         Continue While
                     End If
 
-                    ' Validación de NIT y Recibo
                     Dim validacion = ValidarNitYRecibo(nit, ReciboCaja)
                     If Not validacion.nitExiste Then
                         numEmpleadosNoCargas += 1
@@ -154,20 +136,15 @@ Public Class CargaCartera
                         Continue While
                     End If
 
-                    ' Procesamiento de pagos
                     ProcesarPagosRecibo(ReciboCaja, nit, fechaAcumula, nombreEntidad, dtCoincidencias)
-
-                    ' Calcular diferencias y crear resumen
                     Dim valorHUSI As Decimal = CalcularValorHUSI(ReciboCaja)
                     Dim valorReportadoDecimal As Decimal = ParsearValorMonetario(ValorReportado)
                     Dim diferencia As Decimal = Math.Abs(valorHUSI - valorReportadoDecimal)
                     Dim mayor As String = DeterminarMayor(valorHUSI, valorReportadoDecimal)
-
-                    ' Agregar a resumen
                     dtResumen.Rows.Add(ReciboCaja, valorHUSI.ToString("C0"),
-                        valorReportadoDecimal.ToString("C0"), diferencia.ToString("C0"), mayor)
+                    valorReportadoDecimal.ToString("C0"), diferencia.ToString("C0"), mayor)
                     resumenDiferencias.Append($"<tr><td>{ReciboCaja}</td><td>{valorHUSI:C0}</td>" &
-                        $"<td>{valorReportadoDecimal:C0}</td><td>{diferencia:C0}</td><td>{mayor}</td></tr>")
+                    $"<td>{valorReportadoDecimal:C0}</td><td>{diferencia:C0}</td><td>{mayor}</td></tr>")
 
                     ' Insertar en cartera
                     InsertarCartera(ReciboCaja, nit, fechaAcumula, nombreEntidad, ValorReportado)
@@ -179,13 +156,27 @@ Public Class CargaCartera
             Dim rutaResumenExcel As String = GenerarExcel(dtResumen, "ResumenCartera.xlsx", "Resumen")
             Dim rutaCoincidenciasExcel As String = GenerarExcel(dtCoincidencias, "DetalleCoincidencias.xlsx", "Coincidencias")
 
-            ' Enviar correo asíncrono
-            Task.Run(Function() EnviarCorreoOAuth2(totalIncapLeidas, empleadosCargaExitosas,
+            ' ? CORRECCIÓN: Enviar correo de forma SÍNCRONA y con await
+            Try
+                RegistrarLog(fechaActual, "?? Iniciando envío de correo...", "INFO", "SISTEMA")
+
+                ' Ejecutar la tarea asíncrona de forma síncrona
+                EnviarCorreoOAuth2(totalIncapLeidas, empleadosCargaExitosas,
                 numEmpleadosNoCargas, String.Join(",", listaNoCargados),
-                resumenDiferencias.ToString(), rutaResumenExcel, rutaCoincidenciasExcel))
+                resumenDiferencias.ToString(), rutaResumenExcel, rutaCoincidenciasExcel).Wait()
+
+                RegistrarLog(fechaActual, "? Correo enviado exitosamente", "SUCCESS", "SISTEMA")
+            Catch mailEx As Exception
+                RegistrarLog(fechaActual, $"? ERROR AL ENVIAR CORREO: {mailEx.Message} | InnerException: {If(mailEx.InnerException IsNot Nothing, mailEx.InnerException.Message, "N/A")}", "ERROR", "SISTEMA")
+                ' No detener el proceso si falla el correo
+            End Try
 
             ' Limpieza
-            File.Delete(csvFilePath)
+            Try
+                File.Delete(csvFilePath)
+            Catch deleteEx As Exception
+                RegistrarLog(fechaActual, $"Error eliminando archivo temporal: {deleteEx.Message}", "WARNING", "SISTEMA")
+            End Try
 
             ' Actualizar UI
             ActualizarInterfaz(totalIncapLeidas, empleadosCargaExitosas, numEmpleadosNoCargas)
@@ -195,7 +186,7 @@ Public Class CargaCartera
         Catch ex As Exception
             reportarError($"Error durante la carga: {ex.Message}")
             RegistrarLog(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                $"Error crítico: {ex.Message} - {ex.StackTrace}", "CRITICAL", "SISTEMA")
+            $"Error crítico: {ex.Message} - {ex.StackTrace}", "CRITICAL", "SISTEMA")
         End Try
     End Sub
 
@@ -396,15 +387,14 @@ Public Class CargaCartera
             SET RC_HUSI = '{reciboCaja}', 
                 FECHA_PAGO_CONTABILIZACIÓN = '{fechaPago:yyyy-MM-dd}',
                 VALOR_APROBADO = {valaprStr}, 
-                ESTADO_CARGUE_INICIAL = '{descripcionEstado}',
+                ESTADO_FINAL_PROCESO = '{descripcionEstado}',
                 DIAS_RECONOCIDOS = {numdiarecTStr},
                 DIF_VALOR_EPS_HUSI = {diferenciaEpsHusiStr},
                 ESTADO_FINAL_PROCESO = '{descripcionEstado}'
             WHERE NO_IDENTIFICACION = '{cedula}' 
                 AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio}' 
                 AND FECHA_FIN_INCAPACIDAD = '{fechaFin}' 
-                AND NO_RADICACION = '{noRad}';
-            
+                AND NO_RADICACION = '{noRad}';          
             UPDATE {database}..HISPAGOS 
             SET FECPAG = '{fechaPago:yyyy-MM-dd}' 
             WHERE NUMRAD = '{numrad}';
@@ -469,7 +459,7 @@ Public Class CargaCartera
             SET RC_HUSI = '{reciboCaja}', 
                 FECHA_PAGO_CONTABILIZACIÓN = '{fechaPago:yyyy-MM-dd}',
                 VALOR_APROBADO = {valaprStr}, 
-                ESTADO_CARGUE_INICIAL = '{descripcionEstado}',
+                ESTADO_FINAL_PROCESO = '{descripcionEstado}',
                 DIAS_RECONOCIDOS = {numdiarecTStr},
                 DIF_VALOR_EPS_HUSI = {diferenciaEpsHusiStr},
                 ESTADO_FINAL_PROCESO = '{descripcionEstado}'
@@ -572,7 +562,7 @@ Public Class CargaCartera
             Dim valorDiferencia As Decimal = valinc - valorAprobado
 
             ' ? SQL de inserción
-            Dim sql As String = $"INSERT INTO {database}..HISTORIAL_HUSI 
+            Dim sql As String = $"INSERT INTO {database}..HISTORIAL_HUSI_NOENCONTRADAS 
                 (NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, 
                  APELLIDOS_NOMBRES, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_RECONOCIDOS, 
                  OBSERVACIONES, ANO_RECEPCION, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL, 
@@ -849,111 +839,172 @@ Public Class CargaCartera
         End Try
     End Function
 
+
     Private Async Function EnviarCorreoOAuth2(total As Integer, exitosos As Integer, errores As Integer,
-        radicacionesError As String, diferenciasHtml As String, rutaExcel As String,
-        rutaCoincidenciasExcel As String) As Task
+    radicacionesError As String, diferenciasHtml As String, rutaExcel As String,
+    rutaCoincidenciasExcel As String) As Task
+
+        Dim fechaLog As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
+
         Try
+            RegistrarLog(fechaLog, "?? Paso 1: Obteniendo GraphClient...", "INFO", "CORREO")
             Dim graphClient = Await GetGraphClient()
-            Dim correoDestino As String = If(Session("Email") IsNot Nothing, Session("Email").ToString(), "")
+
+            RegistrarLog(fechaLog, "?? Paso 2: Obteniendo correo de destino...", "INFO", "CORREO")
+            Dim correoDestino As String = ""
+
+            ' ? VERIFICACIÓN MEJORADA del correo
+            If Session("Email") IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(Session("Email").ToString()) Then
+                correoDestino = Session("Email").ToString().Trim()
+                RegistrarLog(fechaLog, $"? Correo encontrado en sesión: {correoDestino}", "INFO", "CORREO")
+            Else
+                ' ?? OPCIÓN ALTERNATIVA: Buscar en base de datos o usar correo por defecto
+                RegistrarLog(fechaLog, "?? No hay correo en sesión. Verificando alternativas...", "WARNING", "CORREO")
+
+                ' Intenta obtener correo del usuario logueado desde BD
+                Dim sqlUsuario As String = $"SELECT TOP 1 Email FROM {database}..Usuarios WHERE Usuario = '{If(Session("usuario"), "ADMIN")}'"
+                Dim dsUsuario = cls.CrearDS(sqlUsuario)
+
+                If dsUsuario IsNot Nothing AndAlso dsUsuario.Tables.Count > 0 AndAlso dsUsuario.Tables(0).Rows.Count > 0 Then
+                    correoDestino = dsUsuario.Tables(0).Rows(0)("Email").ToString()
+                    RegistrarLog(fechaLog, $"? Correo obtenido de BD: {correoDestino}", "INFO", "CORREO")
+                End If
+            End If
 
             If String.IsNullOrWhiteSpace(correoDestino) Then
-                RegistrarLog(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                    "No se encontró correo de destino en sesión", "WARNING", "SISTEMA")
+                RegistrarLog(fechaLog, "? ERROR: No se pudo determinar correo de destino", "ERROR", "CORREO")
                 Return
             End If
 
+            RegistrarLog(fechaLog, "?? Paso 3: Construyendo mensaje...", "INFO", "CORREO")
+
             Dim mensaje As New Microsoft.Graph.Models.Message With {
-                .Subject = "Servicio de Alertas y Notificaciones F & F Consultores",
-                .Body = New Microsoft.Graph.Models.ItemBody With {
-                    .ContentType = Microsoft.Graph.Models.BodyType.Html,
-                    .Content = $"<html>
-                <head>
-                    <style>
-                        body {{ font-family: 'Segoe UI', sans-serif; color: #333; }}
-                        .container {{
-                            background-color: #f9f9f9;
-                            padding: 20px;
-                            border-radius: 10px;
-                            max-width: 700px;
-                            margin: auto;
-                            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-                        }}
-                        table {{
-                            width: 100%;
-                            border-collapse: collapse;
-                            margin-top: 20px;
-                        }}
-                        th, td {{
-                            padding: 10px;
-                            border: 1px solid #ccc;
-                            text-align: center;
-                        }}
-                        th {{ background-color: #eee; }}
-                    </style>
-                </head>
-                <body>
-                    <div class='container'>
-                        <h2>Resumen de carga de cartera</h2>
-                        <p><strong>Total registros leídos:</strong> {total}</p>
-                        <p><strong>Registros cargados exitosamente:</strong> {exitosos}</p>
-                        <p><strong>Registros con error:</strong> {errores}</p>
-                        <p><strong>Recibo de caja no cargado:</strong> {radicacionesError}</p>
-                        <h3>Diferencias de valores</h3>
-                        <table>
-                            <tr>
-                                <th>Recibo Caja</th>
-                                <th>VALOR FYF HISTORIAL</th>
-                                <th>VALOR REPORTADO CARTERA</th>
-                                <th>Diferencia</th>
-                                <th>Mayor</th>
-                            </tr>
-                            {diferenciasHtml}
-                        </table>
-                    </div>
-                </body>
-                </html>"
-                },
-                .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
-                    New Microsoft.Graph.Models.Recipient With {
-                        .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {.Address = correoDestino}
-                    }
+            .Subject = "Servicio de Alertas y Notificaciones F & F Consultores - Carga de Cartera",
+            .Body = New Microsoft.Graph.Models.ItemBody With {
+                .ContentType = Microsoft.Graph.Models.BodyType.Html,
+                .Content = $"<html>
+            <head>
+                <style>
+                    body {{ font-family: 'Segoe UI', sans-serif; color: #333; }}
+                    .container {{
+                        background-color: #f9f9f9;
+                        padding: 20px;
+                        border-radius: 10px;
+                        max-width: 700px;
+                        margin: auto;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+                    }}
+                    table {{
+                        width: 100%;
+                        border-collapse: collapse;
+                        margin-top: 20px;
+                    }}
+                    th, td {{
+                        padding: 10px;
+                        border: 1px solid #ccc;
+                        text-align: center;
+                    }}
+                    th {{ background-color: #4CAF50; color: white; }}
+                    .success {{ color: #4CAF50; font-weight: bold; }}
+                    .error {{ color: #f44336; font-weight: bold; }}
+                </style>
+            </head>
+            <body>
+                <div class='container'>
+                    <h2>?? Resumen de Carga de Cartera</h2>
+                    <p><strong>Total registros leídos:</strong> {total}</p>
+                    <p class='success'><strong>Registros cargados exitosamente:</strong> {exitosos}</p>
+                    <p class='error'><strong>Registros con error:</strong> {errores}</p>
+                    <p><strong>Recibos no cargados:</strong> {If(String.IsNullOrWhiteSpace(radicacionesError), "Ninguno", radicacionesError)}</p>
+                    <h3>?? Diferencias de Valores</h3>
+                    <table>
+                        <tr>
+                            <th>Recibo Caja</th>
+                            <th>VALOR FYF HISTORIAL</th>
+                            <th>VALOR REPORTADO CARTERA</th>
+                            <th>Diferencia</th>
+                            <th>Mayor</th>
+                        </tr>
+                        {diferenciasHtml}
+                    </table>
+                    <p style='margin-top: 20px; font-size: 0.9em; color: #777;'>
+                        ?? Fecha: {DateTime.Now:dd/MM/yyyy HH:mm:ss}
+                    </p>
+                </div>
+            </body>
+            </html>"
+            },
+            .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
+                New Microsoft.Graph.Models.Recipient With {
+                    .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {.Address = correoDestino}
                 }
             }
+        }
 
-            ' Adjuntar archivos Excel
+            ' ?? Paso 4: Adjuntar archivos Excel
+            RegistrarLog(fechaLog, "?? Paso 4: Adjuntando archivos Excel...", "INFO", "CORREO")
             mensaje.Attachments = New List(Of Microsoft.Graph.Models.Attachment)()
 
             If Not String.IsNullOrEmpty(rutaExcel) AndAlso File.Exists(rutaExcel) Then
-                Dim bytes = File.ReadAllBytes(rutaExcel)
-                mensaje.Attachments.Add(New Microsoft.Graph.Models.FileAttachment With {
+                Try
+                    Dim bytes = File.ReadAllBytes(rutaExcel)
+                    mensaje.Attachments.Add(New Microsoft.Graph.Models.FileAttachment With {
                     .Name = Path.GetFileName(rutaExcel),
                     .ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     .ContentBytes = bytes
                 })
+                    RegistrarLog(fechaLog, $"? Adjunto 1: {Path.GetFileName(rutaExcel)} ({bytes.Length} bytes)", "INFO", "CORREO")
+                Catch attachEx As Exception
+                    RegistrarLog(fechaLog, $"?? Error adjuntando {rutaExcel}: {attachEx.Message}", "WARNING", "CORREO")
+                End Try
             End If
 
             If Not String.IsNullOrEmpty(rutaCoincidenciasExcel) AndAlso File.Exists(rutaCoincidenciasExcel) Then
-                Dim bytes = File.ReadAllBytes(rutaCoincidenciasExcel)
-                mensaje.Attachments.Add(New Microsoft.Graph.Models.FileAttachment With {
+                Try
+                    Dim bytes = File.ReadAllBytes(rutaCoincidenciasExcel)
+                    mensaje.Attachments.Add(New Microsoft.Graph.Models.FileAttachment With {
                     .Name = Path.GetFileName(rutaCoincidenciasExcel),
                     .ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     .ContentBytes = bytes
                 })
+                    RegistrarLog(fechaLog, $"? Adjunto 2: {Path.GetFileName(rutaCoincidenciasExcel)} ({bytes.Length} bytes)", "INFO", "CORREO")
+                Catch attachEx As Exception
+                    RegistrarLog(fechaLog, $"?? Error adjuntando {rutaCoincidenciasExcel}: {attachEx.Message}", "WARNING", "CORREO")
+                End Try
             End If
 
+            ' ?? Paso 5: Enviar correo
+            RegistrarLog(fechaLog, $"?? Paso 5: Enviando correo a {correoDestino}...", "INFO", "CORREO")
+
             Dim sendMailBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
-                .Message = mensaje,
-                .SaveToSentItems = True
-            }
+            .Message = mensaje,
+            .SaveToSentItems = True
+        }
 
             Await graphClient.Users(correoDestino).SendMail.PostAsync(sendMailBody)
 
-            RegistrarLog(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                $"Correo enviado exitosamente a {correoDestino}", "SUCCESS", "SISTEMA")
+            RegistrarLog(fechaLog, $"? ¡CORREO ENVIADO EXITOSAMENTE! Destinatario: {correoDestino}", "SUCCESS", "CORREO")
 
+        Catch graphEx As Microsoft.Graph.Models.ODataErrors.ODataError
+            RegistrarLog(fechaLog, $"? ERROR GRAPH API: {graphEx.Message} | Error: {graphEx.Error?.Message} | Code: {graphEx.Error?.Code}", "ERROR", "CORREO")
         Catch ex As Exception
-            RegistrarLog(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                $"Error al enviar correo: {ex.Message}", "ERROR", "SISTEMA")
+            ' Detectar tipo de error por el mensaje
+            Dim tipoError As String = "GENERAL"
+            If ex.Message.Contains("authentication") OrElse ex.Message.Contains("credentials") OrElse
+           ex.Message.Contains("AADSTS") OrElse ex.GetType().Name.Contains("Authentication") Then
+                tipoError = "AUTENTICACIÓN"
+            ElseIf ex.Message.Contains("403") OrElse ex.Message.Contains("Forbidden") Then
+                tipoError = "PERMISOS (403)"
+            ElseIf ex.Message.Contains("404") OrElse ex.Message.Contains("Not Found") Then
+                tipoError = "USUARIO NO ENCONTRADO (404)"
+            End If
+
+            RegistrarLog(fechaLog, $"? ERROR {tipoError}: {ex.Message} | Tipo: {ex.GetType().FullName}", "ERROR", "CORREO")
+            RegistrarLog(fechaLog, $"?? StackTrace: {ex.StackTrace}", "ERROR", "CORREO")
+
+            If ex.InnerException IsNot Nothing Then
+                RegistrarLog(fechaLog, $"? InnerException: {ex.InnerException.Message} | Tipo: {ex.InnerException.GetType().FullName}", "ERROR", "CORREO")
+            End If
         End Try
     End Function
 

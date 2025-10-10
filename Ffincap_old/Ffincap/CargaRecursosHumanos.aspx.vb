@@ -142,7 +142,7 @@ Public Class CargaRecursosHumanos
                                 txtNumRadCargaError.Text = repetidos.ToString()
                                 Dim totalLeidos As Integer = dt.Rows.Count
                                 Dim listaFallidos As New List(Of String)
-                                Await EnviarCorreoOAuth2(totalLeidos, exitosos, errores, listaFallidos)
+                                Await EnviarCorreoOAuth2(totalLeidos, exitosos, errores, repetidos)
                             End If
                         End Using
                         btnDescargarExcel.Visible = True
@@ -198,7 +198,7 @@ Public Class CargaRecursosHumanos
     Private Async Function EnviarCorreoOAuth2(totalLeidos As Integer,
                                           exitosos As Integer,
                                           fallidos As Integer,
-                                          listaFallidos As List(Of String)) As Task
+                                          repetidos As Integer) As Task
         Try
             Dim result = Await GetGraphClient()
             Dim graphClient As GraphServiceClient = result.Item1
@@ -206,13 +206,7 @@ Public Class CargaRecursosHumanos
             Dim correoDestino As String = If(Session("Email"), "").ToString()
             If String.IsNullOrWhiteSpace(correoDestino) Then Exit Function
             Dim textoFallidos As String = ""
-            If listaFallidos IsNot Nothing AndAlso listaFallidos.Count > 0 Then
-                textoFallidos = "<ul style='margin:0;padding-left:15px;'>" &
-                            String.Join("", listaFallidos.Select(Function(f) $"<li>{f}</li>")) &
-                            "</ul>"
-            Else
-                textoFallidos = "<p style='margin:0;'>No hubo registros con error.</p>"
-            End If
+
             Dim htmlContent As String =
 $"<html>
   <body style='font-family:Segoe UI, sans-serif; color:#333; background-color:#f9f9f9; padding:20px;'>
@@ -229,12 +223,12 @@ $"<html>
                 <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{exitosos}</td>
             </tr>
             <tr>
-                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Fallidos</th>
+                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Error de datos</th>
                 <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{fallidos}</td>
             </tr>
             <tr>
-                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Listado de registros no encontrados</th>
-                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{textoFallidos}</td>
+                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>duplicados</th>
+                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{repetidos}</td>
             </tr>
         </table>
         <div style='font-size:12px; color:#999; text-align:center; margin-top:30px;'>

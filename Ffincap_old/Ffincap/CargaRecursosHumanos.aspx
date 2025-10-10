@@ -144,7 +144,7 @@
             </tr>
             <tr>
                 <td class="primeraColumna">
-                   <asp:Label ID="lblNumCargaError" runat="server" Text="No cargados:" CssClass="fijoLabel" Visible="false" />
+                   <asp:Label ID="lblNumCargaError" runat="server" Text="Error de datos:" CssClass="fijoLabel" Visible="false" />
                 </td>
                 <td>
                     <asp:TextBox ID="txtNumCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
@@ -152,7 +152,7 @@
             </tr>
             <tr>
                 <td class="primeraColumna">
-                   <asp:Label ID="lblNumRadCargaError" runat="server" Text="Registros no cargados:" CssClass="fijoLabel" Visible="false" />
+                   <asp:Label ID="lblNumRadCargaError" runat="server" Text="Duplicados:" CssClass="fijoLabel" Visible="false" />
                 </td>
                 <td>
                     <asp:TextBox ID="txtNumRadCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
