@@ -468,11 +468,13 @@
     <Content Include="CargarValorIncap.aspx" />
     <Content Include="ChangeLogin.aspx" />
     <Content Include="CierreContable.aspx" />
+    <Content Include="ContabilidadSinAplicar.aspx" />
     <Content Include="Credenciales.aspx" />
     <Content Include="css\main.css" />
     <Content Include="css\bootstrap-css.css" />
     <Content Include="Default.aspx" />
     <Content Include="DescargaBdRadicaciones.aspx" />
+    <Content Include="DescuadreCaja.aspx" />
     <Content Include="DetalleIncapacidad.aspx" />
     <Content Include="DobleAutentificacion.aspx" />
     <Content Include="EditarDobleAutentificacion.aspx" />
@@ -586,6 +588,7 @@
     <Content Include="ListadoRepetidas.aspx" />
     <Content Include="ListadoReporteDiario.aspx" />
     <Content Include="ListadoReprocesadas.aspx" />
+    <Content Include="ListadoSinContabilizacion.aspx" />
     <Content Include="ListadoTipoContingencia.aspx" />
     <Content Include="ListadoTipoIdentificacion.aspx" />
     <Content Include="ListadoTramites.aspx" />
@@ -755,6 +758,13 @@
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="clsDatos.vb" />
+    <Compile Include="ContabilidadSinAplicar.aspx.designer.vb">
+      <DependentUpon>ContabilidadSinAplicar.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ContabilidadSinAplicar.aspx.vb">
+      <DependentUpon>ContabilidadSinAplicar.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
     <Compile Include="Correo.vb" />
     <Compile Include="Credenciales.aspx.designer.vb">
       <DependentUpon>Credenciales.aspx</DependentUpon>
@@ -769,6 +779,13 @@
     <Compile Include="DescargaBdRadicaciones.aspx.vb">
       <DependentUpon>DescargaBdRadicaciones.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="DescuadreCaja.aspx.designer.vb">
+      <DependentUpon>DescuadreCaja.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="DescuadreCaja.aspx.vb">
+      <DependentUpon>DescuadreCaja.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="DetalleIncapacidad.aspx.designer.vb">
       <DependentUpon>DetalleIncapacidad.aspx</DependentUpon>
@@ -1133,6 +1150,13 @@
     </Compile>
     <Compile Include="ListadoReprocesadas.aspx.vb">
       <DependentUpon>ListadoReprocesadas.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ListadoSinContabilizacion.aspx.designer.vb">
+      <DependentUpon>ListadoSinContabilizacion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoSinContabilizacion.aspx.vb">
+      <DependentUpon>ListadoSinContabilizacion.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ListadoTipoContingencia.aspx.designer.vb">

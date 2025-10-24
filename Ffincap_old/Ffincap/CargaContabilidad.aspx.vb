@@ -37,6 +37,7 @@ Public Class CargaContabilidad
     End Sub
 #End Region
 #Region "Funciones usuario"
+
     Private Sub cargarArchivo()
         Try
             If Not Me.FileUploader.HasFile Then
@@ -48,259 +49,282 @@ Public Class CargaContabilidad
             Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             FileUploader.SaveAs(csvFilePath)
-
             Dim totalEmpleadosLeidos As Integer = 0
             Dim empleadosCargaExitosas As Integer = 0
             Dim numEmpleadosNoCargas As Integer = 0
             Dim empleadosNoCargas As String = ""
             Dim registrosNoEncontrados As New List(Of String)()
             registrosNoEncontrados.Add("LINEA_ORIGINAL;ERROR_CARGA")
-
             Dim fechaHoraColombia As DateTime = TimeZoneInfo.ConvertTime(DateTime.Now, TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"))
             Dim fechaActual As String = fechaHoraColombia.ToString("yyyy-MM-dd HH:mm:ss")
-
+            Dim RegistrarLog = Sub(mensaje As String, nivel As String, proceso As String, identificador As String)
+                                   Try
+                                       Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)
+                                   VALUES ('{mensaje.Replace("'", "''")}', '{fechaActual}', '{nivel}', '{Session("usuario")}', '{proceso}', '{identificador}')"
+                                       cls.Ejecutar(sqlLog)
+                                   Catch
+                                   End Try
+                               End Sub
             Using reader As New StreamReader(csvFilePath)
                 Dim leeCsvEncabezado As Boolean = False
                 Do While Not reader.EndOfStream
                     Dim line As String = reader.ReadLine()
-                    If String.IsNullOrWhiteSpace(line) Then Exit Do
-
+                    If String.IsNullOrWhiteSpace(line) Then Continue Do
                     If Not leeCsvEncabezado Then
                         leeCsvEncabezado = True
                         Continue Do
                     End If
-
-                    ' Envolver cada registro en Try-Catch individual
                     Try
                         Dim dataParts As String() = line.Split(";"c)
                         totalEmpleadosLeidos += 1
-
-                        ' Validar cantidad de campos
                         If dataParts.Length < 11 Then
                             numEmpleadosNoCargas += 1
                             empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & dataParts(0).Trim()
                             registrosNoEncontrados.Add(line & ";Cantidad de campos insuficiente")
                             Continue Do
                         End If
-
-                        Dim Secuencial As String = dataParts(0).Trim()
-                        Dim nit As String = dataParts(1).Trim()
-                        Dim concepto As String = dataParts(4).Trim()
-
-                        ' Validar NIT existe
-                        Dim sql As String = $"SELECT COUNT(*) AS CANTIDAD FROM {database}..EMPRESAS WHERE NIT = '{nit}'"
-                        ds = cls.CrearDS(sql)
-                        Dim cantidadStr As String = ds.Tables(0).Rows(0)("CANTIDAD").ToString()
-                        Dim nitExiste As Integer = 0
-                        Integer.TryParse(cantidadStr, nitExiste)
-
-                        If nitExiste > 0 Then
-                            ' Validar fecha
-                            Dim fechaAcumula As DateTime
-                            If Not DateTime.TryParse(dataParts(8).Trim(), fechaAcumula) Then
-                                numEmpleadosNoCargas += 1
-                                empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
-                                registrosNoEncontrados.Add(line & ";Fecha inválida: " & dataParts(8).Trim())
-                                Dim logFechaInvalida As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
-                                VALUES ('Fecha inválida para secuencial {Secuencial}. Valor: {dataParts(8).Trim()}', '{fechaActual}', 'ERROR', '{Session("usuario")}', 'Carga Contabilidad', '{Secuencial}')"
-                                cls.Ejecutar(logFechaInvalida)
-                                Continue Do
-                            End If
-
-                            ' Validar campos numéricos antes de insertar
-                            Dim cantidad As Decimal = 0
-                            Dim valor As Decimal = 0
-
-                            If Not Decimal.TryParse(dataParts(6).Trim(), cantidad) Then
-                                numEmpleadosNoCargas += 1
-                                empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
-                                registrosNoEncontrados.Add(line & ";Cantidad inválida: " & dataParts(6).Trim())
-                                Dim logError As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
-                                VALUES ('Cantidad inválida para secuencial {Secuencial}. Valor: {dataParts(6).Trim()}', '{fechaActual}', 'ERROR', '{Session("usuario")}', 'Carga Contabilidad', '{Secuencial}')"
-                                cls.Ejecutar(logError)
-                                Continue Do
-                            End If
-
-                            If Not Decimal.TryParse(dataParts(7).Trim(), valor) Then
-                                numEmpleadosNoCargas += 1
-                                empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
-                                registrosNoEncontrados.Add(line & ";Valor inválido: " & dataParts(7).Trim())
-                                Dim logError As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
-                                VALUES ('Valor inválido para secuencial {Secuencial}. Valor: {dataParts(7).Trim()}', '{fechaActual}', 'ERROR', '{Session("usuario")}', 'Carga Contabilidad', '{Secuencial}')"
-                                cls.Ejecutar(logError)
-                                Continue Do
-                            End If
-
-                            ' Escapar comillas simples en textos para evitar SQL injection
-                            Dim apellidosNombres As String = dataParts(3).Trim().Replace("'", "''")
-                            Dim nombreConcepto As String = dataParts(5).Trim().Replace("'", "''")
-                            Dim observaciones As String = dataParts(9).Trim().Replace("'", "''")
-                            Dim numeroIncapacidad As String = dataParts(10).Trim().Replace("'", "''")
-
-                            ' Insertar en CONTABILIDAD
-                            sql = $"INSERT INTO {database}..CONTABILIDAD 
-                            (SECUENCIAL_INCAPACIDAD, NIT, NUMERO_IDENTIFICACION, APELLIDOS_NOMBRES, CONCEPTO, NOMBRE_CONCEPTO, CANTIDAD, VALOR, FECHA_ACUMULA, OBSERVACIONES, NUMERO_INCAPACIDAD) 
-                            VALUES 
-                            ('{Secuencial}', '{nit}', '{dataParts(2).Trim()}', '{apellidosNombres}', '{concepto}', '{nombreConcepto}', 
-                             {cantidad}, {valor}, '{fechaAcumula:yyyy-MM-dd}', '{observaciones}', '{numeroIncapacidad}')"
-
-                            cls.Ejecutar(sql)
-
-                            Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
-                            VALUES ('Registro exitoso - Secuencial: {Secuencial}, NIT: {nit}', '{fechaActual}', 'INFO', '{Session("usuario")}', 'Carga Contabilidad', '{Secuencial}')"
-                            cls.Ejecutar(sqlLog)
-
-                            ' Procesar actualización de HISTORIAL_HUSI
-                            Dim secuencialKactus As String = Secuencial
-                            Dim noIdentificacion As String = dataParts(2).Trim()
-
-                            Dim sqlBuscaHistorial As String = $"SELECT VALOR_APROBADO, VALOR_HUSI FROM {database}..HISTORIAL_HUSI 
-                            WHERE SECUENCIAL_KACTUS = '{secuencialKactus}' AND NO_IDENTIFICACION = '{noIdentificacion}'"
-
-                            ds = cls.CrearDS(sqlBuscaHistorial)
-
-                            If ds.Tables(0).Rows.Count > 0 Then
-                                Dim valorHusi As Decimal
-                                Dim valorHusiR As Decimal = 0
-                                Decimal.TryParse(ds.Tables(0).Rows(0)("VALOR_APROBADO").ToString().Replace(",", "."),
-                                           Globalization.NumberStyles.Any, CultureInfo.InvariantCulture, valorHusi)
-                                Decimal.TryParse(ds.Tables(0).Rows(0)("VALOR_HUSI").ToString(),
-                                           NumberStyles.Any, CultureInfo.InvariantCulture, valorHusiR)
-
-                                Dim sqlValor As String = $"SELECT SUM(VALOR) AS TOTAL_VALOR, SUM(CANTIDAD) AS TOTAL_CANTIDAD 
-                                FROM {database}..CONTABILIDAD 
-                                WHERE SECUENCIAL_INCAPACIDAD = '{secuencialKactus}' 
-                                AND NUMERO_IDENTIFICACION = '{noIdentificacion}'"
-
-                                Dim dsValor As DataSet = cls.CrearDS(sqlValor)
-
-                                Dim totalValor As Decimal = 0
-                                Dim totalCantidad As Integer = 0
-
-                                If dsValor IsNot Nothing AndAlso dsValor.Tables(0).Rows.Count > 0 Then
-                                    Dim row = dsValor.Tables(0).Rows(0)
-                                    If Not IsDBNull(row("TOTAL_VALOR")) Then
-                                        totalValor = Convert.ToDecimal(row("TOTAL_VALOR"))
-                                    End If
-                                    If Not IsDBNull(row("TOTAL_CANTIDAD")) Then
-                                        totalCantidad = Convert.ToInt32(row("TOTAL_CANTIDAD"))
-                                    End If
-                                End If
-
-                                Dim diferencia As Decimal = valorHusi - totalValor
-                                Dim difHusiCon As Decimal = valorHusiR - totalValor
-
-                                Dim sqlActualiza As String = $"UPDATE {database}..HISTORIAL_HUSI 
-                                SET VALOR_DIFERENCIA_EPS_CONTABILIDAD = {diferencia.ToString().Replace(",", ".")}, 
-                                    DIF_VALOR_EPS_HUSI = {diferencia.ToString().Replace(",", ".")}, 
-                                    DIFERENCIA_HUSI_CONTABILIDAD = {difHusiCon.ToString().Replace(",", ".")}, 
-                                    VALOR_CONTABILIDAD = {totalValor},
-                                    DIAS_CONTABILIDAD = {totalCantidad},
-                                    FECHA_ACUMULA = '{fechaAcumula:yyyy-MM-dd}'
-                                WHERE SECUENCIAL_KACTUS = '{secuencialKactus}' 
-                                AND NO_IDENTIFICACION = '{noIdentificacion}'"
-                                cls.Ejecutar(sqlActualiza)
-
-                                empleadosCargaExitosas += 1
-                            Else
-                                ' No encontrado en HISTORIAL_HUSI, verificar Recursos_Humanos
-                                Dim sqlBuscaRH As String = $"SELECT * FROM {database}..Recursos_Humanos 
-                                WHERE SECUENCIAL_INCAPACIDAD = '{secuencialKactus}' AND NUMERO_IDENTIFICACION = '{noIdentificacion}'"
-                                Dim dsRH As DataSet = cls.CrearDS(sqlBuscaRH)
-                                Dim motivo As String
-                                Dim errorCarga As String = ""
-
-                                If dsRH.Tables(0).Rows.Count > 0 Then
-                                    motivo = "Encontrado en Recursos_Humanos"
-                                    errorCarga = "Pendiente verificacion"
-                                Else
-                                    motivo = "No encontrado en HISTORIAL_HUSI ni Recursos_Humanos"
-                                    errorCarga = "No encontrado"
-                                End If
-
-                                numEmpleadosNoCargas += 1
-                                empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & secuencialKactus
-                                registrosNoEncontrados.Add(line & ";" & errorCarga)
-
-                                Dim sqlLogFail As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
-                                VALUES ('Registro no cargado - {motivo}', '{fechaActual}', 'WARN', '{Session("usuario")}', 'Carga Contabilidad', '{secuencialKactus}')"
-                                cls.Ejecutar(sqlLogFail)
-                            End If
-                        Else
-                            ' NIT no existe
+                        Dim Secuencial As String = dataParts(0).Trim().Replace("'", "''")
+                        Dim nit As String = dataParts(1).Trim().Replace("'", "''")
+                        Dim numIdentificacion As String = dataParts(2).Trim().Replace("'", "''")
+                        Dim apellidosNombres As String = dataParts(3).Trim().Replace("'", "''")
+                        Dim concepto As String = dataParts(4).Trim().Replace("'", "''")
+                        Dim nombreConcepto As String = dataParts(5).Trim().Replace("'", "''")
+                        Dim cantidad As Decimal = 0
+                        Dim valor As Decimal = 0
+                        Dim fechaAcumula As DateTime
+                        Dim observaciones As String = dataParts(9).Trim().Replace("'", "''")
+                        Dim numeroIncapacidad As String = dataParts(10).Trim().Replace("'", "''")
+                        Dim sqlNit As String = $"SELECT COUNT(*) AS CANTIDAD FROM {database}..EMPRESAS WHERE NIT = '{nit}'"
+                        ds = cls.CrearDS(sqlNit)
+                        Dim nitExiste As Integer = Convert.ToInt32(ds.Tables(0).Rows(0)("CANTIDAD"))
+                        If nitExiste = 0 Then
                             numEmpleadosNoCargas += 1
                             empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
                             registrosNoEncontrados.Add(line & ";NIT inexistente: " & nit)
-
-                            Dim motivo As String = $"NIT inexistente: {nit}"
-                            Dim sqlLogFail As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
-                            VALUES ('Registro no cargado - {motivo}', '{fechaActual}', 'WARN', '{Session("usuario")}', 'Carga Contabilidad', '{Secuencial}')"
-                            cls.Ejecutar(sqlLogFail)
+                            RegistrarLog($"Registro no cargado - NIT inexistente: {nit}", "WARN", "Carga Contabilidad", Secuencial)
+                            Continue Do
+                        End If
+                        If Not DateTime.TryParseExact(dataParts(8).Trim(), {"dd/MM/yyyy", "yyyy-MM-dd"}, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaAcumula) Then
+                            numEmpleadosNoCargas += 1
+                            empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
+                            registrosNoEncontrados.Add(line & ";Fecha inválida: " & dataParts(8).Trim())
+                            RegistrarLog($"Fecha inválida para secuencial {Secuencial}. Valor: {dataParts(8).Trim()}", "ERROR", "Carga Contabilidad", Secuencial)
+                            Continue Do
+                        End If
+                        If Not Decimal.TryParse(dataParts(6).Trim().Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, cantidad) Then
+                            numEmpleadosNoCargas += 1
+                            empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
+                            registrosNoEncontrados.Add(line & ";Cantidad inválida: " & dataParts(6).Trim())
+                            RegistrarLog($"Cantidad inválida para secuencial {Secuencial}. Valor: {dataParts(6).Trim()}", "ERROR", "Carga Contabilidad", Secuencial)
+                            Continue Do
+                        End If
+                        If Not Decimal.TryParse(dataParts(7).Trim().Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, valor) Then
+                            numEmpleadosNoCargas += 1
+                            empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
+                            registrosNoEncontrados.Add(line & ";Valor inválido: " & dataParts(7).Trim())
+                            RegistrarLog($"Valor inválido para secuencial {Secuencial}. Valor: {dataParts(7).Trim()}", "ERROR", "Carga Contabilidad", Secuencial)
+                            Continue Do
+                        End If
+                        Dim sqlInsert As String = $"
+                        INSERT INTO {database}..CONTABILIDAD 
+                        (SECUENCIAL_INCAPACIDAD, NIT, NUMERO_IDENTIFICACION, APELLIDOS_NOMBRES, CONCEPTO, NOMBRE_CONCEPTO, 
+                         CANTIDAD, VALOR, FECHA_ACUMULA, OBSERVACIONES, NUMERO_INCAPACIDAD)
+                        VALUES 
+                        ('{Secuencial}', '{nit}', '{numIdentificacion}', '{apellidosNombres}', '{concepto}', '{nombreConcepto}',
+                         {cantidad.ToString(CultureInfo.InvariantCulture)}, {valor.ToString(CultureInfo.InvariantCulture)}, 
+                         '{fechaAcumula:yyyy-MM-dd}', '{observaciones}', '{numeroIncapacidad}')"
+                        cls.Ejecutar(sqlInsert)
+                        RegistrarLog($"Registro exitoso - Secuencial: {Secuencial}, NIT: {nit}", "INFO", "Carga Contabilidad", Secuencial)
+                        Dim sqlBuscaHistorial As String = $"SELECT VALOR_APROBADO, VALOR_HUSI 
+                    FROM {database}..HISTORIAL_HUSI 
+                    WHERE SECUENCIAL_KACTUS = '{Secuencial}' AND NO_IDENTIFICACION = '{numIdentificacion}'"
+                        ds = cls.CrearDS(sqlBuscaHistorial)
+                        If ds.Tables(0).Rows.Count = 0 Then
+                            numEmpleadosNoCargas += 1
+                            empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
+                            registrosNoEncontrados.Add(line & ";NO ENCONTRADA EN HISTORIAL_HUSI")
+                            RegistrarLog("Registro no cargado - NO ENCONTRADA EN HISTORIAL_HUSI", "WARN", "Carga Contabilidad", Secuencial)
+                            Continue Do
+                        End If
+                        Dim valorAprobado As Decimal = 0
+                        Dim valorHusi As Decimal = 0
+                        Decimal.TryParse(ds.Tables(0).Rows(0)("VALOR_APROBADO").ToString().Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, valorAprobado)
+                        Decimal.TryParse(ds.Tables(0).Rows(0)("VALOR_HUSI").ToString().Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, valorHusi)
+                        Dim sqlContabilidad As String = $"SELECT CONCEPTO, VALOR, FECHA_ACUMULA 
+                        FROM {database}..CONTABILIDAD 
+                        WHERE SECUENCIAL_INCAPACIDAD = '{Secuencial}' AND NUMERO_IDENTIFICACION = '{numIdentificacion}'"
+                        Dim dsCont As DataSet = cls.CrearDS(sqlContabilidad)
+                        Dim totalValorCont As Decimal = 0
+                        Dim totalValorAjuste As Decimal = 0
+                        Dim fechaAjusteMax As DateTime = Date.MinValue
+                        Dim fechaContabilidadMax As DateTime = Date.MinValue
+                        Dim tieneOtrosConceptos As Boolean = False
+                        For Each row As DataRow In dsCont.Tables(0).Rows
+                            Dim conceptoReg As String = row("CONCEPTO").ToString().Trim()
+                            Dim valorReg As Decimal = 0
+                            Dim fechaReg As DateTime
+                            Decimal.TryParse(row("VALOR").ToString(), valorReg)
+                            DateTime.TryParse(row("FECHA_ACUMULA").ToString(), fechaReg)
+                            totalValorCont += valorReg
+                            If conceptoReg = "223" OrElse conceptoReg = "224" OrElse conceptoReg = "225" Then
+                                totalValorAjuste += valorReg
+                                If fechaReg > fechaAjusteMax Then fechaAjusteMax = fechaReg
+                            Else
+                                tieneOtrosConceptos = True
+                                If fechaReg > fechaContabilidadMax Then fechaContabilidadMax = fechaReg
+                            End If
+                        Next
+                        If Not tieneOtrosConceptos AndAlso fechaAjusteMax <> Date.MinValue Then
+                            fechaContabilidadMax = fechaAjusteMax
+                        End If
+                        Dim diferenciaEPSCont As Decimal = valorAprobado - totalValorCont
+                        Dim diferenciaHusiCont As Decimal = valorHusi - totalValorCont
+                        ' Consultamos el origen del registro en HISTORIAL_HUSI
+                        Dim sqlOrigen As String = $"SELECT ORIGEN FROM {database}..HISTORIAL_HUSI 
+                           WHERE SECUENCIAL_KACTUS = '{Secuencial}' 
+                             AND NO_IDENTIFICACION = '{numIdentificacion}'"
+                        Dim dsOrigen As DataSet = cls.CrearDS(sqlOrigen)
+                        Dim origenRegistro As String = ""
+                        If dsOrigen.Tables(0).Rows.Count > 0 Then
+                            origenRegistro = dsOrigen.Tables(0).Rows(0)("ORIGEN").ToString().Trim().ToUpper()
                         End If
 
+                        Dim sqlUpdateHistorial As New StringBuilder()
+                        sqlUpdateHistorial.AppendLine($"UPDATE {database}..HISTORIAL_HUSI SET")
+                        sqlUpdateHistorial.AppendLine($"    VALOR_AJUSTE = {totalValorAjuste.ToString(CultureInfo.InvariantCulture)},")
+
+                        If origenRegistro = "EXCEL" Then
+
+                            sqlUpdateHistorial.AppendLine($"    VALOR_CONTABILIDAD = ISNULL(VALOR_CONTABILIDAD,0) + {totalValorCont.ToString(CultureInfo.InvariantCulture)},")
+                        Else
+                            ' Si el origen es distinto ? reemplazar el valor
+                            sqlUpdateHistorial.AppendLine($"    VALOR_CONTABILIDAD = {totalValorCont.ToString(CultureInfo.InvariantCulture)},")
+                        End If
+
+                        sqlUpdateHistorial.AppendLine($"    DIAS_CONTABILIDAD = {cantidad.ToString(CultureInfo.InvariantCulture)},")
+                        If fechaAjusteMax <> Date.MinValue Then sqlUpdateHistorial.AppendLine($"    FECHA_AJUSTE_CONTABILIDAD = '{fechaAjusteMax:yyyy-MM-dd}',")
+                        If fechaContabilidadMax <> Date.MinValue Then sqlUpdateHistorial.AppendLine($"    FECHA_ACUMULA = '{fechaContabilidadMax:yyyy-MM-dd}',")
+                        sqlUpdateHistorial.AppendLine($"    VALOR_DIFERENCIA_EPS_CONTABILIDAD = {diferenciaEPSCont.ToString(CultureInfo.InvariantCulture)},")
+                        sqlUpdateHistorial.AppendLine($"    DIF_VALOR_EPS_HUSI = {diferenciaHusiCont.ToString(CultureInfo.InvariantCulture)},")
+                        sqlUpdateHistorial.AppendLine($"    DIFERENCIA_HUSI_CONTABILIDAD = {diferenciaHusiCont.ToString(CultureInfo.InvariantCulture)}")
+                        sqlUpdateHistorial.AppendLine($"WHERE SECUENCIAL_KACTUS = '{Secuencial}' AND NO_IDENTIFICACION = '{numIdentificacion}'")
+
+                        cls.Ejecutar(sqlUpdateHistorial.ToString())
+
+                        Try
+                            Dim sqlNoRad As String = $"SELECT NO_RADICACION, VALOR_CONTABILIDAD 
+                              FROM {database}..HISTORIAL_HUSI 
+                              WHERE SECUENCIAL_KACTUS = '{Secuencial}' 
+                                AND NO_IDENTIFICACION = '{numIdentificacion}'"
+                            Dim dsNoRad As DataSet = cls.CrearDS(sqlNoRad)
+
+                            If dsNoRad.Tables(0).Rows.Count > 0 Then
+                                Dim noRadicacion As String = dsNoRad.Tables(0).Rows(0)("NO_RADICACION").ToString().Trim()
+                                Dim valorContabilidad As Decimal = 0
+                                Decimal.TryParse(dsNoRad.Tables(0).Rows(0)("VALOR_CONTABILIDAD").ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, valorContabilidad)
+
+                                Dim sqlNumRad As String = $"SELECT NUMRAD FROM {database}..RADICACIONES WHERE NO_RADICACION = '{noRadicacion}'"
+                                Dim dsRad As DataSet = cls.CrearDS(sqlNumRad)
+
+                                If dsRad.Tables(0).Rows.Count > 0 Then
+                                    Dim numrad As String = dsRad.Tables(0).Rows(0)("NUMRAD").ToString().Trim()
+
+                                    Dim sqlHisPag As String = $"SELECT NUMCOMPAG, VALAPR, NUMDIAREC 
+                                       FROM {database}..HISPAGOS 
+                                       WHERE NUMRAD = '{numrad}'"
+                                    Dim dsHisPag As DataSet = cls.CrearDS(sqlHisPag)
+
+                                    If dsHisPag.Tables(0).Rows.Count > 0 Then
+                                        Dim numcompag As String = dsHisPag.Tables(0).Rows(0)("NUMCOMPAG").ToString().Trim()
+                                        Dim valapr As Decimal = 0
+                                        Dim numdiarec As Integer = 0
+                                        Decimal.TryParse(dsHisPag.Tables(0).Rows(0)("VALAPR").ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, valapr)
+                                        Integer.TryParse(dsHisPag.Tables(0).Rows(0)("NUMDIAREC").ToString(), numdiarec)
+
+
+                                        Dim sqlExisteCartera As String = $"SELECT FECHA_PAGO 
+                                                  FROM {database}..CARTERA 
+                                                  WHERE RECIBO_CAJA = '{numcompag}'"
+                                        Dim dsCart As DataSet = cls.CrearDS(sqlExisteCartera)
+
+                                        ' Solo continuar si sí está en cartera
+                                        If dsCart.Tables(0).Rows.Count > 0 Then
+                                            Dim fechaPagoStr As String = "NULL"
+                                            Dim fechaPago As DateTime
+                                            If DateTime.TryParse(dsCart.Tables(0).Rows(0)("FECHA_PAGO").ToString(), fechaPago) Then
+                                                fechaPagoStr = $"'{fechaPago:yyyy-MM-dd}'"
+                                            End If
+
+                                            Dim estadoFinal As String = "CXC PAGO PARCIAL"
+                                            If valorContabilidad > 0 Then
+                                                Dim porcentaje As Decimal = (valapr / valorContabilidad) * 100
+                                                If porcentaje >= 95 Then estadoFinal = "PAGADO"
+                                            End If
+
+                                            Dim sqlUpdatePago As String = $"
+                                                UPDATE {database}..HISTORIAL_HUSI
+                                                SET 
+                                                    VALOR_APROBADO = {valapr.ToString(CultureInfo.InvariantCulture)},
+                                                    DIAS_RECONOCIDOS = {numdiarec.ToString(CultureInfo.InvariantCulture)},
+                                                    RC_HUSI = '{numcompag}',
+                                                    FECHA_PAGO_CONTABILIZACIÓN = {fechaPagoStr},
+                                                    ESTADO_FINAL_PROCESO = '{estadoFinal}'
+                                                WHERE SECUENCIAL_KACTUS = '{Secuencial}' 
+                                                  AND NO_IDENTIFICACION = '{numIdentificacion}'"
+                                            cls.Ejecutar(sqlUpdatePago)
+                                        Else
+                                            ' ?? Log opcional si no está en cartera
+                                            RegistrarLog($"NUMCOMPAG {numcompag} no existe en CARTERA. No se actualiza HISTORIAL_HUSI.",
+                                 "WARN", "Carga Contabilidad", Secuencial)
+                                        End If
+                                    End If
+                                End If
+                            End If
+
+                        Catch exPago As Exception
+                            RegistrarLog($"Error al actualizar estado de pago: {exPago.Message}", "ERROR", "Carga Contabilidad", Secuencial)
+                        End Try
+                        empleadosCargaExitosas += 1
                     Catch exLinea As Exception
-                        ' Error específico de este registro
                         numEmpleadosNoCargas += 1
                         Dim secuencialError As String = "N/A"
                         Try
                             Dim parts As String() = line.Split(";"c)
                             If parts.Length > 0 Then secuencialError = parts(0).Trim()
                         Catch
-                            ' Si no se puede obtener el secuencial, usar N/A
                         End Try
-
                         empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & secuencialError
                         registrosNoEncontrados.Add(line & ";Error: " & exLinea.Message)
-
-                        ' Log del error específico
-                        Dim errorMsg As String = exLinea.Message.Replace("'", "''")
-                        Dim sqlLogError As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
-                        VALUES ('Error en registro - {errorMsg}', '{fechaActual}', 'ERROR', '{Session("usuario")}', 'Carga Contabilidad', '{secuencialError}')"
-                        Try
-                            cls.Ejecutar(sqlLogError)
-                        Catch
-                            ' Si falla el log, continuar
-                        End Try
+                        RegistrarLog($"Error en registro - {exLinea.Message}", "ERROR", "Carga Contabilidad", secuencialError)
                     End Try
                 Loop
             End Using
-
-            ' Generar archivo de errores si hay registros no cargados
             If numEmpleadosNoCargas > 0 AndAlso registrosNoEncontrados.Count > 1 Then
                 Dim rutaArchivoNoEncontrados As String = Server.MapPath("~/Upload/NoEncontrados.csv")
                 File.WriteAllLines(rutaArchivoNoEncontrados, registrosNoEncontrados)
                 Session("archivoNoEncontrados") = rutaArchivoNoEncontrados
                 btnDescargarExcel.Visible = True
             End If
-
-            ' Enviar correo de notificación (asíncrono)
             Task.Run(Async Function()
                          Try
-                             Await EnviarCorreoOAuth2(totalEmpleadosLeidos, empleadosCargaExitosas,
-                                        numEmpleadosNoCargas, empleadosNoCargas)
-                         Catch ex As Exception
-                             ' Error ya registrado en EnviarCorreoOAuth2
+                             Await EnviarCorreoOAuth2(totalEmpleadosLeidos, empleadosCargaExitosas, numEmpleadosNoCargas, empleadosNoCargas)
+                         Catch
                          End Try
                      End Function)
-
-            ' Mostrar resultados
             ocultarProcesamientoOk()
             reportarExito($"Archivo: {FileUploader.PostedFile.FileName}<br>Cargado exitosamente.")
-
             Me.txtTotalLeidas.Text = totalEmpleadosLeidos
             Me.txtNumCargaExitosa.Text = empleadosCargaExitosas
             Me.txtNumCargaError.Text = numEmpleadosNoCargas
             Me.txtNumRadCargaError.Text = empleadosNoCargas
-
-            For Each ctrl As Control In {lblTotalLeidas, lblNumCargaExitosa, lblNumCargaError,
-                                     lblNumRadCargaError, txtTotalLeidas, txtNumCargaExitosa,
-                                     txtNumCargaError, txtNumRadCargaError}
+            For Each ctrl As Control In {lblTotalLeidas, lblNumCargaExitosa, lblNumCargaError, lblNumRadCargaError,
+                                     txtTotalLeidas, txtNumCargaExitosa, txtNumCargaError, txtNumRadCargaError}
                 ctrl.Visible = True
             Next
-
-            ' Eliminar archivo temporal
-            File.Delete(csvFilePath)
-
+            Try
+                File.Delete(csvFilePath)
+            Catch
+            End Try
         Catch ex As Exception
             reportarError("Error durante la carga: " & ex.Message)
         End Try
@@ -345,23 +369,17 @@ Public Class CargaContabilidad
            String.IsNullOrEmpty(clientSecret) OrElse String.IsNullOrEmpty(Correo) Then
                 Throw New Exception("Configuración de correo incompleta")
             End If
-
             Dim clientSecretCredential As New ClientSecretCredential(tenantId, clientId, clientSecret)
             Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
-
-            ' Retornar tanto el cliente como el correo del remitente
             Return (graphClient, Correo)
         Catch ex As Exception
-            ' Registrar el error
             Dim fechaHoraColombia As DateTime = TimeZoneInfo.ConvertTime(DateTime.Now,
             TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"))
             Dim fechaActual As String = fechaHoraColombia.ToString("yyyy-MM-dd HH:mm:ss")
-
             Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) 
             VALUES ('Error al obtener GraphClient: {ex.Message.Replace("'", "''")}', '{fechaActual}', 
             'ERROR', '{Session("usuario")}', 'Carga Contabilidad - GetGraphClient')"
             cls.Ejecutar(sqlLog)
-
             Throw
         End Try
     End Function
@@ -371,17 +389,13 @@ Public Class CargaContabilidad
                                           errores As Integer,
                                           radicacionesError As String) As Task
         Try
-            ' Obtener el cliente Graph y el correo del remitente
             Dim resultado = Await GetGraphClient()
             Dim graphClient = resultado.Item1
             Dim correoRemitente = resultado.Item2
-
             Dim correoDestino As String = If(Session("Email"), "").ToString()
             If String.IsNullOrWhiteSpace(correoDestino) Then
                 Throw New Exception("No se encontró correo de destino en la sesión")
             End If
-
-            ' Construir HTML de errores
             Dim erroresHtml As String = ""
             If Not String.IsNullOrWhiteSpace(radicacionesError) Then
                 erroresHtml = "<ul>" &
@@ -391,55 +405,53 @@ Public Class CargaContabilidad
             Else
                 erroresHtml = "<p>No hubo registros con error.</p>"
             End If
-
-            ' Crear mensaje
             Dim mensaje As New Microsoft.Graph.Models.Message With {
             .Subject = "Servicio de Alertas y Notificaciones F & F Consultores",
             .Body = New Microsoft.Graph.Models.ItemBody With {
                 .ContentType = Microsoft.Graph.Models.BodyType.Html,
                 .Content = $"<html>
-<head>
-    <style>
-        body {{ font-family: 'Segoe UI', sans-serif; color: #333; }}
-        .container {{
-            background-color: #f9f9f9;
-            padding: 20px;
-            border-radius: 10px;
-            max-width: 600px;
-            margin: auto;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-        }}
-        h2 {{ color: #2C3E50; }}
-        table {{
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }}
-        th, td {{
-            padding: 10px;
-            border-bottom: 1px solid #ccc;
-            text-align: left;
-            vertical-align: top;
-        }}
-        .footer {{ font-size: 12px; color: #999; text-align: center; margin-top: 30px; }}
-    </style>
-</head>
-<body>
-    <div class='container'>
-        <h2>Resultado de la carga de Registros</h2>
-        <p>Se realizó la carga de datos con los siguientes resultados:</p>
-        <table>
-            <tr><th>Total leídos</th><td>{total}</td></tr>
-            <tr><th>Registros exitosos</th><td>{exitosos}</td></tr>
-            <tr><th>Errores</th><td>{errores}</td></tr>
-            <tr><th>Registros no cargados</th><td>{erroresHtml}</td></tr>
-        </table>
-        <div class='footer'>
-            Este correo fue generado automáticamente. Por favor, no responder.
-        </div>
-    </div>
-</body>
-</html>"
+                        <head>
+                            <style>
+                                body {{ font-family: 'Segoe UI', sans-serif; color: #333; }}
+                                .container {{
+                                    background-color: #f9f9f9;
+                                    padding: 20px;
+                                    border-radius: 10px;
+                                    max-width: 600px;
+                                    margin: auto;
+                                    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+                                }}
+                                h2 {{ color: #2C3E50; }}
+                                table {{
+                                    width: 100%;
+                                    border-collapse: collapse;
+                                    margin-top: 20px;
+                                }}
+                                th, td {{
+                                    padding: 10px;
+                                    border-bottom: 1px solid #ccc;
+                                    text-align: left;
+                                    vertical-align: top;
+                                }}
+                                .footer {{ font-size: 12px; color: #999; text-align: center; margin-top: 30px; }}
+                            </style>
+                        </head>
+                        <body>
+                            <div class='container'>
+                                <h2>Resultado de la carga de Registros</h2>
+                                <p>Se realizó la carga de datos con los siguientes resultados:</p>
+                                <table>
+                                    <tr><th>Total leídos</th><td>{total}</td></tr>
+                                    <tr><th>Registros exitosos</th><td>{exitosos}</td></tr>
+                                    <tr><th>Errores</th><td>{errores}</td></tr>
+                                    <tr><th>Registros no cargados</th><td>{erroresHtml}</td></tr>
+                                </table>
+                                <div class='footer'>
+                                    Este correo fue generado automáticamente. Por favor, no responder.
+                                </div>
+                            </div>
+                        </body>
+                        </html>"
             },
             .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
                 New Microsoft.Graph.Models.Recipient With {
@@ -449,28 +461,19 @@ Public Class CargaContabilidad
                 }
             }
         }
-
-            ' Enviar correo usando el correo del REMITENTE (no del destinatario)
             Dim sendMailBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
             .Message = mensaje,
             .SaveToSentItems = True
         }
-
-            ' CORRECCIÓN CRÍTICA: Usar correoRemitente en lugar de correoDestino
             Await graphClient.Users(correoRemitente).SendMail.PostAsync(sendMailBody)
-
-            ' Log de éxito
             Dim fechaHoraColombia As DateTime = TimeZoneInfo.ConvertTime(DateTime.Now,
             TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"))
             Dim fechaActual As String = fechaHoraColombia.ToString("yyyy-MM-dd HH:mm:ss")
-
             Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) 
             VALUES ('Correo enviado exitosamente a {correoDestino}', '{fechaActual}', 
             'INFO', '{Session("usuario")}', 'Carga Contabilidad - Envío Correo')"
             cls.Ejecutar(sqlLog)
-
         Catch ex As Exception
-            ' Log detallado del error
             Dim fechaHoraColombia As DateTime = TimeZoneInfo.ConvertTime(DateTime.Now,
             TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"))
             Dim fechaActual As String = fechaHoraColombia.ToString("yyyy-MM-dd HH:mm:ss")
@@ -479,9 +482,6 @@ Public Class CargaContabilidad
             VALUES ('Error al enviar correo: {ex.Message.Replace("'", "''")} - StackTrace: {ex.StackTrace.Replace("'", "''")}', 
             '{fechaActual}', 'ERROR', '{Session("usuario")}', 'Carga Contabilidad - Envío Correo')"
             cls.Ejecutar(sqlLog)
-
-            ' NO silenciar el error - propagar o mostrar
-            ' Si prefieres no interrumpir el proceso, al menos registra el error
         End Try
     End Function
 

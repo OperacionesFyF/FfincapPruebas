@@ -3340,6 +3340,150 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ContabilidadSinAplicar._lblBusNumRad">
+<summary>
+Control lblBusNumRad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._txtBusNumRad">
+<summary>
+Control txtBusNumRad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._lblBusNumIdent">
+<summary>
+Control lblBusNumIdent.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._txtBusNumIdent">
+<summary>
+Control txtBusNumIdent.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._lblBusFecIni">
+<summary>
+Control lblBusFecIni.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._txtBusFecIni">
+<summary>
+Control txtBusFecIni.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._lblBusFecFF">
+<summary>
+Control lblBusFecFF.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._txtBusFecFF">
+<summary>
+Control txtBusFecFF.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._btnBusqueda">
+<summary>
+Control btnBusqueda.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._grdConfi">
+<summary>
+Control grdConfi.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._imgError">
+<summary>
+Control imgError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._lblError">
+<summary>
+Control lblError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._imgAdvertencia">
+<summary>
+Control imgAdvertencia.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._lblAdvertencia">
+<summary>
+Control lblAdvertencia.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._imgExito">
+<summary>
+Control imgExito.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ContabilidadSinAplicar._lblExito">
+<summary>
+Control lblExito.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.Credenciales._tblExcepcion">
 <summary>
 Control tblExcepcion.
@@ -3676,6 +3820,177 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.DescargaBdRadicaciones._txtNumRadCargaError">
 <summary>
 Control txtNumRadCargaError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._lblBusNumRad">
+<summary>
+Control lblBusNumRad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._txtBusNumRad">
+<summary>
+Control txtBusNumRad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._lblBusNumIdent">
+<summary>
+Control lblBusNumIdent.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._txtBusNumIdent">
+<summary>
+Control txtBusNumIdent.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._lblBusFecIni">
+<summary>
+Control lblBusFecIni.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._txtBusFecIni">
+<summary>
+Control txtBusFecIni.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._lblBusEstado">
+<summary>
+Control lblBusEstado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._txtBusEstado">
+<summary>
+Control txtBusEstado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._btnBusqueda">
+<summary>
+Control btnBusqueda.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._lblValorInc">
+<summary>
+Control lblValorInc.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._lblValord">
+<summary>
+Control lblValord.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._rptTabs">
+<summary>
+Control rptTabs.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._rptTabContent">
+<summary>
+Control rptTabContent.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._imgError">
+<summary>
+Control imgError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._lblError">
+<summary>
+Control lblError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._imgAdvertencia">
+<summary>
+Control imgAdvertencia.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._lblAdvertencia">
+<summary>
+Control lblAdvertencia.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._imgExito">
+<summary>
+Control imgExito.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DescuadreCaja._lblExito">
+<summary>
+Control lblExito.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -9397,135 +9712,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblano">
-<summary>
-Control lblano.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._txtano">
-<summary>
-Control txtano.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblBusFecIniRango">
-<summary>
-Control lblBusFecIniRango.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._txtBusFecIniRango">
-<summary>
-Control txtBusFecIniRango.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblBusFecFFRango">
-<summary>
-Control lblBusFecFFRango.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._txtBusFecFFRango">
-<summary>
-Control txtBusFecFFRango.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblanoA">
-<summary>
-Control lblanoA.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._txtanoA">
-<summary>
-Control txtanoA.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblBusFecIniRangoA">
-<summary>
-Control lblBusFecIniRangoA.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._txtBusFecIniRangoA">
-<summary>
-Control txtBusFecIniRangoA.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblBusFecFFRangoA">
-<summary>
-Control lblBusFecFFRangoA.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._txtBusFecFFRangoA">
-<summary>
-Control txtBusFecFFRangoA.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblBusNumRad">
-<summary>
-Control lblBusNumRad.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
 <member name="F:Ffincap.ListadoHistoricoHusi._txtBusNumRad">
 <summary>
 Control txtBusNumRad.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblBusNumIdent">
-<summary>
-Control lblBusNumIdent.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -9541,27 +9730,18 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblRchusi">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtBusFecIni">
 <summary>
-Control lblRchusi.
+Control txtBusFecIni.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._txtRchusi">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtBusFecFin">
 <summary>
-Control txtRchusi.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblBusFecFF">
-<summary>
-Control lblBusFecFF.
+Control txtBusFecFin.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -9577,15 +9757,6 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblContingencia">
-<summary>
-Control lblContingencia.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
 <member name="F:Ffincap.ListadoHistoricoHusi._txtContingencia">
 <summary>
 Control txtContingencia.
@@ -9595,45 +9766,45 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblBusFecIni">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtRchusi">
 <summary>
-Control lblBusFecIni.
+Control txtRchusi.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._txtBusFecIni">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtidenti">
 <summary>
-Control txtBusFecIni.
+Control txtidenti.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblEstado">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtSecua">
 <summary>
-Control lblEstado.
+Control txtSecua.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._txtEstadoCargue">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtBusFecIniRango">
 <summary>
-Control txtEstadoCargue.
+Control txtBusFecIniRango.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._btnBusqueda">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtBusFecFFRango">
 <summary>
-Control btnBusqueda.
+Control txtBusFecFFRango.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -9694,126 +9865,360 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblCant">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtBusNumIc">
 <summary>
-Control lblCant.
+Control txtBusNumIc.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblCantidad">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtSecuanK">
 <summary>
-Control lblCantidad.
+Control txtSecuanK.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblMayores">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtContingenciaC">
 <summary>
-Control lblMayores.
+Control txtContingenciaC.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblMayoresC">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtBusFecIniRangoA">
 <summary>
-Control lblMayoresC.
+Control txtBusFecIniRangoA.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblMenores">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtBusFecFFRangoA">
 <summary>
-Control lblMenores.
+Control txtBusFecFFRangoA.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblMenoresC">
+<member name="F:Ffincap.ListadoHistoricoHusi._lblValorC">
 <summary>
-Control lblMenoresC.
+Control lblValorC.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblDoblesP2">
+<member name="F:Ffincap.ListadoHistoricoHusi._lblValorCC">
 <summary>
-Control lblDoblesP2.
+Control lblValorCC.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblDoblesP">
+<member name="F:Ffincap.ListadoHistoricoHusi._lblTotalR">
 <summary>
-Control lblDoblesP.
+Control lblTotalR.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblRcR">
+<member name="F:Ffincap.ListadoHistoricoHusi._lblTotalRR">
 <summary>
-Control lblRcR.
+Control lblTotalRR.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblRcRR">
+<member name="F:Ffincap.ListadoHistoricoHusi._lblValN">
 <summary>
-Control lblRcRR.
+Control lblValN.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblRcT">
+<member name="F:Ffincap.ListadoHistoricoHusi._lblValNN">
 <summary>
-Control lblRcT.
+Control lblValNN.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblRcTT">
+<member name="F:Ffincap.ListadoHistoricoHusi._lblTotalRN">
 <summary>
-Control lblRcTT.
+Control lblTotalRN.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblDifere">
+<member name="F:Ffincap.ListadoHistoricoHusi._lblTotalRNN">
 <summary>
-Control lblDifere.
+Control lblTotalRNN.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoHistoricoHusi._lblDiferee">
+<member name="F:Ffincap.ListadoHistoricoHusi._txtEstados">
 <summary>
-Control lblDiferee.
+Control txtEstados.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._txtFecRangoI">
+<summary>
+Control txtFecRangoI.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._txtFecRangoF">
+<summary>
+Control txtFecRangoF.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._divCXC">
+<summary>
+Control divCXC.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblCxcc">
+<summary>
+Control lblCxcc.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblCXC">
+<summary>
+Control lblCXC.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblTCXC">
+<summary>
+Control lblTCXC.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblTTcxc">
+<summary>
+Control lblTTcxc.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblSum">
+<summary>
+Control lblSum.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblSumc">
+<summary>
+Control lblSumc.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._ddlEstado">
+<summary>
+Control ddlEstado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._ddlInforme">
+<summary>
+Control ddlInforme.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._txtidentiH">
+<summary>
+Control txtidentiH.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._txtSecuaH">
+<summary>
+Control txtSecuaH.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._txtFecI">
+<summary>
+Control txtFecI.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._txtFecF">
+<summary>
+Control txtFecF.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._div1">
+<summary>
+Control div1.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblCXCCH">
+<summary>
+Control lblCXCCH.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblCXTCH">
+<summary>
+Control lblCXTCH.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblPagadoH">
+<summary>
+Control lblPagadoH.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblPagadoTH">
+<summary>
+Control lblPagadoTH.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblTotalHR">
+<summary>
+Control lblTotalHR.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblTotalHRR">
+<summary>
+Control lblTotalHRR.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblaValorTH">
+<summary>
+Control lblaValorTH.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblaValorTTH">
+<summary>
+Control lblaValorTTH.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._btnBusqueda">
+<summary>
+Control btnBusqueda.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._btnLimpiar">
+<summary>
+Control btnLimpiar.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -11569,6 +11974,168 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.ListadoReprocesadas._hdfFecFinal">
 <summary>
 Control hdfFecFinal.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._lblBusNumRad">
+<summary>
+Control lblBusNumRad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._txtBusNumRad">
+<summary>
+Control txtBusNumRad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._lblBusNumIdent">
+<summary>
+Control lblBusNumIdent.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._txtBusNumIdent">
+<summary>
+Control txtBusNumIdent.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._lblBusFecIni">
+<summary>
+Control lblBusFecIni.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._txtBusFecIni">
+<summary>
+Control txtBusFecIni.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._lblBusFecFF">
+<summary>
+Control lblBusFecFF.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._txtBusFecFF">
+<summary>
+Control txtBusFecFF.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._lblBusEstado">
+<summary>
+Control lblBusEstado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._txtBusEstado">
+<summary>
+Control txtBusEstado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._btnBusqueda">
+<summary>
+Control btnBusqueda.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._grdConfi">
+<summary>
+Control grdConfi.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._imgError">
+<summary>
+Control imgError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._lblError">
+<summary>
+Control lblError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._imgAdvertencia">
+<summary>
+Control imgAdvertencia.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._lblAdvertencia">
+<summary>
+Control lblAdvertencia.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._imgExito">
+<summary>
+Control imgExito.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoSinContabilizacion._lblExito">
+<summary>
+Control lblExito.
 </summary>
 <remarks>
 Campo generado automáticamente.

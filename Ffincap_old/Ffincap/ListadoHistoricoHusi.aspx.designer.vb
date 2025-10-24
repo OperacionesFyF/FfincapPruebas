@@ -14,123 +14,6 @@ Option Explicit On
 Partial Public Class ListadoHistoricoHusi
 
     '''<summary>
-    '''Control lblano.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblano As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtano.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtano As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblBusFecIniRango.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblBusFecIniRango As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtBusFecIniRango.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtBusFecIniRango As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblBusFecFFRango.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblBusFecFFRango As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtBusFecFFRango.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtBusFecFFRango As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblanoA.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblanoA As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtanoA.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtanoA As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblBusFecIniRangoA.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblBusFecIniRangoA As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtBusFecIniRangoA.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtBusFecIniRangoA As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblBusFecFFRangoA.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblBusFecFFRangoA As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtBusFecFFRangoA.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtBusFecFFRangoA As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblBusNumRad.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblBusNumRad As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
     '''Control txtBusNumRad.
     '''</summary>
     '''<remarks>
@@ -138,15 +21,6 @@ Partial Public Class ListadoHistoricoHusi
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents txtBusNumRad As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblBusNumIdent.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblBusNumIdent As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
     '''Control txtBusNumIdent.
@@ -158,31 +32,22 @@ Partial Public Class ListadoHistoricoHusi
     Protected WithEvents txtBusNumIdent As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblRchusi.
+    '''Control txtBusFecIni.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblRchusi As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents txtBusFecIni As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control txtRchusi.
+    '''Control txtBusFecFin.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtRchusi As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblBusFecFF.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblBusFecFF As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents txtBusFecFin As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
     '''Control txtBusFecFF.
@@ -194,15 +59,6 @@ Partial Public Class ListadoHistoricoHusi
     Protected WithEvents txtBusFecFF As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblContingencia.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblContingencia As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
     '''Control txtContingencia.
     '''</summary>
     '''<remarks>
@@ -212,49 +68,49 @@ Partial Public Class ListadoHistoricoHusi
     Protected WithEvents txtContingencia As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
-    '''Control lblBusFecIni.
+    '''Control txtRchusi.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblBusFecIni As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents txtRchusi As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control txtBusFecIni.
+    '''Control txtidenti.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtBusFecIni As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents txtidenti As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblEstado.
+    '''Control txtSecua.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblEstado As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents txtSecua As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control txtEstadoCargue.
+    '''Control txtBusFecIniRango.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtEstadoCargue As Global.System.Web.UI.WebControls.DropDownList
+    Protected WithEvents txtBusFecIniRango As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control btnBusqueda.
+    '''Control txtBusFecFFRango.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents btnBusqueda As Global.System.Web.UI.WebControls.Button
+    Protected WithEvents txtBusFecFFRango As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
     '''Control lblValorInc.
@@ -311,130 +167,364 @@ Partial Public Class ListadoHistoricoHusi
     Protected WithEvents lblValorAprob As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control lblCant.
+    '''Control txtBusNumIc.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblCant As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents txtBusNumIc As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblCantidad.
+    '''Control txtSecuanK.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblCantidad As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents txtSecuanK As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblMayores.
+    '''Control txtContingenciaC.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblMayores As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents txtContingenciaC As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
-    '''Control lblMayoresC.
+    '''Control txtBusFecIniRangoA.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblMayoresC As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents txtBusFecIniRangoA As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblMenores.
+    '''Control txtBusFecFFRangoA.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblMenores As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents txtBusFecFFRangoA As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblMenoresC.
+    '''Control lblValorC.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblMenoresC As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblValorC As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control lblDoblesP2.
+    '''Control lblValorCC.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblDoblesP2 As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblValorCC As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control lblDoblesP.
+    '''Control lblTotalR.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblDoblesP As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblTotalR As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control lblRcR.
+    '''Control lblTotalRR.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblRcR As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblTotalRR As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control lblRcRR.
+    '''Control lblValN.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblRcRR As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblValN As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control lblRcT.
+    '''Control lblValNN.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblRcT As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblValNN As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control lblRcTT.
+    '''Control lblTotalRN.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblRcTT As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblTotalRN As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control lblDifere.
+    '''Control lblTotalRNN.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblDifere As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblTotalRNN As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control lblDiferee.
+    '''Control txtEstados.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblDiferee As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents txtEstados As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control txtFecRangoI.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtFecRangoI As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtFecRangoF.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtFecRangoF As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control divCXC.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents divCXC As Global.System.Web.UI.HtmlControls.HtmlGenericControl
+
+    '''<summary>
+    '''Control lblCxcc.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblCxcc As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblCXC.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblCXC As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblTCXC.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblTCXC As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblTTcxc.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblTTcxc As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblSum.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblSum As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblSumc.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblSumc As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlEstado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEstado As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control ddlInforme.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlInforme As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control txtidentiH.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtidentiH As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtSecuaH.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtSecuaH As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtFecI.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtFecI As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtFecF.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtFecF As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control div1.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents div1 As Global.System.Web.UI.HtmlControls.HtmlGenericControl
+
+    '''<summary>
+    '''Control lblCXCCH.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblCXCCH As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblCXTCH.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblCXTCH As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblPagadoH.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblPagadoH As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblPagadoTH.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblPagadoTH As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblTotalHR.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblTotalHR As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblTotalHRR.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblTotalHRR As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblaValorTH.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblaValorTH As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblaValorTTH.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblaValorTTH As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control btnBusqueda.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnBusqueda As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnLimpiar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnLimpiar As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
     '''Control imgError.

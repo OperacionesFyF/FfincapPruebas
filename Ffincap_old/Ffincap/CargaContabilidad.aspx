@@ -115,7 +115,7 @@
             </tr>
             <tr>
                 <td class="primeraColumna">
-                   <asp:Label ID="lblNumRadCargaError" runat="server" Text="Registros no cargados:" CssClass="fijoLabel" Visible="false" />
+                   <asp:Label ID="lblNumRadCargaError" runat="server" Text="Registros no Encontrados:" CssClass="fijoLabel" Visible="false" />
                 </td>
                 <td>
                     <asp:TextBox ID="txtNumRadCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />

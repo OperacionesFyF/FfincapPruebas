@@ -1,211 +1,527 @@
 ﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ListadoHistoricoHusi.aspx.vb" Inherits="Ffincap.ListadoHistoricoHusi" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css" />
-    </script>
-    <style type="text/css">
-    .form-container {
-        max-width: 800px;
-        margin: 0 auto;
-        padding: 20px;
-        background-color: #fff;
-        border-radius: 12px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    }
-    .form-actions{
-         display: flex;         
-     flex-wrap: wrap;        
-     gap: 15px;               
-     margin-bottom: 15px;     
-     width: 50%;              
-     justify-content: center; 
-     margin-left: auto;       
-     margin-right: auto;    
-    }
-    .form-row {
-    display: flex;         
-    flex-wrap: wrap;        
-    gap: 15px;               
-    margin-bottom: 15px;     
-    width: 70%;              
-    justify-content: center; 
-    margin-left: auto;       
-    margin-right: auto;      
+	<link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css" />
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-grid.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap-utilities.min.css" rel="stylesheet">
+
+<!-- Y para los tabs, agregar solo el JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+	<style type="text/css">
+	/* Agregar estos estilos en el <style> de tu página */
+
+/* Estilos base para tabs */
+.nav {
+    display: flex;
+    flex-wrap: wrap;
+    padding-left: 0;
+    margin-bottom: 0;
+    list-style: none;
 }
-    .form-group {
-        flex: 1;
-        min-width: 200px;
-        display: flex;
-        flex-direction: column;
-    }
-    .SeguTextBoxIngresoDatos {
-        width: 100%;
-        padding: 10px;
-        font-size: 14px;
-        border-radius: 8px;
-        border: 1px solid #ccc;
-        background-color: #f9f9f9;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-        transition: all 0.3s ease;
-    }
-    .SeguTextBoxIngresoDatos:focus {
-        border-color: #007bff;
-        box-shadow: 0 0 8px rgba(0, 123, 255, 0.2);
-        outline: none;
-    }
-    .SeguFijoLabel {
-        font-size: 14px;
-        font-weight: 600;
-        color: #333;
-        margin-bottom: 5px;
-    }
-    .btn {
-        padding: 10px 20px;
-        background-color: #007bff;
-        color: #fff;
-        font-size: 14px;
-        font-weight: bold;
-        border-radius: 6px;
-        border: none;
-        cursor: pointer;
-        transition: background-color 0.3s ease;
-        margin-top: 25px;
-    }
-    .btn:hover {
-        background-color: #0056b3;
-    }
-    .resultados {
-        font-size: 16px;
-        margin-top: 20px;
-        font-weight: bold;
-        color: #333;
-    }
-    .resultado-item {
-        margin-bottom: 5px;
-    }
-    .btn-exportar {
-    background-color: #094293; 
-    border: none;
-    color: white;
-    padding: 12px 25px;
-    font-size: 16px;
-    border-radius: 8px;
+
+.nav-tabs {
+    border-bottom: 1px solid #dee2e6;
+}
+
+.nav-item {
+    margin-bottom: -1px;
+}
+
+.nav-link {
+    display: block;
+    padding: 0.5rem 1rem;
+    color: #0d6efd;
+    text-decoration: none;
+    transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+    background: none;
+    border: 0;
     cursor: pointer;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    transition: background-color 0.3s ease, transform 0.2s ease;
 }
-.btn-exportar:hover {
-    background-color: #218838;
-    transform: scale(1.05);
+
+.nav-tabs .nav-link {
+    margin-bottom: -1px;
+    background: none;
+    border: 1px solid transparent;
+    border-top-left-radius: 0.25rem;
+    border-top-right-radius: 0.25rem;
+    color: #495057;
 }
-</style>
+
+.nav-tabs .nav-link:hover {
+    border-color: #e9ecef #e9ecef #dee2e6;
+    isolation: isolate;
+    background-color: #f8f9fa;
+}
+
+.nav-tabs .nav-link.active {
+    color: #495057;
+    background-color: #fff;
+    border-color: #dee2e6 #dee2e6 #fff;
+    font-weight: 600;
+}
+
+/* Estilos para el contenido de tabs */
+.tab-content {
+    background-color: #f8f9fa;
+}
+
+.tab-pane {
+    display: none;
+}
+
+.tab-pane.active {
+    display: block;
+}
+
+.fade {
+    transition: opacity 0.15s linear;
+}
+
+.fade:not(.show) {
+    opacity: 0;
+}
+
+.fade.show {
+    opacity: 1;
+}
+
+/* Utilidades de Bootstrap necesarias */
+.border {
+    border: 1px solid #dee2e6 !important;
+}
+
+.p-3 {
+    padding: 1rem !important;
+}
+
+.bg-light {
+    background-color: #f8f9fa !important;
+}
+
+.rounded-bottom {
+    border-bottom-right-radius: 0.25rem !important;
+    border-bottom-left-radius: 0.25rem !important;
+}
+
+.shadow-sm {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
+}
+
+.mt-3 {
+    margin-top: 1rem !important;
+}
+
+.mt-4 {
+    margin-top: 1.5rem !important;
+}
+
+.mb-3 {
+    margin-bottom: 1rem !important;
+}
+
+.d-flex {
+    display: flex !important;
+}
+
+.justify-content-center {
+    justify-content: center !important;
+}
+
+.gap-3 {
+    gap: 1rem !important;
+}
+
+/* Estilos de grid que necesitas */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    margin-right: -0.75rem;
+    margin-left: -0.75rem;
+    gap: 15px; 
+}
+
+
+.col-md-3 {
+    flex: 0 0 auto;
+    width: 24%;
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+    margin-bottom: 20px;
+}
+
+
+
+.col-md-4 {
+    flex: 0 0 auto;
+    width: 33.333333%;
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+}
+
+.col-md-6 {
+    flex: 0 0 auto;
+    width: 50%;
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .col-md-3, .col-md-4, .col-md-6 {
+        width: 100%;
+    }
+}
+
+.form-control {
+    display: block;
+    width: 100%;
+    padding: 0.375rem 0.75rem;
+    margin: 0.5rem 0;
+    font-size: 1rem;
+    font-weight: 300;
+    line-height: 1.5;
+    color: #212529;
+    background-color: #fff;
+    background-clip: padding-box;
+    border: 1px solid #ced4da;
+    appearance: none;
+    border-radius: 0.25rem;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.form-control:focus {
+    color: #212529;
+    background-color: #fff;
+    border-color: #86b7fe;
+    outline: 0;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+}
+
+/* Estilos para labels */
+label {
+    display: inline-block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: #333;
+}
+
+/* Estilos para botones */
+.btn {
+    display: inline-block;
+    font-weight: 400;
+    line-height: 1.5;
+    color: #212529;
+    text-align: center;
+    text-decoration: none;
+    vertical-align: middle;
+    cursor: pointer;
+    user-select: none;
+    background-color: transparent;
+    border: 1px solid transparent;
+    padding: 0.375rem 0.75rem;
+    font-size: 1rem;
+    border-radius: 0.25rem;
+    transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.btn-primary {
+    color: #fff;
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.btn-primary:hover {
+    color: #fff;
+    background-color: #0b5ed7;
+    border-color: #0a58ca;
+}
+
+.btn-secondary {
+    color: #fff;
+    background-color: #6c757d;
+    border-color: #6c757d;
+}
+
+.btn-secondary:hover {
+    color: #fff;
+    background-color: #5c636a;
+    border-color: #565e64;
+}
+
+.px-4 {
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
+}
+
+/* Container */
+.container {
+    width: 100%;
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+@media (min-width: 1200px) {
+    .container {
+        max-width: 1140px;
+    }
+}
+	.SeguFijoLabel {
+		font-size: 14px;
+		font-weight: 600;
+		color: #333;
+		margin-bottom: 5px;
+	}
+
+	</style>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
-    <table class="datagridListado" width="100%">
-        <tr>
-            <td>
-                <div class="form-row" >
-                     <div class="form-group">
-                         <asp:Label ID="lblano" runat="server" Text="Año Recepcion:" CssClass="SeguFijoLabel" />
-                         <asp:TextBox ID="txtano" runat="server" TextMode="Number" CssClass="textBoxDatosIngreso" />
+    <div class="container mt-4">
+
+        <!-- Tabs de navegación -->
+        <ul class="nav nav-tabs" id="filtrosTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="tab-general" data-bs-toggle="tab" data-bs-target="#general" type="button" role="tab">General</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-empresa" data-bs-toggle="tab" data-bs-target="#Pagos" type="button" role="tab">Pagos</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-valores" data-bs-toggle="tab" data-bs-target="#Contabilidad" type="button" role="tab">Contabilidad</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-opciones" data-bs-toggle="tab" data-bs-target="#Estados" type="button" role="tab">Estados</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="tab-Historia" data-bs-toggle="tab" data-bs-target="#Historia" type="button" role="tab">Historico</button>
+            </li>
+        </ul>
+
+        <div class="tab-content border p-3 bg-light rounded-bottom shadow-sm" id="filtrosTabsContent">
+            
+            <!-- TAB GENERAL -->
+            <div class="tab-pane fade show active" id="general" role="tabpanel">
+                <div class="row mb-3">
+                    <div class="col-md-2">
+                        <label>Número de Radicación:</label>
+                        <asp:TextBox ID="txtBusNumRad" runat="server" CssClass="form-control" />
                     </div>
-                    <div class="form-group">
-                        <asp:Label ID="lblBusFecIniRango" runat="server" Text="Fecha inicio Rango Pago:" CssClass="SeguFijoLabel" />
-                        <asp:TextBox ID="txtBusFecIniRango" runat="server" TextMode="Date" CssClass="textBoxDatosIngreso"  />
+                    <div class="col-md-2">
+                        <label>No. Identificación:</label>
+                        <asp:TextBox ID="txtBusNumIdent" runat="server" CssClass="form-control" />
                     </div>
-                    <div class="form-group">
-                        <asp:Label ID="lblBusFecFFRango" runat="server" Text="Fecha final Rango Pago:" CssClass="SeguFijoLabel" />
-                        <asp:TextBox ID="txtBusFecFFRango" runat="server" TextMode="Date" CssClass="textBoxDatosIngreso" />
+                    <div class="col-md-2">
+                        <label>Fecha Inicio Rango:</label>
+                        <asp:TextBox ID="txtBusFecIni" runat="server" CssClass="form-control" TextMode="Date" />
+                    </div>
+                    <div class="col-md-2">
+                        <label>Fecha Fin Rango :</label>
+                        <asp:TextBox ID="txtBusFecFin" runat="server" CssClass="form-control" TextMode="Date" />
+                    </div>
+                    <div class="col-md-2">
+                        <label>Secuencial Kactus:</label>
+                        <asp:TextBox ID="txtBusFecFF" runat="server" CssClass="form-control" />
+                    </div>  
+                     <div class="col-md-2">
+                         <label>Contingencia:</label>
+                         <asp:DropDownList ID="txtContingencia" runat="server" CssClass="form-control">
+                             <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
+                              <asp:ListItem Text="General" Value="General" />
+                             <asp:ListItem Text="Accidente de tránsito" Value="Accidente de tránsito" />
+                             <asp:ListItem Text="Maternidad" Value="Maternidad" />
+                             <asp:ListItem Text="Enfermedad profesional" Value="Enfermedad profesional" />
+                             <asp:ListItem Text="Paternidad" Value="Paternidad" />
+                         </asp:DropDownList>
+                     </div>
+                   
+                     </div>
+            </div>
+
+            <!-- TAB EMPRESA -->
+            <div class="tab-pane fade" id="Pagos" role="tabpanel">
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <label>RC Husi:</label>
+                        <asp:TextBox ID="txtRchusi" runat="server" CssClass="form-control" />
+                    </div>   
+                           <div class="col-md-2">
+                                <label>No. Identificación:</label>
+                                <asp:TextBox ID="txtidenti" runat="server" CssClass="form-control" />
+                           </div>   
+                          <div class="col-md-2">
+                                <label>Secuancial Ksctus:</label>
+                                <asp:TextBox ID="txtSecua" runat="server" CssClass="form-control" />
+                           </div> 
+                    <div class="col-md-3">
+                        <label>Fecha Pago (Inicio):</label>
+                        <asp:TextBox ID="txtBusFecIniRango" runat="server" CssClass="form-control" TextMode="Date" />
+                    </div>
+                    <div class="col-md-3">
+                        <label>Fecha Pago (Fin):</label>
+                        <asp:TextBox ID="txtBusFecFFRango" runat="server" CssClass="form-control" TextMode="Date" />
+                    </div>
+                      <div class="form-row mt-4" style="display: flex; flex-direction: column; align-items: center; gap: 15px;">
+                        <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 15px;">
+                            <asp:Label ID="lblValorInc" runat="server" CssClass="SeguFijoLabel" Text="Valor total Cartera: " Visible="true" />
+                            <asp:Label ID="lblValor" runat="server" CssClass="SeguFijoLabel" Visible="true" />
+                            <asp:Label ID="lblValordD" runat="server" CssClass="SeguFijoLabel" Text="Valor Recibo Caja aplicado: " Visible="true" />
+                            <asp:Label ID="lblValord" runat="server" CssClass="SeguFijoLabel" Visible="true" />
+                            <asp:Label ID="lblValorAp" runat="server" CssClass="SeguFijoLabel" Text="Valores por aplicar: " Visible="true" />
+                            <asp:Label ID="lblValorAprob" runat="server" CssClass="SeguFijoLabel" Visible="true" />     
+                        </div>
                     </div>
                 </div>
-                 <div class="form-row" >
-      <div class="form-group">
-          <asp:Label ID="lblanoA" runat="server" Text="Perido plantilla:" CssClass="SeguFijoLabel" />
-          <asp:TextBox ID="txtanoA" runat="server" TextMode="Number" CssClass="textBoxDatosIngreso" />
-     </div>
-     <div class="form-group">
-         <asp:Label ID="lblBusFecIniRangoA" runat="server" Text="Fecha inicio Acumulado :" CssClass="SeguFijoLabel" />
-         <asp:TextBox ID="txtBusFecIniRangoA" runat="server" TextMode="Date" CssClass="textBoxDatosIngreso"  />
-     </div>
-     <div class="form-group">
-         <asp:Label ID="lblBusFecFFRangoA" runat="server" Text="Fecha fin Acumulado:" CssClass="SeguFijoLabel" />
-         <asp:TextBox ID="txtBusFecFFRangoA" runat="server" TextMode="Date" CssClass="textBoxDatosIngreso" />
-     </div>
- </div>
-                <div id="trFiltros" class="form-row" >
-                    <div class="form-group">
-                        <asp:Label ID="lblBusNumRad" runat="server" Text="Núm rad:" CssClass="SeguFijoLabel " />
-                        <asp:TextBox ID="txtBusNumRad" runat="server" CssClass="textBoxDatosIngreso" />
+            </div>
+            <!-- TAB VALORES -->
+            <div class="tab-pane fade" id="Contabilidad" role="tabpanel">
+                <div class="row mb-3">
+                           <div class="col-md-2">
+                               <label>No. Identificación:</label>
+                               <asp:TextBox ID="txtBusNumIc" runat="server" CssClass="form-control" />
+                           </div>   
+                    <div class="col-md-2">
+                        <label>Secuancial Ksctus:</label>
+                        <asp:TextBox ID="txtSecuanK" runat="server" CssClass="form-control" />
+                    </div> 
+                      <div class="col-md-2">
+                      <label>Contingencia:</label>
+                      <asp:DropDownList ID="txtContingenciaC" runat="server" CssClass="form-control">
+                          <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
+                           <asp:ListItem Text="General" Value="General" />
+                          <asp:ListItem Text="Accidente de tránsito" Value="Accidente de tránsito" />
+                          <asp:ListItem Text="Maternidad" Value="Maternidad" />
+                          <asp:ListItem Text="Enfermedad profesional" Value="Enfermedad profesional" />
+                          <asp:ListItem Text="Paternidad" Value="Paternidad" />
+                      </asp:DropDownList>
+                  </div>
+                    <div class="col-md-2">
+                        <label>Fecha Acumula (Inicio):</label>
+                        <asp:TextBox ID="txtBusFecIniRangoA" runat="server" CssClass="form-control" TextMode="Date" />
                     </div>
-                    <div class="form-group">
-                        <asp:Label ID="lblBusNumIdent" runat="server" Text="Cédula:" CssClass="SeguFijoLabel" />
-                        <asp:TextBox ID="txtBusNumIdent" runat="server" CssClass="textBoxDatosIngreso" />
+                    <div class="col-md-2">
+                        <label>Fecha Acumula (Fin):</label>
+                        <asp:TextBox ID="txtBusFecFFRangoA" runat="server" CssClass="form-control" TextMode="Date" />
                     </div>
-                    <div class="form-group">
-                        <asp:Label ID="lblRchusi" runat="server" Text="RC Husi:" CssClass="SeguFijoLabel" />
-                        <asp:TextBox ID="txtRchusi" runat="server" CssClass="textBoxDatosIngreso" />
-                    </div>
-                    <div class="form-group">
-                        <asp:Label ID="lblBusFecFF" runat="server" Text="Sec Kactus:" CssClass="SeguFijoLabel"/>
-                        <asp:TextBox ID="txtBusFecFF" runat="server" CssClass="textBoxDatosIngreso" />
-                    </div>
-                   <div class="form-group">
-                        <asp:Label ID="lblContingencia" runat="server" Text="Contingencia:" CssClass="SeguFijoLabel" />
-                        <asp:DropDownList ID="txtContingencia" runat="server" CssClass="dropdownOpciones">
-                            <asp:ListItem Text="" Value="" />
-                            <asp:ListItem Text="General" Value="General" />
-                            <asp:ListItem Text="Accidente de tránsito" Value="Accidente de tránsito" />
-                            <asp:ListItem Text="Maternidad" Value="Maternidad" />
-                            <asp:ListItem Text="Enfermedad profesional" Value="Enfermedad profesional" />
-                            <asp:ListItem Text="Paternidad" Value="Paternidad" />
-                        </asp:DropDownList>
-                    </div>
-                    <div class="form-group">
-                        <asp:Label ID="lblBusFecIni" runat="server" Text="Fecha inicio:" CssClass="SeguFijoLabel"/>
-                        <asp:TextBox ID="txtBusFecIni" runat="server" TextMode="Date" CssClass="textBoxDatosIngreso" />
-                    </div>
-                    <div class="form-group">
-                        <asp:Label ID="lblEstado" runat="server" Text="Estado:" CssClass="SeguFijoLabel" />
-                        <asp:DropDownList ID="txtEstadoCargue" runat="server" CssClass="dropdownOpciones">
-                             <asp:ListItem Text="" Value="" />
-                            <asp:ListItem Text="PAGADA" Value="1" />
-                            <asp:ListItem Text="CXC" Value="2" />
-                            <asp:ListItem Text="CASTIGADA" Value="3" />
-                            <asp:ListItem Text="GASTO" Value="4" />
-                            <asp:ListItem Text="CXC PAGO PARCIAL" Value="5" />    
-                            <asp:ListItem Text="DP" Value="6" />  
-                        </asp:DropDownList>
+                      <div class="form-row mt-4" style="display: flex; flex-direction: column; align-items: center; gap: 15px;">
+                        <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 15px;">
+                            <asp:Label ID="lblValorC" runat="server" CssClass="SeguFijoLabel" Text="Valor Contable: " Visible="true" />
+                            <asp:Label ID="lblValorCC" runat="server" CssClass="SeguFijoLabel" Visible="true" />
+                            <asp:Label ID="lblTotalR" runat="server" CssClass="SeguFijoLabel" Text="Total Registros: " Visible="true" />
+                            <asp:Label ID="lblTotalRR" runat="server" CssClass="SeguFijoLabel" Visible="true" />
+                            <asp:Label ID="lblValN" runat="server" CssClass="SeguFijoLabel" Text="Valores no contabilizados: " Visible="true" />
+                            <asp:Label ID="lblValNN" runat="server" CssClass="SeguFijoLabel" Visible="true" />     
+                            <asp:Label ID="lblTotalRN" runat="server" CssClass="SeguFijoLabel" Text="Total Registros no contabilizados: " Visible="true" />
+                            <asp:Label ID="lblTotalRNN" runat="server" CssClass="SeguFijoLabel" Visible="true" />
+                        </div>
                     </div>
                 </div>
-                <div class="form-actions">
-                    <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
                 </div>
-                <div class="form-row">
-                        <asp:Label ID="lblValorInc" runat="server" CssClass="SeguFijoLabel" Text="CXC: "  Visible="true"/>
-                        <asp:Label ID="lblValor" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
-                         <asp:Label ID="lblValordD" runat="server" CssClass="SeguFijoLabel" Text="Valor contable: "  Visible="true"/>
-                        <asp:Label ID="lblValord" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
-                        <asp:Label ID="lblValorAp" runat="server" CssClass="SeguFijoLabel" Text="valor pagado eps_rc: "  Visible="true"/>
-                        <asp:Label ID="lblValorAprob" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
+            <!-- TAB OPCIONES -->
+            <div class="tab-pane fade" id="Estados" role="tabpanel">
+                   <div class="row mb-3">
+                    <div class="col-md-3">
+                    <label>Estado Cargue:</label>
+                    <asp:DropDownList ID="txtEstados" runat="server" CssClass="form-control">
+                        <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
+                        <asp:ListItem Text="Pagada" Value="1"></asp:ListItem>
+                        <asp:ListItem Text="CXC" Value="2"></asp:ListItem>
+                        <asp:ListItem Text="Castigada" Value="3"></asp:ListItem>
+                        <asp:ListItem Text="CXC  Parcial" Value="5"></asp:ListItem>
+                        <asp:ListItem Text="DP" Value="6"></asp:ListItem>
+                    </asp:DropDownList>
+                </div>
+                    <div class="col-md-3">
+                       <label>Fecha Acumula (Inicio):</label>
+                       <asp:TextBox ID="txtFecRangoI" runat="server" CssClass="form-control" TextMode="Date" />
+                   </div>
+                    <div class="col-md-3">
+                       <label>Fecha Acumula (Fin):</label>
+                       <asp:TextBox ID="txtFecRangoF" runat="server" CssClass="form-control" TextMode="Date" />
+                   </div>
+                        <div id="divCXC" runat="server" class="form-row mt-4" 
+                         style="display: flex; flex-direction: column; align-items: center; gap: 15px;" visible="false">
+                        <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 15px;">
+                            <asp:Label ID="lblCxcc" runat="server" CssClass="SeguFijoLabel" Text="CXC:" />
+                            <asp:Label ID="lblCXC" runat="server" CssClass="SeguFijoLabel" />
+                            <asp:Label ID="lblTCXC" runat="server" CssClass="SeguFijoLabel" Text="Total Registros:" />
+                            <asp:Label ID="lblTTcxc" runat="server" CssClass="SeguFijoLabel" />
+                            <asp:Label ID="lblSum" runat="server" CssClass="SeguFijoLabel" Text="Valor contable:" />
+                            <asp:Label ID="lblSumc" runat="server" CssClass="SeguFijoLabel" />
+                        </div>
                     </div>
-                         <div class="form-row">
-                            <asp:Label ID="lblCant" runat="server" CssClass="SeguFijoLabel" Text="cantidad incapacidades: " Visible="true" />
-                            <asp:Label ID="lblCantidad" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>                  
-                            <asp:Label ID="lblMayores" runat="server" CssClass="SeguFijoLabel" Text="mayores valores: " Visible="true" />
-                            <asp:Label ID="lblMayoresC" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>  
-                            <asp:Label ID="lblMenores" runat="server" CssClass="SeguFijoLabel" Text="menores valores: " Visible="true" />
-                            <asp:Label ID="lblMenoresC" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
-                            <asp:Label ID="lblDoblesP2" runat="server" CssClass="SeguFijoLabel" Text="Dobles pagos: " Visible="true" />
-                            <asp:Label ID="lblDoblesP" runat="server" CssClass="SeguFijoLabel"  Visible="true"/>
-                          </div>           
-                <div class="form-row">
-                    <asp:Label ID="lblRcR" runat="server" CssClass="SeguFijoLabel" Text="Recibo Caja reportado Cartera: "  Visible="false"/>
-                    <asp:Label ID="lblRcRR" runat="server" CssClass="SeguFijoLabel" Visible="false"/>
-                    <asp:Label ID="lblRcT" runat="server" CssClass="SeguFijoLabel" Text="Valor recibo caja aplicado: " Visible="false"/>
-                    <asp:Label ID="lblRcTT" runat="server" CssClass="SeguFijoLabel" Visible="false"/>
-                    <asp:Label ID="lblDifere" runat="server" CssClass="SeguFijoLabel" Text="Diferencia por aplicar" Visible="false"/>
-                    <asp:Label ID="lblDiferee" runat="server" CssClass="SeguFijoLabel" Visible="false"/>
-                </div>
-                <table style="width:100%; margin-top:10px;">
+
+                    </div>
+                  </div>
+              <!-- TAB Historial -->
+                                     <div class="tab-pane fade" id="Historia" role="tabpanel">
+                        <div class="row mb-3">
+
+                            <div class="col-md-3">
+                                <label>Estado Cargue:</label>
+                                <asp:DropDownList ID="ddlEstado" runat="server" CssClass="form-control" AutoPostBack="True">
+                                    <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
+                                    <asp:ListItem Text="Pagada" Value="1"></asp:ListItem>
+                                    <asp:ListItem Text="CXC" Value="2"></asp:ListItem>
+                                    <asp:ListItem Text="Castigada" Value="3"></asp:ListItem>
+                                    <asp:ListItem Text="CXC Parcial" Value="5"></asp:ListItem>
+                                    <asp:ListItem Text="DP" Value="6"></asp:ListItem>
+                                </asp:DropDownList>
+                            </div>
+                            <div class="col-md-3">
+                                <label>Informe:</label>
+                                <asp:DropDownList ID="ddlInforme" runat="server" CssClass="form-control">
+                                    <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
+                                </asp:DropDownList>
+                            </div>
+                            <div class="col-md-2">
+                                <label>No. Identificación:</label>
+                                <asp:TextBox ID="txtidentiH" runat="server" CssClass="form-control" />
+                            </div>
+                            <div class="col-md-2">
+                                <label>Secuencial Ksctus:</label>
+                                <asp:TextBox ID="txtSecuaH" runat="server" CssClass="form-control" />
+                            </div>
+                            <div class="col-md-3">
+                                <label>Fecha Acumula (Inicio):</label>
+                                <asp:TextBox ID="txtFecI" runat="server" CssClass="form-control" TextMode="Date" />
+                            </div>
+                            <div class="col-md-3">
+                                <label>Fecha Acumula (Fin):</label>
+                                <asp:TextBox ID="txtFecF" runat="server" CssClass="form-control" TextMode="Date" />
+                            </div>
+
+                        </div>
+
+                    <!-- Resumen -->
+                        <div id="div1" runat="server" class="form-row mt-4"
+                             style="display: flex; flex-direction: column; align-items: center; gap: 15px;">
+                            <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 15px;">
+
+                                <asp:Label ID="lblCXCCH" runat="server" CssClass="SeguFijoLabel" Text="CXC:" Visible="false" />
+                                <asp:Label ID="lblCXTCH" runat="server" CssClass="SeguFijoLabel" Visible="false" />
+
+                                <asp:Label ID="lblPagadoH" runat="server" CssClass="SeguFijoLabel" Text="Pagado:" Visible="false" />
+                                <asp:Label ID="lblPagadoTH" runat="server" CssClass="SeguFijoLabel" Visible="false" />
+
+                                <asp:Label ID="lblTotalHR" runat="server" CssClass="SeguFijoLabel" Text="Total Registros:" Visible="false" />
+                                <asp:Label ID="lblTotalHRR" runat="server" CssClass="SeguFijoLabel" Visible="false" />
+
+                                <asp:Label ID="lblaValorTH" runat="server" CssClass="SeguFijoLabel" Text="Valor contable:" Visible="false" />
+                                <asp:Label ID="lblaValorTTH" runat="server" CssClass="SeguFijoLabel" Visible="false" />
+
+                            </div>
+                        </div>
+                     </div>
+                            <div class="d-flex justify-content-center gap-3 mt-3">
+                                <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="btn btn-primary px-4" />
+                                <asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="btn btn-secondary px-4" />
+                            </div>
+                          </div>
+   </div>
+    <!-- Labels de resultados -->
+
+            <table style="width:90%; margin-top:10px; margin-left:auto; margin-right:auto;">
                     <tr>
                         <td colspan="6">
                             <asp:Image ID="imgError" runat="server" ImageUrl="~/Imagenes/error.jpg" Height="20px" Visible="false" />
@@ -225,28 +541,36 @@
                         </td>
                     </tr>
                 </table>
-                <div style="text-align: center; margin-top: 20px;">
-    <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CssClass="Grilla"
-        CellPadding="4" ForeColor="#333333" GridLines="None" ShowFooter="True" PageSize="14"
-        Width="70%" AllowPaging="True" AllowSorting="true"
-        OnPageIndexChanging="grdConfi_PageIndexChanging"
-        DataKeyNames="SECUENCIAL_KACTUS,NO_RADICACION">
-        <AlternatingRowStyle CssClass="alt" />
-        <Columns>
-            <asp:BoundField DataField="NO_RADICACION" HeaderText="NO_RADICACION" Visible="False" />
-            <asp:BoundField DataField="NO_RADICACION" HeaderText="Número radicación" />
-            <asp:BoundField DataField="SECUENCIAL_KACTUS" HeaderText="Sec Kactus" />
-            <asp:BoundField DataField="NO_IDENTIFICACION" HeaderText="Identificación" />
-            <asp:BoundField DataField="EPS" HeaderText="Entidad" />
-            <asp:BoundField DataField="FECHA_INICIO_INCAPACIDAD" HeaderText="Fecha inicio" DataFormatString="{0:dd/MM/yyyy}" />
-            <asp:BoundField DataField="FECHA_FIN_INCAPACIDAD" HeaderText="Fecha fin" DataFormatString="{0:dd/MM/yyyy}" />
-            <asp:BoundField DataField="DIAS_INCAPACIDAD" HeaderText="Días" />
-            <asp:BoundField DataField="CONTINGENCIA" HeaderText="Contingencia" />
-            <asp:BoundField DataField="ESTADO_FINAL_PROCESO" HeaderText="Estado incapacidad" />
-            <asp:BoundField DataField="RC_HUSI" HeaderText="Rc Husi" />
-            <asp:BoundField DataField="VALOR_CONTABILIDAD" HeaderText="Valor Contable" />
-            <asp:BoundField DataField="VALOR_APROBADO" HeaderText="Valor Aprobado" />
-                        <asp:TemplateField HeaderText="Seleccionar">
+    <!-- GridView de resultados -->
+    <div class="mt-4 text-center">
+        <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CssClass="Grilla"
+            CellPadding="4" ForeColor="#333" GridLines="None" PageSize="14" AllowPaging="True" AllowSorting="True"
+            OnPageIndexChanging="grdConfi_PageIndexChanging"
+            DataKeyNames="SECUENCIAL_KACTUS,NO_RADICACION"  style="width:80%; margin:auto;">
+            <Columns>
+                <asp:BoundField DataField="NO_RADICACION" HeaderText="Número radicación" />
+                <asp:BoundField DataField="SECUENCIAL_KACTUS" HeaderText="Sec Kactus" />
+                <asp:BoundField DataField="NO_IDENTIFICACION" HeaderText="Identificación" />
+                <asp:BoundField DataField="FECHA_INICIO_INCAPACIDAD" HeaderText="Inicio" DataFormatString="{0:dd/MM/yyyy}" />
+                <asp:BoundField DataField="FECHA_FIN_INCAPACIDAD" HeaderText="Fin" DataFormatString="{0:dd/MM/yyyy}" />
+                <asp:BoundField DataField="DIAS_INCAPACIDAD" HeaderText="Días Incap" />
+                <asp:BoundField DataField="CANTIDAD" HeaderText="Días Contab"/>
+                <asp:BoundField DataField="FECHA_PAGO_CONTABILIZACIÓN" HeaderText="Fecha Pago"  DataFormatString="{0:dd/MM/yyyy}" />
+                <asp:BoundField DataField="ESTADO_FINAL_PROCESO" HeaderText="Estado" />
+                <asp:BoundField DataField="RC_HUSI" HeaderText="RC Husi" />
+                <asp:BoundField DataField="VALOR_CONTABILIDAD" HeaderText="Valor Contable" />
+                <asp:BoundField DataField="FECHA_ACUMULA" HeaderText="Fecha Contable" DataFormatString="{0:dd/MM/yyyy}"  />
+          <asp:TemplateField HeaderText="Valor Aprobado">
+    <ItemTemplate>
+        <%# If(Eval("VALOR_APROBADO") Is Nothing OrElse Eval("VALOR_APROBADO") Is DBNull.Value, "",
+            If(Eval("VALOR_APROBADO").ToString().Contains("."), Eval("VALOR_APROBADO").ToString().Split("."c)(0), Eval("VALOR_APROBADO").ToString())) %>
+    </ItemTemplate>
+    <ItemStyle />
+</asp:TemplateField>
+
+
+        
+                <asp:TemplateField HeaderText="Seleccionar">
                 <ItemTemplate>
                     <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server"
                         AlternateText="Seleccionar"
@@ -260,11 +584,10 @@
                 <HeaderStyle HorizontalAlign="Center" />
                 <ItemStyle HorizontalAlign="Center" />
             </asp:TemplateField>
-
-        </Columns>
-    </asp:GridView>
-</div>
-            </td>
+            </Columns>
+        </asp:GridView>
+    </div>
+     </td>
         </tr>
     </table>        
    <div style="display: flex; justify-content: center; gap: 20px; margin-top: 20px;">
@@ -284,5 +607,38 @@
         CssClass="btn-exportar"
         Visible="false" />
 </div>
+        <!-- Campo oculto para saber qué tab está activo -->
+    <input type="hidden" id="activeTab" name="activeTab" value="general" />
 
+    <!-- Script para actualizar el tab activo -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const hiddenInput = document.getElementById("activeTab");
+            const tabLinks = document.querySelectorAll('[data-bs-toggle="tab"]');
+            const tabContainer = document.getElementById("filtrosTabs");
+
+  
+            const lastTab = sessionStorage.getItem("activeTab");
+            if (lastTab) {
+                const tabButton = tabContainer.querySelector(`[data-bs-target="#${lastTab}"]`);
+                if (tabButton) {
+                    const tab = new bootstrap.Tab(tabButton);
+                    tab.show();
+                    hiddenInput.value = lastTab;
+                }
+            }
+
+  
+            tabLinks.forEach(tab => {
+                tab.addEventListener("shown.bs.tab", function (e) {
+                    const activeTabId = e.target.getAttribute("data-bs-target").replace("#", "");
+                    hiddenInput.value = activeTabId;
+                    sessionStorage.setItem("activeTab", activeTabId); 
+                });
+            });
+        });
+    </script>
 </asp:Content>
+
+
+

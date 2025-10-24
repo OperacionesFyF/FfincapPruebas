@@ -1,18 +1,19 @@
-﻿Imports System.IO
-Imports System.Numerics
-Imports iText.Kernel.Pdf
-Imports iText.Layout
-Imports iText.Layout.Element
-Imports iText.Layout.Properties
-Imports iText.Kernel.Colors
-Imports iText.IO.Font.Constants
-Imports iText.Kernel.Font
-Imports iText.Layout.Borders
+﻿Imports System.Data
+Imports System.Data.SqlClient
+Imports System.IO
 Imports System.Linq
-Imports DocumentFormat.OpenXml.Spreadsheet
-Imports System.Data
+Imports System.Numerics
 Imports System.Web.UI
 Imports System.Web.UI.Control
+Imports DocumentFormat.OpenXml.Spreadsheet
+Imports iText.IO.Font.Constants
+Imports iText.Kernel.Colors
+Imports iText.Kernel.Font
+Imports iText.Kernel.Pdf
+Imports iText.Layout
+Imports iText.Layout.Borders
+Imports iText.Layout.Element
+Imports iText.Layout.Properties
 Public Class ListadoHistoricoHusi
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -87,166 +88,224 @@ Public Class ListadoHistoricoHusi
     End Function
 #End Region
 #Region "Funciones usuario"
+    Private sqlFinal As String = ""
+
     Private Sub cargarListado()
         Try
-            sql = "SELECT NIT 
-               FROM " & database & "..EMPRESAS 
-               WHERE CODEMP = '" & Session("empresa") & "'"
-            ds = cls.CrearDS(sql)
-            Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
-            sql = "
-WITH CTE AS (
-    SELECT *,
-           ROW_NUMBER() OVER (
-               PARTITION BY SECUENCIAL_KACTUS 
-               ORDER BY DIAS_RECONOCIDOS DESC
-           ) AS rn
-    FROM " & database & "..HISTORIAL_HUSI
-    WHERE NIT = '" & nit & "'
-)
-SELECT TOP 100 *,
-       CASE 
-           WHEN TRY_CAST(REPLACE(PERIODO_PLANTILLA, '.', '') AS INT) < 2025 THEN
-               COALESCE(
-                   TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)), 0
-               ) +
-               COALESCE(
-                   TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_AJUSTE, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)), 0
-               )
-           ELSE
-               COALESCE(
-                   TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(VALOR_CONTABILIDAD, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)), 0
-               )
-       END AS VALOR_TOTAL
-FROM CTE
-WHERE rn = 1
-ORDER BY ANO_RECEPCION DESC"
-
-            ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count = 0 Then
-                reportarAdvertencia("No existe historial")
+            inicializarError()
+            inicializarAdvertencia()
+            inicializarExito()
+            Dim nit As String = ObtenerNitEmpresa(Session("empresa"))
+            If String.IsNullOrEmpty(nit) Then Return
+            ' Obtener historial HUSI
+            Dim dtPrincipal As DataTable = ObtenerHistorialHusi(nit)
+            If dtPrincipal Is Nothing OrElse dtPrincipal.Rows.Count = 0 Then
+                reportarAdvertencia("No existe historial para este NIT.")
             End If
-            grdConfi.DataSource = ds
+            grdConfi.DataSource = dtPrincipal
             grdConfi.DataBind()
-
-            ' Segunda consulta corregida con CTE
-            sql = "
--- Determinar el año a usar (actual o anterior)
-DECLARE @AñoUsado INT;
-
-SELECT @AñoUsado = 
-    CASE 
-        WHEN EXISTS (
-            SELECT 1 
-            FROM HISTORIAL_HUSI 
-            WHERE YEAR(FECHA_PAGO_CONTABILIZACIÓN) = YEAR(GETDATE())
-        ) THEN YEAR(GETDATE())
-        ELSE YEAR(GETDATE()) - 1
-    END;
-
--- Cálculos principales
-WITH Calculos AS (
-    SELECT 
-        -- ValorInc: suma desde HISPAGOS (VALOR_CONTABILIDAD)
-        ISNULL(SUM(CASE WHEN ESTADO_FINAL_PROCESO = 'CXC' 
-                        THEN TRY_CAST(REPLACE(VALOR_CONTABILIDAD, '.', '') AS BIGINT)
-                   END), 0) AS ValorInc,
-
-        -- ValAprob: suma de aprobados del año actual
-        ISNULL(SUM(CASE 
-                        WHEN YEAR(FECHA_PAGO_CONTABILIZACIÓN) = YEAR(GETDATE())
-                             AND ESTADO_CARGUE_INICIAL = 'PAGADA' 
-                             AND ESTADO_FINAL_PROCESO = 'PAGADA'
-                             AND FECHA_ACUMULA IS NOT NULL AND LTRIM(RTRIM(FECHA_ACUMULA)) <> ''
-                        THEN TRY_CAST(REPLACE(VALOR_APROBADO, '.', '') AS BIGINT)
-                   END), 0) AS ValAprob,
-
-        -- TotalRegistros
-        COUNT(*) AS TotalRegistros,
-
-        -- TotalPositivos: usa año actual, o si no hay, año anterior
-        ISNULL(SUM(CASE 
-                        WHEN YEAR(FECHA_PAGO_CONTABILIZACIÓN) = @AñoUsado
-                             AND ESTADO_CARGUE_INICIAL = 'PAGADA'
-                             AND TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) >= 0
-                        THEN TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))
-                   END), 0) AS TotalPositivos,
-
-        -- TotalNegativos: usa año actual, o si no hay, año anterior
-        ISNULL(SUM(CASE 
-                        WHEN YEAR(FECHA_PAGO_CONTABILIZACIÓN) = @AñoUsado
-                             AND ESTADO_CARGUE_INICIAL = 'PAGADA'
-                             AND TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) < 0
-                        THEN TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))
-                   END), 0) AS TotalNegativos,
-
-        -- ValorDoble
-        ISNULL(SUM(CASE WHEN ESTADO_FINAL_PROCESO = 'DP' 
-                        THEN TRY_CAST(REPLACE(VALOR_APROBADO, '.', '') AS BIGINT)
-                   END), 0) AS ValorDoble,
-
-        -- ValorContabilidadAcumActual: suma de VALOR_CONTABILIDAD con FECHA_ACUMULA de este año
-        ISNULL(SUM(CASE 
-                        WHEN YEAR(FECHA_ACUMULA) = YEAR(GETDATE())
-                        THEN TRY_CAST(REPLACE(VALOR_CONTABILIDAD, '.', '') AS BIGINT)
-                   END), 0) AS ValorContabilidadAcumActual
-
-    FROM HISTORIAL_HUSI
-)
-SELECT * FROM Calculos;
-"
-
-            ds = cls.CrearDS(sql)
-
-            If ds.Tables(0).Rows.Count > 0 Then
-                Dim row = ds.Tables(0).Rows(0)
-
-                Me.lblValor.Text = String.Format("{0:n0}", If(IsDBNull(row("ValorInc")), 0, row("ValorInc")))
-                Me.lblValord.Text = String.Format("{0:n0}", If(IsDBNull(row("ValorContabilidadAcumActual")), 0, row("ValorContabilidadAcumActual")))
-                Me.lblValorAprob.Text = String.Format("{0:n0}", If(IsDBNull(row("ValAprob")), 0, row("ValAprob")))
-                Me.lblCantidad.Text = If(IsDBNull(row("TotalRegistros")), 0, row("TotalRegistros")).ToString()
-                Me.lblMayoresC.Text = String.Format("{0:n0}", If(IsDBNull(row("TotalPositivos")), 0, row("TotalPositivos")))
-                Me.lblMenoresC.Text = String.Format("{0:n0}", If(IsDBNull(row("TotalNegativos")), 0, row("TotalNegativos")))
-                Me.lblDoblesP.Text = String.Format("{0:n0}", If(IsDBNull(row("ValorDoble")), 0, row("ValorDoble")))
-            End If
-
+            ' Valores de Cartera y HUSI
+            Dim rowCartera As DataRow = ObtenerValoresCarteraHusi()
+            lblValor.Text = FormatearDecimal(rowCartera("ValorCartera"))
+            lblValord.Text = FormatearDecimal(rowCartera("ValorAprobado"))
+            lblValorAprob.Text = FormatearDecimal(rowCartera("Diferencia"))
+            ' Valores relacionados y no relacionados
+            Dim rowRelacion As DataRow = ObtenerValoresRelacionContabilidad()
+            lblValorCC.Text = FormatearDecimal(rowRelacion("ValorConRelacion"))
+            lblTotalRR.Text = FormatearDecimal(rowRelacion("TotalConRelacion"), True)
+            lblValNN.Text = FormatearDecimal(rowRelacion("ValorSinRelacion"))
+            lblTotalRNN.Text = FormatearDecimal(rowRelacion("TotalSinRelacion"), True)
         Catch ex As Exception
-            reportarError(ex.Message)
+            reportarError("Error en cargarListado: " & ex.Message & " | StackTrace: " & ex.StackTrace)
+        End Try
+    End Sub
+    Private Function ObtenerNitEmpresa(codeMP As String) As String
+        sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = @CodeMP"
+        Dim parametros As New List(Of SqlParameter) From {New SqlParameter("@CodeMP", codeMP)}
+        Dim ds As DataSet = cls.CrearDSParametros(sql, parametros)
+        If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+            reportarAdvertencia("No se encontró NIT para la empresa seleccionada.")
+            Return ""
+        End If
+        Return ds.Tables(0).Rows(0)("NIT").ToString().Trim()
+    End Function
+    Private Function ObtenerHistorialHusi(nit As String) As DataTable
+        sql = "
+        WITH CTE AS (
+            SELECT *, ROW_NUMBER() OVER (PARTITION BY SECUENCIAL_KACTUS ORDER BY DIAS_RECONOCIDOS DESC) AS rn
+            FROM " & database & "..HISTORIAL_HUSI
+            WHERE NIT = @Nit
+        )
+        SELECT TOP 100 
+            CTE.*,
+            C.CANTIDAD
+        FROM CTE
+        LEFT JOIN " & database & "..CONTABILIDAD C 
+            ON CAST(CTE.SECUENCIAL_KACTUS AS VARCHAR(100)) = CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR(100))
+            AND CTE.ORIGEN <> 'EXCEL'
+        WHERE CTE.rn = 1 ;
+         "
+        Dim parametros As New List(Of SqlParameter) From {New SqlParameter("@Nit", nit)}
+        Dim ds As DataSet = cls.CrearDSParametros(sql, parametros)
+        Return If(ds IsNot Nothing AndAlso ds.Tables.Count > 0, ds.Tables(0), Nothing)
+    End Function
+
+    Private Function ObtenerValoresCarteraHusi() As DataRow
+        sql = "
+        WITH CarteraValor AS (
+            SELECT SUM(TRY_CAST(REPLACE(VALOR_PAGADO, ',', '') AS FLOAT)) AS ValorPagado 
+            FROM " & database & "..CARTERA
+        ),
+        HistorialValor AS (
+            SELECT SUM(TRY_CAST(REPLACE(VALOR_APROBADO, ',', '') AS FLOAT)) AS ValorAprobado 
+            FROM " & database & "..HISTORIAL_HUSI
+            WHERE ORIGEN <> 'EXCEL'
+        )
+        SELECT ISNULL(C.ValorPagado,0) AS ValorCartera,
+               ISNULL(H.ValorAprobado,0) AS ValorAprobado,
+               ISNULL(C.ValorPagado,0) - ISNULL(H.ValorAprobado,0) AS Diferencia
+        FROM CarteraValor C CROSS JOIN HistorialValor H;
+    "
+        Dim ds As DataSet = cls.CrearDS(sql)
+        Return If(ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0, ds.Tables(0).Rows(0), Nothing)
+    End Function
+
+    Private Function ObtenerValoresRelacionContabilidad() As DataRow
+        sql = "
+        WITH ValoresConRelacion AS (
+            SELECT 
+                SUM(TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) AS ValorContable,
+                COUNT(*) AS RegistrosRelacionados
+            FROM " & database & "..HISTORIAL_HUSI H
+        ),
+        ValoresSinRelacion AS (
+            SELECT 
+                SUM(TRY_CAST(C.VALOR AS FLOAT)) AS ValorContabilidad,
+                COUNT(*) AS RegistrosNoRelacionados
+            FROM " & database & "..CONTABILIDAD C
+            WHERE NOT EXISTS (
+                SELECT 1 
+                FROM " & database & "..HISTORIAL_HUSI H
+                WHERE H.SECUENCIAL_KACTUS = C.SECUENCIAL_INCAPACIDAD AND ORIGEN <> 'EXCEL'
+            )
+        )
+        SELECT 
+            ISNULL(VR.ValorContable,0) AS ValorConRelacion,
+            ISNULL(VR.RegistrosRelacionados,0) AS TotalConRelacion,
+            ISNULL(VS.ValorContabilidad,0) AS ValorSinRelacion,
+            ISNULL(VS.RegistrosNoRelacionados,0) AS TotalSinRelacion
+        FROM ValoresConRelacion VR 
+        CROSS JOIN ValoresSinRelacion VS;
+              "
+        Dim ds As DataSet = cls.CrearDS(sql)
+        Return If(ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0, ds.Tables(0).Rows(0), Nothing)
+    End Function
+
+    Private Function FormatearDecimal(valor As Object, Optional esEntero As Boolean = False) As String
+        Dim numero As Decimal = If(IsDBNull(valor), 0, Convert.ToDecimal(valor))
+        Return If(esEntero, String.Format("{0:n0}", numero), String.Format("{0:n0}", numero))
+    End Function
+    Protected Sub btnLimpiar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnLimpiar.Click
+        Try
+            Me.txtBusNumRad.Text = ""
+            Me.txtBusNumIdent.Text = ""
+            Me.txtBusFecIni.Text = ""
+            Me.txtBusFecFin.Text = ""
+            Me.txtBusFecFF.Text = ""
+            Me.txtContingencia.SelectedIndex = 0
+            If Me.txtEstados IsNot Nothing Then
+                Me.txtEstados.SelectedIndex = 0
+            End If
+            Me.txtFecRangoI.Text = ""
+            Me.txtFecRangoF.Text = ""
+            Me.txtRchusi.Text = ""
+            Me.txtBusFecIniRango.Text = ""
+            Me.txtBusFecFFRango.Text = ""
+            Me.txtSecua.Text = ""
+            Me.txtidenti.Text = ""
+            Me.txtBusFecIniRangoA.Text = ""
+            Me.txtBusFecFFRangoA.Text = ""
+            Me.txtBusNumIc.Text = ""
+            Me.txtSecuanK.Text = ""
+            If Me.txtContingenciaC IsNot Nothing Then
+                Me.txtContingenciaC.SelectedIndex = 0
+            End If
+            Me.lblValor.Text = "0"
+            Me.lblValord.Text = "0"
+            Me.lblValorAprob.Text = "0"
+            Me.lblCXC.Text = "0"
+            Me.lblTTcxc.Text = "0"
+            Me.lblSumc.Text = "0"
+            Me.lblValorCC.Text = "0"
+            Me.lblTotalRR.Text = "0"
+            Me.lblValNN.Text = "0"
+            Me.lblTotalRNN.Text = "0"
+            Session("whereClause") = Nothing
+            Session("resultadoBusqueda") = Nothing
+            Session("numRadicado") = Nothing
+            Session("SecKactus") = Nothing
+            btnExportarExcel.Visible = False
+            btnExportarPdf.Visible = False
+            If divCXC IsNot Nothing Then
+                divCXC.Visible = False
+            End If
+            inicializarError()
+            inicializarAdvertencia()
+            inicializarExito()
+            cargarListado()
+            reportarExito("Filtros limpiados correctamente. Mostrando listado inicial.")
+        Catch ex As Exception
+            reportarError("Error al limpiar: " & ex.Message)
         End Try
     End Sub
     Protected Sub GridView1_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
-        If e.Row.RowType = DataControlRowType.DataRow Then
-            Dim estado As String = Convert.ToString(DataBinder.Eval(e.Row.DataItem, "ESTADO_FINAL_PROCESO")).ToUpper()
-            Dim valIncapObj = DataBinder.Eval(e.Row.DataItem, "VALOR_HUSI")
-            Dim valAprobadoObj = DataBinder.Eval(e.Row.DataItem, "VALOR_APROBADO")
-            Dim valIncap As Double = 0
-            Dim valAprobado As Double = 0
-            Double.TryParse(valIncapObj.ToString(), valIncap)
-            Double.TryParse(valAprobadoObj.ToString(), valAprobado)
-            Dim celdaValIncap As TableCell = e.Row.Cells(11)
-            Dim celdaValAprobado As TableCell = e.Row.Cells(12)
-            celdaValIncap.ForeColor = System.Drawing.Color.Coral
-            celdaValAprobado.ForeColor = System.Drawing.Color.Green
-            Dim celdaEstado As TableCell = e.Row.Cells(9)
-            Select Case estado
-                Case "CXC"
-                    celdaEstado.BackColor = System.Drawing.Color.LightBlue
-                    celdaEstado.ForeColor = System.Drawing.Color.Black
-                Case "PAGADA"
-                    celdaEstado.BackColor = System.Drawing.Color.LightCoral
-                    celdaEstado.ForeColor = System.Drawing.Color.Black
-                Case "CASTIGADA"
-                    celdaEstado.BackColor = System.Drawing.Color.DarkGray
-                    celdaEstado.ForeColor = System.Drawing.Color.Black
-                Case "CXC PAGO PARCIAL"
-                    celdaEstado.BackColor = System.Drawing.Color.LightGreen
-                    celdaEstado.ForeColor = System.Drawing.Color.Black
-                Case Else
-                    celdaEstado.BackColor = System.Drawing.Color.White
-                    celdaEstado.ForeColor = System.Drawing.Color.Black
-            End Select
-        End If
+        Try
+            If e.Row.RowType = DataControlRowType.DataRow Then
+                If e.Row.Cells.Count < 11 Then
+                    Return
+                End If
+                Dim estado As String = Convert.ToString(DataBinder.Eval(e.Row.DataItem, "ESTADO_FINAL_PROCESO")).ToUpper()
+                Dim valIncapObj = DataBinder.Eval(e.Row.DataItem, "VALOR_CONTABILIDAD")
+                Dim valAprobadoObj = DataBinder.Eval(e.Row.DataItem, "VALOR_APROBADO")
+                Dim valIncap As Double = 0
+                Dim valAprobado As Double = 0
+                If valIncapObj IsNot Nothing AndAlso Not IsDBNull(valIncapObj) Then
+                    Double.TryParse(valIncapObj.ToString(), valIncap)
+                End If
+                If valAprobadoObj IsNot Nothing AndAlso Not IsDBNull(valAprobadoObj) Then
+                    Double.TryParse(valAprobadoObj.ToString(), valAprobado)
+                End If
+                Dim celdaValContabilidad As TableCell = e.Row.Cells(10)
+                Dim celdaValAprobado As TableCell = e.Row.Cells(12)
+                Dim celdaEstado As TableCell = e.Row.Cells(8)
+                celdaValContabilidad.ForeColor = System.Drawing.Color.Coral
+                celdaValAprobado.ForeColor = System.Drawing.Color.Green
+                Select Case estado
+                    Case "CXC"
+                        celdaEstado.BackColor = System.Drawing.Color.LightBlue
+                        celdaEstado.ForeColor = System.Drawing.Color.Black
+                    Case "PAGADA"
+                        celdaEstado.BackColor = System.Drawing.Color.LightCoral
+                        celdaEstado.ForeColor = System.Drawing.Color.Black
+                    Case "CASTIGADA"
+                        celdaEstado.BackColor = System.Drawing.Color.DarkGray
+                        celdaEstado.ForeColor = System.Drawing.Color.Black
+                    Case "CXC  PARCIAL"
+                        celdaEstado.BackColor = System.Drawing.Color.LightGreen
+                        celdaEstado.ForeColor = System.Drawing.Color.Black
+                    Case "DP"
+                        celdaEstado.BackColor = System.Drawing.Color.Orange
+                        celdaEstado.ForeColor = System.Drawing.Color.Black
+                    Case Else
+                        celdaEstado.BackColor = System.Drawing.Color.White
+                        celdaEstado.ForeColor = System.Drawing.Color.Black
+                End Select
+            End If
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine("Error en GridView1_RowDataBound: " & ex.Message)
+        End Try
     End Sub
+
     Private Sub cargarBusqueda()
         Try
             Dim ValorHusi As Decimal = 0
@@ -256,286 +315,816 @@ SELECT * FROM Calculos;
             Dim TotalPositivos As Decimal = 0
             Dim TotalNegativos As Decimal = 0
             Dim nit As String
-            Dim filtros As New List(Of String)
+            Dim filtrosComunes As New List(Of String)
+            Dim filtrosRadicaciones As New List(Of String)
+
             sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             nit = ds.Tables(0).Rows(0)("NIT").ToString()
-            filtros.Add("NIT = '" & nit & "'")
-            If Me.txtBusNumRad.Text.Trim() <> "" Then
-                filtros.Add("NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "'")
+            filtrosComunes.Add("H.NIT = '" & nit & "'")
+            If Me.txtBusNumRad.Text.Trim() <> "" Then filtrosComunes.Add("H.NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "'")
+            If Me.txtBusNumIdent.Text.Trim() <> "" Then filtrosComunes.Add("H.NO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "'")
+            If Me.txtBusFecIni.Text.Trim() <> "" AndAlso Me.txtBusFecFin.Text.Trim() <> "" Then
+                filtrosRadicaciones.Add("R.FECHA_RECEPCION BETWEEN '" & Me.txtBusFecIni.Text.Trim() & "' AND '" & Me.txtBusFecFin.Text.Trim() & "'")
+            ElseIf Me.txtBusFecIni.Text.Trim() <> "" Then
+                filtrosRadicaciones.Add("R.FECHA_RECEPCION >= '" & Me.txtBusFecIni.Text.Trim() & "'")
+            ElseIf Me.txtBusFecFin.Text.Trim() <> "" Then
+                filtrosRadicaciones.Add("R.FECHA_RECEPCION <= '" & Me.txtBusFecFin.Text.Trim() & "'")
             End If
-            If Me.txtBusNumIdent.Text.Trim() <> "" Then
-                filtros.Add("NO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "'")
-            End If
-            If Me.txtBusFecIni.Text.Trim() <> "" Then
-                filtros.Add("FECHA_INICIO_INCAPACIDAD = '" & Me.txtBusFecIni.Text.Trim() & "'")
-            End If
-            If Me.txtBusFecFF.Text.Trim() <> "" Then
-                filtros.Add("SECUENCIAL_KACTUS LIKE '%" & Me.txtBusFecFF.Text.Trim() & "%'")
-            End If
-            If Me.txtRchusi.Text.Trim() <> "" Then
-                filtros.Add("RC_HUSI = '" & Me.txtRchusi.Text.Trim() & "'")
-            End If
-            If Me.txtContingencia.Text.Trim() <> "" Then
-                filtros.Add("CONTINGENCIA LIKE '%" & Me.txtContingencia.Text.Trim() & "%'")
-            End If
-            If Me.txtano.Text.Trim() <> "" Then
-                filtros.Add("ANO_RECEPCION = '" & Me.txtano.Text.Trim() & "'")
-            End If
-            If Me.txtanoA.Text.Trim() <> "" Then
-                Dim periodoFormateado As String = Me.txtanoA.Text.Trim()
-                If periodoFormateado.Length = 4 AndAlso Not periodoFormateado.Contains(".") Then
-                    periodoFormateado = periodoFormateado.Substring(0, 1) & "." & periodoFormateado.Substring(1)
-                End If
-                filtros.Add("PERIODO_PLANTILLA = '" & periodoFormateado & "'")
-            End If
-
-            If txtContingencia.SelectedIndex <> -1 AndAlso txtContingencia.SelectedValue <> "" Then
-                filtros.Add("CONTINGENCIA LIKE '%" & txtContingencia.SelectedValue & "%'")
-            End If
-
-            If txtEstadoCargue.SelectedIndex <> -1 Then
-                Dim estado As String = ""
-                Select Case txtEstadoCargue.SelectedValue
-                    Case "1" : estado = "PAGADA"
-                    Case "2" : estado = "CXC"
-                    Case "3" : estado = "CASTIGADA"
-                    Case "4" : estado = "GASTO"
-                    Case "5" : estado = "CXC PAGO PARCIAL"
-                    Case "6" : estado = "DP"
-                End Select
-                If estado <> "" Then
-                    filtros.Add("ESTADO_FINAL_PROCESO = '" & estado & "'")
-                End If
-            End If
-            If Me.txtBusFecIniRango.Text.Trim() <> "" AndAlso Me.txtBusFecFFRango.Text.Trim() <> "" Then
-                filtros.Add("FECHA_PAGO_CONTABILIZACIÓN BETWEEN '" & Me.txtBusFecIniRango.Text.Trim() & "' AND '" & Me.txtBusFecFFRango.Text.Trim() & "'")
-            ElseIf Me.txtBusFecIniRango.Text.Trim() <> "" Then
-                filtros.Add("FECHA_PAGO_CONTABILIZACIÓN >= '" & Me.txtBusFecIniRango.Text.Trim() & "'")
-            ElseIf Me.txtBusFecFFRango.Text.Trim() <> "" Then
-                filtros.Add("FECHA_PAGO_CONTABILIZACIÓN <= '" & Me.txtBusFecFFRango.Text.Trim() & "'")
-            End If
-
-            If Me.txtBusFecIniRangoA.Text.Trim() <> "" AndAlso Me.txtBusFecFFRangoA.Text.Trim() <> "" Then
-                filtros.Add("FECHA_ACUMULA BETWEEN '" & Me.txtBusFecIniRangoA.Text.Trim() & "' AND '" & Me.txtBusFecFFRangoA.Text.Trim() & "'")
-            ElseIf Me.txtBusFecIniRangoA.Text.Trim() <> "" Then
-                filtros.Add("FECHA_ACUMULA >= '" & Me.txtBusFecIniRangoA.Text.Trim() & "'")
-            ElseIf Me.txtBusFecFFRangoA.Text.Trim() <> "" Then
-                filtros.Add("FECHA_ACUMULA <= '" & Me.txtBusFecFFRangoA.Text.Trim() & "'")
-            End If
-            Dim whereClause As String = String.Join(" AND ", filtros)
-            Session("whereClause") = whereClause
-            sql = "
-SELECT *
-FROM " & database & "..HISTORIAL_HUSI
-" & If(whereClause <> "", "WHERE " & whereClause, "") & "
-ORDER BY ANO_RECEPCION DESC"
+            If Me.txtBusFecFF.Text.Trim() <> "" Then filtrosComunes.Add("H.SECUENCIAL_KACTUS LIKE '%" & Me.txtBusFecFF.Text.Trim() & "%'")
 
 
-            ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count = 0 Then
+            If Me.txtContingencia.SelectedIndex <> -1 AndAlso Me.txtContingencia.SelectedValue <> "" Then
+                filtrosComunes.Add("H.CONTINGENCIA LIKE '%" & txtContingencia.SelectedValue & "%'")
+            End If
+
+
+            Dim tabActivo As String = Request.Form("activeTab")
+            If String.IsNullOrEmpty(tabActivo) Then
+                tabActivo = "general"
+            End If
+            Dim sqlFinal As String = ""
+            Dim filtrosCompletos As New List(Of String)(filtrosComunes)
+            Select Case tabActivo.ToLower()
+                Case "general"
+                    Dim filtroFechaRecepcion As String = ""
+                    If Me.txtBusFecIni.Text.Trim() <> "" AndAlso Me.txtBusFecFin.Text.Trim() <> "" Then
+                        filtroFechaRecepcion = "R.FECHA_RECEPCION BETWEEN '" & Me.txtBusFecIni.Text.Trim() & "' AND '" & Me.txtBusFecFin.Text.Trim() & "'"
+                    ElseIf Me.txtBusFecIni.Text.Trim() <> "" Then
+                        filtroFechaRecepcion = "R.FECHA_RECEPCION >= '" & Me.txtBusFecIni.Text.Trim() & "'"
+                    ElseIf Me.txtBusFecFin.Text.Trim() <> "" Then
+                        filtroFechaRecepcion = "R.FECHA_RECEPCION <= '" & Me.txtBusFecFin.Text.Trim() & "'"
+                    End If
+                    Dim condiciones As New List(Of String)(filtrosComunes)
+                    If filtroFechaRecepcion <> "" Then condiciones.Add(filtroFechaRecepcion)
+
+                    sqlFinal = "
+                            SELECT H.*,
+                            C.CANTIDAD
+                            FROM " & database & "..HISTORIAL_HUSI H
+                            INNER JOIN " & database & "..RADICACIONES R 
+                                ON H.NO_RADICACION = R.NO_RADICACION
+                            LEFT JOIN " & database & "..CONTABILIDAD C ON H.SECUENCIAL_KACTUS = C.SECUENCIAL_INCAPACIDAD
+                            " & If(condiciones.Count > 0,
+                                "WHERE " & String.Join(" AND ", condiciones),
+                                "") & "
+                            ORDER BY R.FECHA_RECEPCION DESC, H.ANO_RECEPCION DESC"
+                Case "estados"
+                    Dim condicionesEstados As New List(Of String)
+                    condicionesEstados.Add("H.NIT = '" & nit & "'")
+                    Dim estado As String = ""
+                    Dim campoFecha As String = "H.FECHA_ACUMULA"
+
+                    If txtEstados.SelectedIndex <> -1 AndAlso txtEstados.SelectedValue <> "" Then
+                        Select Case txtEstados.SelectedValue
+                            Case "1"
+                                estado = "PAGADA"
+                                campoFecha = "H.FECHA_PAGO_CONTABILIZACIÓN"
+                            Case "2"
+                                estado = "CXC"
+                                campoFecha = "H.FECHA_ACUMULA"
+                            Case "3"
+                                estado = "CASTIGADA"
+                                campoFecha = "H.FECHA_ACUMULA"
+                            Case "5"
+                                estado = "CXC PAGO PARCIAL"
+                                campoFecha = "H.FECHA_ACUMULA"
+                            Case "6"
+                                estado = "DP"
+                                campoFecha = "H.FECHA_PAGO_CONTABILIZACIÓN"
+                        End Select
+
+                        If estado <> "" Then
+                            condicionesEstados.Add("H.ESTADO_FINAL_PROCESO = '" & estado & "'")
+                        End If
+                    End If
+
+                    If Me.txtFecRangoI.Text.Trim() <> "" AndAlso Me.txtFecRangoF.Text.Trim() <> "" Then
+                        condicionesEstados.Add(campoFecha & " BETWEEN '" & Me.txtFecRangoI.Text.Trim() & "' AND '" & Me.txtFecRangoF.Text.Trim() & "'")
+                    ElseIf Me.txtFecRangoI.Text.Trim() <> "" Then
+                        condicionesEstados.Add(campoFecha & " >= '" & Me.txtFecRangoI.Text.Trim() & "'")
+                    ElseIf Me.txtFecRangoF.Text.Trim() <> "" Then
+                        condicionesEstados.Add(campoFecha & " <= '" & Me.txtFecRangoF.Text.Trim() & "'")
+                    End If
+
+
+                    sqlFinal = "
+                            SELECT H.*,
+                            C.CANTIDAD
+                            FROM " & database & "..HISTORIAL_HUSI H
+                              LEFT JOIN " & database & "..CONTABILIDAD C ON H.SECUENCIAL_KACTUS = C.SECUENCIAL_INCAPACIDAD
+                            " & If(condicionesEstados.Count > 0, "WHERE " & String.Join(" AND ", condicionesEstados), "") & "AND ORIGEN <> 'EXCEL'
+                            ORDER BY " & campoFecha & " DESC, H.ANO_RECEPCION DESC"
+
+
+                Case "pagos"
+                    '--- Filtros sobre HISTORIAL_HUSI ---
+                    Dim filtrosH As New List(Of String)()
+                    filtrosH.Add("H.NIT = '" & nit & "'")
+                    filtrosH.Add("H.FECHA_ACUMULA IS NOT NULL")
+
+                    ' Filtro por No. Identificación
+                    If Me.txtSecua.Text.Trim() <> "" Then
+                        Dim valorSecua As String = Me.txtSecua.Text.Trim()
+                        Dim esNumerico As Long = 0
+                        If Long.TryParse(valorSecua, esNumerico) Then
+                            filtrosH.Add("H.NO_IDENTIFICACION = '" & valorSecua & "'")
+                        Else
+                            filtrosH.Add("H.SECUENCIAL_KACTUS LIKE '%" & valorSecua & "%'")
+                        End If
+                    End If
+
+                    ' Filtro por Secuencial Kactus
+                    If Me.txtidenti.Text.Trim() <> "" Then
+                        filtrosH.Add("H.SECUENCIAL_KACTUS = '" & Me.txtidenti.Text.Trim() & "'")
+                    End If
+
+                    '--- Filtros sobre HISPAGOS ---
+                    If Me.txtRchusi.Text.Trim() <> "" Then
+                        filtrosH.Add("HI.NUMCOMPAG = '" & Me.txtRchusi.Text.Trim() & "'")
+                    End If
+                    If Me.txtBusFecIniRango.Text.Trim() <> "" AndAlso Me.txtBusFecFFRango.Text.Trim() <> "" Then
+                        filtrosH.Add("HI.FECPAG BETWEEN '" & Me.txtBusFecIniRango.Text.Trim() & "' AND '" & Me.txtBusFecFFRango.Text.Trim() & "'")
+                    ElseIf Me.txtBusFecIniRango.Text.Trim() <> "" Then
+                        filtrosH.Add("HI.FECPAG >= '" & Me.txtBusFecIniRango.Text.Trim() & "'")
+                    ElseIf Me.txtBusFecFFRango.Text.Trim() <> "" Then
+                        filtrosH.Add("HI.FECPAG <= '" & Me.txtBusFecFFRango.Text.Trim() & "'")
+                    End If
+                    Dim whereClause As String = If(filtrosH.Count > 0, "WHERE " & String.Join(" AND ", filtrosH), "")
+                    sqlFinal = "
+                        SELECT 
+                            H.NO_RADICACION,
+                            H.SECUENCIAL_KACTUS,
+                            H.NO_IDENTIFICACION,
+                            H.APELLIDOS_NOMBRES,
+                            H.FECHA_INICIO_INCAPACIDAD,
+                            H.FECHA_FIN_INCAPACIDAD,
+                            H.DIAS_INCAPACIDAD,
+                            H.ESTADO_FINAL_PROCESO,
+                            HI.NUMCOMPAG AS RC_HUSI,
+                            H.VALOR_CONTABILIDAD,
+                            H.ESTADO_CARGUE_INICIAL,
+                            H.FECHA_PAGO_CONTABILIZACIÓN,
+                            HI.VALAPR AS VALOR_APROBADO,
+                            HI.NUMDIAREC AS CANTIDAD,
+                            HI.FECPAG AS FECHA_ACUMULA
+                        FROM " & database & "..HISTORIAL_HUSI H
+                        LEFT JOIN " & database & "..RADICACIONES R 
+                            ON H.NO_RADICACION = R.NO_RADICACION
+                        LEFT JOIN " & database & "..HISPAGOS HI 
+                            ON R.NUMRAD = HI.NUMRAD
+                        LEFT JOIN " & database & "..CARTERA C 
+                            ON CAST(C.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
+                        " & whereClause & " ADN ORIGEN <> 'EXCEL'
+                        ORDER BY COALESCE(HI.FECPAG, H.FECHA_PAGO_CONTABILIZACIÓN, H.FECHA_ACUMULA) DESC
+                        "
+
+
+                Case "historia"
+                    ' Filtros sobre HISTORIAL_HUSI
+                    Dim filtrosHistoria As New List(Of String)()
+                    filtrosHistoria.Add("H.NIT = '" & nit & "'")
+                    filtrosHistoria.Add("H.ORIGEN LIKE '%EXCEL%'")
+                    If Me.txtSecuaH.Text.Trim() <> "" Then
+                        filtrosHistoria.Add("H.SECUENCIAL_KACTUS LIKE '%" & Me.txtSecuaH.Text.Trim() & "%'")
+                    End If
+                    If Me.ddlInforme.SelectedValue.Trim() <> "" Then
+                        filtrosHistoria.Add("H.OBSERVACIONES = '" & Me.ddlInforme.SelectedValue.Trim().Replace("'", "''") & "'")
+                    End If
+                    ' Filtro por No. Identificación
+                    If Me.txtidentiH.Text.Trim() <> "" Then
+                        filtrosHistoria.Add("H.NO_IDENTIFICACION LIKE '%" & Me.txtidentiH.Text.Trim() & "%'")
+                    End If
+
+                    ' Filtro por Estado de cargue
+                    If Me.ddlEstado.SelectedValue <> "" Then
+                        Dim estadoValor As String = ""
+                        Select Case Me.ddlEstado.SelectedValue
+                            Case "1" : estadoValor = "PAGADA"
+                            Case "2" : estadoValor = "CXC"
+                            Case "3" : estadoValor = "CASTIGADA"
+                            Case "5" : estadoValor = "CXC PARCIAL"
+                            Case "6" : estadoValor = "DP"
+                        End Select
+                        If estadoValor <> "" Then
+                            filtrosHistoria.Add("H.ESTADO_FINAL_PROCESO = '" & estadoValor & "'")
+                        End If
+                    End If
+
+                    ' Filtro por Fecha Pago Contabilización
+                    If Me.txtBusFecIniRango.Text.Trim() <> "" AndAlso Me.txtBusFecFFRango.Text.Trim() <> "" Then
+                        filtrosHistoria.Add("H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '" & Me.txtBusFecIniRango.Text.Trim() & "' AND '" & Me.txtBusFecFFRango.Text.Trim() & "'")
+                    ElseIf Me.txtBusFecIniRango.Text.Trim() <> "" Then
+                        filtrosHistoria.Add("H.FECHA_PAGO_CONTABILIZACIÓN >= '" & Me.txtBusFecIniRango.Text.Trim() & "'")
+                    ElseIf Me.txtBusFecFFRango.Text.Trim() <> "" Then
+                        filtrosHistoria.Add("H.FECHA_PAGO_CONTABILIZACIÓN <= '" & Me.txtBusFecFFRango.Text.Trim() & "'")
+                    End If
+
+                    ' Filtro por Fecha Acumula
+                    If Me.txtFecI.Text.Trim() <> "" AndAlso Me.txtFecF.Text.Trim() <> "" Then
+                        filtrosHistoria.Add("H.FECHA_ACUMULA BETWEEN '" & Me.txtFecI.Text.Trim() & "' AND '" & Me.txtFecF.Text.Trim() & "'")
+                    ElseIf Me.txtFecI.Text.Trim() <> "" Then
+                        filtrosHistoria.Add("H.FECHA_ACUMULA >= '" & Me.txtFecI.Text.Trim() & "'")
+                    ElseIf Me.txtFecF.Text.Trim() <> "" Then
+                        filtrosHistoria.Add("H.FECHA_ACUMULA <= '" & Me.txtFecF.Text.Trim() & "'")
+                    End If
+
+                    ' Construcción del WHERE (SIEMPRE habrá al menos 2 condiciones por defecto)
+                    Dim whereHistoria As String = "WHERE " & String.Join(" AND ", filtrosHistoria)
+
+                    ' Consulta final - ASIGNACIÓN CORRECTA
+                    sqlFinal = "
+        SELECT 
+            H.NO_RADICACION,
+            H.SECUENCIAL_KACTUS,
+            H.NO_IDENTIFICACION,
+            H.APELLIDOS_NOMBRES,
+            H.FECHA_INICIO_INCAPACIDAD,
+            H.FECHA_FIN_INCAPACIDAD,
+            H.DIAS_INCAPACIDAD,
+            H.ESTADO_FINAL_PROCESO,
+            H.RC_HUSI,
+            H.VALOR_CONTABILIDAD,
+            H.ESTADO_CARGUE_INICIAL,
+            H.FECHA_PAGO_CONTABILIZACIÓN,
+            H.VALOR_APROBADO,
+            H.DIAS_CONTABILIDAD AS CANTIDAD,
+            H.FECHA_ACUMULA
+        FROM " & database & "..HISTORIAL_HUSI H
+        " & whereHistoria & " 
+        ORDER BY H.FECHA_ACUMULA DESC
+    "
+
+                Case "contabilidad"
+                    If Me.txtBusFecIniRangoA.Text.Trim() <> "" AndAlso Me.txtBusFecFFRangoA.Text.Trim() <> "" Then
+                        filtrosCompletos.Add("C.FECHA_ACUMULA BETWEEN '" & Me.txtBusFecIniRangoA.Text.Trim() & "' AND '" & Me.txtBusFecFFRangoA.Text.Trim() & "'")
+                    End If
+                    If Me.txtBusNumIc.Text.Trim() <> "" Then
+                        filtrosCompletos.Add("H.NO_IDENTIFICACION = '" & Me.txtBusNumIc.Text.Trim() & "'")
+                    End If
+                    If Me.txtSecuanK.Text.Trim() <> "" Then
+                        filtrosCompletos.Add("H.SECUENCIAL_KACTUS = '" & Me.txtSecuanK.Text.Trim() & "'")
+                    End If
+                    If Me.txtContingenciaC.SelectedIndex <> -1 AndAlso Me.txtContingenciaC.SelectedValue <> "" Then
+                        filtrosCompletos.Add("C.NOMBRE_CONCEPTO LIKE '%" & txtContingenciaC.SelectedValue & "%'")
+                    End If
+
+                    sqlFinal = "
+                        SELECT 
+                            H.NO_RADICACION,
+                            H.SECUENCIAL_KACTUS,
+                            H.NO_IDENTIFICACION,
+                            H.FECHA_INICIO_INCAPACIDAD,
+                            H.FECHA_FIN_INCAPACIDAD,
+                            C.CANTIDAD,
+                            H.DIAS_INCAPACIDAD,
+                            H.FECHA_PAGO_CONTABILIZACIÓN,
+                            H.ESTADO_FINAL_PROCESO,
+                            H.RC_HUSI,
+                            COALESCE(C.VALOR, H.VALOR_CONTABILIDAD) AS VALOR_CONTABILIDAD,
+                            H.VALOR_APROBADO, 
+                            H.ESTADO_CARGUE_INICIAL,
+                            C.FECHA_ACUMULA
+                        FROM " & database & "..
+                        H
+                        LEFT JOIN " & database & "..CONTABILIDAD C ON H.SECUENCIAL_KACTUS = C.SECUENCIAL_INCAPACIDAD
+                        LEFT JOIN " & database & "..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
+                        " & If(filtrosCompletos.Count > 0, "WHERE " & String.Join(" AND ", filtrosCompletos), "") & "AND ORIGEN <> 'EXCEL'
+                        ORDER BY C.FECHA_ACUMULA DESC"
+            End Select
+            If String.IsNullOrWhiteSpace(sqlFinal) Then
+                reportarError("No se pudo determinar el tab activo o la consulta está vacía.")
+                Exit Sub
+            End If
+            ds = cls.CrearDS(sqlFinal)
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
+                grdConfi.DataSource = Nothing
+                grdConfi.DataBind()
+                Me.lblValor.Text = "0"
+                Me.lblValord.Text = "0"
+                Me.lblValorAprob.Text = "0"
+                btnExportarExcel.Visible = False
+                btnExportarPdf.Visible = False
+                Exit Sub
             End If
-            Me.grdConfi.DataSource = ds
-            Me.grdConfi.DataBind()
-            sql = "
-DECLARE @AñoUsado INT;
 
-SELECT @AñoUsado = 
-    CASE 
-        WHEN EXISTS (
-            SELECT 1 
-            FROM HISTORIAL_HUSI 
-            WHERE YEAR(FECHA_PAGO_CONTABILIZACIÓN) = YEAR(GETDATE())
-        ) THEN YEAR(GETDATE())
-        ELSE YEAR(GETDATE()) - 1
-    END;
-
-WITH Calculos AS (
-    SELECT 
-        ISNULL(SUM(CASE 
-                        WHEN ESTADO_FINAL_PROCESO = 'CXC' THEN TRY_CAST(REPLACE(VALOR_CONTABILIDAD, '.', '') AS BIGINT)
-                   END), 0) AS ValorInc,
-
-        ISNULL(SUM(CASE 
-                        WHEN YEAR(FECHA_PAGO_CONTABILIZACIÓN) = YEAR(GETDATE())
-                             AND ESTADO_CARGUE_INICIAL = 'PAGADA' 
-                             AND ESTADO_FINAL_PROCESO = 'PAGADA'
-                             AND FECHA_ACUMULA IS NOT NULL 
-                             AND LTRIM(RTRIM(CONVERT(VARCHAR(50), FECHA_ACUMULA))) <> ''
-                        THEN TRY_CAST(REPLACE(VALOR_APROBADO, '.', '') AS BIGINT)
-                   END), 0) AS ValAprob,
-
-        COUNT(*) AS TotalRegistros,
-
-        ISNULL(SUM(CASE 
-                        WHEN YEAR(FECHA_PAGO_CONTABILIZACIÓN) = @AñoUsado
-                             AND ESTADO_CARGUE_INICIAL = 'PAGADA'
-                             AND TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) >= 0
-                        THEN TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))
-                   END), 0) AS TotalPositivos,
-
-        ISNULL(SUM(CASE 
-                        WHEN YEAR(FECHA_PAGO_CONTABILIZACIÓN) = @AñoUsado
-                             AND ESTADO_CARGUE_INICIAL = 'PAGADA'
-                             AND TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2)) < 0
-                        THEN TRY_CAST(NULLIF(LTRIM(RTRIM(REPLACE(REPLACE(DIF_VALOR_EPS_HUSI, '.', ''), ',', '.'))), '') AS DECIMAL(18,2))
-                   END), 0) AS TotalNegativos,
-
-        ISNULL(SUM(CASE 
-                        WHEN ESTADO_FINAL_PROCESO = 'DP' THEN TRY_CAST(REPLACE(VALOR_APROBADO, '.', '') AS BIGINT)
-                   END), 0) AS ValorDoble,
-
-        ISNULL(SUM(CASE 
-                        WHEN YEAR(FECHA_ACUMULA) = YEAR(GETDATE())
-                             AND FECHA_ACUMULA IS NOT NULL 
-                             AND LTRIM(RTRIM(CONVERT(VARCHAR(50), FECHA_ACUMULA))) <> ''
-                        THEN TRY_CAST(REPLACE(VALOR_CONTABILIDAD, '.', '') AS BIGINT)
-                   END), 0) AS ValorContabilidadAcumActual
-
-    FROM HISTORIAL_HUSI
-    " & If(whereClause <> "", "WHERE " & whereClause, "") & "
-)
-SELECT * FROM Calculos;"
-
-
-            ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count > 0 Then
-                Dim row = ds.Tables(0).Rows(0)
-                Me.lblValor.Text = String.Format("{0:n0}", If(IsDBNull(row("ValorInc")), 0, row("ValorInc")))
-                Me.lblValord.Text = String.Format("{0:n0}", If(IsDBNull(row("ValorContabilidadAcumActual")), 0, row("ValorContabilidadAcumActual")))
-                Me.lblValorAprob.Text = String.Format("{0:n0}", If(IsDBNull(row("ValAprob")), 0, row("ValAprob")))
-                Me.lblCantidad.Text = If(IsDBNull(row("TotalRegistros")), 0, row("TotalRegistros")).ToString()
-                Me.lblMayoresC.Text = String.Format("{0:n0}", If(IsDBNull(row("TotalPositivos")), 0, row("TotalPositivos")))
-                Me.lblMenoresC.Text = String.Format("{0:n0}", If(IsDBNull(row("TotalNegativos")), 0, row("TotalNegativos")))
-                Me.lblDoblesP.Text = String.Format("{0:n0}", If(IsDBNull(row("ValorDoble")), 0, row("ValorDoble")))
-
+            grdConfi.DataSource = ds
+            grdConfi.DataBind()
+            If tabActivo.ToLower() = "contabilidad" Then
+                OcultarColumnaValorAprobado()
+            Else
+                MostrarColumnaValorAprobado()
             End If
+
+            Select Case tabActivo.ToLower()
+
+                Case "estados"
+                    ds = cls.CrearDS(sqlFinal)
+
+                    divCXC.Visible = False
+
+                    If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                        reportarAdvertencia("No existen registros para los filtros seleccionados.")
+                        grdConfi.DataSource = Nothing
+                        grdConfi.DataBind()
+                        lblCXC.Text = "0"
+                        lblTTcxc.Text = "0"
+                        lblSumc.Text = "0"
+                        Exit Sub
+                    End If
+
+                    grdConfi.DataSource = ds
+                    grdConfi.DataBind()
+
+                    '--- BLOQUE DE SUMATORIA PARA CXC ---
+                    If txtEstados.SelectedValue = "2" Then 'CXC
+                        divCXC.Visible = True
+
+                        Dim sqlSum As String = ""
+
+                        If Me.txtFecRangoI.Text.Trim() <> "" AndAlso Me.txtFecRangoF.Text.Trim() <> "" Then
+                            ' Si filtra por fechas → sumar desde CONTABILIDAD
+                            sqlSum = "
+                                SELECT 
+                                    SUM(
+                                        CASE 
+                                            WHEN H.ESTADO_FINAL_PROCESO = 'CXC' THEN TRY_CAST(C.VALOR AS FLOAT)
+                                            WHEN H.ESTADO_FINAL_PROCESO = 'CXC PARCIAL' THEN 
+                                                TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT) - TRY_CAST(H.VALOR_APROBADO AS FLOAT)
+                                            ELSE 0 
+                                        END
+                                    ) AS SumaValorContable,
+                                    COUNT(*) AS TotalRegistros
+                                FROM " & database & "..CONTABILIDAD C
+                                INNER JOIN " & database & "..HISTORIAL_HUSI H 
+                                    ON H.SECUENCIAL_KACTUS = C.SECUENCIAL_INCAPACIDAD
+                                WHERE (H.ESTADO_FINAL_PROCESO IN ('CXC', 'CXC PARCIAL'))
+                                  AND C.FECHA_ACUMULA BETWEEN '" & Me.txtFecRangoI.Text.Trim() & "' 
+                                                          AND '" & Me.txtFecRangoF.Text.Trim() & "'
+                                  AND H.NIT = '" & nit & "'
+                                "
+                        Else
+                            ' Sin rango de fechas → sumar directamente desde HISTORIAL_HUSI
+                            sqlSum = "
+                                SELECT 
+                                    SUM(
+                                        CASE 
+                                            WHEN H.ESTADO_FINAL_PROCESO = 'CXC' THEN TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)
+                                            WHEN H.ESTADO_FINAL_PROCESO = 'CXC PARCIAL' THEN 
+                                                TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT) - TRY_CAST(H.VALOR_APROBADO AS FLOAT)
+                                            ELSE 0 
+                                        END
+                                    ) AS SumaValorContable,
+                                    COUNT(*) AS TotalRegistros
+                                FROM " & database & "..HISTORIAL_HUSI H
+                                WHERE H.ESTADO_FINAL_PROCESO IN ('CXC', 'CXC PARCIAL')
+                                  AND H.NIT = '" & nit & "'
+                                "
+                        End If
+
+                        Dim dsSum As DataSet = cls.CrearDS(sqlSum)
+                        If dsSum IsNot Nothing AndAlso dsSum.Tables.Count > 0 AndAlso dsSum.Tables(0).Rows.Count > 0 Then
+                            Dim row = dsSum.Tables(0).Rows(0)
+                            Dim sumaValor As Decimal = If(IsDBNull(row("SumaValorContable")), 0, row("SumaValorContable"))
+                            Dim totalRegistrosC As Integer = If(IsDBNull(row("TotalRegistros")), 0, row("TotalRegistros"))
+
+                            lblCXC.Text = String.Format("{0:n0}", sumaValor)
+                            lblTTcxc.Text = totalRegistrosC.ToString()
+                            lblSumc.Text = String.Format("{0:n0}", sumaValor)
+                        Else
+                            lblCXC.Text = "0"
+                            lblTTcxc.Text = "0"
+                            lblSumc.Text = "0"
+                        End If
+                    Else
+                        divCXC.Visible = False
+                    End If
+
+
+
+
+                Case "pagos"
+                    Dim rcFiltro As String = Me.txtRchusi.Text.Trim()
+                    Dim fechaIni As String = Me.txtBusFecIniRango.Text.Trim()
+                    Dim fechaFin As String = Me.txtBusFecFFRango.Text.Trim()
+
+                    ' --- Filtros generales ---
+                    Dim filtrosHistorial As New List(Of String)()
+                    Dim filtrosCartera As New List(Of String)()
+
+                    ' Filtro RC
+                    If rcFiltro <> "" Then
+                        filtrosCartera.Add("CAST(RECIBO_CAJA AS VARCHAR(50)) = '" & rcFiltro & "'")
+                        filtrosHistorial.Add("HI.NUMCOMPAG = '" & rcFiltro & "'")
+                    End If
+
+                    ' Filtro fecha
+                    If fechaIni <> "" AndAlso fechaFin <> "" Then
+                        filtrosCartera.Add("FECHA_PAGO BETWEEN '" & fechaIni & "' AND '" & fechaFin & "'")
+                        filtrosHistorial.Add("HI.FECPAG BETWEEN '" & fechaIni & "' AND '" & fechaFin & "'")
+                    ElseIf fechaIni <> "" Then
+                        filtrosCartera.Add("FECHA_PAGO >= '" & fechaIni & "'")
+                        filtrosHistorial.Add("HI.FECPAG >= '" & fechaIni & "'")
+                    ElseIf fechaFin <> "" Then
+                        filtrosCartera.Add("FECHA_PAGO <= '" & fechaFin & "'")
+                        filtrosHistorial.Add("HI.FECPAG <= '" & fechaFin & "'")
+                    End If
+
+                    If Me.txtSecua.Text.Trim() <> "" Then
+                        Dim valorSecua As String = Me.txtSecua.Text.Trim()
+                        Dim esNumerico As Long = 0
+                        If Long.TryParse(valorSecua, esNumerico) Then
+                            filtrosHistorial.Add("H.NO_IDENTIFICACION = " & valorSecua)
+                        Else
+                            filtrosHistorial.Add("H.SECUENCIAL_KACTUS LIKE '%" & valorSecua & "%'")
+                        End If
+                    End If
+
+                    If Me.txtidenti.Text.Trim() <> "" Then
+                        filtrosHistorial.Add("H.SECUENCIAL_KACTUS = '" & Me.txtidenti.Text.Trim() & "'")
+                    End If
+
+                    Dim whereCartera As String = If(filtrosCartera.Count > 0, "WHERE " & String.Join(" AND ", filtrosCartera), "")
+                    Dim whereHistorial As String = If(filtrosHistorial.Count > 0, "WHERE " & String.Join(" AND ", filtrosHistorial), "")
+
+                    sql = "
+                        WITH CarteraValor AS (
+                            SELECT 
+                                SUM(TRY_CAST(VALOR_PAGADO AS FLOAT)) AS ValorPagado
+                            FROM " & database & "..CARTERA " & whereCartera & "
+                        )
+                        SELECT 
+                            ISNULL(C.ValorPagado, 0) AS ValorCartera,
+                            ISNULL(H.ValorAprobado, 0) AS ValorAprobado,
+                            ISNULL(C.ValorPagado, 0) - ISNULL(H.ValorAprobado, 0) AS Diferencia
+                        FROM CarteraValor C
+                        OUTER APPLY (
+                            SELECT 
+                                SUM(TRY_CAST(HI.VALAPR AS FLOAT)) AS ValorAprobado
+                            FROM " & database & "..HISPAGOS HI
+                            INNER JOIN " & database & "..CARTERA CA 
+                                ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
+                            INNER JOIN " & database & "..RADICACIONES R 
+                                ON R.NUMRAD = HI.NUMRAD
+                            INNER JOIN " & database & "..HISTORIAL_HUSI H
+                                ON H.NO_RADICACION = R.NO_RADICACION
+                            " & whereHistorial.Replace("WHERE", "WHERE H.FECHA_ACUMULA IS NOT NULL AND H.NIT = '" & nit & "' AND ") & "
+                        ) H;"
+
+                    ' --- Ejecutar ---
+                    ds = cls.CrearDS(sql)
+
+                    ' --- Manejo de resultados ---
+                    If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                        Dim row = ds.Tables(0).Rows(0)
+                        Dim valorCartera As Decimal = If(IsDBNull(row("ValorCartera")), 0, row("ValorCartera"))
+                        Dim valorAprobado As Decimal = If(IsDBNull(row("ValorAprobado")), 0, row("ValorAprobado"))
+                        Diferencia = If(IsDBNull(row("Diferencia")), 0, row("Diferencia"))
+
+                        Me.lblValor.Text = String.Format("{0:n0}", valorCartera)
+                        Me.lblValord.Text = String.Format("{0:n0}", valorAprobado)
+                        Me.lblValorAprob.Text = String.Format("{0:n0}", Diferencia)
+                    Else
+                        Me.lblValor.Text = "0"
+                        Me.lblValord.Text = "0"
+                        Me.lblValorAprob.Text = "0"
+                    End If
+
+
+
+                Case "historia"
+                    Dim fechaIniH As String = Me.txtFecI.Text.Trim()
+                    Dim fechaFinH As String = Me.txtFecF.Text.Trim()
+
+                    ' --- Filtros base ---
+                    Dim filtrosHistorialH As New List(Of String)()
+                    filtrosHistorialH.Add("H.ORIGEN LIKE '%EXCEL%'")
+                    filtrosHistorialH.Add("H.NIT = '" & nit & "'")
+
+                    ' --- Filtro identificación ---
+                    If Me.txtidentiH.Text.Trim() <> "" Then
+                        filtrosHistorialH.Add("H.NO_IDENTIFICACION = '" & Me.txtidentiH.Text.Trim() & "'")
+                    End If
+
+                    ' --- Filtro secuencial Kactus ---
+                    If Me.txtSecuaH.Text.Trim() <> "" Then
+                        filtrosHistorialH.Add("H.SECUENCIAL_KACTUS = '" & Me.txtSecuaH.Text.Trim() & "'")
+                    End If
+
+                    If Me.ddlInforme.SelectedValue.Trim() <> "" Then
+                        filtrosHistorialH.Add("H.OBSERVACIONES = '" & Me.ddlInforme.SelectedValue.Trim().Replace("'", "''") & "'")
+                    End If
+
+
+                    ' --- Filtro estado ---
+                    Dim estadoSeleccionado As String = Me.ddlEstado.SelectedValue
+                    Dim estadoTexto As String = ""
+                    Select Case estadoSeleccionado
+                        Case "1" : estadoTexto = "PAGADA"
+                        Case "2" : estadoTexto = "CXC"
+                        Case "3" : estadoTexto = "CASTIGADA"
+                        Case "5" : estadoTexto = "CXC PARCIAL"
+                        Case "6" : estadoTexto = "DP"
+                    End Select
+                    If estadoTexto <> "" Then
+                        filtrosHistorialH.Add("H.ESTADO_FINAL_PROCESO = '" & estadoTexto & "'")
+                    End If
+
+                    ' --- Filtro por fechas ---
+                    If fechaIniH <> "" AndAlso fechaFinH <> "" Then
+                        filtrosHistorialH.Add("H.FECHA_ACUMULA BETWEEN '" & fechaIniH & "' AND '" & fechaFinH & "'")
+                    ElseIf fechaIniH <> "" Then
+                        filtrosHistorialH.Add("H.FECHA_ACUMULA >= '" & fechaIniH & "'")
+                    ElseIf fechaFinH <> "" Then
+                        filtrosHistorialH.Add("H.FECHA_ACUMULA <= '" & fechaFinH & "'")
+                    End If
+
+                    Dim whereHistorialH As String = If(filtrosHistorialH.Count > 0, "WHERE " & String.Join(" AND ", filtrosHistorialH), "")
+
+                    ' --- Consulta dinámica según tipo de estado ---
+                    Dim campoValor As String
+                    Dim labelTipo As String
+
+                    Select Case estadoTexto
+                        Case "PAGADA", "DP", "CXC PARCIAL"
+                            campoValor = "H.VALOR_APROBADO"
+                            labelTipo = "PAGADO"
+                        Case Else
+                            campoValor = "H.VALOR_CONTABILIDAD"
+                            labelTipo = "CXC"
+                    End Select
+
+                    sql = "
+                        SELECT 
+                            SUM(TRY_CAST(" & campoValor & " AS FLOAT)) AS ValorTotal,
+                            COUNT(*) AS TotalRegistros
+                        FROM " & database & "..HISTORIAL_HUSI H
+                        " & whereHistorialH & "
+                    "
+
+                    ds = cls.CrearDS(sql)
+
+                    If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                        Dim row = ds.Tables(0).Rows(0)
+
+                        Dim valorTotal As Decimal = If(IsDBNull(row("ValorTotal")), 0, row("ValorTotal"))
+                        Dim totalRegistrosH As Integer = If(IsDBNull(row("TotalRegistros")), 0, row("TotalRegistros"))
+
+                        Me.lblCXCCH.Visible = False
+                        Me.lblCXTCH.Visible = False
+                        Me.lblPagadoH.Visible = False
+                        Me.lblPagadoTH.Visible = False
+
+
+                        If totalRegistrosH > 0 Then
+                            If labelTipo = "PAGADO" Then
+                                lblPagadoH.Visible = True
+                                lblPagadoTH.Visible = True
+                                lblPagadoTH.Text = valorTotal.ToString("N0")
+                                lblCXCCH.Visible = False
+                                lblCXTCH.Visible = False
+                            Else
+                                lblCXCCH.Visible = True
+                                lblCXTCH.Visible = True
+                                lblCXTCH.Text = valorTotal.ToString("N0")
+                                lblPagadoH.Visible = False
+                                lblPagadoTH.Visible = False
+                            End If
+                            lblTotalHR.Visible = True
+                            lblTotalHRR.Visible = True
+                            lblaValorTH.Visible = True
+                            lblaValorTTH.Visible = True
+                            lblTotalHRR.Text = totalRegistrosH.ToString()
+                            lblaValorTTH.Text = valorTotal.ToString("N0")
+
+                        Else
+                            lblCXCCH.Visible = False
+                            lblCXTCH.Visible = False
+                            lblPagadoH.Visible = False
+                            lblPagadoTH.Visible = False
+                            lblTotalHR.Visible = False
+                            lblTotalHRR.Text = "0"
+                            lblaValorTH.Visible = False
+                            lblaValorTTH.Text = "0"
+                        End If
+
+
+                    End If
+
+                Case "contabilidad"
+                    ' --- Listas para filtros ---
+                    Dim filtrosContabH As New List(Of String)()
+                    Dim filtrosContabC As New List(Of String)()
+
+                    ' --- Filtros de fechas ---
+                    If Me.txtBusFecIniRangoA.Text.Trim() <> "" AndAlso Me.txtBusFecFFRangoA.Text.Trim() <> "" Then
+                        filtrosContabC.Add("C.FECHA_ACUMULA BETWEEN '" & Me.txtBusFecIniRangoA.Text.Trim() & "' AND '" & Me.txtBusFecFFRangoA.Text.Trim() & "'")
+                    ElseIf Me.txtBusFecIniRangoA.Text.Trim() <> "" Then
+                        filtrosContabC.Add("C.FECHA_ACUMULA >= '" & Me.txtBusFecIniRangoA.Text.Trim() & "'")
+                    ElseIf Me.txtBusFecFFRangoA.Text.Trim() <> "" Then
+                        filtrosContabC.Add("C.FECHA_ACUMULA <= '" & Me.txtBusFecFFRangoA.Text.Trim() & "'")
+                    End If
+
+                    ' --- Filtro por No. Identificación ---
+                    If Me.txtBusNumIc.Text.Trim() <> "" Then
+                        filtrosContabC.Add("C.NUMERO_IDENTIFICACION = '" & Me.txtBusNumIc.Text.Trim() & "'")
+                        filtrosContabH.Add("H.NO_IDENTIFICACION = '" & Me.txtBusNumIc.Text.Trim() & "'")
+                    End If
+
+                    ' --- Filtro por Secuencial Kactus ---
+                    If Me.txtSecuanK.Text.Trim() <> "" Then
+                        filtrosContabH.Add("H.SECUENCIAL_KACTUS = '" & Me.txtSecuanK.Text.Trim() & "'")
+                    End If
+
+                    ' --- Filtro por Contingencia ---
+                    If Me.txtContingenciaC.SelectedIndex <> -1 AndAlso Me.txtContingenciaC.SelectedValue <> "" Then
+                        filtrosContabH.Add("H.CONTINGENCIA LIKE '%" & txtContingenciaC.SelectedValue & "%'")
+                        filtrosContabC.Add("C.NOMBRE_CONCEPTO LIKE '%" & txtContingenciaC.SelectedValue & "%'")
+                    End If
+
+                    ' --- Preparar filtros para el subquery ---
+                    Dim whereHExist As String = If(filtrosContabH.Count > 0, " AND " & String.Join(" AND ", filtrosContabH), "")
+                    Dim whereC As String = If(filtrosContabC.Count > 0, " AND " & String.Join(" AND ", filtrosContabC), "")
+
+                    ' --- Consulta SQL ---
+                    sql = "
+                    WITH ValoresConRelacion AS (
+                        SELECT 
+                            SUM(TRY_CAST(C.VALOR AS FLOAT)) AS ValorContable,
+                            COUNT(*) AS RegistrosRelacionados
+                        FROM " & database & "..CONTABILIDAD C
+                        WHERE EXISTS (
+                            SELECT 1 
+                            FROM " & database & "..HISTORIAL_HUSI H
+                            WHERE C.SECUENCIAL_INCAPACIDAD = H.SECUENCIAL_KACTUS
+                            " & whereHExist & "
+                        )
+                        " & whereC & "
+                    ),
+                    ValoresSinRelacion AS (
+                        SELECT 
+                            SUM(TRY_CAST(C.VALOR AS FLOAT)) AS ValorContabilidad,
+                            COUNT(*) AS RegistrosNoRelacionados
+                        FROM " & database & "..CONTABILIDAD C
+                        WHERE NOT EXISTS (
+                            SELECT 1 
+                            FROM " & database & "..HISTORIAL_HUSI H
+                            WHERE H.SECUENCIAL_KACTUS = C.SECUENCIAL_INCAPACIDAD
+                        )
+                        " & whereC & "
+                    )
+                    SELECT 
+                        ISNULL(VR.ValorContable,0) AS ValorConRelacion,
+                        ISNULL(VR.RegistrosRelacionados,0) AS TotalConRelacion,
+                        ISNULL(VS.ValorContabilidad,0) AS ValorSinRelacion,
+                        ISNULL(VS.RegistrosNoRelacionados,0) AS TotalSinRelacion
+                    FROM ValoresConRelacion VR
+                    CROSS JOIN ValoresSinRelacion VS;
+                   "
+                    ds = cls.CrearDS(sql)
+                    If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                        Dim row = ds.Tables(0).Rows(0)
+                        Dim valorConRelacion As Decimal = If(IsDBNull(row("ValorConRelacion")), 0, row("ValorConRelacion"))
+                        Dim totalConRelacion As Integer = If(IsDBNull(row("TotalConRelacion")), 0, row("TotalConRelacion"))
+                        Dim valorSinRelacion As Decimal = If(IsDBNull(row("ValorSinRelacion")), 0, row("ValorSinRelacion"))
+                        Dim totalSinRelacion As Integer = If(IsDBNull(row("TotalSinRelacion")), 0, row("TotalSinRelacion"))
+                        Me.lblValorCC.Text = String.Format("{0:n0}", valorConRelacion)
+                        Me.lblTotalRR.Text = String.Format("{0:n0}", totalConRelacion)
+                        Me.lblValNN.Text = String.Format("{0:n0}", valorSinRelacion)
+                        Me.lblTotalRNN.Text = String.Format("{0:n0}", totalSinRelacion)
+                    Else
+                        Me.lblValorCC.Text = "0"
+                        Me.lblTotalRR.Text = "0"
+                        Me.lblValNN.Text = "0"
+                        Me.lblTotalRNN.Text = "0"
+                    End If
+            End Select
+            btnExportarExcel.Visible = True
+            btnExportarPdf.Visible = True
         Catch ex As Exception
-            reportarError(ex.Message)
+            reportarError("Error en búsqueda: " & ex.Message)
         End Try
     End Sub
-    Protected Sub btnExportarExcel_Click(ByVal sender As Object, ByVal e As EventArgs)
+    Protected Sub ddlEstado_SelectedIndexChanged(sender As Object, e As EventArgs) Handles ddlEstado.SelectedIndexChanged
+        CargarInforme()
+    End Sub
+    Private Sub CargarInforme()
         Try
-            Dim whereClause As String = TryCast(Session("whereClause"), String)
-            If String.IsNullOrWhiteSpace(whereClause) Then whereClause = "1=1"
+            Dim estadoSeleccionado As String = Me.ddlEstado.SelectedValue.Trim()
 
+            ' Si no hay estado seleccionado, limpiar y salir
+            If String.IsNullOrEmpty(estadoSeleccionado) Then
+                ddlInforme.Items.Clear()
+                ddlInforme.Items.Add(New System.Web.UI.WebControls.ListItem("Seleccione...", ""))
+                Exit Sub
+            End If
+
+            ' Determinar texto del estado según el valor seleccionado
+            Dim estadoTexto As String = ""
+            Select Case estadoSeleccionado
+                Case "1" : estadoTexto = "PAGADA"
+                Case "2" : estadoTexto = "CXC"
+                Case "3" : estadoTexto = "CASTIGADA"
+                Case "5" : estadoTexto = "CXC PARCIAL"
+                Case "6" : estadoTexto = "DP"
+            End Select
+
+            ' Consulta dinámica agrupada
             Dim sql As String = "
-                WITH H0 AS (
-                    SELECT *
-                    FROM " & database & "..HISTORIAL_HUSI
-                    WHERE " & whereClause & "
-                ),
-                Base AS (
-                    SELECT 
-                        H.EPS,
-                        H.ANO_RECEPCION,
-                        H.NO_RADICACION,
-                        H.SECUENCIAL_KACTUS,
-                        H.NO_IDENTIFICACION,
-                        H.APELLIDOS_NOMBRES,
-                        H.FECHA_INICIO_INCAPACIDAD,
-                        H.FECHA_FIN_INCAPACIDAD,
-                        H.DIAS_INCAPACIDAD,
-                        H.NO_INCAPACIDAD,
-                        H.TIPO_INCAPACIDAD,
-                        H.CONTINGENCIA,
-                        TRY_CAST(REPLACE(H.VALOR_HUSI,',','.') AS DECIMAL(18,2)) AS VALOR_HUSI,
-                        TRY_CAST(REPLACE(H.VALOR_AJUSTE,',','.') AS DECIMAL(18,2)) AS VALOR_AJUSTE,
-                        H.DIAS_RECONOCIDOS,
-                        TRY_CAST(REPLACE(H.VALOR_APROBADO,',','.') AS DECIMAL(18,2)) AS VALOR_APROBADO,
-                        P.FECPAG AS FECHA_PAGO_CONTABILIZACIÓN,
-                        H.RC_HUSI,
-                        TRY_CAST(REPLACE(H.DIF_VALOR_EPS_HUSI,',','.') AS DECIMAL(18,2)) AS DIF_VALOR_EPS_HUSI,
-                        TRY_CAST(REPLACE(H.VALOR_DIFERENCIA_EPS_CONTABILIDAD,',','.') AS DECIMAL(18,2)) AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
-                        H.ESTADO_FINAL_PROCESO,
-                        H.ESTADO_CARGUE_INICIAL,
-                        H.PERIODO_PLANTILLA,
-                        H.OBSERVACIONES,
-                        H.NIT AS NIT_HUSI,
-                        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS VALOR_CONTABILIDAD,
-                        ISNULL(C.CANTIDAD,0) AS DIAS_CONTABILIDAD,
-                        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS VALOR_CONTABLE,
-                        C.FECHA_ACUMULA AS FECHA_CONTABLE,
-                        0 AS CXC,
-                        ISNULL(TRY_CAST(REPLACE(C.VALOR,',','.') AS DECIMAL(18,2)),0) AS Valor_contable_pagado,
-                        ROW_NUMBER() OVER (PARTITION BY H.NO_RADICACION ORDER BY H.ANO_RECEPCION DESC, H.NO_RADICACION, C.FECHA_ACUMULA) AS rn,
-                        COUNT(C.SECUENCIAL_INCAPACIDAD) OVER (PARTITION BY H.NO_RADICACION) AS total_registros
-                    FROM H0 H
-                    INNER JOIN " & database & "..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
-                    INNER JOIN " & database & "..HISPAGOS P  ON R.NUMRAD = P.NUMRAD
-                    LEFT JOIN " & database & "..CONTABILIDAD C 
-                           ON H.SECUENCIAL_KACTUS <> 'SRK'
-                          AND TRY_CAST(NULLIF(H.SECUENCIAL_KACTUS,'') AS INT) = C.SECUENCIAL_INCAPACIDAD
-                ),
-                Pagos AS (
-                    SELECT *,
-                           SUM(Valor_contable_pagado) OVER (PARTITION BY NO_RADICACION ORDER BY rn ROWS UNBOUNDED PRECEDING) AS acumulado_pagado,
-                           MAX(CASE WHEN rn = 1 THEN VALOR_APROBADO END) OVER (PARTITION BY NO_RADICACION) AS Valor_aprobado_total,
-                           MAX(VALOR_HUSI) OVER (PARTITION BY NO_RADICACION) - 
-                           SUM(Valor_contable_pagado) OVER (PARTITION BY NO_RADICACION ORDER BY rn ROWS UNBOUNDED PRECEDING) AS DIFERENCIA_HUSI_CONTABILIDAD
-                    FROM Base
-                )
-                SELECT
-                    EPS,
-                    ANO_RECEPCION,
-                    NO_RADICACION,
-                    SECUENCIAL_KACTUS,
-                    NO_IDENTIFICACION,
-                    APELLIDOS_NOMBRES,
-                    FECHA_INICIO_INCAPACIDAD,
-                    FECHA_FIN_INCAPACIDAD,
-                    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE DIAS_INCAPACIDAD END AS DIAS_INCAPACIDAD,
-                    NO_INCAPACIDAD,
-                    TIPO_INCAPACIDAD,
-                    CONTINGENCIA,
-                    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_HUSI END AS VALOR_HUSI,
-                    VALOR_AJUSTE,
-                    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE DIAS_RECONOCIDOS END AS DIAS_RECONOCIDOS,
-                    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_APROBADO END AS VALOR_APROBADO,
-                    FECHA_PAGO_CONTABILIZACIÓN,
-                    RC_HUSI,
-                    DIF_VALOR_EPS_HUSI,
-                    CASE WHEN total_registros > 1 AND rn > 1 THEN 0 ELSE VALOR_DIFERENCIA_EPS_CONTABILIDAD END AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
-                    ESTADO_FINAL_PROCESO,
-                    ESTADO_CARGUE_INICIAL,
-                    PERIODO_PLANTILLA,
-                    OBSERVACIONES,
-                    NIT_HUSI,
-                    VALOR_CONTABILIDAD,
-                    DIAS_CONTABILIDAD,
-                    DIFERENCIA_HUSI_CONTABILIDAD,
-                    VALOR_CONTABLE,
-                    FECHA_CONTABLE,
-                    CXC,
-                    Valor_contable_pagado,
-                    (Valor_aprobado_total - acumulado_pagado) AS [Deposito x aplicar]
-                FROM Pagos
-                ORDER BY ANO_RECEPCION DESC, NO_RADICACION, FECHA_CONTABLE;
-                "
+            SELECT DISTINCT OBSERVACIONES
+            FROM " & database & "..HISTORIAL_HUSI
+            WHERE ESTADO_FINAL_PROCESO = '" & estadoTexto & "'
+              AND ORIGEN LIKE '%EXCEL%'
+              AND OBSERVACIONES IS NOT NULL
+            ORDER BY OBSERVACIONES
+        "
+
             Dim ds As DataSet = cls.CrearDS(sql)
-            If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
-                reportarError("No se encontraron registros para exportar.")
+
+            ddlInforme.Items.Clear()
+            ddlInforme.Items.Add(New System.Web.UI.WebControls.ListItem("Seleccione...", ""))
+
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                For Each fila As DataRow In ds.Tables(0).Rows
+                    Dim obs As String = fila("OBSERVACIONES").ToString().Trim()
+                    ddlInforme.Items.Add(New System.Web.UI.WebControls.ListItem(obs, obs))
+                Next
+            End If
+
+        Catch ex As Exception
+            Me.lblError.Text = "Error cargando el filtro de Informe: " & ex.Message
+        End Try
+    End Sub
+    Private Sub OcultarColumnaValorAprobado()
+        Try
+            For Each column As DataControlField In grdConfi.Columns
+                If column.HeaderText IsNot Nothing AndAlso column.HeaderText.Contains("Valor Aprobado") Then
+                    column.Visible = False
+                    Exit For
+                End If
+            Next
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine("Error ocultando columna: " & ex.Message)
+        End Try
+    End Sub
+    Private Sub MostrarColumnaValorAprobado()
+        Try
+            For Each column As DataControlField In grdConfi.Columns
+                If column.HeaderText IsNot Nothing AndAlso column.HeaderText.Contains("Valor Aprobado") Then
+                    column.Visible = True
+                    Exit For
+                End If
+            Next
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine("Error mostrando columna: " & ex.Message)
+        End Try
+    End Sub
+    Protected Sub btnExportarExcel_Click(sender As Object, e As EventArgs) Handles btnExportarExcel.Click
+        Try
+            ' Ejecutar la consulta y obtener el DataTable
+            Dim dt As New DataTable()
+            Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
+                Using cmd As New SqlCommand(sqlFinal, conn)
+                    conn.Open()
+                    Using da As New SqlDataAdapter(cmd)
+                        da.Fill(dt)
+                    End Using
+                End Using
+            End Using
+
+            If dt.Rows.Count = 0 Then
+                ClientScript.RegisterStartupScript(Me.GetType(), "alert", "alert('No hay datos para exportar.');", True)
                 Return
             End If
+
+            ' Crear el archivo Excel con ClosedXML
             Using wb As New ClosedXML.Excel.XLWorkbook()
-                wb.Worksheets.Add(ds.Tables(0), "Historial")
+                Dim ws = wb.Worksheets.Add("Datos")
+                ws.Cell(1, 1).InsertTable(dt, "Datos", True)
+
+                ' Configurar la respuesta HTTP para descarga
                 Response.Clear()
                 Response.Buffer = True
+                Response.Charset = ""
                 Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                Response.AddHeader("content-disposition", "attachment;filename=Historial_HUSI.xlsx")
-                Using memoryStream As New MemoryStream()
-                    wb.SaveAs(memoryStream)
-                    memoryStream.WriteTo(Response.OutputStream)
+                Response.AddHeader("content-disposition", "attachment;filename=Export_" & DateTime.Now.ToString("yyyyMMdd_HHmmss") & ".xlsx")
+
+                ' Guardar el workbook al Response
+                Using ms As New MemoryStream()
+                    wb.SaveAs(ms)
+                    ms.WriteTo(Response.OutputStream)
                     Response.Flush()
                     Response.End()
                 End Using
             End Using
 
         Catch ex As Exception
-            reportarError("Error al exportar Excel: " & ex.Message)
+            ' Manejo de errores
+            ClientScript.RegisterStartupScript(Me.GetType(), "alert", "alert('Error al generar Excel: " & ex.Message.Replace("'", "\'") & "');", True)
         End Try
     End Sub
+
     Protected Sub btnExportarPdf_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnExportarPdf.Click
         Try
             Dim dt As DataTable = TryCast(Session("resultadoBusqueda"), DataTable)

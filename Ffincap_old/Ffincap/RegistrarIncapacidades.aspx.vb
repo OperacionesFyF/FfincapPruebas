@@ -588,37 +588,7 @@ Public Class RegistrarIncapacidades
                                                 descripcionContingencia = dsCont.Tables(0).Rows(0)("DESCRIPCION_TIPO_CONTINGENCIA").ToString()
                                             End If
                                         End If
-                                        sql = $"INSERT INTO {database}..HISTORIAL_HUSI (" &
-                                              "NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES, " &
-                                              "FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, OBSERVACIONES, ANO_RECEPCION, " &
-                                              "NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL, PERIODO_PLANTILLA, ESTADO_FINAL_PROCESO) VALUES (" &
-                                              $"'{noRad}', '{numRadicacion}', '{nitEmpresa}', '{entidad}', '{valorDouble}', '{cedula}', '{nombres}', " &
-                                              $"'{Me.txtFecInicia.Text}', '{Me.txtFecFinal.Text}', '{Me.txtDiasInc.Text}', '{observaciones}', '{ano}', " &
-                                              $"'{numIncap}', '{nombreConcepto}', '{descripcionContingencia}', 'CXC', '{rango}', 'CXC')"
-                                        cls.Ejecutar(sql)
-                                        cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}'")
-                                        Dim sqlBuscaHistorial As String = $"SELECT VALOR_APROBADO FROM {database}..HISTORIAL_HUSI WHERE SECUENCIAL_KACTUS = '{numRadicacion}' AND NO_IDENTIFICACION = '{cedula}'"
-                                        ds = cls.CrearDS(sqlBuscaHistorial)
-                                        If ds.Tables(0).Rows.Count > 0 Then
-                                            Dim valorAprobado As Decimal
-                                            Decimal.TryParse(ds.Tables(0).Rows(0)("VALOR_APROBADO").ToString().Replace(",", "."), Globalization.NumberStyles.Any, CultureInfo.InvariantCulture, valorAprobado)
-                                            Dim valordi As Decimal
-                                            Dim sqlValor As String = $"SELECT SUM(VALOR) AS TOTAL_VALOR FROM {database}..CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{cedula}'"
-                                            Dim dsValor As DataSet = cls.CrearDS(sqlValor)
-                                            Dim totalValor As Decimal = 0
-                                            If dsValor IsNot Nothing AndAlso dsValor.Tables(0).Rows.Count > 0 AndAlso Not IsDBNull(dsValor.Tables(0).Rows(0)("TOTAL_VALOR")) Then
-                                                totalValor = Convert.ToDecimal(dsValor.Tables(0).Rows(0)("TOTAL_VALOR"))
-                                                valordi = valorAprobado - totalValor
-                                            End If
-                                            Dim diferencia As Decimal = valorAprobado - totalValor
-                                            Dim sqlActualiza As String = $"UPDATE {database}..HISTORIAL_HUSI 
-                                                SET VALOR_DIFERENCIA_EPS_CONTABILIDAD = {diferencia.ToString().Replace(",", ".")}, 
-                                                    VALOR_CONTABILIDAD = {totalValor},
-                                                    DIF_VALOR_EPS_HUSI ={valordi}
-                                                WHERE SECUENCIAL_KACTUS = '{numRadicacion}' 
-                                                  AND NO_IDENTIFICACION = '{cedula}'"
-                                            cls.Ejecutar(sqlActualiza)
-                                        End If
+
                                     End If
                                     Me.btnRegisNuevo.Visible = True
                                 End If
@@ -894,8 +864,7 @@ Public Class RegistrarIncapacidades
                         Dim descripcionEstado As String = If(nuevoEstado = "7", "PAGADA", "CXC PAGO PARCIAL")
                         sql = "UPDATE " & database & "..RADICACIONES SET ESTADO_INCAPACIDAD = '" & nuevoEstado & "' WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                         cls.Ejecutar(sql)
-                        sql = "UPDATE " & database & "..HISTORIAL_HUSI SET ESTADO_CARGUE_INICIAL = '" & descripcionEstado & "' WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "'"
-                        cls.Ejecutar(sql)
+
                         Dim logMessagess As String = "El nuevo estado es : " & nuevoEstado & " para la incapacidad con numero de radicacion " & Me.hdfNumRadicado.Value
                         Dim logSqlss As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
                           "VALUES ('" & logMessagess.Replace("'", "''") & "',(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'listadoPagos', " & Me.hdfNumRadicado.Value & ")"
@@ -907,8 +876,7 @@ Public Class RegistrarIncapacidades
                               "FECPAG = '" & fechaPago.ToString("yyyy-MM-dd") & "' " &
                               "WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                         cls.Ejecutar(sql)
-                        sql = "UPDATE " & database & "..HISTORIAL_HUSI SET ESTADO_CARGUE_INICIAL = '" & descripcionEstado & "'  WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "'"
-                        cls.Ejecutar(sql)
+
                         Dim logSqls As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
                           "VALUES ('Se actualizó pago para la incapacidad con numero de radicacion : " & Me.hdfNumRadicado.Value &
                           ", NUMCOMPAG: " & Me.txtNumComproPago.Text.Trim() &
@@ -925,20 +893,7 @@ Public Class RegistrarIncapacidades
                             Dim valorAprobado As Double = Convert.ToDouble(dsRtaeps.Tables(0).Rows(0)("VALAPR"))
                             Dim rcHusi As String = dsRtaeps.Tables(0).Rows(0)("NUMCOMPAG").ToString()
                             Dim fecPagContab As String = dsRtaeps.Tables(0).Rows(0)("FECPAG").ToString()
-                            Dim sqlValorHusi As String = "SELECT TOP 1 VALOR_HUSI FROM " & database & "..HISTORIAL_HUSI " &
-                                                         "WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' " &
-                                                         "AND ISNULL(RC_HUSI, '') <> ''"
-                            Dim valorHusi As Double = Convert.ToDouble(cls.EjecutarScalar(sqlValorHusi))
-                            Dim diferencia As Double = valorHusi - valorAprobado
-                            sql = "UPDATE " & database & "..HISTORIAL_HUSI SET " &
-                                  "DIAS_RECONOCIDOS = '" & diasReconocidos & "', " &
-                                  "VALOR_APROBADO = '" & valorAprobado.ToString().Replace(",", ".") & "', " &
-                                  "RC_HUSI = '" & rcHusi & "', " &
-                                  "FECHA_PAGO_CONTABILIZACIÓN = '" & fecPagContab & "', " &
-                                  "DIF_VALOR_EPS_HUSI = '" & diferencia.ToString().Replace(",", ".") & "' " &
-                                  "WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' " &
-                                  "AND ISNULL(FECHA_PAGO_CONTABILIZACIÓN, '') = ''"
-                            cls.Ejecutar(sql)
+
                         End If
                         sql = "SELECT * FROM " & database & "..HISPAGOS WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                         ds = cls.CrearDS(sql)

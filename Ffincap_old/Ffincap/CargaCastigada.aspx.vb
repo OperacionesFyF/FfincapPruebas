@@ -107,7 +107,8 @@ Public Class CargaCastigada
                     Dim estadoIncapacidad As String = ""
                     Dim estadoIncap As String = ""
                     Dim noRadicadoIncap As String = ""
-                    sql = $"SELECT * FROM {database}..HISTORIAL_HUSI " &
+                    sql = $"SELECT * FROM {database}..
+" &
                       $"WHERE NIT = '{nit}' AND NO_IDENTIFICACION = '{cedula}' " &
                       $"AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio:yyyy-MM-dd}' " &
                       $"AND FECHA_FIN_INCAPACIDAD = '{fechaFinal:yyyy-MM-dd}' " &

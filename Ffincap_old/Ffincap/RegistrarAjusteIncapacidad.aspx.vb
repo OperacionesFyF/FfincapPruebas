@@ -211,8 +211,6 @@ Public Class RegistrarAjusteIncapacidad
                 sql = "UPDATE " & database & "..RADICACIONES SET ESTADO_INCAPACIDAD = '" & nuevoEstado & "' WHERE NUMRAD = '" & numRadicado & "'"
                 cls.Ejecutar(sql)
 
-                sql = "UPDATE " & database & "..HISTORIAL_HUSI SET ESTADO_CARGUE_INICIAL = '" & descripcionEstado & "' WHERE NO_RADICACION = '" & noRadicacion & "'"
-                cls.Ejecutar(sql)
 
                 Dim logMessagess As String = "El nuevo estado es : " & nuevoEstado & " numero para la incapacidad con numero de identificacion " & noRadicacion
                 Dim logSqlss As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " & "VALUES ('" & logMessagess.Replace("'", "''") & "', '" & colombiaFecha.ToString("yyyy-MM-dd HH:mm:ss") & "', 'INFO', '" & nombre & "', '" & tramite & "', " & noRadicacion & ")"

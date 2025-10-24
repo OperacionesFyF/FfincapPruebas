@@ -11,6 +11,8 @@ Public Class clsDatos
             Throw New System.Exception("Ha ocurrido un error." & ex.Message)
         End Try
     End Function
+
+
     Public Function CrearDSFormWeb(ByVal query As String) As DataSet
         Try
             Dim Conn As New SqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings("sqlstrFormWeb").ConnectionString)
@@ -22,6 +24,7 @@ Public Class clsDatos
             Throw New System.Exception("Ha ocurrido un error." & ex.Message)
         End Try
     End Function
+
     Public Function CrearDSParametros(ByVal query As String, Optional ByVal parametros As List(Of SqlParameter) = Nothing) As DataSet
         Try
             Dim Conn As New SqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
@@ -111,5 +114,17 @@ Public Class clsDatos
             If Conn.State <> ConnectionState.Closed Then Conn.Close()
         End Try
     End Function
+    Public Function CargarDT(ByVal query As String) As DataTable
+        Try
+            Dim Conn As New SqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
+            Dim adp As New SqlDataAdapter(query, Conn)
+            Dim dt As New DataTable
+            adp.Fill(dt)
+            Return dt
+        Catch ex As Exception
+            Throw New System.Exception("Error en CargarDT: " & ex.Message)
+        End Try
+    End Function
+
 
 End Class

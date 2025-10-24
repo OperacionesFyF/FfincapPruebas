@@ -23,7 +23,7 @@
        background-color: #e9ecef;
         margin-top: 20px;
         width: 80%; 
-
+<a href="CargaContabilidad.aspx.designer.vb">CargaContabilidad.aspx.designer.vb</a>
     }
     .modern-grid th {
         background-color: #343a40;
@@ -248,7 +248,7 @@
             <tr >
              
                 <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblValAprobado" runat="server" Text="Valor Aprobado:" CssClass="SeguFijoLabel"/>
+                    <asp:Label ID="lblValAprobado" runat="server" Text="Valor Pagado EPS:" CssClass="SeguFijoLabel"/>
                 </td>
                 <td width="21%">
                     <asp:TextBox ID="txtValAprobado" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
@@ -497,7 +497,7 @@
                 <asp:BoundField DataField="CONCEPTO" HeaderText="Concepto" />
                 <asp:BoundField DataField="NOMBRE_CONCEPTO" HeaderText="Nombre Concepto" />
                 <asp:BoundField DataField="CANTIDAD" HeaderText="Cantidad" />
-                <asp:BoundField DataField="VALOR" HeaderText="Valor" DataFormatString="{0:C}" />
+                <asp:BoundField DataField="VALOR" HeaderText="Valor" DataFormatString="{0:N0}" />
                 <asp:BoundField DataField="OBSERVACIONES" HeaderText="Observaciones" />
                 <asp:BoundField DataField="FECHA_ACUMULA" HeaderText="Fecha Acumula" DataFormatString="{0:dd/MM/yyyy}" />
             </Columns>

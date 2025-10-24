@@ -234,9 +234,7 @@
                                     " FECHA_FIN_INCAPACIDAD = '" & CDate(fechaFin).ToString("yyyy-MM-dd") & "'"
                             Debug.WriteLine("estado: " & estado & "sql:" & sql)
                             cls.Ejecutar(sql)
-                            Dim descripcionEstado As String = If(estado = "7", "PAGADA", "CXC PAGO PARCIAL")
-                            sql = "UPDATE " & database & "..HISTORIAL_HUSI SET ESTADO_CARGUE_INICIAL = '" & descripcionEstado & "' WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "'"
-                            cls.Ejecutar(sql)
+
                             Dim logMessages As String = "Actualización en RADICACIONES. " &
                                "para la incapacidad con numero de radicacion=" & numeroRadicacion & ", " &
                                "numero de radicacion web=" & numRad & ", " &
@@ -373,8 +371,6 @@
                            "VALUES ('" & logMessageS & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarRADICACIONES')"
                             cls.Ejecutar(logSS)
 
-                            sql = "UPDATE " & database & "..HISTORIAL_HUSI SET ESTADO_CARGUE_INICIAL = '" & descripcionEstado & "' WHERE NO_RADICACION = '" & numeroRadicacion & "'"
-                            cls.Ejecutar(sql)
 
                             mdIncap.ActualizarFecRtaeps(numRad)
                             sql = " DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA " &

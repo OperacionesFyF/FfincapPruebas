@@ -191,7 +191,7 @@
             <asp:GridView ID="GridView1" runat="server"
                 AutoGenerateColumns="False"
                 CssClass="Grilla"
-                PageSize="17"
+                PageSize="60"
                 AllowPaging="True"
                 OnPageIndexChanging="GridView1_PageIndexChanging"
                 GridLines="None"

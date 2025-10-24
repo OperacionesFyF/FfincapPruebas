@@ -44,223 +44,181 @@ Public Class ListadoRecursosHumanos
     End Sub
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
         Try
-            Dim diasIncapacidads As String = ""
             Dim fechaActual As String = TimeZoneInfo.ConvertTime(DateTime.Now, TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time")).ToString("yyyy-MM-dd HH:mm:ss")
             sql = $"SELECT * FROM {database}..Recursos_Humanos"
             ds = cls.CrearDS(sql)
             Dim dsOriginalRecursos As DataSet = ds.Copy()
             For Each row As DataRow In ds.Tables(0).Rows
-                If row("ERROR_CARGA").ToString() <> "REPETIDA" Then
-                    sql = $"DELETE FROM {database}..Recursos_Humanos WHERE ERROR_CARGA= 'REPETIDA' "
-                    ds = cls.CrearDS(sql)
-                End If
-                If row("ERROR_CARGA").ToString() <> "Ok" _
-                OrElse row("OBSERVACIONES").ToString() = "Error Digitacion" Then Continue For
+                If row("ERROR_CARGA").ToString() <> "Ok" OrElse row("OBSERVACIONES").ToString() = "Error Digitacion" Then Continue For
                 Dim numRadicacion = row("SECUENCIAL_INCAPACIDAD").ToString()
                 Dim nit = row("NIT").ToString()
                 Dim cedula = row("NUMERO_IDENTIFICACION").ToString()
                 Dim valorStr = row("VALOR_INCAP").ToString()
                 Dim diasStr = row("NUMERO_DIAS").ToString()
-                Dim fechaFinalDate As DateTime
-                If Not DateTime.TryParse(row("FECHA_FIN").ToString(), fechaFinalDate) Then
-                    reportarError($"Fecha fin inválida: {row("FECHA_FIN")}")
-                    Continue For
-                End If
-                Dim fechaInicioIncapDate As DateTime
-                If Not DateTime.TryParse(row("FECHA_INICIO").ToString(), fechaInicioIncapDate) Then
-                    reportarError($"Fecha inicio inválida: {row("FECHA_INICIO")}")
-                    Continue For
-                End If
-                Dim fechaInicioIncapStr = fechaInicioIncapDate.ToString("yyyy-MM-dd")
-                Dim fechaFinalStr = fechaFinalDate.ToString("yyyy-MM-dd")
                 Dim entidad = row("NOMBRE_ENTIDAD").ToString()
                 Dim nombres = row("APELLIDOS_NOMBRES").ToString()
                 Dim observaciones = row("OBSERVACIONES").ToString()
                 Dim numIncap = row("NUMERO_INCAPACIDAD").ToString()
                 Dim nombreConcepto = row("NOMBRE_CONCEPTO").ToString()
                 Dim rango = row("RANGO").ToString()
-                sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{cedula}' AND TXTMEDTELCTO = '{numRadicacion}'"
+                Dim fechaInicioIncapDate, fechaFinalDate As DateTime
+                If Not DateTime.TryParse(row("FECHA_INICIO").ToString(), fechaInicioIncapDate) Then Continue For
+                If Not DateTime.TryParse(row("FECHA_FIN").ToString(), fechaFinalDate) Then Continue For
+                Dim fechaInicioStr = fechaInicioIncapDate.ToString("yyyy-MM-dd")
+                Dim fechaFinStr = fechaFinalDate.ToString("yyyy-MM-dd")
+                sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE NIT='{nit}' AND NUMERO_IDENTIFICACION='{cedula}' AND TXTMEDTELCTO='{numRadicacion}'"
                 ds = cls.CrearDS(sql)
                 Dim dt As DataTable = ds.Tables(0)
-                If dt.Rows.Count = 0 Then
-                    sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE " &
-                      $"NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{cedula}' AND (" &
-                      $"FECHA_INICIO_INCAPACIDAD = '{fechaInicioIncapStr}' OR " &
-                      $"DATEADD(DAY, 1, FECHA_INICIO_INCAPACIDAD) = '{fechaInicioIncapStr}' OR " &
-                      $"DATEADD(DAY, -1, FECHA_INICIO_INCAPACIDAD) = '{fechaInicioIncapStr}' OR " &
-                      $"DATEADD(DAY, DIAS_INCAPACIDAD, FECHA_INICIO_INCAPACIDAD) = '{fechaInicioIncapStr}' OR " &
-                      $"FECHA_FIN_INCAPACIDAD = '{fechaFinalStr}' OR " &
-                      $"DATEADD(DAY, 1, FECHA_FIN_INCAPACIDAD) = '{fechaFinalStr}' OR " &
-                      $"DATEADD(DAY, -1, FECHA_FIN_INCAPACIDAD) = '{fechaFinalStr}')" &
-                      " ORDER BY CASE " &
-                      $"WHEN FECHA_INICIO_INCAPACIDAD = '{fechaInicioIncapStr}' THEN 0 " &
-                      $"WHEN DATEADD(DAY, DIAS_INCAPACIDAD, FECHA_INICIO_INCAPACIDAD) = '{fechaInicioIncapStr}' THEN 1 " &
-                      "ELSE 2 END"
-                    ds = cls.CrearDS(sql)
-                    dt = ds.Tables(0)
-                End If
-                If dt.Rows.Count = 0 Then
-                    reportarError($"No se encontraron datos para la radicación: {numRadicacion}")
-                    Continue For
-                End If
+                If dt.Rows.Count = 0 Then Continue For
                 Dim reg As DataRow = dt.Rows(0)
-                Dim noRad = If(IsDBNull(reg("NO_RADICACION")), "", reg("NO_RADICACION").ToString())
+                Dim noRad = reg("NO_RADICACION").ToString()
                 Dim fechaRad = If(IsDBNull(reg("FECHA_RECEPCION")), "", Convert.ToDateTime(reg("FECHA_RECEPCION")).ToString("yyyy-MM-dd"))
-                Dim ano = If(String.IsNullOrEmpty(fechaRad), "", Convert.ToDateTime(fechaRad).Year.ToString())
-                diasIncapacidads = If(IsDBNull(reg("DIAS_INCAPACIDAD")), "", reg("DIAS_INCAPACIDAD").ToString())
+                Dim ano = If(fechaRad <> "", Convert.ToDateTime(fechaRad).Year.ToString(), "")
                 Dim tipoContingencia = If(IsDBNull(reg("TIPO_CONTINGENCIA")), "", reg("TIPO_CONTINGENCIA").ToString())
+                Dim estadoIncapacidad = If(IsDBNull(reg("ESTADO_INCAPACIDAD")), "", reg("ESTADO_INCAPACIDAD").ToString())
                 Dim descripcionContingencia As String = ""
                 If tipoContingencia <> "" Then
-                    Dim dsCont = cls.CrearDS($"SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA = '{tipoContingencia}'")
+                    Dim dsCont = cls.CrearDS($"SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA='{tipoContingencia}'")
                     If dsCont.Tables(0).Rows.Count > 0 Then
                         descripcionContingencia = dsCont.Tables(0).Rows(0)("DESCRIPCION_TIPO_CONTINGENCIA").ToString()
                     End If
                 End If
-                Dim fechaInicio, fechaFin As DateTime
-                If Not DateTime.TryParse(reg("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicio) Then
-                    reportarError($"Fecha inicio inválida: {reg("FECHA_INICIO_INCAPACIDAD")}")
-                    Continue For
-                End If
-                If Not DateTime.TryParse(reg("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin) Then
-                    reportarError($"Fecha fin inválida: {reg("FECHA_FIN_INCAPACIDAD")}")
-                    Continue For
-                End If
-                Dim estadoIncapacidad = If(IsDBNull(reg("ESTADO_INCAPACIDAD")), "", reg("ESTADO_INCAPACIDAD").ToString())
-                Dim numrad = reg("NUMRAD").ToString()
-                Dim prorroga = If(IsDBNull(reg("PRORGA")), "", reg("PRORGA").ToString())
-                Dim dsRta = cls.CrearDS($"SELECT MAX(NUMDIAREC) AS NUMDIAREC, MAX(VALAPR) AS VALAPR FROM {database}..RTAEPS WHERE NUMRAD = '{numrad}'")
-                Dim diasReconocidos = If(dsRta.Tables(0).Rows.Count > 0 AndAlso Not IsDBNull(dsRta.Tables(0).Rows(0)("NUMDIAREC")), dsRta.Tables(0).Rows(0)("NUMDIAREC").ToString(), "")
-                Dim valorPagadoStr = If(dsRta.Tables(0).Rows.Count > 0 AndAlso Not IsDBNull(dsRta.Tables(0).Rows(0)("VALAPR")), dsRta.Tables(0).Rows(0)("VALAPR").ToString(), "")
-                Dim diasInt As Integer = If(Not Integer.TryParse(diasStr, diasInt), 0, diasStr)
-                Dim valorDouble As Double = If(Not Double.TryParse(valorStr, valorDouble), 0, valorStr)
-                Dim valorPagadoDouble As Double = If(Not Double.TryParse(valorPagadoStr, valorPagadoDouble), 0, valorPagadoStr)
-                Dim diferenciaValor = valorPagadoDouble - valorDouble
-                Dim estadoCargueInicial As String
-                Select Case estadoIncapacidad
-                    Case "7"
-                        estadoCargueInicial = "PAGADA"
-                    Case "11"
-                        estadoCargueInicial = "CXC PAGO PARCIAL"
-                    Case "9"
-                        estadoCargueInicial = "GASTO"
-                    Case "2", "12"
-                        estadoCargueInicial = "CXC"
-                    Case Else
-                        If prorroga = "S" OrElse diasInt > 2 Then
-                            estadoCargueInicial = "CXC"
-                        ElseIf nombreConcepto = 540 Then
-                            estadoCargueInicial = "PAGADA"
-                        Else
-                            estadoCargueInicial = "CXC"
-                        End If
+                Dim valorDouble As Double = 0
+                Double.TryParse(valorStr, valorDouble)
+                Dim diasInt As Integer = 0
+                Integer.TryParse(diasStr, diasInt)
+
+                Dim estadoCargueFinal As String = "CXC"
+                Select Case diasStr
+                    Case "1", "2", "0"
+                        estadoCargueFinal = "GASTO"
                 End Select
-                Dim dsHisPagos = cls.CrearDS($"SELECT * FROM {database}..HISPAGOS WHERE NUMRAD='{numrad}'")
-                Dim existeRad = dsHisPagos.Tables(0).Rows.Count
-                If existeRad > 0 AndAlso Not String.IsNullOrEmpty(noRad) Then
-                    Dim sqlPagos As String = $"SELECT COALESCE(SUM(VALAPR), 0) FROM {database}..HISPAGOS WHERE NUMRAD = '{numrad}'"
-                    Dim valapr As Double = Convert.ToDouble(cls.EjecutarScalar(sqlPagos))
-                    cls.Ejecutar($"UPDATE {database}..RADICACIONES SET VALINC = {valorDouble}, TXTMEDTELCTO ='{numRadicacion}' WHERE NO_RADICACION = '{noRad}'")
-                    Dim sqlValInc As String = $"SELECT COALESCE(VALINC, 0) FROM {database}..RADICACIONES WHERE NO_RADICACION = '{noRad}'"
-                    Dim valinc As Double = Convert.ToDouble(cls.EjecutarScalar(sqlValInc))
-                    Dim variacionCincoPorc As Double = valinc * 0.05
-                    Dim nuevoEstado As String = If(valapr >= (valinc - variacionCincoPorc), "7", "11")
-                    sql = $"UPDATE {database}..RADICACIONES SET ESTADO_INCAPACIDAD = '{nuevoEstado}' WHERE NO_RADICACION = '{noRad}'"
-                    cls.Ejecutar(sql)
-                    Dim rowPago As DataRow = dsHisPagos.Tables(0).Rows(0)
-                    Dim diasIncapacidad = rowPago("NUMDIAREC").ToString()
-                    Dim valorAprobado = rowPago("VALAPR").ToString()
-                    Dim NUMCOMPAG = rowPago("NUMCOMPAG").ToString()
-                    Dim FECPAG = rowPago("FECPAG").ToString()
-                    ' ?? 1. OBTENER VALOR TOTAL Y FECHA_ACUMULA DESDE CONTABILIDAD
-                    Dim sqlContab As String = $"SELECT SUM(VALOR) AS TOTAL_VALOR, MAX(FECHA_ACUMULA) AS FECHA_ACUMULA 
-                            FROM {database}..CONTABILIDAD 
-                            WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}'"
-                    Dim dsContab As DataSet = cls.CrearDS(sqlContab)
-                    Dim totalContabilidad As Decimal = 0
-                    Dim fechaAcumulaStr As String = ""
 
-                    If dsContab.Tables(0).Rows.Count > 0 Then
-                        Dim rowCont As DataRow = dsContab.Tables(0).Rows(0)
-                        If Not IsDBNull(rowCont("TOTAL_VALOR")) Then totalContabilidad = Convert.ToDecimal(rowCont("TOTAL_VALOR"))
-                        If Not IsDBNull(rowCont("FECHA_ACUMULA")) Then fechaAcumulaStr = Convert.ToDateTime(rowCont("FECHA_ACUMULA")).ToString("yyyy-MM-dd")
-                    End If
-                    Dim valorAprobadoDouble As Double = 0
-                    Double.TryParse(valorAprobado, valorAprobadoDouble)
-                    Dim diferencia As Double = valorDouble - valorAprobadoDouble
-                    cls.Ejecutar($"
-INSERT INTO {database}..HISTORIAL_HUSI (
-    NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES, 
-    FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_RECONOCIDOS, OBSERVACIONES, ANO_RECEPCION, 
-    NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL, DIAS_INCAPACIDAD, VALOR_APROBADO,
-    PERIODO_PLANTILLA, DIF_VALOR_EPS_HUSI, RC_HUSI, FECHA_PAGO_CONTABILIZACIÓN,
-    VALOR_CONTABILIDAD, FECHA_ACUMULA
-) VALUES (
-    '{noRad}', '{numRadicacion}', '{nit}', '{entidad}', '{valorDouble}', '{cedula}', '{nombres}', 
-    '{fechaInicio:yyyy-MM-dd}', '{fechaFin:yyyy-MM-dd}', '{diasIncapacidad}', '{observaciones}', '{ano}', '{numIncap}', 
-    '{nombreConcepto}', '{descripcionContingencia}', '{estadoCargueInicial}', '{diasReconocidos}', '{valorAprobado}',
-    '{rango.ToString().Replace("'", "''")}', '{diferencia}', '{NUMCOMPAG}', {If(String.IsNullOrEmpty(FECPAG), "NULL", $"'{CDate(FECPAG).ToString("yyyy-MM-dd")}'")},
-    {totalContabilidad.ToString().Replace(",", ".")}, {If(String.IsNullOrEmpty(fechaAcumulaStr), "NULL", $"'{fechaAcumulaStr}'")}
-)")
 
-                    cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}' AND ERROR_CARGA = 'Ok'")
-                    reportarExito("Se cargaron correctamente las incapacidades.")
-                Else
-                    cls.Ejecutar($"
-                    INSERT INTO {database}..HISTORIAL_HUSI (
-                        NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES, 
-                        FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, OBSERVACIONES, ANO_RECEPCION, 
-                        NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL,
-                        PERIODO_PLANTILLA) 
-                    VALUES (
-                        '{noRad}', '{numRadicacion}', '{nit}', '{entidad}', '{valorDouble}', '{cedula}', '{nombres}', 
-                        '{fechaInicio:yyyy-MM-dd}', '{fechaFin:yyyy-MM-dd}', '{diasIncapacidads}', '{observaciones}', '{ano}', '{numIncap}', 
-                        '{nombreConcepto}', '{descripcionContingencia}', '{estadoCargueInicial}',
-                        '{rango.ToString().Replace("'", "''")}')")
-                    cls.Ejecutar($"UPDATE {database}..RADICACIONES SET VALINC = {valorDouble}, TXTMEDTELCTO ='{numRadicacion}' WHERE NO_RADICACION = '{noRad}'")
-                    cls.Ejecutar($"
-                    INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
-                    VALUES (
-                        '(hUSI Secuencial: {numRadicacion} para la empresa con NIT {nit}', '{fechaActual}', 
-                        'INFO', '{Session("usuario")}', 'Carga Contabilidad HUSI', '{numRadicacion}')")
-                    cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}' AND ERROR_CARGA = 'Ok'")
-                    cls.Ejecutar($"
-                    INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) 
-                    VALUES (
-                        'Eliminado de listado sin coincidir - SECUENCIAL_INCAPACIDAD={numRadicacion}', 
-                        SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time',
-                        'INFO', '{Session("usuario")}', 'EliminarSinConcidir')")
-                    reportarExito("Se cargaron correctamente las incapacidades.")
-                End If
-                Dim sqlBuscaHistorial As String = $"SELECT VALOR_APROBADO FROM {database}..HISTORIAL_HUSI WHERE SECUENCIAL_KACTUS = '{numRadicacion}' AND NO_IDENTIFICACION = '{cedula}'"
-                ds = cls.CrearDS(sqlBuscaHistorial)
-                If ds.Tables(0).Rows.Count > 0 Then
-                    Dim valorAprobado As Decimal
-                    Decimal.TryParse(ds.Tables(0).Rows(0)("VALOR_APROBADO").ToString().Replace(",", "."), Globalization.NumberStyles.Any, CultureInfo.InvariantCulture, valorAprobado)
-                    Dim valordi As Decimal
-                    Dim sqlValor As String = $"SELECT SUM(VALOR) AS TOTAL_VALOR FROM {database}..CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{cedula}'"
-                    Dim dsValor As DataSet = cls.CrearDS(sqlValor)
-                    Dim totalValor As Decimal = 0
-                    If dsValor IsNot Nothing AndAlso dsValor.Tables(0).Rows.Count > 0 AndAlso Not IsDBNull(dsValor.Tables(0).Rows(0)("TOTAL_VALOR")) Then
-                        totalValor = Convert.ToDecimal(dsValor.Tables(0).Rows(0)("TOTAL_VALOR"))
-                        valordi = valorAprobado - totalValor
+                Dim estadoCargueInicial As String = "CXC"
+                Select Case estadoIncapacidad
+                    Case "7" : estadoCargueInicial = "PAGADA"
+                    Case "11" : estadoCargueInicial = "CXC PAGO PARCIAL"
+                    Case "9" : estadoCargueInicial = "GASTO"
+                    Case "2", "12" : estadoCargueInicial = "CXC"
+                End Select
+
+                ' ?? Lógica CONTABILIDAD sin lambda
+                Dim sqlCont As String = $"SELECT CONCEPTO, VALOR, FECHA_ACUMULA FROM {database}..CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}'"
+                Dim dsContab As DataSet = cls.CrearDS(sqlCont)
+                Dim dtContab As DataTable = dsContab.Tables(0)
+
+                Dim valorAjuste As Decimal = 0
+                Dim valorContabilidad As Decimal = 0
+                Dim fechaAjusteCont As String = ""
+                Dim fechaAcumula As String = ""
+
+                If dtContab.Rows.Count > 0 Then
+                    ' Suma total de contabilidad
+                    For Each r As DataRow In dtContab.Rows
+                        If Not IsDBNull(r("VALOR")) Then
+                            valorContabilidad += Convert.ToDecimal(r("VALOR"))
+                        End If
+                    Next
+
+                    ' Listas separadas
+                    Dim dtAjuste As New List(Of DataRow)
+                    Dim dtOtros As New List(Of DataRow)
+
+                    For Each r As DataRow In dtContab.Rows
+                        If Not IsDBNull(r("CONCEPTO")) Then
+                            Dim c As String = r("CONCEPTO").ToString()
+                            If c = "223" OrElse c = "224" OrElse c = "225" Then
+                                dtAjuste.Add(r)
+                            Else
+                                dtOtros.Add(r)
+                            End If
+                        End If
+                    Next
+
+                    ' Calcular valores sin lambda
+                    If dtOtros.Count > 0 Then
+                        ' Caso 1: hay otros conceptos
+                        For Each r As DataRow In dtAjuste
+                            If Not IsDBNull(r("VALOR")) Then valorAjuste += Convert.ToDecimal(r("VALOR"))
+                        Next
+
+                        ' Fechas máximas
+                        Dim maxFechaAjuste As DateTime = Date.MinValue
+                        Dim maxFechaOtros As DateTime = Date.MinValue
+
+                        For Each r As DataRow In dtAjuste
+                            If Not IsDBNull(r("FECHA_ACUMULA")) Then
+                                Dim f As DateTime = Convert.ToDateTime(r("FECHA_ACUMULA"))
+                                If f > maxFechaAjuste Then maxFechaAjuste = f
+                            End If
+                        Next
+
+                        For Each r As DataRow In dtOtros
+                            If Not IsDBNull(r("FECHA_ACUMULA")) Then
+                                Dim f As DateTime = Convert.ToDateTime(r("FECHA_ACUMULA"))
+                                If f > maxFechaOtros Then maxFechaOtros = f
+                            End If
+                        Next
+
+                        fechaAjusteCont = If(maxFechaAjuste <> Date.MinValue, maxFechaAjuste.ToString("yyyy-MM-dd"), "")
+                        fechaAcumula = If(maxFechaOtros <> Date.MinValue, maxFechaOtros.ToString("yyyy-MM-dd"), "")
+                    Else
+                        ' Caso 2: solo hay 223/224/225
+                        valorAjuste = valorContabilidad
+
+                        Dim maxFechaAjuste As DateTime = Date.MinValue
+                        For Each r As DataRow In dtAjuste
+                            If Not IsDBNull(r("FECHA_ACUMULA")) Then
+                                Dim f As DateTime = Convert.ToDateTime(r("FECHA_ACUMULA"))
+                                If f > maxFechaAjuste Then maxFechaAjuste = f
+                            End If
+                        Next
+
+                        fechaAjusteCont = If(maxFechaAjuste <> Date.MinValue, maxFechaAjuste.ToString("yyyy-MM-dd"), "")
+                        fechaAcumula = fechaAjusteCont
                     End If
-                    Dim diferencia As Decimal = valorAprobado - totalValor
-                    Dim sqlActualiza As String = $"UPDATE {database}..HISTORIAL_HUSI 
-                                SET VALOR_DIFERENCIA_EPS_CONTABILIDAD = {diferencia.ToString().Replace(",", ".")}, 
-                                    VALOR_CONTABILIDAD = {totalValor},
-                                    DIF_VALOR_EPS_HUSI ={valordi}
-                                WHERE SECUENCIAL_KACTUS = '{numRadicacion}' 
-                                  AND NO_IDENTIFICACION = '{cedula}'"
-                    cls.Ejecutar(sqlActualiza)
                 End If
+
+
+                ' Insert único en HISTORIAL_HUSI
+                cls.Ejecutar($"
+                INSERT INTO {database}..HISTORIAL_HUSI (
+                    NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES,
+                    FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, OBSERVACIONES, ANO_RECEPCION,
+                    NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL,
+                    PERIODO_PLANTILLA, VALOR_CONTABILIDAD, FECHA_ACUMULA,
+                    VALOR_AJUSTE, FECHA_AJUSTE_CONTABILIDAD, ESTADO_FINAL_PROCESO
+                )
+                VALUES (
+                    '{noRad}', '{numRadicacion}', '{nit}', '{entidad}', '{valorDouble}', '{cedula}', '{nombres}',
+                    '{fechaInicioStr}', '{fechaFinStr}', '{diasInt}', '{observaciones}', '{ano}', '{numIncap}',
+                    '{nombreConcepto}', '{descripcionContingencia}', '{estadoCargueInicial}',
+                    '{rango}', {valorContabilidad.ToString().Replace(",", ".")},
+                    {If(String.IsNullOrEmpty(fechaAcumula), "NULL", $"'{fechaAcumula}'")},
+                    {valorAjuste.ToString().Replace(",", ".")},
+                    {If(String.IsNullOrEmpty(fechaAjusteCont), "NULL", $"'{fechaAjusteCont}'")},
+                    '{estadoCargueFinal}'
+                );")
+
+                ' Actualizar radicación
+                cls.Ejecutar($"UPDATE {database}..RADICACIONES SET VALINC={valorDouble}, TXTMEDTELCTO='{numRadicacion}' WHERE NO_RADICACION='{noRad}'")
+
+                ' Eliminar de recursos procesados
+                cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD='{numRadicacion}' AND ERROR_CARGA='Ok'")
+
             Next
+
             grdConfi.DataSource = If(dsOriginalRecursos.Tables(0).Rows.Count > 0, dsOriginalRecursos, Nothing)
             grdConfi.DataBind()
             btnCargar.Visible = (dsOriginalRecursos.Tables(0).Rows.Count > 0)
+            reportarExito("Se cargaron correctamente las incapacidades.")
+
         Catch ex As Exception
             reportarError("Error al cargar datos: " & ex.Message)
         End Try
     End Sub
+
     Private Function ObtenerDescripcion(tabla As String, campoDescripcion As String, campoClave As String, valor As Object) As String
         Try
             Dim sql = $"SELECT {campoDescripcion} FROM {database}..{tabla} WHERE {campoClave} = '{valor}'"
