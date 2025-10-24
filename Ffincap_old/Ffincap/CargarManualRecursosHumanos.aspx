@@ -462,6 +462,7 @@
     <asp:ListItem Text="Valor Incapacidad" Value="Valor Incapacidad" />
     <asp:ListItem Text="Diferencia Valor" Value="Diferencia Valor" />
     <asp:ListItem Text="Error Digitacion" Value="Error Digitacion" />
+     <asp:ListItem Text="REPETIDA" Value="REPETIDA" />
     <asp:ListItem Text="Otro" Value="Otro" />
 </asp:DropDownList>
 <asp:HiddenField ID="ObservacionHidden" runat="server" />

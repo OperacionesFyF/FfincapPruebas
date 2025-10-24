@@ -350,7 +350,7 @@ label {
                                 <asp:TextBox ID="txtidenti" runat="server" CssClass="form-control" />
                            </div>   
                           <div class="col-md-2">
-                                <label>Secuancial Ksctus:</label>
+                                <label>Secuencial Ksctus:</label>
                                 <asp:TextBox ID="txtSecua" runat="server" CssClass="form-control" />
                            </div> 
                     <div class="col-md-3">
@@ -432,11 +432,11 @@ label {
                     </asp:DropDownList>
                 </div>
                     <div class="col-md-3">
-                       <label>Fecha Acumula (Inicio):</label>
+                       <label>Fecha pago (Inicio):</label>
                        <asp:TextBox ID="txtFecRangoI" runat="server" CssClass="form-control" TextMode="Date" />
                    </div>
                     <div class="col-md-3">
-                       <label>Fecha Acumula (Fin):</label>
+                       <label>Fecha pago (Fin):</label>
                        <asp:TextBox ID="txtFecRangoF" runat="server" CssClass="form-control" TextMode="Date" />
                    </div>
                         <div id="divCXC" runat="server" class="form-row mt-4" 
@@ -483,11 +483,11 @@ label {
                                 <asp:TextBox ID="txtSecuaH" runat="server" CssClass="form-control" />
                             </div>
                             <div class="col-md-3">
-                                <label>Fecha Acumula (Inicio):</label>
+                                <label>Fecha pago (Inicio):</label>
                                 <asp:TextBox ID="txtFecI" runat="server" CssClass="form-control" TextMode="Date" />
                             </div>
                             <div class="col-md-3">
-                                <label>Fecha Acumula (Fin):</label>
+                                <label>Fecha pago (Fin):</label>
                                 <asp:TextBox ID="txtFecF" runat="server" CssClass="form-control" TextMode="Date" />
                             </div>
 

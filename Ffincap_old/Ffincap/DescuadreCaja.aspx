@@ -164,7 +164,7 @@
         <asp:Label ID="lblValorInc" runat="server" CssClass="valor" />
     </div>
     <div class="tarjeta-total">
-        <span class="titulo">Totales de Recibos de Caja:</span>
+        <span class="titulo">Totales Incapacidad no entocontradas:</span>
         <asp:Label ID="lblValord" runat="server" CssClass="valor" />
     </div>
 </div>

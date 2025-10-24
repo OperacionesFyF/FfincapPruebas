@@ -48,8 +48,11 @@ Public Class ListadoRecursosHumanos
             sql = $"SELECT * FROM {database}..Recursos_Humanos"
             ds = cls.CrearDS(sql)
             Dim dsOriginalRecursos As DataSet = ds.Copy()
+
             For Each row As DataRow In ds.Tables(0).Rows
-                If row("ERROR_CARGA").ToString() <> "Ok" OrElse row("OBSERVACIONES").ToString() = "Error Digitacion" Then Continue For
+                ' Saltar si tiene error de digitación
+                If row("OBSERVACIONES").ToString() = "Error Digitacion" Then Continue For
+
                 Dim numRadicacion = row("SECUENCIAL_INCAPACIDAD").ToString()
                 Dim nit = row("NIT").ToString()
                 Dim cedula = row("NUMERO_IDENTIFICACION").ToString()
@@ -61,21 +64,26 @@ Public Class ListadoRecursosHumanos
                 Dim numIncap = row("NUMERO_INCAPACIDAD").ToString()
                 Dim nombreConcepto = row("NOMBRE_CONCEPTO").ToString()
                 Dim rango = row("RANGO").ToString()
+                Dim errorCarga = row("ERROR_CARGA").ToString()
+
                 Dim fechaInicioIncapDate, fechaFinalDate As DateTime
                 If Not DateTime.TryParse(row("FECHA_INICIO").ToString(), fechaInicioIncapDate) Then Continue For
                 If Not DateTime.TryParse(row("FECHA_FIN").ToString(), fechaFinalDate) Then Continue For
                 Dim fechaInicioStr = fechaInicioIncapDate.ToString("yyyy-MM-dd")
                 Dim fechaFinStr = fechaFinalDate.ToString("yyyy-MM-dd")
+
                 sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE NIT='{nit}' AND NUMERO_IDENTIFICACION='{cedula}' AND TXTMEDTELCTO='{numRadicacion}'"
                 ds = cls.CrearDS(sql)
                 Dim dt As DataTable = ds.Tables(0)
                 If dt.Rows.Count = 0 Then Continue For
+
                 Dim reg As DataRow = dt.Rows(0)
                 Dim noRad = reg("NO_RADICACION").ToString()
                 Dim fechaRad = If(IsDBNull(reg("FECHA_RECEPCION")), "", Convert.ToDateTime(reg("FECHA_RECEPCION")).ToString("yyyy-MM-dd"))
                 Dim ano = If(fechaRad <> "", Convert.ToDateTime(fechaRad).Year.ToString(), "")
                 Dim tipoContingencia = If(IsDBNull(reg("TIPO_CONTINGENCIA")), "", reg("TIPO_CONTINGENCIA").ToString())
                 Dim estadoIncapacidad = If(IsDBNull(reg("ESTADO_INCAPACIDAD")), "", reg("ESTADO_INCAPACIDAD").ToString())
+
                 Dim descripcionContingencia As String = ""
                 If tipoContingencia <> "" Then
                     Dim dsCont = cls.CrearDS($"SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA='{tipoContingencia}'")
@@ -83,6 +91,7 @@ Public Class ListadoRecursosHumanos
                         descripcionContingencia = dsCont.Tables(0).Rows(0)("DESCRIPCION_TIPO_CONTINGENCIA").ToString()
                     End If
                 End If
+
                 Dim valorDouble As Double = 0
                 Double.TryParse(valorStr, valorDouble)
                 Dim diasInt As Integer = 0
@@ -94,7 +103,6 @@ Public Class ListadoRecursosHumanos
                         estadoCargueFinal = "GASTO"
                 End Select
 
-
                 Dim estadoCargueInicial As String = "CXC"
                 Select Case estadoIncapacidad
                     Case "7" : estadoCargueInicial = "PAGADA"
@@ -103,7 +111,7 @@ Public Class ListadoRecursosHumanos
                     Case "2", "12" : estadoCargueInicial = "CXC"
                 End Select
 
-                ' ?? Lógica CONTABILIDAD sin lambda
+                ' Lógica CONTABILIDAD
                 Dim sqlCont As String = $"SELECT CONCEPTO, VALOR, FECHA_ACUMULA FROM {database}..CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}'"
                 Dim dsContab As DataSet = cls.CrearDS(sqlCont)
                 Dim dtContab As DataTable = dsContab.Tables(0)
@@ -136,7 +144,7 @@ Public Class ListadoRecursosHumanos
                         End If
                     Next
 
-                    ' Calcular valores sin lambda
+                    ' Calcular valores
                     If dtOtros.Count > 0 Then
                         ' Caso 1: hay otros conceptos
                         For Each r As DataRow In dtAjuste
@@ -180,9 +188,11 @@ Public Class ListadoRecursosHumanos
                     End If
                 End If
 
+                ' Validar si ERROR_CARGA = 'Ok' para procesar normalmente
+                If errorCarga = "Ok" Then
 
-                ' Insert único en HISTORIAL_HUSI
-                cls.Ejecutar($"
+                    ' Insert en HISTORIAL_HUSI
+                    cls.Ejecutar($"
                 INSERT INTO {database}..HISTORIAL_HUSI (
                     NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES,
                     FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, OBSERVACIONES, ANO_RECEPCION,
@@ -201,11 +211,58 @@ Public Class ListadoRecursosHumanos
                     '{estadoCargueFinal}'
                 );")
 
-                ' Actualizar radicación
-                cls.Ejecutar($"UPDATE {database}..RADICACIONES SET VALINC={valorDouble}, TXTMEDTELCTO='{numRadicacion}' WHERE NO_RADICACION='{noRad}'")
+                    ' Actualizar radicación
+                    cls.Ejecutar($"UPDATE {database}..RADICACIONES SET VALINC={valorDouble}, TXTMEDTELCTO='{numRadicacion}' WHERE NO_RADICACION='{noRad}'")
 
-                ' Eliminar de recursos procesados
-                cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD='{numRadicacion}' AND ERROR_CARGA='Ok'")
+                    ' Eliminar de RECURSOS_HUMANOS después de procesar exitosamente
+                    cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD='{numRadicacion}' AND NUMERO_IDENTIFICACION='{cedula}' AND NIT='{nit}' AND ERROR_CARGA='Ok'")
+                ElseIf observaciones.ToUpper().Contains("REPETIDA") Then
+                    ' --- LÓGICA PARA REPETIDAS ---
+
+                    ' Buscar en HISTORIAL_HUSI con fechas ±1 día
+                    Dim sqlBuscarSRK As String = $"
+        SELECT TOP 1 SECUENCIAL_KACTUS
+        FROM {database}..HISTORIAL_HUSI
+        WHERE NO_IDENTIFICACION = '{cedula}'
+          AND NIT = '{nit}'
+          AND SECUENCIAL_KACTUS IS NOT NULL
+          AND SECUENCIAL_KACTUS <> '{numRadicacion}'
+          AND (
+               (FECHA_INICIO_INCAPACIDAD BETWEEN DATEADD(DAY, -1, '{fechaInicioStr}') AND DATEADD(DAY, 1, '{fechaInicioStr}'))
+               OR
+               (FECHA_FIN_INCAPACIDAD BETWEEN DATEADD(DAY, -1, '{fechaFinStr}') AND DATEADD(DAY, 1, '{fechaFinStr}'))
+          )"
+
+                    Dim dsSRK As DataSet = cls.CrearDS(sqlBuscarSRK)
+
+                    If dsSRK.Tables.Count > 0 AndAlso dsSRK.Tables(0).Rows.Count > 0 Then
+                        ' Se encontró un registro en HISTORIAL_HUSI con otro SECUENCIAL_KACTUS
+                        Dim srkAnterior As String = dsSRK.Tables(0).Rows(0)("SECUENCIAL_KACTUS").ToString()
+
+                        If Not String.IsNullOrWhiteSpace(srkAnterior) Then
+                            ' Actualizar el SECUENCIAL_KACTUS en HISTORIAL_HUSI
+                            Dim sqlUpdateSRK As String = $"
+                UPDATE {database}..HISTORIAL_HUSI 
+                SET SECUENCIAL_KACTUS = '{numRadicacion}' 
+                WHERE NO_IDENTIFICACION = '{cedula}' 
+                  AND NIT = '{nit}' 
+                  AND SECUENCIAL_KACTUS = '{srkAnterior}'
+                  AND (
+                       (FECHA_INICIO_INCAPACIDAD BETWEEN DATEADD(DAY, -1, '{fechaInicioStr}') AND DATEADD(DAY, 1, '{fechaInicioStr}'))
+                       OR
+                       (FECHA_FIN_INCAPACIDAD BETWEEN DATEADD(DAY, -1, '{fechaFinStr}') AND DATEADD(DAY, 1, '{fechaFinStr}'))
+                  )"
+                            cls.Ejecutar(sqlUpdateSRK)
+
+
+                            Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)
+                VALUES ('REPETIDA: Actualizado SECUENCIAL_KACTUS en HISTORIAL_HUSI de {srkAnterior} a {numRadicacion} para cédula {cedula}', '{fechaActual}', 'INFO', '{Session("usuario")}', 'Carga Recursos Humanos', '{numRadicacion}')"
+                            cls.Ejecutar(sqlLog)
+                        End If
+                    End If
+                    cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD='{numRadicacion}' AND NUMERO_IDENTIFICACION='{cedula}' AND NIT='{nit}' AND OBSERVACIONES LIKE '%REPETIDA%'")
+
+                End If
 
             Next
 

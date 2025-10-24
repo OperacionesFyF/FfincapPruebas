@@ -62,8 +62,8 @@ Public Class ContabilidadSinAplicar
             sql = "SELECT * " &
       "FROM " & database & "..CONTABILIDAD " &
       "WHERE secuencial_incapacidad NOT IN (" &
-      "SELECT Secuencial_kactus FROM " & database & "..historial_husi)"
-
+      "SELECT TRY_CAST(Secuencial_kactus AS INT) FROM " & database & "..historial_husi " &
+      "WHERE TRY_CAST(Secuencial_kactus AS INT) IS NOT NULL)"
 
             Dim ds As DataSet
             ds = cls.CrearDS(sql)

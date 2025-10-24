@@ -130,11 +130,11 @@ Public Class CargaCartera
         End Try
     End Sub
     Private Sub ProcesarLineaCSV(line As String, fechaActual As String,
-                             dtResumen As DataTable, dtCoincidencias As DataTable,
-                             ByRef empleadosCargaExitosas As Integer,
-                             ByRef numEmpleadosNoCargas As Integer,
-                             listaNoCargados As List(Of String),
-                             resumenDiferencias As System.Text.StringBuilder)
+                         dtResumen As DataTable, dtCoincidencias As DataTable,
+                         ByRef empleadosCargaExitosas As Integer,
+                         ByRef numEmpleadosNoCargas As Integer,
+                         listaNoCargados As List(Of String),
+                         resumenDiferencias As System.Text.StringBuilder)
 
         Dim partes As String() = line.Split(";"c)
         If partes.Length < 5 Then
@@ -143,11 +143,25 @@ Public Class CargaCartera
             RegistrarLog(fechaActual, $" Línea incompleta: {line}", "ERROR", partes(0))
             Exit Sub
         End If
+
         Dim reciboCaja = partes(0).Trim()
         Dim nit = partes(1).Trim()
         Dim fechaPago = partes(2).Trim()
         Dim nombreEntidad = partes(3).Trim()
         Dim valorReportadoStr = partes(4).Trim()
+
+        ' ? VALIDACIÓN: Verificar si el CSV contiene SECUENCIAL_INCAPACIDAD (posición 5 o más)
+        ' Si el secuencial tiene guión (-), OMITIR el registro
+        If partes.Length > 5 Then
+            Dim secuencialIncapacidad As String = partes(5).Trim()
+            If secuencialIncapacidad.Contains("-") Then
+                numEmpleadosNoCargas += 1
+                listaNoCargados.Add(reciboCaja)
+                RegistrarLog(fechaActual, $" Secuencial con guión detectado para recibo {reciboCaja}: {secuencialIncapacidad} - REGISTRO OMITIDO", "WARNING", reciboCaja)
+                Exit Sub
+            End If
+        End If
+
         Dim fechaAcumula As DateTime
         If Not DateTime.TryParse(fechaPago, fechaAcumula) Then
             numEmpleadosNoCargas += 1
@@ -155,7 +169,9 @@ Public Class CargaCartera
             RegistrarLog(fechaActual, $" Fecha inválida para recibo {reciboCaja}: {fechaPago}", "ERROR", reciboCaja)
             Exit Sub
         End If
+
         Dim valorReportado As Decimal = ParsearValorMonetario(valorReportadoStr)
+
         Dim resultado As String = ""
         Dim mensaje As String = ""
         Try
@@ -180,15 +196,16 @@ Public Class CargaCartera
                     End Using
                 End Using
             End Using
+
             If resultado = "EXITOSO" Then
                 empleadosCargaExitosas += 1
                 Dim valorHUSI As Decimal = CalcularValorHUSI(reciboCaja)
                 Dim diferencia As Decimal = Math.Abs(valorHUSI - valorReportado)
                 dtResumen.Rows.Add(reciboCaja, valorHUSI.ToString("C0"),
-                               valorReportado.ToString("C0"),
-                               diferencia.ToString("C0"))
+                           valorReportado.ToString("C0"),
+                           diferencia.ToString("C0"))
                 resumenDiferencias.AppendLine($"<tr><td>{reciboCaja}</td><td>{valorHUSI}</td><td>{valorReportado}</td><td>{valorHUSI}</td><td>{diferencia}</td></tr>")
-                AgregarCoincidenciasDesdeRecibo(reciboCaja, dtCoincidencias)
+                AgregarCoincidencias(reciboCaja, dtCoincidencias)
                 RegistrarLog(fechaActual, $"{mensaje}", "SUCCESS", reciboCaja)
             Else
                 numEmpleadosNoCargas += 1
@@ -205,6 +222,8 @@ Public Class CargaCartera
             RegistrarLog(fechaActual, $"Error procesando recibo {reciboCaja}: {ex.Message}", "ERROR", reciboCaja)
         End Try
     End Sub
+
+
     Private Function CrearTablaResumen() As DataTable
         Dim dt As New DataTable()
         dt.Columns.AddRange({
@@ -239,66 +258,49 @@ Public Class CargaCartera
             System.Diagnostics.Debug.WriteLine($"Error en log: {ex.Message}")
         End Try
     End Sub
-    Private Sub AgregarCoincidenciasDesdeRecibo(reciboCaja As String, dtCoincidencias As DataTable)
-        Try
-            Dim sql As String = $"
-                SELECT DISTINCT HP.NUMRAD
-                FROM {database}..HISPAGOS HP
-               WHERE HP.NUMCOMPAG = '{reciboCaja}'"
-            Dim ds = cls.CrearDS(sql)
-            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                For Each row As DataRow In ds.Tables(0).Rows
-                    Dim numrad As String = row("NUMRAD").ToString()
-                    AgregarCoincidencias(numrad, dtCoincidencias)
-                Next
-            End If
-        Catch ex As Exception
-            RegistrarLog(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                $"Error agregando coincidencias desde recibo: {reciboCaja}, Error: {ex.Message}",
-                "ERROR", reciboCaja)
-        End Try
-    End Sub
     Private Sub AgregarCoincidencias(numrad As String, dtCoincidencias As DataTable)
         Try
+            ' ? CORREGIDO: Nombre completo de tabla HISTORIAL_HUSI
             Dim sql As String = $"
-                WITH Coincidencias AS (
-                    SELECT R.NUMERO_IDENTIFICACION, R.NO_RADICACION,
-                           R.FECHA_INICIO_INCAPACIDAD, R.FECHA_FIN_INCAPACIDAD,
-                           ISNULL(H.VALOR_APROBADO, 0) AS VALOR_APROBADO,
-                           ISNULL(E.VALAPR, 0) AS VALAPR, H.RC_HUSI,
-                           ROW_NUMBER() OVER (PARTITION BY R.NO_RADICACION ORDER BY R.NO_RADICACION) AS rn
-                    FROM {database}..RADICACIONES R
-                    LEFT JOIN {database}..
-                    H 
-                        ON R.NUMERO_IDENTIFICACION = H.NO_IDENTIFICACION 
-                        AND R.FECHA_INICIO_INCAPACIDAD = H.FECHA_INICIO_INCAPACIDAD 
-                        AND R.FECHA_FIN_INCAPACIDAD = H.FECHA_FIN_INCAPACIDAD
-                    LEFT JOIN {database}..RTAEPS E ON R.NUMRAD = E.NUMRAD
-                    WHERE R.NUMRAD = '{numrad}'
-                )
-                SELECT * FROM Coincidencias WHERE rn = 1"
+            WITH Coincidencias AS (
+                SELECT R.NUMERO_IDENTIFICACION, R.NO_RADICACION,
+                       R.FECHA_INICIO_INCAPACIDAD, R.FECHA_FIN_INCAPACIDAD,
+                       ISNULL(H.VALOR_APROBADO, 0) AS VALOR_APROBADO,
+                       ISNULL(E.VALAPR, 0) AS VALAPR, H.RC_HUSI,
+                       ROW_NUMBER() OVER (PARTITION BY R.NO_RADICACION ORDER BY R.NO_RADICACION) AS rn
+                FROM {database}..RADICACIONES R
+                LEFT JOIN {database}..HISTORIAL_HUSI H 
+                    ON R.NUMERO_IDENTIFICACION = H.NO_IDENTIFICACION 
+                    AND R.FECHA_INICIO_INCAPACIDAD = H.FECHA_INICIO_INCAPACIDAD 
+                    AND R.FECHA_FIN_INCAPACIDAD = H.FECHA_FIN_INCAPACIDAD
+                LEFT JOIN {database}..RTAEPS E ON R.NUMRAD = E.NUMRAD
+                WHERE R.NUMRAD = '{numrad}'
+            )
+            SELECT * FROM Coincidencias WHERE rn = 1"
+
             Dim ds = cls.CrearDS(sql)
             If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                 For Each row As DataRow In ds.Tables(0).Rows
                     Dim valAprobado As Decimal = ParsearValorMonetario(row("VALOR_APROBADO").ToString())
                     Dim valValapr As Decimal = ParsearValorMonetario(row("VALAPR").ToString())
                     dtCoincidencias.Rows.Add(
-                        row("NUMERO_IDENTIFICACION").ToString(),
-                        row("NO_RADICACION").ToString(),
-                        CDate(row("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM-dd"),
-                        CDate(row("FECHA_FIN_INCAPACIDAD")).ToString("yyyy-MM-dd"),
-                        valAprobado.ToString("C0"),
-                        valValapr.ToString("C0"),
-                        If(row("RC_HUSI") IsNot Nothing, row("RC_HUSI").ToString(), "")
-                    )
+                    row("NUMERO_IDENTIFICACION").ToString(),
+                    row("NO_RADICACION").ToString(),
+                    CDate(row("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM-dd"),
+                    CDate(row("FECHA_FIN_INCAPACIDAD")).ToString("yyyy-MM-dd"),
+                    valAprobado.ToString("C0"),
+                    valValapr.ToString("C0"),
+                    If(row("RC_HUSI") IsNot Nothing, row("RC_HUSI").ToString(), "")
+                )
                 Next
             End If
         Catch ex As Exception
             RegistrarLog(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
-                $"Error agregando coincidencias - NUMRAD: {numrad}, Error: {ex.Message}",
-                "ERROR", numrad)
+            $"Error agregando coincidencias - NUMRAD: {numrad}, Error: {ex.Message}",
+            "ERROR", numrad)
         End Try
     End Sub
+
     Private Function CalcularValorHUSI(reciboCaja As String) As Decimal
         Try
             Dim sql As String = $"
@@ -323,6 +325,11 @@ Public Class CargaCartera
     Private Function ParsearValorMonetario(valor As String) As Decimal
         Try
             If String.IsNullOrWhiteSpace(valor) Then Return 0D
+
+            If valor.Contains("-") Then
+                Return 0D
+            End If
+
             Dim resultado As Decimal = 0D
             Dim valorLimpio As String = valor.Replace(".", "").Replace(",", "").Replace("$", "").Replace(" ", "").Trim()
             Decimal.TryParse(valorLimpio, resultado)
@@ -471,8 +478,8 @@ Public Class CargaCartera
                                 <th>Recibo Caja</th>
                                 <th>VALOR FYF HISTORIAL</th>
                                 <th>VALOR REPORTADO CARTERA</th>
-                                <th>Diferencia</th>
-                                <th>Mayor</th>
+                                <th>VALOR APLICADO</th>
+                                <th>DIFERENCIA</th>
                             </tr>
                             {diferenciasHtml}
                         </table>

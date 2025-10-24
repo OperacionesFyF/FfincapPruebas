@@ -275,6 +275,24 @@ Partial Public Class IncapacidadesHusi
     Protected WithEvents txtValAjuste As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblValContab.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblValContab As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtValorContab.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtValorContab As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
     '''Control lblDiasRec.
     '''</summary>
     '''<remarks>

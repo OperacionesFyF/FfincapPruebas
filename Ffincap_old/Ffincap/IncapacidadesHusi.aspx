@@ -140,238 +140,251 @@
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <div class="SegundaCajaOpaca" style="margin-left: auto; margin-right: auto;">
-        <div class="fila-completa" id="titulo-caja">
-            <h2 class="titulo-form">HISTORICO&nbsp;INCAPACIDADES HUSI</h2>
-        </div> 
-        <table id="tblExcepcion"  runat="server" width="100%">
-            <tr >
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblNumRadicado" runat="server" Text="Número radicado: *" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtNumRadicado" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False"/>
-                </td>
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblSecuencialK" runat="server" Text="Secuencial Kactus: *" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtNumKactus" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False"/>
-                </td>
-                <td class="auto-style4" width="13%">
-                    <asp:Label ID="lblEps" runat="server" Text="Entidad:" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtEps" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
-                </td>
-            </tr>
-            <tr >
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblNumIdentificacion" runat="server" Text="Núm. identificación: *" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtNumIdentificacion" runat="server" CssClass="SeguTextBoxIngresoDatos"/>
-                </td>
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblNombre" runat="server" Text="Nombre:" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtNombre" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
-                </td>
-                <td class="auto-style5" width="13%">
-                    <asp:Label ID="lblAnoRecepcion" runat="server" Text="Año Recepcion:" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtAnoRecepcion" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
-                </td>
-            </tr>
-            
-            <tr >
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblFecInicia" runat="server" Text="Fecha inicia:" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtFecInicia" runat="server" type="date" CssClass="SeguTextBoxIngresoDatos"/>
-                </td>
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblFecFinal" runat="server" Text="Fecha final:" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtFecFinal" runat="server" type="date" CssClass="SeguTextBoxIngresoDatos" />
-                </td>
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblDiasInc" runat="server" Text="Dias incapacidad:" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtDiasInc" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
-                </td>
-            </tr>
-            <tr >
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblNoIncapacidad" runat="server" Text="Número radicac. EPS: " CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtNoIncapacidad" runat="server"  CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
-                </td>
-                <td class="auto-style4" width="13%">
-                    <asp:Label ID="lblTipoIncapacidad" runat="server" Text="Prorroga: " CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtTipoIncapacidad" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
-                </td>
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblContingencia" runat="server" Text="Contingencia:" CssClass="SeguFijoLabel"  />
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtContingencia" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
-                </td>
-            </tr>
-            <tr >
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblValIncap" runat="server" Text="Valor RH libro:" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtValIncap" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
-                </td>
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblValAjuste" runat="server" Text="Valor Ajuste:" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtValAjuste" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
-                </td>
-                        <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblDiasRec" runat="server" Text="Dias Reconcidos:" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtDiasRec" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
-                </td>
-            </tr>
-            <tr >
-             
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblValAprobado" runat="server" Text="Valor Pagado EPS:" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtValAprobado" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
-                </td>
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblFecPagoConta" runat="server" Text="Fec Pag Contab: *" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtFecPagoConta" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-                </td>
-               <td class="primeraColumna" width="13%">
-                     <asp:Label ID="lblRCHusi" runat="server" Text="RC: " CssClass="SeguFijoLabel"/>
-                 </td>
-                 <td width="21%" >                 
-                     <asp:TextBox ID="txtRCHusi" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
-                 </td>
-            </tr>
-            <tr >
-                 
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblDifpagado" runat="server" Text="Dif Valor Pagado:" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtDifpagado" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
-                </td>
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblTramiteHusi" runat="server" Text="Estado Husi: *" CssClass="SeguFijoLabel"/>
-                </td>
-                <td width="21%">
-                    <asp:TextBox ID="txtTramiteHusi" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-                </td>
-                 <td class="primeraColumna" width="13%">
-                        <asp:Label ID="lblTramiteFyF" runat="server" Text="Estado FyF: *" CssClass="SeguFijoLabel"/>
-                    </td>
-                    <td width="21%">
-                        <asp:TextBox ID="txtTramiteFyF" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-                    </td>
-                 
-                        </tr>
-                            <tr>
-                 
-                    <td class="primeraColumna" width="13%">
-                        <asp:Label ID="lblObservacion" runat="server" Text="Observaciones: " CssClass="SeguFijoLabel" />
-                    </td>
-                    <td width="21%" >
-                        <asp:TextBox ID="txtObservacion" runat="server" CssClass="SeguTextBoxIngresoDatos" />
-                    </td>
-
-                    <td class="primeraColumna" width="13%">
-                        <asp:Label ID="lblValorContabilida" runat="server" Text="Valor contabilidad: *" CssClass="SeguFijoLabel" />
-                    </td>
-                    <td width="21%">
-                        <asp:TextBox ID="txtValorContabilida" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-                    </td>
-                      <td class="primeraColumna" width="13%">
-                      <asp:Label ID="lblValorAplicar" runat="server" Text="Valor por aplicar *" CssClass="SeguFijoLabel" />
-                  </td>
-                  <td width="21%">
-                      <asp:TextBox ID="txtValorAplicar" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-                  </td>
-                
-                </tr>
-
-             <tr >
-        <td class="primeraColumna" width="13%">
-        <asp:Label ID="lblDifContabilidad" runat="server" Text="Diferencia Contabilidad y EPS: *" CssClass="SeguFijoLabel" />
-    </td>
-    <td width="21%">
-        <asp:TextBox ID="txtDifContabilidad" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-    </td>
-      
-             </tr>
-                            <tr>
-                    <td colspan="6" style="text-align:center; padding: 20px;">
-                        <asp:LinkButton ID="Button1" runat="server" CssClass="BotonModerno" OnClick="btnDescargarPDF_Click">
-                            <i class="fas fa-file-pdf"></i> Descargar PDF
-                        </asp:LinkButton>
-                    </td>
-                </tr>
-          <tr>
-     <td colspan="2">
-        
-        <asp:Button ID="btnRegresar" runat="server" Text="Regresar" CssClass="miBoton" OnClientClick="history.back(); return false;" />
-
-     </td>
- </tr>
-
- 
-            <tr>
-                <td>
-                    <asp:HiddenField ID="hdfNumRad" runat="server" Value="0" />
-                    <asp:HiddenField ID="hdfNumRadicado" runat="server" Value="0" />
-                    <asp:HiddenField ID="hdfEstadoIncapacidad" runat="server" Value="0" />
-                    <asp:HiddenField ID="hdfNitSesion" runat="server" Value="0" />
-                    <asp:HiddenField ID="hdfNombreGestion" runat="server" Value="0" />
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <asp:Image ID="imgError" runat="server" ImageUrl="~/Imagenes/error.jpg" CssClass="errorImg" Visible="false"/>
-                </td>
-                <td>
-                    <asp:Label ID="lblError" runat="server" CssClass="errorModificado" Visible="false"/>
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <asp:Image ID="imgAdvertencia" runat="server" ImageUrl="~/Imagenes/advertencia.jpg" CssClass="errorImg" Visible="false" />
-                </td>
-                <td>
-                    <asp:Label ID="lblAdvertencia" runat="server" CssClass="advertenciaModificado" Visible="false" />
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <asp:Image ID="imgExito" runat="server" ImageUrl="~/Imagenes/exito.png" CssClass="errorImg" Visible="false" />
-                </td>
-                <td>
-                    <asp:Label ID="lblExito" runat="server" CssClass="exitoModificado" Visible="false" />
-                </td>
-            </tr>
-        </table>
+    <div class="fila-completa" id="titulo-caja">
+        <h2 class="titulo-form">HISTORICO&nbsp;INCAPACIDADES HUSI</h2>
     </div>
+
+    <table id="tblExcepcion" runat="server" width="100%">
+        <tr>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblNumRadicado" runat="server" Text="Número radicado: *" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtNumRadicado" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblSecuencialK" runat="server" Text="Secuencial Kactus: *" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtNumKactus" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            </td>
+            <td class="auto-style4" width="13%">
+                <asp:Label ID="lblEps" runat="server" Text="Entidad:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtEps" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            </td>
+        </tr>
+
+        <tr>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblNumIdentificacion" runat="server" Text="Núm. identificación: *" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtNumIdentificacion" runat="server" CssClass="SeguTextBoxIngresoDatos" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblNombre" runat="server" Text="Nombre:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtNombre" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            </td>
+            <td class="auto-style5" width="13%">
+                <asp:Label ID="lblAnoRecepcion" runat="server" Text="Año Recepcion:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtAnoRecepcion" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            </td>
+        </tr>
+
+        <tr>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblFecInicia" runat="server" Text="Fecha inicia:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtFecInicia" runat="server" type="date" CssClass="SeguTextBoxIngresoDatos" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblFecFinal" runat="server" Text="Fecha final:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtFecFinal" runat="server" type="date" CssClass="SeguTextBoxIngresoDatos" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblDiasInc" runat="server" Text="Dias incapacidad:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtDiasInc" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            </td>
+        </tr>
+
+        <tr>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblNoIncapacidad" runat="server" Text="Número radicac. EPS: " CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtNoIncapacidad" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            </td>
+            <td class="auto-style4" width="13%">
+                <asp:Label ID="lblTipoIncapacidad" runat="server" Text="Prorroga: " CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtTipoIncapacidad" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblContingencia" runat="server" Text="Contingencia:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtContingencia" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            </td>
+        </tr>
+
+        <tr>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblValIncap" runat="server" Text="Valor RH libro:" CssClass="SeguFijoLabel" Visible="False" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtValIncap" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Visible="False" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblValAjuste" runat="server" Text="Valor Ajuste:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtValAjuste" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblValContab" runat="server" Text="Valor Contabilidad:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtValorContab" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
+            </td>
+            
+        </tr>
+
+        <tr>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblDiasRec" runat="server" Text="Dias Reconcidos:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtDiasRec" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblValAprobado" runat="server" Text="Valor Pagado EPS:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtValAprobado" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblFecPagoConta" runat="server" Text="Fec Pag Contab: *" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtFecPagoConta" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
+            </td>
+           
+        </tr>
+
+        <tr>
+             <td class="primeraColumna" width="13%">
+     <asp:Label ID="lblRCHusi" runat="server" Text="RC: " CssClass="SeguFijoLabel" />
+ </td>
+ <td width="21%">
+     <asp:TextBox ID="txtRCHusi" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
+ </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblDifpagado" runat="server" Text="Dif Valor Pagado:" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtDifpagado" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblTramiteHusi" runat="server" Text="Estado Husi: *" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtTramiteHusi" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
+            </td>
+            
+        </tr>
+
+        <tr>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblTramiteFyF" runat="server" Text="Estado FyF: *" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtTramiteFyF" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblObservacion" runat="server" Text="Observaciones: " CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtObservacion" runat="server" CssClass="SeguTextBoxIngresoDatos" />
+            </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblValorContabilida" runat="server" Text="Valor contabilidad Total: *" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtValorContabilida" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
+            </td>
+           
+        </tr>
+
+        <tr>
+             <td class="primeraColumna" width="13%">
+                 <asp:Label ID="lblValorAplicar" runat="server" Text="Valor por aplicar *" CssClass="SeguFijoLabel" />
+             </td>
+             <td width="21%">
+                 <asp:TextBox ID="txtValorAplicar" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
+             </td>
+            <td class="primeraColumna" width="13%">
+                <asp:Label ID="lblDifContabilidad" runat="server" Text="Diferencia Contabilidad y EPS: *" CssClass="SeguFijoLabel" />
+            </td>
+            <td width="21%">
+                <asp:TextBox ID="txtDifContabilidad" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
+            </td>
+        </tr>
+
+        <tr>
+            <td colspan="6" style="text-align:center; padding: 20px;">
+                <asp:LinkButton ID="Button1" runat="server" CssClass="BotonModerno" OnClick="btnDescargarPDF_Click">
+                    <i class="fas fa-file-pdf"></i> Descargar PDF
+                </asp:LinkButton>
+            </td>
+        </tr>
+
+        <tr>
+            <td colspan="2">
+                <asp:Button ID="btnRegresar" runat="server" Text="Regresar" CssClass="miBoton" OnClientClick="history.back(); return false;" />
+            </td>
+        </tr>
+
+        <tr>
+            <td>
+                <asp:HiddenField ID="hdfNumRad" runat="server" Value="0" />
+                <asp:HiddenField ID="hdfNumRadicado" runat="server" Value="0" />
+                <asp:HiddenField ID="hdfEstadoIncapacidad" runat="server" Value="0" />
+                <asp:HiddenField ID="hdfNitSesion" runat="server" Value="0" />
+                <asp:HiddenField ID="hdfNombreGestion" runat="server" Value="0" />
+            </td>
+        </tr>
+
+        <tr>
+            <td>
+                <asp:Image ID="imgError" runat="server" ImageUrl="~/Imagenes/error.jpg" CssClass="errorImg" Visible="false" />
+            </td>
+            <td>
+                <asp:Label ID="lblError" runat="server" CssClass="errorModificado" Visible="false" />
+            </td>
+        </tr>
+
+        <tr>
+            <td>
+                <asp:Image ID="imgAdvertencia" runat="server" ImageUrl="~/Imagenes/advertencia.jpg" CssClass="errorImg" Visible="false" />
+            </td>
+            <td>
+                <asp:Label ID="lblAdvertencia" runat="server" CssClass="advertenciaModificado" Visible="false" />
+            </td>
+        </tr>
+
+        <tr>
+            <td>
+                <asp:Image ID="imgExito" runat="server" ImageUrl="~/Imagenes/exito.png" CssClass="errorImg" Visible="false" />
+            </td>
+            <td>
+                <asp:Label ID="lblExito" runat="server" CssClass="exitoModificado" Visible="false" />
+            </td>
+        </tr>
+    </table>
+</div>
+
 
  <div id="otrosRadicadosContainer" runat="server" class="d-flex justify-content-center w-100 flex-column align-items-center" visible="false">
     <br />
@@ -500,6 +513,10 @@
                 <asp:BoundField DataField="VALOR" HeaderText="Valor" DataFormatString="{0:N0}" />
                 <asp:BoundField DataField="OBSERVACIONES" HeaderText="Observaciones" />
                 <asp:BoundField DataField="FECHA_ACUMULA" HeaderText="Fecha Acumula" DataFormatString="{0:dd/MM/yyyy}" />
+                 <asp:BoundField DataField="ORIGEN" HeaderText="ORIGEN" />
+                 <asp:BoundField DataField="ESTADO_PROCESO_INICIAL" HeaderText="ESTADO" />
+                 <asp:BoundField DataField="ANTICIPO" HeaderText="ANTICIPO" DataFormatString="{0:N0}" />
+                  <asp:BoundField DataField="FALTANTE" HeaderText="FALTANTE" DataFormatString="{0:N0}" />
             </Columns>
         </asp:GridView>
     </div>
