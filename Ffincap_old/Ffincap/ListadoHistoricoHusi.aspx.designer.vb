@@ -293,6 +293,15 @@ Partial Public Class ListadoHistoricoHusi
     Protected WithEvents txtEstados As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
+    '''Control DropDownList1.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents DropDownList1 As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control txtFecRangoI.
     '''</summary>
     '''<remarks>
@@ -336,6 +345,24 @@ Partial Public Class ListadoHistoricoHusi
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents lblCXC As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblValPagaD.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblValPagaD As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblValPagaDD.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblValPagaDD As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
     '''Control lblTCXC.

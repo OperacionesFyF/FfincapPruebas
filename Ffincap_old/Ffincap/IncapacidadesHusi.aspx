@@ -23,7 +23,6 @@
        background-color: #e9ecef;
         margin-top: 20px;
         width: 80%; 
-<a href="CargaContabilidad.aspx.designer.vb">CargaContabilidad.aspx.designer.vb</a>
     }
     .modern-grid th {
         background-color: #343a40;
@@ -59,7 +58,7 @@
 }
 .modern-grids th, .modern-grids td {
     padding: 12px 16px;
-    text-align: left;
+    text-align: center;
     border-bottom: 1px solid #e0e0e0;
 }
 .modern-grids th {
@@ -135,16 +134,206 @@
   min-width: 70%; 
   max-width: 75%;
 }
+/* === ESTILOS GENERALES DEL FORMULARIO === */
+#tblExcepcion {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    border-collapse: collapse;
+    background-color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    text-align: center;
+}
+/* Centra los botones */
+#tblExcepcion td[colspan="6"] {
+    text-align: center !important;
+}
+
+/* Ajuste para botón regresar */
+#btnRegresar, .miBoton {
+    display: block;
+    margin: 20px auto;
+}
+#tblExcepcion tr {
+    border-bottom: 1px solid #e0e0e0;
+}
+
+#tblExcepcion td {
+    padding: 10px 14px;
+    vertical-align: middle;
+}
+
+/* === ETIQUETAS === */
+.SeguFijoLabel {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: #34495e;
+    display: inline-block;
+    margin-bottom: 4px;
+}
+
+/* === CAJAS DE TEXTO === */
+.SeguTextBoxIngresoDatos {
+    width: 95%;
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    transition: all 0.2s ease-in-out;
+    box-sizing: border-box;
+}
+
+.SeguTextBoxIngresoDatos:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+}
+
+/* Centra el título dentro del contenedor */
+.titulo-form {
+    text-align: center;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-weight: 700;
+    color: #2c3e50;
+    font-size: 1.6rem;
+    margin-top: 10px;
+    margin-bottom: 20px;
+    letter-spacing: 0.6px;
+    position: relative;
+}
+
+.titulo-form::after {
+    content: "";
+    display: block;
+    width: 100px;
+    height: 4px;
+    background-color: #3498db;
+    margin: 8px auto 0;
+    border-radius: 3px;
+}
+
+
+/* === BOTONES === */
+.BotonModerno {
+    background-color: #e74c3c;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    font-size: 15px;
+    font-family: 'Segoe UI', sans-serif;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.BotonModerno:hover {
+    background-color: #c0392b;
+    transform: scale(1.04);
+}
+
+.miBoton {
+    background-color: #3498db;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.miBoton:hover {
+    background-color: #217dbb;
+}
+
+/* === MENSAJES === */
+.errorImg {
+    width: 28px;
+    vertical-align: middle;
+}
+
+.errorModificado {
+    color: #e74c3c;
+    font-weight: 600;
+}
+
+.advertenciaModificado {
+    color: #f39c12;
+    font-weight: 600;
+}
+
+.exitoModificado {
+    color: #27ae60;
+    font-weight: 600;
+}
+
+/* === TABLAS DE DATOS (HISTÓRICO, ETC.) === */
+.modern-grids {
+    width: 90%;
+    margin: 25px auto;
+    border-collapse: collapse;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.modern-grids th {
+    background-color: #3498db;
+    color: white;
+    font-weight: 600;
+    padding: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.modern-grids td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #eee;
+    font-size: 13px;
+}
+
+.modern-grids tr:hover {
+    background-color: #f8faff;
+    transition: 0.2s ease;
+}
+
+/* === CONTENEDOR PRINCIPAL === */
+.SegundaCajaOpacaA {
+    background-color: #f7f9fc;
+    padding: 40px 50px;
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    width: 70%;
+    max-width: 1200px;
+    margin: 40px auto; /* centra horizontalmente */
+    display: flex;
+    flex-direction: column;
+    align-items: center; /* centra el contenido interno */
+}
+
+        .primeraColumna {
+        text-align:center;
+        }
+
 
     </style>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
-    <div class="SegundaCajaOpaca" style="margin-left: auto; margin-right: auto;">
+    <div class="SegundaCajaOpacaA" style="margin-center: auto; margin-right: auto;">
     <div class="fila-completa" id="titulo-caja">
         <h2 class="titulo-form">HISTORICO&nbsp;INCAPACIDADES HUSI</h2>
     </div>
 
-    <table id="tblExcepcion" runat="server" width="100%">
+    <table id="tblExcepcion" runat="server" >
         <tr>
             <td class="primeraColumna" width="13%">
                 <asp:Label ID="lblNumRadicado" runat="server" Text="Número radicado: *" CssClass="SeguFijoLabel" />
@@ -516,7 +705,7 @@
                  <asp:BoundField DataField="ORIGEN" HeaderText="ORIGEN" />
                  <asp:BoundField DataField="ESTADO_PROCESO_INICIAL" HeaderText="ESTADO" />
                  <asp:BoundField DataField="ANTICIPO" HeaderText="ANTICIPO" DataFormatString="{0:N0}" />
-                  <asp:BoundField DataField="FALTANTE" HeaderText="FALTANTE" DataFormatString="{0:N0}" />
+                  <asp:BoundField DataField="FALTANTE" HeaderText="CXC" DataFormatString="{0:N0}" />
             </Columns>
         </asp:GridView>
     </div>

@@ -420,17 +420,24 @@ label {
             <!-- TAB OPCIONES -->
             <div class="tab-pane fade" id="Estados" role="tabpanel">
                    <div class="row mb-3">
-                    <div class="col-md-3">
-                    <label>Estado Cargue:</label>
-                    <asp:DropDownList ID="txtEstados" runat="server" CssClass="form-control">
-                        <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
-                        <asp:ListItem Text="Pagada" Value="1"></asp:ListItem>
-                        <asp:ListItem Text="CXC" Value="2"></asp:ListItem>
-                        <asp:ListItem Text="Castigada" Value="3"></asp:ListItem>
-                        <asp:ListItem Text="CXC  Parcial" Value="5"></asp:ListItem>
-                        <asp:ListItem Text="DP" Value="6"></asp:ListItem>
-                    </asp:DropDownList>
-                </div>
+              <div class="col-md-3">
+                            <label>Estado Cargue:</label>
+                            <asp:DropDownList ID="txtEstados" runat="server" CssClass="form-control" 
+                                              AutoPostBack="True" OnSelectedIndexChanged="txtEstados_SelectedIndexChanged">
+                                <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
+                                <asp:ListItem Text="Pagada" Value="1"></asp:ListItem>
+                                <asp:ListItem Text="CXC" Value="2"></asp:ListItem>
+                                <asp:ListItem Text="Castigada" Value="3"></asp:ListItem>
+                                <asp:ListItem Text="Gasto" Value="4"></asp:ListItem>
+                                <asp:ListItem Text="DP" Value="6"></asp:ListItem>
+                            </asp:DropDownList>
+                        </div>
+                        <div class="col-md-3">
+                            <label>Subestado:</label>
+                            <asp:DropDownList ID="DropDownList1" runat="server" CssClass="form-control">
+                                <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
+                            </asp:DropDownList>
+                        </div>
                     <div class="col-md-3">
                        <label>Fecha pago (Inicio):</label>
                        <asp:TextBox ID="txtFecRangoI" runat="server" CssClass="form-control" TextMode="Date" />
@@ -444,6 +451,8 @@ label {
                         <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 15px;">
                             <asp:Label ID="lblCxcc" runat="server" CssClass="SeguFijoLabel" Text="CXC:" />
                             <asp:Label ID="lblCXC" runat="server" CssClass="SeguFijoLabel" />
+                            <asp:Label ID="lblValPagaD" runat="server" CssClass="SeguFijoLabel" Text="PAGADO:" />
+                            <asp:Label ID="lblValPagaDD" runat="server" CssClass="SeguFijoLabel" />
                             <asp:Label ID="lblTCXC" runat="server" CssClass="SeguFijoLabel" Text="Total Registros:" />
                             <asp:Label ID="lblTTcxc" runat="server" CssClass="SeguFijoLabel" />
                             <asp:Label ID="lblSum" runat="server" CssClass="SeguFijoLabel" Text="Valor contable:" />
@@ -454,9 +463,8 @@ label {
                     </div>
                   </div>
               <!-- TAB Historial -->
-                                     <div class="tab-pane fade" id="Historia" role="tabpanel">
+                        <div class="tab-pane fade" id="Historia" role="tabpanel">
                         <div class="row mb-3">
-
                             <div class="col-md-3">
                                 <label>Estado Cargue:</label>
                                 <asp:DropDownList ID="ddlEstado" runat="server" CssClass="form-control" AutoPostBack="True">
@@ -490,9 +498,7 @@ label {
                                 <label>Fecha pago (Fin):</label>
                                 <asp:TextBox ID="txtFecF" runat="server" CssClass="form-control" TextMode="Date" />
                             </div>
-
                         </div>
-
                     <!-- Resumen -->
                         <div id="div1" runat="server" class="form-row mt-4"
                              style="display: flex; flex-direction: column; align-items: center; gap: 15px;">
@@ -518,8 +524,8 @@ label {
                                 <asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="btn btn-secondary px-4" />
                             </div>
                           </div>
-   </div>
-    <!-- Labels de resultados -->
+                       </div>
+                        <!-- Labels de resultados -->
 
             <table style="width:90%; margin-top:10px; margin-left:auto; margin-right:auto;">
                     <tr>
@@ -541,35 +547,33 @@ label {
                         </td>
                     </tr>
                 </table>
-    <!-- GridView de resultados -->
-    <div class="mt-4 text-center">
-        <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CssClass="Grilla"
-            CellPadding="4" ForeColor="#333" GridLines="None" PageSize="14" AllowPaging="True" AllowSorting="True"
-            OnPageIndexChanging="grdConfi_PageIndexChanging"
-            DataKeyNames="SECUENCIAL_KACTUS,NO_RADICACION"  style="width:80%; margin:auto;">
-            <Columns>
-                <asp:BoundField DataField="NO_RADICACION" HeaderText="Número radicación" />
-                <asp:BoundField DataField="SECUENCIAL_KACTUS" HeaderText="Sec Kactus" />
-                <asp:BoundField DataField="NO_IDENTIFICACION" HeaderText="Identificación" />
-                <asp:BoundField DataField="FECHA_INICIO_INCAPACIDAD" HeaderText="Inicio" DataFormatString="{0:dd/MM/yyyy}" />
-                <asp:BoundField DataField="FECHA_FIN_INCAPACIDAD" HeaderText="Fin" DataFormatString="{0:dd/MM/yyyy}" />
-                <asp:BoundField DataField="DIAS_INCAPACIDAD" HeaderText="Días Incap" />
-                <asp:BoundField DataField="CANTIDAD" HeaderText="Días Contab"/>
-                <asp:BoundField DataField="FECHA_PAGO_CONTABILIZACIÓN" HeaderText="Fecha Pago"  DataFormatString="{0:dd/MM/yyyy}" />
-                <asp:BoundField DataField="ESTADO_FINAL_PROCESO" HeaderText="Estado" />
-                <asp:BoundField DataField="RC_HUSI" HeaderText="RC Husi" />
-                <asp:BoundField DataField="VALOR_CONTABILIDAD" HeaderText="Valor Contable" />
-                <asp:BoundField DataField="FECHA_ACUMULA" HeaderText="Fecha Contable" DataFormatString="{0:dd/MM/yyyy}"  />
-          <asp:TemplateField HeaderText="Valor Aprobado">
-    <ItemTemplate>
-        <%# If(Eval("VALOR_APROBADO") Is Nothing OrElse Eval("VALOR_APROBADO") Is DBNull.Value, "",
-            If(Eval("VALOR_APROBADO").ToString().Contains("."), Eval("VALOR_APROBADO").ToString().Split("."c)(0), Eval("VALOR_APROBADO").ToString())) %>
-    </ItemTemplate>
-    <ItemStyle />
-</asp:TemplateField>
-
-
-        
+                <!-- GridView de resultados -->
+                <div class="mt-4 text-center">
+                    <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CssClass="Grilla"
+                        CellPadding="4" ForeColor="#333" GridLines="None" PageSize="14" AllowPaging="True" AllowSorting="True"
+                        OnPageIndexChanging="grdConfi_PageIndexChanging"
+                        DataKeyNames="SECUENCIAL_KACTUS,NO_RADICACION"  style="width:80%; margin:auto;">
+                        <Columns>
+                            <asp:BoundField DataField="NO_RADICACION" HeaderText="Número radicación" />
+                            <asp:BoundField DataField="SECUENCIAL_KACTUS" HeaderText="Sec Kactus" />
+                            <asp:BoundField DataField="NO_IDENTIFICACION" HeaderText="Identificación" />
+                            <asp:BoundField DataField="FECHA_INICIO_INCAPACIDAD" HeaderText="Inicio" DataFormatString="{0:dd/MM/yyyy}" />
+                            <asp:BoundField DataField="FECHA_FIN_INCAPACIDAD" HeaderText="Fin" DataFormatString="{0:dd/MM/yyyy}" />
+                            <asp:BoundField DataField="DIAS_INCAPACIDAD" HeaderText="Días Incap" />
+                            <asp:BoundField DataField="CANTIDAD" HeaderText="Días Contab"/>
+                            <asp:BoundField DataField="FECHA_PAGO_CONTABILIZACIÓN" HeaderText="Fecha Pago"  DataFormatString="{0:dd/MM/yyyy}" />
+                            <asp:BoundField DataField="ESTADO_FINAL_PROCESO" HeaderText="Estado" />
+                            <asp:BoundField DataField="RC_HUSI" HeaderText="RC Husi" />
+                            <asp:BoundField DataField="VALOR_CONTABILIDAD" HeaderText="Valor Contable" />
+                            <asp:BoundField DataField="FECHA_ACUMULA" HeaderText="Fecha Contable" DataFormatString="{0:dd/MM/yyyy}"  />
+                      <asp:TemplateField HeaderText="Valor Aprobado">
+                <ItemTemplate>
+                    <%# If(Eval("VALOR_APROBADO") Is Nothing OrElse Eval("VALOR_APROBADO") Is DBNull.Value, "",
+                                    If(Eval("VALOR_APROBADO").ToString().Contains("."), Eval("VALOR_APROBADO").ToString().Split("."c)(0), Eval("VALOR_APROBADO").ToString())) %>
+                </ItemTemplate>
+                <ItemStyle />
+            </asp:TemplateField>
+       
                 <asp:TemplateField HeaderText="Seleccionar">
                 <ItemTemplate>
                     <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server"

@@ -34,6 +34,7 @@ Public Class ContabilidadSinAplicar
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
             Me.grdConfi.PageIndex = e.NewPageIndex
@@ -46,6 +47,87 @@ Public Class ContabilidadSinAplicar
                 cargarBusqueda()
             Else
                 cargarListado()
+            End If
+
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub grdConfi_RowEditing(ByVal sender As Object, ByVal e As GridViewEditEventArgs)
+        Try
+            inicializarError()
+            inicializarAdvertencia()
+            inicializarExito()
+
+            Me.grdConfi.EditIndex = e.NewEditIndex
+
+            If txtBusNumRad.Text.Trim() <> "" OrElse
+               txtBusNumIdent.Text.Trim() <> "" OrElse
+               txtBusFecIni.Text.Trim() <> "" OrElse
+               txtBusFecFF.Text.Trim() <> "" Then
+                cargarBusqueda()
+            Else
+                cargarListado()
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub grdConfi_RowCancelingEdit(ByVal sender As Object, ByVal e As GridViewCancelEditEventArgs)
+        Try
+            inicializarError()
+            inicializarAdvertencia()
+            inicializarExito()
+
+            Me.grdConfi.EditIndex = -1
+
+            If txtBusNumRad.Text.Trim() <> "" OrElse
+               txtBusNumIdent.Text.Trim() <> "" OrElse
+               txtBusFecIni.Text.Trim() <> "" OrElse
+               txtBusFecFF.Text.Trim() <> "" Then
+                cargarBusqueda()
+            Else
+                cargarListado()
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub grdConfi_RowUpdating(ByVal sender As Object, ByVal e As GridViewUpdateEventArgs)
+        Try
+            inicializarError()
+            inicializarAdvertencia()
+            inicializarExito()
+
+            Dim row As GridViewRow = grdConfi.Rows(e.RowIndex)
+            Dim secuencial As String = grdConfi.DataKeys(e.RowIndex).Value.ToString()
+            Dim txtObservaciones As TextBox = CType(row.Cells(8).Controls(0), TextBox)
+            Dim observaciones As String = txtObservaciones.Text.Trim()
+
+            ' Actualizar en la base de datos
+            Dim sqlUpdate As String = "UPDATE " & database & "..CONTABILIDAD " &
+                                      "SET OBSERVACIONES = '" & observaciones.Replace("'", "''") & "' " &
+                                      "WHERE SECUENCIAL_INCAPACIDAD = " & secuencial
+
+            Dim resultado As Integer = cls.Ejecutar(sqlUpdate)
+
+            If resultado > 0 Then
+                reportarExito("Observaciones actualizadas correctamente.")
+                Me.grdConfi.EditIndex = -1
+
+                If txtBusNumRad.Text.Trim() <> "" OrElse
+                   txtBusNumIdent.Text.Trim() <> "" OrElse
+                   txtBusFecIni.Text.Trim() <> "" OrElse
+                   txtBusFecFF.Text.Trim() <> "" Then
+                    cargarBusqueda()
+                Else
+                    cargarListado()
+                End If
+            Else
+                reportarError("No se pudo actualizar las observaciones.")
             End If
 
         Catch ex As Exception

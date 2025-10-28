@@ -17,35 +17,34 @@ Public Class IncapacidadesHusi
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
             If Not IsPostBack Then
-                Dim numeroRadicado As String = Session("numRadicado")
-                Dim noRadicacion As String = Session("NoRadicacion")
-
-                If Not String.IsNullOrEmpty(numeroRadicado) Then
-                    ' Obtener NIT de la empresa
-                    sql = "SELECT NIT FROM empresas WHERE CODEMP ='" & Session("empresa") & "'"
-                    ds = cls.CrearDS(sql)
-                    If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                        Me.hdfNitSesion.Value = ds.Tables(0).Rows(0).Item("NIT").ToString
-                    End If
-
-
-                    cargarDetalle()
-                    CargarContabilidad()
-                    VerificarValorAprobado()
-                    CargarHispagos()
-
-                    Dim totalAprobado As Decimal = 0
-                    Dim valorContabilidad As Decimal = 0
-
-                    Decimal.TryParse(txtValAprobado.Text.Replace(",", ""), totalAprobado)
-                    Decimal.TryParse(txtValorContabilida.Text.Replace(",", ""), valorContabilidad)
-
-                    If totalAprobado <= 0 OrElse valorContabilidad <= 0 Then
-                        panelPagosEps.Visible = False
-                    Else
-                        panelPagosEps.Visible = True
-                    End If
+                Dim numeroRadicado As String = Request.QueryString("numRadicado")
+                Dim secKactus As String = Request.QueryString("secKactus")
+                If String.IsNullOrEmpty(numeroRadicado) Then
+                    numeroRadicado = Convert.ToString(Session("numRadicado"))
                 End If
+                If String.IsNullOrEmpty(secKactus) Then
+                    secKactus = Convert.ToString(Session("SecKactus"))
+                End If
+                Session("numRadicado") = numeroRadicado
+                Session("SecKactus") = secKactus
+                If String.IsNullOrEmpty(numeroRadicado) AndAlso String.IsNullOrEmpty(secKactus) Then
+                    reportarError("No se ha recibido el número de radicación ni el secuencial.")
+                    Exit Sub
+                End If
+                sql = "SELECT NIT FROM empresas WHERE CODEMP ='" & Session("empresa") & "'"
+                ds = cls.CrearDS(sql)
+                If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                    Me.hdfNitSesion.Value = ds.Tables(0).Rows(0).Item("NIT").ToString
+                End If
+                cargarDetalle()
+                CargarContabilidad()
+                VerificarValorAprobado()
+                CargarHispagos()
+                Dim totalAprobado As Decimal = 0
+                Dim valorContabilidad As Decimal = 0
+                Decimal.TryParse(txtValAprobado.Text.Replace(",", ""), totalAprobado)
+                Decimal.TryParse(txtValorContabilida.Text.Replace(",", ""), valorContabilidad)
+                panelPagosEps.Visible = (totalAprobado > 0 AndAlso valorContabilidad > 0)
             End If
         Catch ex As Exception
             Response.Write("Error en Page_Load: " & ex.Message)
@@ -65,17 +64,69 @@ Public Class IncapacidadesHusi
                 Exit Sub
             End If
 
-            Dim sql As String = "SELECT * " &
-        "FROM " & database & "..HISTORIAL_HUSI h " &
-        "LEFT JOIN radicaciones r ON ( " &
-        "   (r.no_radicacion = h.secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
-        "   OR " &
-        "   (r.txtmedtelcto = h.secuencial_kactus AND CAST(h.no_identificacion AS varchar(100)) = CAST(r.numero_identificacion AS varchar(100))) " &
-        ") " &
-        "WHERE h.SECUENCIAL_KACTUS = '" & secKactus & "' " &
-        "ORDER BY " &
-        "CASE WHEN TRY_CAST(h.SECUENCIAL_KACTUS AS INT) IS NOT NULL THEN 0 ELSE 1 END, " &
-        "TRY_CAST(h.DIAS_RECONOCIDOS AS DECIMAL(18,2)) DESC"
+            Dim sql As String = "
+SELECT 
+    MAX(h.EPS) AS EPS,
+    MAX(h.ANO_RECEPCION) AS ANO_RECEPCION,
+    MAX(h.NO_RADICACION) AS NO_RADICACION,
+    LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) AS SECUENCIAL_KACTUS,
+    MAX(h.NO_IDENTIFICACION) AS NO_IDENTIFICACION,
+    MAX(h.APELLIDOS_NOMBRES) AS APELLIDOS_NOMBRES,
+    MIN(h.FECHA_INICIO_INCAPACIDAD) AS FECHA_INICIO_INCAPACIDAD,
+    MAX(h.FECHA_FIN_INCAPACIDAD) AS FECHA_FIN_INCAPACIDAD,
+    SUM(TRY_CAST(h.DIAS_INCAPACIDAD AS FLOAT)) AS DIAS_INCAPACIDAD,
+    SUM(TRY_CAST(h.VALOR_HUSI AS FLOAT)) AS VALOR_HUSI,
+    SUM(TRY_CAST(h.VALOR_AJUSTE AS FLOAT)) AS VALOR_AJUSTE,
+    SUM(TRY_CAST(h.DIAS_RECONOCIDOS AS FLOAT)) AS DIAS_RECONOCIDOS,
+    SUM(TRY_CAST(h.VALOR_APROBADO AS FLOAT)) AS VALOR_APROBADO,
+    MAX(h.RC_HUSI) AS RC_HUSI,
+    SUM(TRY_CAST(h.DIF_VALOR_EPS_HUSI AS FLOAT)) AS DIF_VALOR_EPS_HUSI,
+    SUM(TRY_CAST(h.VALOR_CONTABILIDAD AS FLOAT)) AS VALOR_CONTABILIDAD,
+    SUM(TRY_CAST(h.DIAS_CONTABILIDAD AS FLOAT)) AS DIAS_CONTABILIDAD,
+    MAX(h.ESTADO_FINAL_PROCESO) AS ESTADO_FINAL_PROCESO,
+    MAX(h.ESTADO_CARGUE_INICIAL) AS ESTADO_CARGUE_INICIAL,
+    MAX(h.FECHA_PAGO_CONTABILIZACIÓN) AS FECHA_PAGO_CONTABILIZACIÓN,
+    MAX(h.FECHA_ACUMULA) AS FECHA_ACUMULA,
+    MAX(h.ORIGEN) AS ORIGEN,
+    MAX(h.CONTINGENCIA) AS CONTINGENCIA,
+    MAX(h.OBSERVACIONES) AS OBSERVACIONES,
+
+    -- 🔹 TXTNUMINCEPS: prioridad TXTMEDTELCTO -> NO_RADICACION
+    COALESCE(
+        MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.TXTNUMINCEPS END),
+        MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.TXTNUMINCEPS END)
+    ) AS TXTNUMINCEPS,
+
+    -- 🔹 ESTADO_INCAPACIDAD: prioridad TXTMEDTELCTO -> NO_RADICACION
+    COALESCE(
+        MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.ESTADO_INCAPACIDAD END),
+        MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.ESTADO_INCAPACIDAD END)
+    ) AS ESTADO_INCAPACIDAD,
+
+    -- 🔹 PRORGA
+    COALESCE(
+        MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.PRORGA END),
+        MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.PRORGA END)
+    ) AS PRORGA
+
+FROM " & database & "..HISTORIAL_HUSI h
+LEFT JOIN " & database & "..RADICACIONES r1
+    ON r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1)
+    AND CAST(h.NO_IDENTIFICACION AS VARCHAR(50)) = CAST(r1.NUMERO_IDENTIFICACION AS VARCHAR(50))
+LEFT JOIN " & database & "..RADICACIONES r2
+    ON r2.NO_RADICACION = h.NO_RADICACION
+    AND CAST(h.NO_IDENTIFICACION AS VARCHAR(50)) = CAST(r2.NUMERO_IDENTIFICACION AS VARCHAR(50))
+WHERE h.SECUENCIAL_KACTUS LIKE '" & secKactus & "%'
+  AND COALESCE(
+        CASE WHEN r1.TXTMEDTELCTO IS NOT NULL THEN r1.ESTADO_INCAPACIDAD ELSE r2.ESTADO_INCAPACIDAD END,
+        0
+      ) NOT IN (6,8)
+GROUP BY LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1)
+ORDER BY 
+    CASE WHEN TRY_CAST(LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) AS INT) IS NOT NULL THEN 0 ELSE 1 END,
+    SUM(TRY_CAST(h.DIAS_RECONOCIDOS AS FLOAT)) DESC"
+
+
 
             Dim ds As DataSet = cls.CrearDS(sql)
 
@@ -119,8 +170,6 @@ Public Class IncapacidadesHusi
             txtRCHusi.Text = GetSafeString(firstRow("RC_HUSI"))
             txtTramiteHusi.Text = GetSafeString(firstRow("ESTADO_FINAL_PROCESO"))
             txtTramiteFyF.Text = GetSafeString(firstRow("ESTADO_INCAPACIDAD"))
-
-
 
             ' ======= Calcular diferencias =======
             Dim Difpagado As Integer = totalAprobado - valorContabilidad

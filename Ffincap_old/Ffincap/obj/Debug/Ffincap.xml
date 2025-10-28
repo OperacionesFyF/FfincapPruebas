@@ -9991,6 +9991,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ListadoHistoricoHusi._DropDownList1">
+<summary>
+Control DropDownList1.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ListadoHistoricoHusi._txtFecRangoI">
 <summary>
 Control txtFecRangoI.
@@ -10030,6 +10039,24 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.ListadoHistoricoHusi._lblCXC">
 <summary>
 Control lblCXC.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblValPagaD">
+<summary>
+Control lblValPagaD.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblValPagaDD">
+<summary>
+Control lblValPagaDD.
 </summary>
 <remarks>
 Campo generado automáticamente.

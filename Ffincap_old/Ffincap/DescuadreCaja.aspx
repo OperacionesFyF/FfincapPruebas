@@ -204,6 +204,10 @@
                             Width="90%">
                             <AlternatingRowStyle CssClass="alt" />
                             <Columns>
+                                   <asp:BoundField DataField="NO_RADICACION" HeaderText="NO_RADICACION">
+                                       <HeaderStyle HorizontalAlign="Center" />
+                                       <ItemStyle HorizontalAlign="Center" />
+                                   </asp:BoundField>
                                 <asp:BoundField DataField="SECUENCIAL_KACTUS" HeaderText="SECUENCIAL">
                                     <HeaderStyle HorizontalAlign="Center" />
                                     <ItemStyle HorizontalAlign="Center" />
@@ -231,19 +235,20 @@
                                 <asp:BoundField DataField="VALOR_APROBADO" HeaderText="VALOR APROBADO" DataFormatString="{0:N0}">
                                     <HeaderStyle HorizontalAlign="Center" />
                                     <ItemStyle HorizontalAlign="Right" />
-                                </asp:BoundField>
-                                <asp:BoundField DataField="NO_RADICACION" HeaderText="NO_RADICACION">
-                                    <HeaderStyle HorizontalAlign="Center" />
-                                    <ItemStyle HorizontalAlign="Center" />
-                                </asp:BoundField>
+                                </asp:BoundField>                           
                                 <asp:BoundField DataField="FECHA_PAGO_CONTABILIZACIÓN" HeaderText="FECHA PAGO" DataFormatString="{0:dd/MM/yyyy}">
                                     <HeaderStyle HorizontalAlign="Center" />
                                     <ItemStyle HorizontalAlign="Center" />
                                 </asp:BoundField>
-                                  <asp:BoundField DataField="OBSERVACIONES" HeaderText="CAUSAL">
+                                  <asp:BoundField DataField="OBSERVACIONES" HeaderText="OBSERVACIO">
                                   <HeaderStyle HorizontalAlign="Center" />
                                   <ItemStyle HorizontalAlign="Center" />
                               </asp:BoundField>
+                                    <asp:BoundField DataField="ESTADO_CARGA" HeaderText="CAUSAL">
+                                    <HeaderStyle HorizontalAlign="Center" />
+                                    <ItemStyle HorizontalAlign="Center" />
+                                </asp:BoundField>
+
                             </Columns>
                             <FooterStyle CssClass="footer" />
                             <HeaderStyle HorizontalAlign="Center" />
