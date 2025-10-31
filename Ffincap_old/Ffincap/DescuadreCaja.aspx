@@ -168,7 +168,7 @@
         <asp:Label ID="lblValord" runat="server" CssClass="valor" />
     </div>
 </div>
->
+
     <div class="tabs-container">
         <div class="tabs-vertical" id="tabsVertical">
             <asp:Repeater ID="rptTabs" runat="server">
@@ -248,7 +248,20 @@
                                     <HeaderStyle HorizontalAlign="Center" />
                                     <ItemStyle HorizontalAlign="Center" />
                                 </asp:BoundField>
-
+                                <asp:TemplateField HeaderText="Seleccionar">
+                                <ItemTemplate>
+                                    <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server"
+                                        AlternateText="Seleccionar"
+                                        ImageAlign="Middle"
+                                        CssClass="imagenGrilla"
+                                        ImageUrl="~/Imagenes/seleccionar.png"
+                                        ToolTip="Seleccionar"
+                                        Height="15px"
+                                        OnClick="imgbttDetalleSeleccion_Click" />
+                                </ItemTemplate>
+                                <HeaderStyle HorizontalAlign="Center" />
+                                <ItemStyle HorizontalAlign="Center" />
+                            </asp:TemplateField>
                             </Columns>
                             <FooterStyle CssClass="footer" />
                             <HeaderStyle HorizontalAlign="Center" />

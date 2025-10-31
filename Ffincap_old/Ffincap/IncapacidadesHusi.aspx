@@ -420,106 +420,89 @@
 
         <tr>
             <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblValIncap" runat="server" Text="Valor RH libro:" CssClass="SeguFijoLabel" Visible="False" />
+                <asp:Label ID="lblValIncap" runat="server" Text="Valor RH libro:" CssClass="SeguFijoLabel"  />
             </td>
             <td width="21%">
-                <asp:TextBox ID="txtValIncap" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Visible="False" />
+                <asp:TextBox ID="txtValIncap" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos"  />
             </td>
             <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblValAjuste" runat="server" Text="Valor Ajuste:" CssClass="SeguFijoLabel" />
-            </td>
-            <td width="21%">
-                <asp:TextBox ID="txtValAjuste" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
-            </td>
-            <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblValContab" runat="server" Text="Valor Contabilidad:" CssClass="SeguFijoLabel" />
-            </td>
-            <td width="21%">
-                <asp:TextBox ID="txtValorContab" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
-            </td>
-            
-        </tr>
-
-        <tr>
-            <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblDiasRec" runat="server" Text="Dias Reconcidos:" CssClass="SeguFijoLabel" />
-            </td>
-            <td width="21%">
-                <asp:TextBox ID="txtDiasRec" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
-            </td>
-            <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblValAprobado" runat="server" Text="Valor Pagado EPS:" CssClass="SeguFijoLabel" />
-            </td>
-            <td width="21%">
-                <asp:TextBox ID="txtValAprobado" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
-            </td>
-            <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblFecPagoConta" runat="server" Text="Fec Pag Contab: *" CssClass="SeguFijoLabel" />
-            </td>
-            <td width="21%">
-                <asp:TextBox ID="txtFecPagoConta" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-            </td>
-           
-        </tr>
-
-        <tr>
-             <td class="primeraColumna" width="13%">
-     <asp:Label ID="lblRCHusi" runat="server" Text="RC: " CssClass="SeguFijoLabel" />
+     <asp:Label ID="lblValAprobado" runat="server" Text="Valor Pagado EPS:" CssClass="SeguFijoLabel" />
  </td>
  <td width="21%">
-     <asp:TextBox ID="txtRCHusi" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
+     <asp:TextBox ID="txtValAprobado" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
  </td>
-            <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblDifpagado" runat="server" Text="Dif Valor Pagado:" CssClass="SeguFijoLabel" />
-            </td>
-            <td width="21%">
-                <asp:TextBox ID="txtDifpagado" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
-            </td>
-            <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblTramiteHusi" runat="server" Text="Estado Husi: *" CssClass="SeguFijoLabel" />
-            </td>
-            <td width="21%">
-                <asp:TextBox ID="txtTramiteHusi" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-            </td>
-            
-        </tr>
-
-        <tr>
-            <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblTramiteFyF" runat="server" Text="Estado FyF: *" CssClass="SeguFijoLabel" />
-            </td>
-            <td width="21%">
-                <asp:TextBox ID="txtTramiteFyF" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-            </td>
-            <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblObservacion" runat="server" Text="Observaciones: " CssClass="SeguFijoLabel" />
-            </td>
-            <td width="21%">
-                <asp:TextBox ID="txtObservacion" runat="server" CssClass="SeguTextBoxIngresoDatos" />
-            </td>
-            <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblValorContabilida" runat="server" Text="Valor contabilidad Total: *" CssClass="SeguFijoLabel" />
-            </td>
-            <td width="21%">
-                <asp:TextBox ID="txtValorContabilida" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-            </td>
+                <td class="primeraColumna" width="13%">
+        <asp:Label ID="lblDiasRec" runat="server" Text="Dias Reconcidos:" CssClass="SeguFijoLabel" />
+    </td>
+    <td width="21%">
+        <asp:TextBox ID="txtDiasRec" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
+    </td>
            
         </tr>
 
         <tr>
              <td class="primeraColumna" width="13%">
-                 <asp:Label ID="lblValorAplicar" runat="server" Text="Valor por aplicar *" CssClass="SeguFijoLabel" />
-             </td>
-             <td width="21%">
-                 <asp:TextBox ID="txtValorAplicar" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-             </td>
-            <td class="primeraColumna" width="13%">
-                <asp:Label ID="lblDifContabilidad" runat="server" Text="Diferencia Contabilidad y EPS: *" CssClass="SeguFijoLabel" />
-            </td>
-            <td width="21%">
-                <asp:TextBox ID="txtDifContabilidad" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
-            </td>
+     <asp:Label ID="lblValContab" runat="server" Text="Valor Contabilidad:" CssClass="SeguFijoLabel" />
+ </td>
+ <td width="21%">
+     <asp:TextBox ID="txtValorContab" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
+ </td>
+               <td class="primeraColumna" width="13%">
+       <asp:Label ID="lblDifContabilidad" runat="server" Text="Dif Valor Pagado:" CssClass="SeguFijoLabel" />
+   </td>
+   <td width="21%">
+       <asp:TextBox ID="txtDifContabilidad" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
+   </td>
+            
+             <td class="primeraColumna" width="13%">
+         <asp:Label ID="lblTramiteHusi" runat="server" Text="Estado Husi: *" CssClass="SeguFijoLabel" />
+     </td>
+     <td width="21%">
+         <asp:TextBox ID="txtTramiteHusi" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
+     </td>
+           
+           
         </tr>
+
+        <tr>
+             <td class="primeraColumna" width="13%">
+     <asp:Label ID="lblValAjuste" runat="server" Text="Valor Ajuste:" CssClass="SeguFijoLabel" />
+ </td>
+ <td width="21%">
+     <asp:TextBox ID="txtValAjuste" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" />
+ </td>
+
+             <td class="primeraColumna" width="13%">
+     <asp:Label ID="lblValorAplicar" runat="server" Text="Valor por aplicar *" CssClass="SeguFijoLabel" />
+ </td>
+ <td width="21%">
+     <asp:TextBox ID="txtValorAplicar" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
+ </td>
+             <td class="primeraColumna" width="13%">
+     <asp:Label ID="lblObservacion" runat="server" Text="Observaciones: " CssClass="SeguFijoLabel" />
+ </td>
+ <td width="21%">
+     <asp:TextBox ID="txtObservacion" runat="server" CssClass="SeguTextBoxIngresoDatos" />
+ </td>
+
+         
+       
+            
+        </tr>
+
+        <tr>
+               <td class="primeraColumna" width="13%">
+       <asp:Label ID="lblValorContabilida" runat="server" Text="VALOR(VALOR CONTABILIDAD+ VALOR AJUSTE): *" CssClass="SeguFijoLabel" />
+   </td>
+   <td width="21%">
+       <asp:TextBox ID="txtValorContabilida" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="false" />
+   </td>
+          
+        
+           
+        </tr>
+
+
 
         <tr>
             <td colspan="6" style="text-align:center; padding: 20px;">

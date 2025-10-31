@@ -120,4 +120,139 @@ Partial Public Class CierreContable
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents lblExito As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control pnlFechas.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents pnlFechas As Global.System.Web.UI.WebControls.Panel
+
+    '''<summary>
+    '''Control txtInicioCXC.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtInicioCXC As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtFinCXC.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtFinCXC As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtCierreCXC.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtCierreCXC As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtInicioPagadas.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtInicioPagadas As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtFinPagadas.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtFinPagadas As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtCierrePagadas.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtCierrePagadas As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtInicioDP.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtInicioDP As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtFinDP.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtFinDP As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtCierreDP.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtCierreDP As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtInicioAnticipo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtInicioAnticipo As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtFinAnticipo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtFinAnticipo As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtCierreAnticipo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtCierreAnticipo As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control btnAceptarFechas.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnAceptarFechas As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnCancelarFechas.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnCancelarFechas As Global.System.Web.UI.WebControls.Button
 End Class

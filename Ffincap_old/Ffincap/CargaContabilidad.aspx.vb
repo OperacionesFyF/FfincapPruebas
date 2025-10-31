@@ -63,20 +63,9 @@ Public Class CargaContabilidad
             Dim registrosNoEncontrados As New List(Of String)()
             registrosNoEncontrados.Add("LINEA_ORIGINAL;ERROR_CARGA")
 
-            Dim fechaHoraColombia As DateTime = TimeZoneInfo.ConvertTime(DateTime.Now, TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time"))
-            Dim fechaActual As String = fechaHoraColombia.ToString("yyyy-MM-dd HH:mm:ss")
-
-            Dim RegistrarLog = Sub(mensaje As String, nivel As String, proceso As String, identificador As String)
-                                   Try
-                                       Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)
-                           VALUES ('{mensaje.Replace("'", "''")}', '{fechaActual}', '{nivel}', '{Session("usuario")}', '{proceso}', '{identificador}')"
-                                       cls.Ejecutar(sqlLog)
-                                   Catch
-                                   End Try
-                               End Sub
-
             Using reader As New StreamReader(csvFilePath)
                 Dim leeCsvEncabezado As Boolean = False
+
                 Do While Not reader.EndOfStream
                     Dim line As String = reader.ReadLine()
                     If String.IsNullOrWhiteSpace(line) Then Continue Do
@@ -90,6 +79,7 @@ Public Class CargaContabilidad
                         Dim dataParts As String() = line.Split(";"c)
                         totalEmpleadosLeidos += 1
 
+                        ' Validar cantidad de campos
                         If dataParts.Length < 11 Then
                             numEmpleadosNoCargas += 1
                             empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & dataParts(0).Trim()
@@ -97,432 +87,84 @@ Public Class CargaContabilidad
                             Continue Do
                         End If
 
-                        Dim Secuencial As String = dataParts(0).Trim().Replace("'", "''")
-                        Dim nit As String = dataParts(1).Trim().Replace("'", "''")
-                        Dim numIdentificacion As String = dataParts(2).Trim().Replace("'", "''")
-                        Dim apellidosNombres As String = dataParts(3).Trim().Replace("'", "''")
-                        Dim concepto As String = dataParts(4).Trim().Replace("'", "''")
-                        Dim nombreConcepto As String = dataParts(5).Trim().Replace("'", "''")
+                        ' Extraer y limpiar datos
+                        Dim Secuencial As String = dataParts(0).Trim()
+                        Dim nit As String = dataParts(1).Trim()
+                        Dim numIdentificacion As String = dataParts(2).Trim()
+                        Dim apellidosNombres As String = dataParts(3).Trim()
+                        Dim concepto As String = dataParts(4).Trim()
+                        Dim nombreConcepto As String = dataParts(5).Trim()
                         Dim cantidad As Decimal = 0
                         Dim valor As Decimal = 0
                         Dim fechaAcumula As DateTime
-                        Dim observaciones As String = dataParts(9).Trim().Replace("'", "''")
-                        Dim numeroIncapacidad As String = dataParts(10).Trim().Replace("'", "''")
-
-                        ' Validar NIT
-                        Dim sqlNit As String = $"SELECT COUNT(*) AS CANTIDAD FROM {database}..EMPRESAS WHERE NIT = '{nit}'"
-                        ds = cls.CrearDS(sqlNit)
-                        Dim nitExiste As Integer = Convert.ToInt32(ds.Tables(0).Rows(0)("CANTIDAD"))
-
-                        If nitExiste = 0 Then
-                            numEmpleadosNoCargas += 1
-                            empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
-                            registrosNoEncontrados.Add(line & ";NIT inexistente: " & nit)
-                            RegistrarLog($"Registro no cargado - NIT inexistente: {nit}", "WARN", "Carga Contabilidad", Secuencial)
-                            Continue Do
-                        End If
+                        Dim observaciones As String = dataParts(9).Trim()
+                        Dim numeroIncapacidad As String = dataParts(10).Trim()
 
                         ' Validar Fecha
-                        If Not DateTime.TryParseExact(dataParts(8).Trim(), {"dd/MM/yyyy", "yyyy-MM-dd"}, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaAcumula) Then
+                        If Not DateTime.TryParseExact(dataParts(8).Trim(), {"dd/MM/yyyy", "yyyy-MM-dd"},
+                                                 CultureInfo.InvariantCulture, DateTimeStyles.None, fechaAcumula) Then
                             numEmpleadosNoCargas += 1
                             empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
                             registrosNoEncontrados.Add(line & ";Fecha inválida: " & dataParts(8).Trim())
-                            RegistrarLog($"Fecha inválida para secuencial {Secuencial}. Valor: {dataParts(8).Trim()}", "ERROR", "Carga Contabilidad", Secuencial)
                             Continue Do
                         End If
 
                         ' Validar Cantidad
-                        If Not Decimal.TryParse(dataParts(6).Trim().Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, cantidad) Then
+                        If Not Decimal.TryParse(dataParts(6).Trim().Replace(",", "."), NumberStyles.Any,
+                                          CultureInfo.InvariantCulture, cantidad) Then
                             numEmpleadosNoCargas += 1
                             empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
                             registrosNoEncontrados.Add(line & ";Cantidad inválida: " & dataParts(6).Trim())
-                            RegistrarLog($"Cantidad inválida para secuencial {Secuencial}. Valor: {dataParts(6).Trim()}", "ERROR", "Carga Contabilidad", Secuencial)
                             Continue Do
                         End If
 
                         ' Validar Valor
-                        If Not Decimal.TryParse(dataParts(7).Trim().Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, valor) Then
+                        If Not Decimal.TryParse(dataParts(7).Trim().Replace(",", "."), NumberStyles.Any,
+                                          CultureInfo.InvariantCulture, valor) Then
                             numEmpleadosNoCargas += 1
                             empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
                             registrosNoEncontrados.Add(line & ";Valor inválido: " & dataParts(7).Trim())
-                            RegistrarLog($"Valor inválido para secuencial {Secuencial}. Valor: {dataParts(7).Trim()}", "ERROR", "Carga Contabilidad", Secuencial)
                             Continue Do
                         End If
 
-                        ' ====== VALIDAR DUPLICADOS ANTES DE INSERTAR ======
-                        Dim sqlExiste As String = $"SELECT COUNT(*) AS CANTIDAD 
-                    FROM {database}..CONTABILIDAD 
-                    WHERE SECUENCIAL_INCAPACIDAD = '{Secuencial}' 
-                    AND NUMERO_IDENTIFICACION = '{numIdentificacion}'
-                    AND CONCEPTO = '{concepto}'
-                    AND ABS(VALOR - {valor.ToString(CultureInfo.InvariantCulture)}) < 0.01
-                    AND FECHA_ACUMULA = '{fechaAcumula:yyyy-MM-dd}'"
+                        ' ====== LLAMAR AL PROCEDIMIENTO ALMACENADO ======
+                        Dim resultado As Integer = 0
+                        Dim mensajeError As String = ""
 
-                        Dim dsExiste As DataSet = cls.CrearDS(sqlExiste)
-                        Dim registroExiste As Integer = Convert.ToInt32(dsExiste.Tables(0).Rows(0)("CANTIDAD"))
+                        Dim parametros As New List(Of SqlParameter) From {
+                        New SqlParameter("@Secuencial", SqlDbType.VarChar, 50) With {.Value = Secuencial},
+                        New SqlParameter("@NIT", SqlDbType.VarChar, 50) With {.Value = nit},
+                        New SqlParameter("@NumIdentificacion", SqlDbType.VarChar, 50) With {.Value = numIdentificacion},
+                        New SqlParameter("@ApellidosNombres", SqlDbType.NVarChar, 200) With {.Value = apellidosNombres},
+                        New SqlParameter("@Concepto", SqlDbType.VarChar, 20) With {.Value = concepto},
+                        New SqlParameter("@NombreConcepto", SqlDbType.NVarChar, 200) With {.Value = nombreConcepto},
+                        New SqlParameter("@Cantidad", SqlDbType.Decimal) With {.Value = cantidad, .Precision = 18, .Scale = 2},
+                        New SqlParameter("@Valor", SqlDbType.Decimal) With {.Value = valor, .Precision = 18, .Scale = 2},
+                        New SqlParameter("@FechaAcumula", SqlDbType.Date) With {.Value = fechaAcumula},
+                        New SqlParameter("@Observaciones", SqlDbType.NVarChar, -1) With {.Value = observaciones},
+                        New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad},
+                        New SqlParameter("@Usuario", SqlDbType.VarChar, 100) With {.Value = Session("usuario").ToString()},
+                        New SqlParameter("@Resultado", SqlDbType.Int) With {.Direction = ParameterDirection.Output},
+                        New SqlParameter("@MensajeError", SqlDbType.NVarChar, 500) With {.Direction = ParameterDirection.Output}
+                    }
 
-                        If registroExiste > 0 Then
-                            numEmpleadosNoCargas += 1
-                            empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
-                            registrosNoEncontrados.Add(line & ";Registro DUPLICADO - Ya existe en CONTABILIDAD")
-                            RegistrarLog($"Registro DUPLICADO - Sec: {Secuencial}, Concepto: {concepto}, Valor: {valor}, Fecha: {fechaAcumula:yyyy-MM-dd}", "WARN", "Carga Contabilidad", Secuencial)
-                            Continue Do
-                        End If
+                        ' Ejecutar el procedimiento almacenado
+                        cls.EjecutarSP($"{database}..sp_ProcesarRegistroContabilidad", parametros)
 
-                        ' ====== INSERTAR EN CONTABILIDAD ======
-                        Dim sqlInsert As String = $"
-                INSERT INTO {database}..CONTABILIDAD 
-                (SECUENCIAL_INCAPACIDAD, NIT, NUMERO_IDENTIFICACION, APELLIDOS_NOMBRES, CONCEPTO, NOMBRE_CONCEPTO, 
-                 CANTIDAD, VALOR, FECHA_ACUMULA, OBSERVACIONES, NUMERO_INCAPACIDAD, ORIGEN)
-                VALUES 
-                ('{Secuencial}', '{nit}', '{numIdentificacion}', '{apellidosNombres}', '{concepto}', '{nombreConcepto}',
-                 {cantidad.ToString(CultureInfo.InvariantCulture)}, {valor.ToString(CultureInfo.InvariantCulture)}, 
-                 '{fechaAcumula:yyyy-MM-dd}', '{observaciones}', '{numeroIncapacidad}', 'NUEVO')"
-                        cls.Ejecutar(sqlInsert)
-                        RegistrarLog($"Registro exitoso - Secuencial: {Secuencial}, NIT: {nit}, Concepto: {concepto}", "INFO", "Carga Contabilidad", Secuencial)
+                        ' Obtener valores de salida
+                        resultado = CInt(parametros(12).Value)
+                        mensajeError = If(parametros(13).Value IsNot DBNull.Value, parametros(13).Value.ToString(), "")
 
-                        ' ====== ACTUALIZAR ESTADO_PROCESO_INICIAL, ANTICIPO Y FALTANTE ======
-                        Try
-                            Dim sqlActualizarEstados As String = $"
-                        ;WITH HUSI_VALIDO AS (
-                            SELECT 
-                                TRY_CAST(SECUENCIAL_KACTUS AS INT) AS SECUENCIAL,
-                                TRY_CAST(VALOR_APROBADO AS DECIMAL(18)) AS VALOR_APROBADO
-                            FROM {database}..HISTORIAL_HUSI
-                            WHERE TRY_CAST(SECUENCIAL_KACTUS AS INT) IS NOT NULL
-                        ),
-                        ORDENADO AS (
-                            SELECT 
-                                C.SECUENCIAL_INCAPACIDAD,
-                                C.CONCEPTO,
-                                CAST(C.VALOR AS DECIMAL(18)) AS VALOR,
-                                H.VALOR_APROBADO,
-                                ROW_NUMBER() OVER (PARTITION BY C.SECUENCIAL_INCAPACIDAD ORDER BY C.CONCEPTO) AS POSICION,
-                                SUM(CAST(C.VALOR AS DECIMAL(18))) OVER (
-                                    PARTITION BY C.SECUENCIAL_INCAPACIDAD 
-                                    ORDER BY C.CONCEPTO 
-                                    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-                                ) AS ACUMULADO,
-                                SUM(CAST(C.VALOR AS DECIMAL(18))) OVER (PARTITION BY C.SECUENCIAL_INCAPACIDAD) AS TOTAL_CONTABILIDAD
-                            FROM {database}..CONTABILIDAD C
-                            INNER JOIN HUSI_VALIDO H 
-                                ON H.SECUENCIAL = C.SECUENCIAL_INCAPACIDAD
-                            WHERE  C.SECUENCIAL_INCAPACIDAD = '{Secuencial}'
-                        ),
-                        CALCULADO AS (
-                            SELECT 
-                                O.SECUENCIAL_INCAPACIDAD,
-                                O.CONCEPTO,
-                                O.VALOR,
-                                O.VALOR_APROBADO,
-                                O.TOTAL_CONTABILIDAD,
-                                O.ACUMULADO,
-                                LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO) AS ACUMULADO_ANTERIOR,
-                                CASE 
-                                    WHEN O.VALOR_APROBADO IS NULL OR O.VALOR_APROBADO = 0 THEN 0
-                                    WHEN O.VALOR_APROBADO <= LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO) THEN 0
-                                    WHEN O.VALOR_APROBADO >= O.ACUMULADO THEN O.VALOR
-                                    ELSE O.VALOR_APROBADO - LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO)
-                                END AS VALOR_APLICADO
-                            FROM ORDENADO O
-                        )
-                        UPDATE C
-                        SET 
-                            C.ESTADO_PROCESO_INICIAL = 
-                                CASE 
-                                    WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC'
-                                    WHEN X.VALOR_APLICADO >= (X.VALOR * 0.95) THEN 'PAGADA'
-                                    WHEN X.VALOR_APLICADO < (X.VALOR * 0.95) THEN 'CXC PARCIAL'
-                                    ELSE 'CXC'
-                                END,
-                            C.ANTICIPO = 
-                                CASE 
-                                    WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 0
-                                    WHEN X.VALOR_APLICADO >= (X.VALOR * 0.95) THEN 
-                                        CASE 
-                                            WHEN X.VALOR_APROBADO > X.ACUMULADO THEN X.VALOR_APROBADO - X.ACUMULADO
-                                            ELSE 0
-                                        END
-                                    ELSE 0
-                                END,
-                            C.FALTANTE = 
-                                CASE 
-                                    WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN CAST(X.VALOR AS VARCHAR(50))
-                                    WHEN X.VALOR_APLICADO < (X.VALOR * 0.95) THEN CAST((X.VALOR - X.VALOR_APLICADO) AS VARCHAR(50))
-                                    ELSE '0'
-                                END
-                        FROM {database}..CONTABILIDAD C
-                        INNER JOIN CALCULADO X 
-                            ON C.SECUENCIAL_INCAPACIDAD = X.SECUENCIAL_INCAPACIDAD 
-                           AND C.CONCEPTO = X.CONCEPTO
-                        WHERE  C.SECUENCIAL_INCAPACIDAD = '{Secuencial}'"
-
-                            cls.Ejecutar(sqlActualizarEstados)
-                            RegistrarLog($"Estados actualizados correctamente para Secuencial: {Secuencial}", "INFO", "Carga Contabilidad", Secuencial)
-                        Catch exEstados As Exception
-                            RegistrarLog($"Error al actualizar estados en CONTABILIDAD: {exEstados.Message}", "ERROR", "Carga Contabilidad", Secuencial)
-                        End Try
-
-                        ' Validar existencia en HISTORIAL_HUSI
-                        Dim sqlBuscaHistorial As String = $"SELECT VALOR_APROBADO, VALOR_HUSI 
-                FROM {database}..HISTORIAL_HUSI 
-                WHERE SECUENCIAL_KACTUS = '{Secuencial}' AND NO_IDENTIFICACION = '{numIdentificacion}'"
-                        ds = cls.CrearDS(sqlBuscaHistorial)
-
-                        If ds.Tables(0).Rows.Count = 0 Then
-                            numEmpleadosNoCargas += 1
-                            empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
-                            registrosNoEncontrados.Add(line & ";NO ENCONTRADA EN HISTORIAL_HUSI")
-                            RegistrarLog("Registro no cargado - NO ENCONTRADA EN HISTORIAL_HUSI", "WARN", "Carga Contabilidad", Secuencial)
-                            Continue Do
-                        End If
-
-                        ' Eliminar de HISTORIAL_HUSI_NOENCONTRADAS si existe
-                        Dim sqlBuscaNoEncontradas As String = $"SELECT COUNT(*) AS CNT 
-                               FROM {database}..HISTORIAL_HUSI_NOENCONTRADAS 
-                               WHERE SECUENCIAL_KACTUS = '{Secuencial}'"
-                        Dim dsNoEnc As DataSet = cls.CrearDS(sqlBuscaNoEncontradas)
-                        Dim existeEnNoEnc As Integer = Convert.ToInt32(dsNoEnc.Tables(0).Rows(0)("CNT"))
-
-                        If existeEnNoEnc > 0 Then
-                            Dim sqlDeleteNoEnc As String = $"DELETE FROM {database}..HISTORIAL_HUSI_NOENCONTRADAS 
-                            WHERE SECUENCIAL_KACTUS = '{Secuencial}'"
-                            cls.Ejecutar(sqlDeleteNoEnc)
-                            RegistrarLog($"Registro eliminado de HISTORIAL_HUSI_NOENCONTRADAS - Secuencial: {Secuencial}",
-         "INFO", "Carga Contabilidad", Secuencial)
-                        End If
-
-                        ' Obtener valores de HISTORIAL_HUSI
-                        Dim valorAprobado As Decimal = 0
-                        Dim valorHusi As Decimal = 0
-                        Decimal.TryParse(ds.Tables(0).Rows(0)("VALOR_APROBADO").ToString().Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, valorAprobado)
-                        Decimal.TryParse(ds.Tables(0).Rows(0)("VALOR_HUSI").ToString().Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, valorHusi)
-
-                        ' Calcular totales de CONTABILIDAD
-                        Dim sqlContabilidad As String = $"SELECT CONCEPTO, VALOR, FECHA_ACUMULA 
-                                FROM {database}..CONTABILIDAD 
-                                WHERE SECUENCIAL_INCAPACIDAD = '{Secuencial}' AND NUMERO_IDENTIFICACION = '{numIdentificacion}'"
-                        Dim dsCont As DataSet = cls.CrearDS(sqlContabilidad)
-
-                        Dim totalValorCont As Decimal = 0
-                        Dim totalValorAjuste As Decimal = 0
-                        Dim fechaAjusteMax As DateTime = Date.MinValue
-                        Dim fechaContabilidadMax As DateTime = Date.MinValue
-                        Dim tieneOtrosConceptos As Boolean = False
-
-                        For Each row As DataRow In dsCont.Tables(0).Rows
-                            Dim conceptoReg As String = row("CONCEPTO").ToString().Trim()
-                            Dim valorReg As Decimal = 0
-                            Dim fechaReg As DateTime
-                            Decimal.TryParse(row("VALOR").ToString(), valorReg)
-                            DateTime.TryParse(row("FECHA_ACUMULA").ToString(), fechaReg)
-
-                            totalValorCont += valorReg
-
-                            If conceptoReg = "223" OrElse conceptoReg = "224" OrElse conceptoReg = "225" Then
-                                totalValorAjuste += valorReg
-                                If fechaReg > fechaAjusteMax Then fechaAjusteMax = fechaReg
-                            Else
-                                tieneOtrosConceptos = True
-                                If fechaReg > fechaContabilidadMax Then fechaContabilidadMax = fechaReg
-                            End If
-                        Next
-
-                        If Not tieneOtrosConceptos AndAlso fechaAjusteMax <> Date.MinValue Then
-                            fechaContabilidadMax = fechaAjusteMax
-                        End If
-
-                        Dim diferenciaEPSCont As Decimal = valorAprobado - totalValorCont
-                        Dim diferenciaHusiCont As Decimal = valorHusi - totalValorCont
-
-                        ' Obtener ORIGEN del registro
-                        Dim sqlOrigen As String = $"SELECT ORIGEN FROM {database}..HISTORIAL_HUSI 
-                   WHERE SECUENCIAL_KACTUS = '{Secuencial}' 
-                     AND NO_IDENTIFICACION = '{numIdentificacion}'"
-                        Dim dsOrigen As DataSet = cls.CrearDS(sqlOrigen)
-                        Dim origenRegistro As String = ""
-                        If dsOrigen.Tables(0).Rows.Count > 0 Then
-                            origenRegistro = dsOrigen.Tables(0).Rows(0)("ORIGEN").ToString().Trim().ToUpper()
-                        End If
-
-                        ' Actualizar HISTORIAL_HUSI
-                        Dim sqlUpdateHistorial As New StringBuilder()
-                        sqlUpdateHistorial.AppendLine($"UPDATE {database}..HISTORIAL_HUSI SET")
-
-                        If String.Equals(origenRegistro, "EXCEL", StringComparison.OrdinalIgnoreCase) Then
-                            ' ORIGEN = "EXCEL": Suma SOLO el valor nuevo del CSV
-                            sqlUpdateHistorial.AppendLine($"    VALOR_CONTABILIDAD = ISNULL(VALOR_CONTABILIDAD,0) +  {valor.ToString(CultureInfo.InvariantCulture)},")
+                        ' Verificar resultado
+                        If resultado = 1 Then
+                            ' Éxito
+                            empleadosCargaExitosas += 1
                         Else
-                            ' ORIGEN = NULL u otro: Reemplaza con el total de CONTABILIDAD
-                            sqlUpdateHistorial.AppendLine($"    VALOR_CONTABILIDAD = {totalValorCont.ToString(CultureInfo.InvariantCulture)},")
-                            sqlUpdateHistorial.AppendLine($"    VALOR_AJUSTE = {totalValorAjuste.ToString(CultureInfo.InvariantCulture)},")
-
+                            ' Error
+                            numEmpleadosNoCargas += 1
+                            empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
+                            registrosNoEncontrados.Add(line & ";" & mensajeError)
                         End If
-
-                        sqlUpdateHistorial.AppendLine($"    DIAS_CONTABILIDAD = {cantidad.ToString(CultureInfo.InvariantCulture)},")
-                        If fechaAjusteMax <> Date.MinValue Then sqlUpdateHistorial.AppendLine($"    FECHA_AJUSTE_CONTABILIDAD = '{fechaAjusteMax:yyyy-MM-dd}',")
-                        If fechaContabilidadMax <> Date.MinValue Then sqlUpdateHistorial.AppendLine($"    FECHA_ACUMULA = '{fechaContabilidadMax:yyyy-MM-dd}',")
-                        sqlUpdateHistorial.AppendLine($"    VALOR_DIFERENCIA_EPS_CONTABILIDAD = {diferenciaEPSCont.ToString(CultureInfo.InvariantCulture)},")
-                        sqlUpdateHistorial.AppendLine($"    DIF_VALOR_EPS_HUSI = {diferenciaHusiCont.ToString(CultureInfo.InvariantCulture)},")
-                        sqlUpdateHistorial.AppendLine($"    DIFERENCIA_HUSI_CONTABILIDAD = {diferenciaHusiCont.ToString(CultureInfo.InvariantCulture)}")
-                        sqlUpdateHistorial.AppendLine($"WHERE SECUENCIAL_KACTUS = '{Secuencial}' AND NO_IDENTIFICACION = '{numIdentificacion}'")
-                        cls.Ejecutar(sqlUpdateHistorial.ToString())
-
-                        ' Actualizar estado de pago
-                        Try
-                            Dim sqlNoRad As String = $"SELECT NO_RADICACION, VALOR_CONTABILIDAD 
-                      FROM {database}..HISTORIAL_HUSI 
-                      WHERE SECUENCIAL_KACTUS = '{Secuencial}' 
-                        AND NO_IDENTIFICACION = '{numIdentificacion}'"
-                            Dim dsNoRad As DataSet = cls.CrearDS(sqlNoRad)
-
-                            If dsNoRad.Tables(0).Rows.Count > 0 Then
-                                Dim noRadicacion As String = dsNoRad.Tables(0).Rows(0)("NO_RADICACION").ToString().Trim()
-                                Dim valorContabilidad As Decimal = 0
-                                Decimal.TryParse(dsNoRad.Tables(0).Rows(0)("VALOR_CONTABILIDAD").ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, valorContabilidad)
-
-                                Dim sqlNumRad As String = $"SELECT NUMRAD FROM {database}..RADICACIONES WHERE NO_RADICACION = '{noRadicacion}'"
-                                Dim dsRad As DataSet = cls.CrearDS(sqlNumRad)
-
-                                If dsRad.Tables(0).Rows.Count > 0 Then
-                                    Dim numrad As String = dsRad.Tables(0).Rows(0)("NUMRAD").ToString().Trim()
-                                    Dim sqlHisPag As String = $"SELECT NUMCOMPAG, VALAPR, NUMDIAREC 
-                               FROM {database}..HISPAGOS 
-                               WHERE NUMRAD = '{numrad}'"
-                                    Dim dsHisPag As DataSet = cls.CrearDS(sqlHisPag)
-
-                                    If dsHisPag.Tables(0).Rows.Count > 0 Then
-                                        Dim numcompag As String = dsHisPag.Tables(0).Rows(0)("NUMCOMPAG").ToString().Trim()
-                                        Dim valapr As Decimal = 0
-                                        Dim numdiarec As Integer = 0
-                                        Decimal.TryParse(dsHisPag.Tables(0).Rows(0)("VALAPR").ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, valapr)
-                                        Integer.TryParse(dsHisPag.Tables(0).Rows(0)("NUMDIAREC").ToString(), numdiarec)
-
-                                        Dim sqlExisteCartera As String = $"SELECT FECHA_PAGO 
-                                          FROM {database}..CARTERA 
-                                          WHERE RECIBO_CAJA = '{numcompag}'"
-                                        Dim dsCart As DataSet = cls.CrearDS(sqlExisteCartera)
-
-                                        If dsCart.Tables(0).Rows.Count > 0 Then
-                                            Dim fechaPagoStr As String = "NULL"
-                                            Dim fechaPago As DateTime
-                                            If DateTime.TryParse(dsCart.Tables(0).Rows(0)("FECHA_PAGO").ToString(), fechaPago) Then
-                                                fechaPagoStr = $"'{fechaPago:yyyy-MM-dd}'"
-                                            End If
-
-                                            Dim estadoFinal As String = "CXC PAGO PARCIAL"
-                                            If valorContabilidad > 0 Then
-                                                Dim porcentaje As Decimal = (valapr / valorContabilidad) * 100
-                                                If porcentaje >= 95 Then estadoFinal = "PAGADO"
-                                            End If
-
-                                            Dim sqlUpdatePago As String = $"
-                                        UPDATE {database}..HISTORIAL_HUSI
-                                        SET 
-                                            VALOR_APROBADO = {valapr.ToString(CultureInfo.InvariantCulture)},
-                                            DIAS_RECONOCIDOS = {numdiarec.ToString(CultureInfo.InvariantCulture)},
-                                            RC_HUSI = '{numcompag}',
-                                            FECHA_PAGO_CONTABILIZACIÓN = {fechaPagoStr},
-                                            ESTADO_FINAL_PROCESO = '{estadoFinal}'
-                                        WHERE SECUENCIAL_KACTUS = '{Secuencial}' 
-                                          AND NO_IDENTIFICACION = '{numIdentificacion}'"
-                                            cls.Ejecutar(sqlUpdatePago)
-
-                                            ' ====== ACTUALIZAR ESTADOS EN CONTABILIDAD DESPUÉS DE ACTUALIZAR PAGO ======
-                                            Try
-                                                Dim sqlActualizarEstadosPago As String = $"
-                                            ;WITH HUSI_VALIDO AS (
-                                                SELECT 
-                                                    TRY_CAST(SECUENCIAL_KACTUS AS INT) AS SECUENCIAL,
-                                                    TRY_CAST(VALOR_APROBADO AS DECIMAL(18)) AS VALOR_APROBADO
-                                                FROM {database}..HISTORIAL_HUSI
-                                                WHERE TRY_CAST(SECUENCIAL_KACTUS AS INT) IS NOT NULL
-                                            ),
-                                            ORDENADO AS (
-                                                SELECT 
-                                                    C.SECUENCIAL_INCAPACIDAD,
-                                                    C.CONCEPTO,
-                                                    CAST(C.VALOR AS DECIMAL(18)) AS VALOR,
-                                                    H.VALOR_APROBADO,
-                                                    ROW_NUMBER() OVER (PARTITION BY C.SECUENCIAL_INCAPACIDAD ORDER BY C.CONCEPTO) AS POSICION,
-                                                    SUM(CAST(C.VALOR AS DECIMAL(18))) OVER (
-                                                        PARTITION BY C.SECUENCIAL_INCAPACIDAD 
-                                                        ORDER BY C.CONCEPTO 
-                                                        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-                                                    ) AS ACUMULADO,
-                                                    SUM(CAST(C.VALOR AS DECIMAL(18))) OVER (PARTITION BY C.SECUENCIAL_INCAPACIDAD) AS TOTAL_CONTABILIDAD
-                                                FROM {database}..CONTABILIDAD C
-                                                INNER JOIN HUSI_VALIDO H 
-                                                    ON H.SECUENCIAL = C.SECUENCIAL_INCAPACIDAD
-                                                WHERE C.SECUENCIAL_INCAPACIDAD = '{Secuencial}'
-                                            ),
-                                            CALCULADO AS (
-                                                SELECT 
-                                                    O.SECUENCIAL_INCAPACIDAD,
-                                                    O.CONCEPTO,
-                                                    O.VALOR,
-                                                    O.VALOR_APROBADO,
-                                                    O.TOTAL_CONTABILIDAD,
-                                                    O.ACUMULADO,
-                                                    LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO) AS ACUMULADO_ANTERIOR,
-                                                    CASE 
-                                                        WHEN O.VALOR_APROBADO IS NULL OR O.VALOR_APROBADO = 0 THEN 0
-                                                        WHEN O.VALOR_APROBADO <= LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO) THEN 0
-                                                        WHEN O.VALOR_APROBADO >= O.ACUMULADO THEN O.VALOR
-                                                        ELSE O.VALOR_APROBADO - LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO)
-                                                    END AS VALOR_APLICADO
-                                                FROM ORDENADO O
-                                            )
-                                            UPDATE C
-                                            SET 
-                                                C.ESTADO_PROCESO_INICIAL = 
-                                                    CASE 
-                                                        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC'
-                                                        WHEN X.VALOR_APLICADO >= (X.VALOR * 0.95) THEN 'PAGADA'
-                                                        WHEN X.VALOR_APLICADO < (X.VALOR * 0.95) THEN 'CXC PARCIAL'
-                                                        ELSE 'CXC'
-                                                    END,
-                                                C.ANTICIPO = 
-                                                    CASE 
-                                                        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 0
-                                                        WHEN X.VALOR_APLICADO >= (X.VALOR * 0.95) THEN 
-                                                            CASE 
-                                                                WHEN X.VALOR_APROBADO > X.ACUMULADO THEN X.VALOR_APROBADO - X.ACUMULADO
-                                                                ELSE 0
-                                                            END
-                                                        ELSE 0
-                                                    END,
-                                                C.FALTANTE = 
-                                                    CASE 
-                                                        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN CAST(X.VALOR AS VARCHAR(50))
-                                                        WHEN X.VALOR_APLICADO < (X.VALOR * 0.95) THEN CAST((X.VALOR - X.VALOR_APLICADO) AS VARCHAR(50))
-                                                        ELSE '0'
-                                                    END
-                                            FROM {database}..CONTABILIDAD C
-                                            INNER JOIN CALCULADO X 
-                                                ON C.SECUENCIAL_INCAPACIDAD = X.SECUENCIAL_INCAPACIDAD 
-                                               AND C.CONCEPTO = X.CONCEPTO
-                                            WHERE  C.SECUENCIAL_INCAPACIDAD = '{Secuencial}'"
-
-                                                cls.Ejecutar(sqlActualizarEstadosPago)
-                                                RegistrarLog($"Estados actualizados en CONTABILIDAD después de actualizar pago - Secuencial: {Secuencial}", "INFO", "Carga Contabilidad", Secuencial)
-                                            Catch exEstadosPago As Exception
-                                                RegistrarLog($"Error al actualizar estados después de pago: {exEstadosPago.Message}", "ERROR", "Carga Contabilidad", Secuencial)
-                                            End Try
-
-                                        Else
-                                            RegistrarLog($"NUMCOMPAG {numcompag} no existe en CARTERA. No se actualiza HISTORIAL_HUSI.",
-                                                "WARN", "Carga Contabilidad", Secuencial)
-                                        End If
-                                    End If
-                                End If
-                            End If
-
-                        Catch exPago As Exception
-                            RegistrarLog($"Error al actualizar estado de pago: {exPago.Message}", "ERROR", "Carga Contabilidad", Secuencial)
-                        End Try
-
-                        empleadosCargaExitosas += 1
 
                     Catch exLinea As Exception
                         numEmpleadosNoCargas += 1
@@ -534,7 +176,6 @@ Public Class CargaContabilidad
                         End Try
                         empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & secuencialError
                         registrosNoEncontrados.Add(line & ";Error: " & exLinea.Message)
-                        RegistrarLog($"Error en registro - {exLinea.Message}", "ERROR", "Carga Contabilidad", secuencialError)
                     End Try
                 Loop
             End Using
@@ -550,7 +191,8 @@ Public Class CargaContabilidad
             ' Enviar correo asíncrono
             Task.Run(Async Function()
                          Try
-                             Await EnviarCorreoOAuth2(totalEmpleadosLeidos, empleadosCargaExitosas, numEmpleadosNoCargas, empleadosNoCargas)
+                             Await EnviarCorreoOAuth2(totalEmpleadosLeidos, empleadosCargaExitosas,
+                                                numEmpleadosNoCargas, empleadosNoCargas)
                          Catch
                          End Try
                      End Function)
@@ -558,16 +200,18 @@ Public Class CargaContabilidad
             ocultarProcesamientoOk()
             reportarExito($"Archivo: {FileUploader.PostedFile.FileName}<br>Cargado exitosamente.")
 
+            ' Mostrar resultados
             Me.txtTotalLeidas.Text = totalEmpleadosLeidos
             Me.txtNumCargaExitosa.Text = empleadosCargaExitosas
             Me.txtNumCargaError.Text = numEmpleadosNoCargas
             Me.txtNumRadCargaError.Text = empleadosNoCargas
 
             For Each ctrl As Control In {lblTotalLeidas, lblNumCargaExitosa, lblNumCargaError, lblNumRadCargaError,
-                             txtTotalLeidas, txtNumCargaExitosa, txtNumCargaError, txtNumRadCargaError}
+                         txtTotalLeidas, txtNumCargaExitosa, txtNumCargaError, txtNumRadCargaError}
                 ctrl.Visible = True
             Next
 
+            ' Eliminar archivo temporal
             Try
                 File.Delete(csvFilePath)
             Catch
@@ -580,6 +224,7 @@ Public Class CargaContabilidad
             btnCargar.Enabled = True
         End Try
     End Sub
+
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
         Try
             Dim rutaArchivo As String = Session("archivoNoEncontrados")

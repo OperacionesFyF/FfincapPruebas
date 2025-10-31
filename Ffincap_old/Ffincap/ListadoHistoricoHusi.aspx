@@ -418,50 +418,56 @@ label {
                 </div>
                 </div>
             <!-- TAB OPCIONES -->
-            <div class="tab-pane fade" id="Estados" role="tabpanel">
-                   <div class="row mb-3">
-              <div class="col-md-3">
-                            <label>Estado Cargue:</label>
-                            <asp:DropDownList ID="txtEstados" runat="server" CssClass="form-control" 
-                                              AutoPostBack="True" OnSelectedIndexChanged="txtEstados_SelectedIndexChanged">
-                                <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
-                                <asp:ListItem Text="Pagada" Value="1"></asp:ListItem>
-                                <asp:ListItem Text="CXC" Value="2"></asp:ListItem>
-                                <asp:ListItem Text="Castigada" Value="3"></asp:ListItem>
-                                <asp:ListItem Text="Gasto" Value="4"></asp:ListItem>
-                                <asp:ListItem Text="DP" Value="6"></asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                        <div class="col-md-3">
-                            <label>Subestado:</label>
-                            <asp:DropDownList ID="DropDownList1" runat="server" CssClass="form-control">
-                                <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
-                            </asp:DropDownList>
-                        </div>
-                    <div class="col-md-3">
-                       <label>Fecha pago (Inicio):</label>
-                       <asp:TextBox ID="txtFecRangoI" runat="server" CssClass="form-control" TextMode="Date" />
-                   </div>
-                    <div class="col-md-3">
-                       <label>Fecha pago (Fin):</label>
-                       <asp:TextBox ID="txtFecRangoF" runat="server" CssClass="form-control" TextMode="Date" />
-                   </div>
-                        <div id="divCXC" runat="server" class="form-row mt-4" 
-                         style="display: flex; flex-direction: column; align-items: center; gap: 15px;" visible="false">
-                        <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 15px;">
-                            <asp:Label ID="lblCxcc" runat="server" CssClass="SeguFijoLabel" Text="CXC:" />
-                            <asp:Label ID="lblCXC" runat="server" CssClass="SeguFijoLabel" />
-                            <asp:Label ID="lblValPagaD" runat="server" CssClass="SeguFijoLabel" Text="PAGADO:" />
-                            <asp:Label ID="lblValPagaDD" runat="server" CssClass="SeguFijoLabel" />
-                            <asp:Label ID="lblTCXC" runat="server" CssClass="SeguFijoLabel" Text="Total Registros:" />
-                            <asp:Label ID="lblTTcxc" runat="server" CssClass="SeguFijoLabel" />
-                            <asp:Label ID="lblSum" runat="server" CssClass="SeguFijoLabel" Text="Valor contable:" />
-                            <asp:Label ID="lblSumc" runat="server" CssClass="SeguFijoLabel" />
-                        </div>
-                    </div>
+       <div class="tab-pane fade" id="Estados" role="tabpanel">
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <label>Estado Cargue:</label>
+            <asp:DropDownList ID="txtEstados" runat="server" CssClass="form-control" 
+                              AutoPostBack="True" OnSelectedIndexChanged="txtEstados_SelectedIndexChanged">
+                <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
+                <asp:ListItem Text="Pagada" Value="1"></asp:ListItem>
+                <asp:ListItem Text="CXC" Value="2"></asp:ListItem>
+                <asp:ListItem Text="Castigada" Value="3"></asp:ListItem>
+                <asp:ListItem Text="Gasto" Value="4"></asp:ListItem>
+                <asp:ListItem Text="DP" Value="6"></asp:ListItem>
+            </asp:DropDownList>
+        </div>
+        <div class="col-md-3">
+            <label>Subestado:</label>
+            <asp:DropDownList ID="DropDownList1" runat="server" CssClass="form-control">
+                <asp:ListItem Text="Seleccione..." Value=""></asp:ListItem>
+            </asp:DropDownList>
+        </div>
+        <div class="col-md-3">
+            <label>Fecha pago (Inicio):</label>
+            <asp:TextBox ID="txtFecRangoI" runat="server" CssClass="form-control" TextMode="Date" />
+        </div>
+        <div class="col-md-3">
+            <label>Fecha pago (Fin):</label>
+            <asp:TextBox ID="txtFecRangoF" runat="server" CssClass="form-control" TextMode="Date" />
+        </div>
+    </div>
+    
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <asp:CheckBox ID="chkConAnticipo" runat="server" Text="Con Anticipo" CssClass="form-check-input" />
+        </div>
+    </div>
 
-                    </div>
-                  </div>
+    <div id="divCXC" runat="server" class="form-row mt-4" 
+         style="display: flex; flex-direction: column; align-items: center; gap: 15px;" visible="false">
+        <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 15px;">
+            <asp:Label ID="lblCxcc" runat="server" CssClass="SeguFijoLabel" Text="CXC:" />
+            <asp:Label ID="lblCXC" runat="server" CssClass="SeguFijoLabel" />
+            <asp:Label ID="lblValPagaD" runat="server" CssClass="SeguFijoLabel" Text="PAGADO:" />
+            <asp:Label ID="lblValPagaDD" runat="server" CssClass="SeguFijoLabel" />
+            <asp:Label ID="lblTCXC" runat="server" CssClass="SeguFijoLabel" Text="Total Registros:" />
+            <asp:Label ID="lblTTcxc" runat="server" CssClass="SeguFijoLabel" />
+            <asp:Label ID="lblSum" runat="server" CssClass="SeguFijoLabel" Text="Valor contable:" />
+            <asp:Label ID="lblSumc" runat="server" CssClass="SeguFijoLabel" />
+        </div>
+    </div>
+</div>
               <!-- TAB Historial -->
                         <div class="tab-pane fade" id="Historia" role="tabpanel">
                         <div class="row mb-3">
@@ -515,6 +521,12 @@ label {
 
                                 <asp:Label ID="lblaValorTH" runat="server" CssClass="SeguFijoLabel" Text="Valor contable:" Visible="false" />
                                 <asp:Label ID="lblaValorTTH" runat="server" CssClass="SeguFijoLabel" Visible="false" />
+
+                                <asp:Label ID="lblMayores" runat="server" CssClass="SeguFijoLabel" Text="Mayores Valores:" Visible="false" />
+                                 <asp:Label ID="lblMayoresM" runat="server" CssClass="SeguFijoLabel" Visible="false" />
+
+                                  <asp:Label ID="lblMenores" runat="server" CssClass="SeguFijoLabel" Text="Menores Valores:" Visible="false" />
+                             <asp:Label ID="lblMenoresM" runat="server" CssClass="SeguFijoLabel" Visible="false" />
 
                             </div>
                         </div>

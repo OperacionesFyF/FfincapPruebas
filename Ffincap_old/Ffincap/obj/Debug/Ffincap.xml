@@ -3340,6 +3340,141 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.CierreContable._pnlFechas">
+<summary>
+Control pnlFechas.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtInicioCXC">
+<summary>
+Control txtInicioCXC.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtFinCXC">
+<summary>
+Control txtFinCXC.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtCierreCXC">
+<summary>
+Control txtCierreCXC.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtInicioPagadas">
+<summary>
+Control txtInicioPagadas.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtFinPagadas">
+<summary>
+Control txtFinPagadas.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtCierrePagadas">
+<summary>
+Control txtCierrePagadas.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtInicioDP">
+<summary>
+Control txtInicioDP.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtFinDP">
+<summary>
+Control txtFinDP.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtCierreDP">
+<summary>
+Control txtCierreDP.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtInicioAnticipo">
+<summary>
+Control txtInicioAnticipo.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtFinAnticipo">
+<summary>
+Control txtFinAnticipo.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._txtCierreAnticipo">
+<summary>
+Control txtCierreAnticipo.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._btnAceptarFechas">
+<summary>
+Control btnAceptarFechas.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._btnCancelarFechas">
+<summary>
+Control btnCancelarFechas.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ContabilidadSinAplicar._lblBusNumRad">
 <summary>
 Control lblBusNumRad.
@@ -10018,6 +10153,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ListadoHistoricoHusi._chkConAnticipo">
+<summary>
+Control chkConAnticipo.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ListadoHistoricoHusi._divCXC">
 <summary>
 Control divCXC.
@@ -10228,6 +10372,42 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.ListadoHistoricoHusi._lblaValorTTH">
 <summary>
 Control lblaValorTTH.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblMayores">
+<summary>
+Control lblMayores.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblMayoresM">
+<summary>
+Control lblMayoresM.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblMenores">
+<summary>
+Control lblMenores.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblMenoresM">
+<summary>
+Control lblMenoresM.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -18550,36 +18730,18 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.IncapacidadesHusi._lblValAjuste">
+<member name="F:Ffincap.IncapacidadesHusi._lblValAprobado">
 <summary>
-Control lblValAjuste.
+Control lblValAprobado.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.IncapacidadesHusi._txtValAjuste">
+<member name="F:Ffincap.IncapacidadesHusi._txtValAprobado">
 <summary>
-Control txtValAjuste.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.IncapacidadesHusi._lblValContab">
-<summary>
-Control lblValContab.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.IncapacidadesHusi._txtValorContab">
-<summary>
-Control txtValorContab.
+Control txtValAprobado.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -18604,72 +18766,36 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.IncapacidadesHusi._lblValAprobado">
+<member name="F:Ffincap.IncapacidadesHusi._lblValContab">
 <summary>
-Control lblValAprobado.
+Control lblValContab.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.IncapacidadesHusi._txtValAprobado">
+<member name="F:Ffincap.IncapacidadesHusi._txtValorContab">
 <summary>
-Control txtValAprobado.
+Control txtValorContab.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.IncapacidadesHusi._lblFecPagoConta">
+<member name="F:Ffincap.IncapacidadesHusi._lblDifContabilidad">
 <summary>
-Control lblFecPagoConta.
+Control lblDifContabilidad.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.IncapacidadesHusi._txtFecPagoConta">
+<member name="F:Ffincap.IncapacidadesHusi._txtDifContabilidad">
 <summary>
-Control txtFecPagoConta.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.IncapacidadesHusi._lblRCHusi">
-<summary>
-Control lblRCHusi.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.IncapacidadesHusi._txtRCHusi">
-<summary>
-Control txtRCHusi.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.IncapacidadesHusi._lblDifpagado">
-<summary>
-Control lblDifpagado.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.IncapacidadesHusi._txtDifpagado">
-<summary>
-Control txtDifpagado.
+Control txtDifContabilidad.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -18694,18 +18820,36 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.IncapacidadesHusi._lblTramiteFyF">
+<member name="F:Ffincap.IncapacidadesHusi._lblValAjuste">
 <summary>
-Control lblTramiteFyF.
+Control lblValAjuste.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.IncapacidadesHusi._txtTramiteFyF">
+<member name="F:Ffincap.IncapacidadesHusi._txtValAjuste">
 <summary>
-Control txtTramiteFyF.
+Control txtValAjuste.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.IncapacidadesHusi._lblValorAplicar">
+<summary>
+Control lblValorAplicar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.IncapacidadesHusi._txtValorAplicar">
+<summary>
+Control txtValorAplicar.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -18742,42 +18886,6 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.IncapacidadesHusi._txtValorContabilida">
 <summary>
 Control txtValorContabilida.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.IncapacidadesHusi._lblValorAplicar">
-<summary>
-Control lblValorAplicar.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.IncapacidadesHusi._txtValorAplicar">
-<summary>
-Control txtValorAplicar.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.IncapacidadesHusi._lblDifContabilidad">
-<summary>
-Control lblDifContabilidad.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.IncapacidadesHusi._txtDifContabilidad">
-<summary>
-Control txtDifContabilidad.
 </summary>
 <remarks>
 Campo generado automáticamente.

@@ -777,3 +777,49 @@ div.dhtmlx_window_active, div.dhx_modal_cover_dv {
 .SeccionPagos {
     background-color:white;
 }
+
+
+.modal {
+    position: fixed;
+    top: 20%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.3);
+    padding: 20px;
+    z-index: 1001;
+    width: 600px;
+}
+
+.modal-content h3 {
+    text-align: center;
+    color: #00467f;
+    margin-bottom: 15px;
+}
+
+.tabla-fechas {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+    .tabla-fechas th, .tabla-fechas td {
+        border: 1px solid #ccc;
+        padding: 5px;
+        text-align: center;
+    }
+
+.modal-buttons {
+    text-align: center;
+    margin-top: 15px;
+}
+
+.modal-background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+    z-index: 1000;
+}

@@ -114,6 +114,35 @@ Public Class clsDatos
             If Conn.State <> ConnectionState.Closed Then Conn.Close()
         End Try
     End Function
+    ' En clsDatos.vb, agregar este método:
+
+    Public Sub EjecutarSP(nombreSP As String, parametros As List(Of SqlParameter))
+        Dim connString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+
+        Using conn As New SqlConnection(connString)
+            Using cmd As New SqlCommand(nombreSP, conn)
+                cmd.CommandType = CommandType.StoredProcedure
+                cmd.CommandTimeout = 120
+
+                If parametros IsNot Nothing Then
+                    For Each param As SqlParameter In parametros
+                        cmd.Parameters.Add(param)
+                    Next
+                End If
+
+                Try
+                    conn.Open()
+                    cmd.ExecuteNonQuery()
+                Catch ex As SqlException
+                    Throw New Exception($"Error al ejecutar SP {nombreSP}: {ex.Message}", ex)
+                Finally
+                    If conn.State = ConnectionState.Open Then
+                        conn.Close()
+                    End If
+                End Try
+            End Using
+        End Using
+    End Sub
     Public Function CargarDT(ByVal query As String) As DataTable
         Try
             Dim Conn As New SqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)

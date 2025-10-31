@@ -320,6 +320,15 @@ Partial Public Class ListadoHistoricoHusi
     Protected WithEvents txtFecRangoF As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control chkConAnticipo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents chkConAnticipo As Global.System.Web.UI.WebControls.CheckBox
+
+    '''<summary>
     '''Control divCXC.
     '''</summary>
     '''<remarks>
@@ -534,6 +543,42 @@ Partial Public Class ListadoHistoricoHusi
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents lblaValorTTH As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblMayores.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblMayores As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblMayoresM.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblMayoresM As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblMenores.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblMenores As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblMenoresM.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblMenoresM As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
     '''Control btnBusqueda.

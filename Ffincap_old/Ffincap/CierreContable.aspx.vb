@@ -30,13 +30,12 @@ Public Class CierreContable
     Inherits System.Web.UI.Page
 
 #Region "Propiedades Forma"
-
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds, ds2 As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
-
 #End Region
+
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
@@ -48,61 +47,90 @@ Public Class CierreContable
         End Try
     End Sub
 #End Region
+
 #Region "Acciones objetos"
-    Private Function GenerarPDF(dt As DataTable, empresa As String, nit As String, fecha As Date) As Byte()
-        Dim totalRegistros As Integer = dt.Rows.Count
-        Dim obsCxc As String() = {"CXC Informe 1", "CXC Informe 2", "CXC Informe 3", "CXC Informe 4", "CXC Informe 5", "CXC Informe 6", "CXC Informe 7"}
-        Dim obsPagadas As String() = {"Pagadas Informe 7"}
-        Dim ValorIncapacidad = Function(r As DataRow) As Decimal
-                                   Dim valorHusi As Decimal = ToSafeDecimal(r("VALOR_HUSI"))
-                                   Dim fechaAcum As Date? = If(IsDBNull(r("FECHA_ACUMULA")), Nothing, CType(r("FECHA_ACUMULA"), Date?))
-                                   Dim valorAjuste As Decimal = 0D
-                                   If Not fechaAcum.HasValue OrElse fechaAcum.Value <> #2025-01-31# Then
-                                       valorAjuste = ToSafeDecimal(r("VALOR_AJUSTE"))
-                                   End If
-                                   Return valorHusi + valorAjuste
-                               End Function
-        Dim TotalValorIncapacidad As Decimal = dt.AsEnumerable().
-        Where(Function(r) obsCxc.Contains(If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString()))).
-       Sum(Function(r) ValorIncapacidad(r))
-        Dim totalAprobado As Decimal = dt.AsEnumerable().
-        Where(Function(r) obsPagadas.Contains(If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString()))).
-        Sum(Function(r) ToSafeDecimal(r("valor_aprobado")))
-        Dim DoblesPagos As Decimal = dt.AsEnumerable() _
-    .Where(Function(r) Not IsDBNull(r("OBSERVACIONES")) AndAlso r("OBSERVACIONES").ToString().Contains("DP")) _
-    .Sum(Function(r) ToSafeDecimal(r("valor_aprobado")))
-        Dim diferencia As Decimal = dt.AsEnumerable().
-        Where(Function(r) obsPagadas.Contains(If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString()))).
-        Sum(Function(r) ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")))
-        Dim mayoresValores As Decimal = dt.AsEnumerable().
-        Where(Function(r) obsPagadas.Contains(If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString()))).
-        Sum(Function(r) Math.Max(ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")), 0D))
-        Dim menoresValores As Decimal = dt.AsEnumerable().
-        Where(Function(r) obsPagadas.Contains(If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString()))).
-        Sum(Function(r) Math.Min(ToSafeDecimal(r("DIF_VALOR_EPS_HUSI")), 0D))
+
+    Private Function GenerarPDF(fechaCierre As Date, fechaInicioPagadas As Date, fechaFinPagadas As Date,
+                                fechaInicioDP As Date, fechaFinDP As Date,
+                                empresa As String, nit As String) As Byte()
+
+        Dim sqlCXC As String = $"SELECT SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CXC
+                                FROM {database}..HISTORIAL_HUSI 
+                                WHERE ESTADO_FINAL_PROCESO = 'CXC' 
+                                AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'"
+        Dim dsCXC = cls.CrearDS(sqlCXC)
+        Dim totalCXC As Decimal = If(IsDBNull(dsCXC.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC.Tables(0).Rows(0)(0)))
+        Dim sqlPagadas As String = $"WITH CarteraValor AS (
+            SELECT SUM(TRY_CAST(VALOR_PAGADO AS FLOAT)) AS ValorPagado
+            FROM {database}..CARTERA 
+        )
+        SELECT 
+            ISNULL(H.ValorAprobado, 0) AS ValorAprobado
+        FROM CarteraValor C
+        OUTER APPLY (
+            SELECT SUM(TRY_CAST(HI.VALAPR AS FLOAT)) AS ValorAprobado
+            FROM {database}..HISPAGOS HI
+            INNER JOIN {database}..CARTERA CA ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
+            INNER JOIN {database}..RADICACIONES R ON R.NUMRAD = HI.NUMRAD
+            INNER JOIN {database}..HISTORIAL_HUSI H ON H.NO_RADICACION = R.NO_RADICACION
+            WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
+            AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
+        ) H"
+
+        Dim dsPagadas = cls.CrearDS(sqlPagadas)
+        Dim totalPagado As Decimal = If(IsDBNull(dsPagadas.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsPagadas.Tables(0).Rows(0)(0)))
+
+        Dim sqlDiferencias As String = $"SELECT 
+            SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0 
+                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS MayoresValores,
+            SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0 
+                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS MenoresValores
+        FROM {database}..HISTORIAL_HUSI H
+        INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
+        INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
+        WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
+        AND H.ESTADO_FINAL_PROCESO = 'PAGADA'"
+
+        Dim dsDiferencias = cls.CrearDS(sqlDiferencias)
+        Dim mayoresValores As Decimal = If(IsDBNull(dsDiferencias.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDiferencias.Tables(0).Rows(0)(0)))
+        Dim menoresValores As Decimal = If(IsDBNull(dsDiferencias.Tables(0).Rows(0)(1)), 0D, Convert.ToDecimal(dsDiferencias.Tables(0).Rows(0)(1)))
+
+        Dim sqlDP As String = $"SELECT SUM(CAST(VALOR_APROBADO AS FLOAT)) AS TOTAL_DP
+                               FROM {database}..HISTORIAL_HUSI 
+                               WHERE ESTADO_FINAL_PROCESO = 'DP' 
+                               AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
+        Dim dsDP = cls.CrearDS(sqlDP)
+        Dim totalDP As Decimal = If(IsDBNull(dsDP.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDP.Tables(0).Rows(0)(0)))
+
         Using ms As New MemoryStream()
             Dim writer As New PdfWriter(ms)
             Dim pdfDoc As New PdfDocument(writer)
             Dim document As New Document(pdfDoc, PageSize.A4)
             document.SetMargins(80, 36, 80, 36)
+
             Dim titleFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
             Dim normalFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
             Dim azulOscuro = New DeviceRgb(0, 70, 127)
+
             Dim imgPathLeft As String = HttpContext.Current.Server.MapPath("~/Imagenes/emp/emp_fyf.png")
             Dim imgPathRight As String = HttpContext.Current.Server.MapPath("~/Imagenes/emp/emp_sanignacio.png")
+
             If File.Exists(imgPathLeft) Then
                 Dim imgLeft = New iText.Layout.Element.Image(ImageDataFactory.Create(imgPathLeft))
                 imgLeft.SetFixedPosition(36, pdfDoc.GetDefaultPageSize().GetTop() - 60).ScaleToFit(100, 50)
                 document.Add(imgLeft)
             End If
+
             If File.Exists(imgPathRight) Then
                 Dim imgRight = New iText.Layout.Element.Image(ImageDataFactory.Create(imgPathRight))
                 imgRight.SetFixedPosition(pdfDoc.GetDefaultPageSize().GetWidth() - 136, pdfDoc.GetDefaultPageSize().GetTop() - 60).ScaleToFit(100, 50)
                 document.Add(imgRight)
             End If
-            document.Add(New Paragraph("COMPROBANTE CIERRE CONTABLE HOSPITAL SAN IGNACION").
-             SetFont(titleFont).SetFontSize(12).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
+
+            document.Add(New Paragraph("COMPROBANTE CIERRE CONTABLE HOSPITAL SAN IGNACIO").
+                SetFont(titleFont).SetFontSize(12).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
             document.Add(New Paragraph(" "))
+
             Dim info As New iText.Layout.Element.Table(UnitValue.CreatePercentArray({1, 2}))
             info.UseAllAvailableWidth()
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph("Empresa:").SetFont(titleFont).SetFontSize(9)))
@@ -112,88 +140,191 @@ Public Class CierreContable
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph("Fecha de generación:").SetFont(titleFont).SetFontSize(9)))
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph(DateTime.Now.ToString("dd/MM/yyyy HH:mm")).SetFont(normalFont).SetFontSize(9)))
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph("Fecha de cierre contable:").SetFont(titleFont).SetFontSize(9)))
-            info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph(fecha.ToString("dd/MM/yyyy")).SetFont(normalFont).SetFontSize(9)))
-            info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph("Total registros procesados:").SetFont(titleFont).SetFontSize(9)))
-            info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph(totalRegistros.ToString("N0")).SetFont(normalFont).SetFontSize(9)))
+            info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph(fechaCierre.ToString("dd/MM/yyyy")).SetFont(normalFont).SetFontSize(9)))
             document.Add(info)
             document.Add(New Paragraph(" "))
+
             Dim tablaResumen = CrearTablaGerencial(2, {"Concepto", "Valor"})
-            AgregarFila(tablaResumen, {"CXC", TotalValorIncapacidad.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"Total pagado", totalAprobado.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
+            AgregarFila(tablaResumen, {"CXC", totalCXC.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
+            AgregarFila(tablaResumen, {"Total pagado", totalPagado.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Mayores Valores", mayoresValores.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Menores Valores", menoresValores.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"Dobles pagos", DoblesPagos.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
+            AgregarFila(tablaResumen, {"Dobles pagos", totalDP.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             document.Add(tablaResumen)
-            document.Add(New Paragraph(" "))
-            Dim resumenPorEPS = From row In dt.AsEnumerable()
-                                Let EPS = If(IsDBNull(row("EPS")), "", row("EPS").ToString())
-                                Group row By EPS Into Grupo = Group
-                                Let ValorCXC = Grupo.
-                                Where(Function(r) obsCxc.Contains(If(IsDBNull(r("OBSERVACIONES")), "", r("OBSERVACIONES").ToString()))).
-                                Sum(Function(r) ValorIncapacidad(r))
-                                Where ValorCXC <> 0
-                                Select EPS, ValorCXC
 
-            document.Add(New Paragraph("Totales por EPS").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
             document.Add(New Paragraph(" "))
-            Dim tablaPorEPS = CrearTablaGerencial(2, {"EPS", "CXC"})
-            For Each item In resumenPorEPS.OrderBy(Function(x) x.EPS)
-                AgregarFila(tablaPorEPS, {item.EPS, item.ValorCXC.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            Next
-            document.Add(tablaPorEPS)
-            Dim resumenPorObservacion = From row In dt.AsEnumerable()
-                                        Let Observ = If(IsDBNull(row("OBSERVACIONES")), "", row("OBSERVACIONES").ToString())
-                                        Where obsCxc.Contains(Observ)
-                                        Group row By Observ Into Grupo = Group
-                                        Let ValorInc = Grupo.Sum(Function(r) ValorIncapacidad(r))
-                                        Select Observ, ValorInc
 
-            document.Add(New Paragraph("Totales por Observación").SetFont(titleFont).SetFontSize(8).SetFontColor(azulOscuro))
-            document.Add(New Paragraph(" "))
-            Dim tablaPorObserv = CrearTablaGerencial(2, {"Observación", "Valor incapacidad"})
-            For Each item In resumenPorObservacion.OrderBy(Function(x) x.Observ)
-                AgregarFila(tablaPorObserv, {item.Observ, item.ValorInc.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            Next
-            AgregarFila(tablaPorObserv, {"TOTAL", TotalValorIncapacidad.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            document.Add(tablaPorObserv)
-            document.Add(New Paragraph(" "))
-            document.Add(New Paragraph(" "))
+            ' Consulta CXC agrupado por EPS
+            Dim sqlCXCporEPS As String = $"SELECT 
+                ISNULL(EPS, 'SIN EPS') AS EPS,
+                COUNT(*) AS Cantidad,
+                SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS Total
+            FROM {database}..HISTORIAL_HUSI 
+            WHERE ESTADO_FINAL_PROCESO = 'CXC' 
+            AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'
+            GROUP BY EPS
+            ORDER BY EPS"
+
+            Dim dsCXCporEPS = cls.CrearDS(sqlCXCporEPS)
+
+            If dsCXCporEPS.Tables(0).Rows.Count > 0 Then
+                ' Título de la tabla
+                document.Add(New Paragraph("DETALLE CXC POR EPS").
+                    SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
+                document.Add(New Paragraph(" "))
+
+                ' Crear tabla con 3 columnas
+                Dim tablaCXCporEPS = CrearTablaGerencial(3, {"EPS", "Cantidad Registros", "Valor Total"})
+
+                ' Agregar filas con los datos
+                For Each row As DataRow In dsCXCporEPS.Tables(0).Rows
+                    Dim eps As String = If(IsDBNull(row("EPS")), "SIN EPS", row("EPS").ToString())
+                    Dim cantidad As String = If(IsDBNull(row("Cantidad")), "0", row("Cantidad").ToString())
+                    Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
+
+                    AgregarFila(tablaCXCporEPS, {
+                        eps,
+                        cantidad,
+                        total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+                    })
+                Next
+
+                ' Agregar fila de totales
+                Dim totalRegistros As Integer = dsCXCporEPS.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
+                AgregarFilaTotales(tablaCXCporEPS, {
+                    "TOTAL",
+                    totalRegistros.ToString(),
+                    totalCXC.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+                })
+
+                document.Add(tablaCXCporEPS)
+                document.Add(New Paragraph(" "))
+            End If
+
             document.Add(New Paragraph("Reporte generado automáticamente por el sistema FFincap.").
-             SetFont(normalFont).SetFontSize(8).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
+                SetFont(normalFont).SetFontSize(8).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
+
             document.Close()
             Return ms.ToArray()
         End Using
     End Function
+
+    Private Function GenerarExcel(fechaCierre As Date, fechaInicioPagadas As Date, fechaFinPagadas As Date,
+                                  fechaInicioDP As Date, fechaFinDP As Date) As Byte()
+        Using wb As New XLWorkbook()
+
+            ' HOJA 1: CXC
+            Dim sqlCXC As String = $"SELECT * FROM {database}..HISTORIAL_HUSI 
+                                    WHERE ESTADO_FINAL_PROCESO = 'CXC' 
+                                    AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'"
+            Dim dtCXC As DataTable = cls.CrearDS(sqlCXC).Tables(0)
+
+            If dtCXC.Rows.Count > 0 Then
+                Dim wsCXC = wb.Worksheets.Add("CXC")
+                AgregarDatosAHoja(wsCXC, dtCXC)
+            End If
+
+            ' HOJA 2: PAGADAS
+            Dim sqlPagadas As String = $"SELECT DISTINCT H.* 
+                FROM {database}..HISTORIAL_HUSI H
+                INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
+                INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
+                WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
+                AND HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+            Dim dtPagadas As DataTable = cls.CrearDS(sqlPagadas).Tables(0)
+
+            If dtPagadas.Rows.Count > 0 Then
+                Dim wsPagadas = wb.Worksheets.Add("PAGADAS")
+                AgregarDatosAHoja(wsPagadas, dtPagadas)
+            End If
+
+            ' HOJA 3: DP (Dobles Pagos)
+            Dim sqlDP As String = $"SELECT * FROM {database}..HISTORIAL_HUSI 
+                                   WHERE ESTADO_FINAL_PROCESO = 'DP' 
+                                   AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
+            Dim dtDP As DataTable = cls.CrearDS(sqlDP).Tables(0)
+
+            If dtDP.Rows.Count > 0 Then
+                Dim wsDP = wb.Worksheets.Add("DP")
+                AgregarDatosAHoja(wsDP, dtDP)
+            End If
+
+            ' Si no hay hojas, agregar una vacía
+            If wb.Worksheets.Count = 0 Then
+                wb.Worksheets.Add("Sin Datos")
+            End If
+
+            Using ms As New MemoryStream()
+                wb.SaveAs(ms)
+                Return ms.ToArray()
+            End Using
+        End Using
+    End Function
+
+    Private Sub AgregarDatosAHoja(ws As IXLWorksheet, dt As DataTable)
+        ' Agregar encabezados
+        For col As Integer = 0 To dt.Columns.Count - 1
+            ws.Cell(1, col + 1).Value = dt.Columns(col).ColumnName
+            ws.Cell(1, col + 1).Style.Font.Bold = True
+            ws.Cell(1, col + 1).Style.Fill.BackgroundColor = XLColor.LightBlue
+        Next
+
+        ' Agregar datos
+        For row As Integer = 0 To dt.Rows.Count - 1
+            For col As Integer = 0 To dt.Columns.Count - 1
+                Dim valor = dt.Rows(row)(col)
+                If TypeOf valor Is DateTime Then
+                    ws.Cell(row + 2, col + 1).Value = CType(valor, DateTime)
+                    ws.Cell(row + 2, col + 1).Style.DateFormat.Format = "dd/MM/yyyy"
+                ElseIf IsNumeric(valor) Then
+                    ws.Cell(row + 2, col + 1).Value = Convert.ToDouble(valor)
+                Else
+                    ws.Cell(row + 2, col + 1).Value = If(IsDBNull(valor), "", valor.ToString())
+                End If
+            Next
+        Next
+
+        ' Ajustar columnas
+        ws.Columns().AdjustToContents()
+    End Sub
+
     Private Sub SubirPDFaAzure(pdfBytes As Byte(), nit As String, fecha As Date)
         Dim fechaSegura As String = fecha.ToString("yyyyMMdd")
         Dim shareName As String = "soportes"
         Dim fileName As String = $"Comprobante{fechaSegura}.pdf"
         Dim relativePath As String = $"CierreContable/{nit}/Comprobantes"
         Dim connectionString As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+
         Dim shareClient As New ShareClient(connectionString, shareName)
         Dim directoryClient As ShareDirectoryClient = shareClient.GetRootDirectoryClient()
+
         For Each folder As String In relativePath.Split("/"c)
             directoryClient = directoryClient.GetSubdirectoryClient(folder)
             directoryClient.CreateIfNotExists()
         Next
+
         Dim fileClient = directoryClient.GetFileClient(fileName)
         Using stream = New MemoryStream(pdfBytes)
             fileClient.Create(stream.Length)
             fileClient.UploadRange(New HttpRange(0, stream.Length), stream)
         End Using
     End Sub
+
     Private Sub SubirExcelAAzure(excelBytes As Byte(), nit As String, fecha As Date)
         Dim fechaSegura As String = fecha.ToString("yyyyMMdd")
         Dim shareName As String = "soportes"
         Dim fileName As String = $"Registros{fechaSegura}.xlsx"
         Dim relativePath As String = $"CierreContable/{nit}/Registros"
         Dim connectionString As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+
         Dim shareClient As New ShareClient(connectionString, shareName)
         Dim directoryClient As ShareDirectoryClient = shareClient.GetRootDirectoryClient()
+
         For Each folder As String In relativePath.Split("/"c)
             directoryClient = directoryClient.GetSubdirectoryClient(folder)
             directoryClient.CreateIfNotExists()
         Next
+
         Dim fileClient = directoryClient.GetFileClient(fileName)
         Using stream = New MemoryStream(excelBytes)
             fileClient.Create(stream.Length)
@@ -211,32 +342,7 @@ Public Class CierreContable
             Loop While bytesRead > 0
         End Using
     End Sub
-    Private Function GenerarExcel(dt As DataTable) As Byte()
-        Using wb As New XLWorkbook()
-            Dim ws = wb.Worksheets.Add("Historial HUSI")
-            For col As Integer = 0 To dt.Columns.Count - 1
-                ws.Cell(1, col + 1).Value = dt.Columns(col).ColumnName
-            Next
-            For row As Integer = 0 To dt.Rows.Count - 1
-                For col As Integer = 0 To dt.Columns.Count - 1
-                    Dim valor = dt.Rows(row)(col)
-                    If TypeOf valor Is DateTime Then
-                        ws.Cell(row + 2, col + 1).Value = CType(valor, DateTime)
-                        ws.Cell(row + 2, col + 1).Style.DateFormat.Format = "dd/MM/yyyy"
-                    ElseIf IsNumeric(valor) Then
-                        ws.Cell(row + 2, col + 1).Value = Convert.ToDouble(valor)
-                    Else
-                        ws.Cell(row + 2, col + 1).Value = valor.ToString()
-                    End If
-                Next
-            Next
-            ws.Columns().AdjustToContents()
-            Using ms As New MemoryStream()
-                wb.SaveAs(ms)
-                Return ms.ToArray()
-            End Using
-        End Using
-    End Function
+
     Private Sub EnviarArchivoAlNavegador(archivoBytes As Byte(), contentType As String, nombreArchivo As String)
         Response.Clear()
         Response.Buffer = True
@@ -246,64 +352,124 @@ Public Class CierreContable
         Response.Flush()
         Response.End()
     End Sub
+
     Protected Sub btnBuscar_Click(sender As Object, e As EventArgs) Handles btnBuscar.Click
         Try
-            Dim fecha As Date = Date.Parse(txtFechaInicial.Text)
-            Dim mes As Integer = fecha.Month
-            Dim anio As Integer = fecha.Year
-            Dim usuarioRegistro As String = Session("usuario")
-            Dim sql = $"SELECT * 
-                   FROM {database}..HISTORIAL_HUSI"
-            Dim dt As DataTable = cls.CrearDS(sql).Tables(0)
-            If dt.Rows.Count = 0 Then
-                reportarAdvertencia("No hay datos para exportar.")
+            ' Validar que se haya ingresado una fecha
+            If String.IsNullOrWhiteSpace(txtFechaInicial.Text) Then
+                reportarAdvertencia("Por favor, ingrese una fecha de cierre.")
                 Exit Sub
             End If
+
+            Dim fechaCierre As Date = Date.Parse(txtFechaInicial.Text)
+
+            ' Inicializar fechas automáticas
+            txtCierreCXC.Text = fechaCierre.ToString("yyyy-MM-dd")
+            txtFinCXC.Text = fechaCierre.ToString("yyyy-MM-dd")
+            txtInicioCXC.Text = fechaCierre.ToString("yyyy-MM-dd")
+
+            txtCierrePagadas.Text = fechaCierre.ToString("yyyy-MM-dd")
+            txtFinPagadas.Text = fechaCierre.ToString("yyyy-MM-dd")
+            txtInicioPagadas.Text = fechaCierre.AddMonths(-1).AddDays(1).ToString("yyyy-MM-dd")
+
+            txtCierreDP.Text = fechaCierre.ToString("yyyy-MM-dd")
+            txtFinDP.Text = fechaCierre.ToString("yyyy-MM-dd")
+            txtInicioDP.Text = fechaCierre.AddMonths(-1).AddDays(1).ToString("yyyy-MM-dd")
+
+            txtCierreAnticipo.Text = fechaCierre.ToString("yyyy-MM-dd")
+            txtFinAnticipo.Text = fechaCierre.ToString("yyyy-MM-dd")
+            txtInicioAnticipo.Text = fechaCierre.AddMonths(-1).AddDays(1).ToString("yyyy-MM-dd")
+
+            ' Mostrar modal
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "MostrarModal", "mostrarModalFechas();", True)
+
+        Catch ex As Exception
+            reportarError("Error: " & ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub btnAceptarFechas_Click(sender As Object, e As EventArgs) Handles btnAceptarFechas.Click
+        Try
+            ' Obtener fechas del modal
+            Dim fechaCierre As Date = Date.Parse(txtFechaInicial.Text)
+            Dim fechaInicioPagadas As Date = Date.Parse(txtInicioPagadas.Text)
+            Dim fechaFinPagadas As Date = Date.Parse(txtFinPagadas.Text)
+            Dim fechaInicioDP As Date = Date.Parse(txtInicioDP.Text)
+            Dim fechaFinDP As Date = Date.Parse(txtFinDP.Text)
+
+            Dim mes As Integer = fechaCierre.Month
+            Dim anio As Integer = fechaCierre.Year
+            Dim usuarioRegistro As String = Session("usuario")
+
+            ' Obtener datos de la empresa
             sql = $"SELECT * FROM {database}..EMPRESAS WHERE CODEMP = '{Session("empresa")}'"
             Dim dsEmp = cls.CrearDS(sql)
             Dim empresa = dsEmp.Tables(0).Rows(0)("EMPRESA").ToString()
             Dim nit = dsEmp.Tables(0).Rows(0)("NIT").ToString()
+
+            ' Validar si ya existe un cierre
             Dim sqlValidacion As String = $"SELECT COUNT(*) FROM {database}..CIERRES_CONTABLES " &
                                      $"WHERE NIT = '{nit}' AND " &
-                                     $"(FECHA_CIERRE = '{fecha:yyyy-MM-dd}' OR CAST(FECHA_REGISTRO AS DATE) = CAST(GETDATE() AS DATE))"
+                                     $"(FECHA_CIERRE = '{fechaCierre:yyyy-MM-dd}' OR CAST(FECHA_REGISTRO AS DATE) = CAST(GETDATE() AS DATE))"
             Dim existe As Integer = Convert.ToInt32(cls.CrearDS(sqlValidacion).Tables(0).Rows(0)(0))
+
             If existe > 0 Then
-                reportarAdvertencia("Ya existe un registro con la misma fecha de cierre contable o se hizo el dia de hoy.")
+                reportarAdvertencia("Ya existe un registro con la misma fecha de cierre contable o se hizo el día de hoy.")
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "OcultarModal", "ocultarModalFechas();", True)
                 Exit Sub
             End If
-            Dim pdfBytes = GenerarPDF(dt, empresa, nit, fecha)
-            Dim excelBytes = GenerarExcel(dt)
-            SubirPDFaAzure(pdfBytes, nit, fecha)
-            SubirExcelAAzure(excelBytes, nit, fecha)
-            Dim fechaSegura As String = fecha.ToString("yyyyMMdd")
+
+            ' Generar archivos
+            Dim pdfBytes = GenerarPDF(fechaCierre, fechaInicioPagadas, fechaFinPagadas, fechaInicioDP, fechaFinDP, empresa, nit)
+            Dim excelBytes = GenerarExcel(fechaCierre, fechaInicioPagadas, fechaFinPagadas, fechaInicioDP, fechaFinDP)
+
+            ' Subir a Azure
+            SubirPDFaAzure(pdfBytes, nit, fechaCierre)
+            SubirExcelAAzure(excelBytes, nit, fechaCierre)
+
+            ' Guardar registro en base de datos
+            Dim fechaSegura As String = fechaCierre.ToString("yyyyMMdd")
             Dim fileName As String = $"Comprobante{fechaSegura}.pdf"
             Dim urlArchivo As String = $"CierreContable/{nit}/Comprobantes/{fileName}"
             Dim fileNameExcel As String = $"Registros{fechaSegura}.xlsx"
             Dim urlArchivoExcel As String = $"CierreContable/{nit}/Registros/{fileNameExcel}"
+
             sql = "INSERT INTO " & database & "..CIERRES_CONTABLES " &
-              "(NIT, FECHA_CIERRE, MES, ANIO, NOMBRE_ARCHIVO, URL_ARCHIVO, FECHA_REGISTRO, USUARIO_REGISTRO, NOMBRE_EXCEL, URL_EXCEL) " &
-              "VALUES ('" & nit & "','" & fecha.ToString("yyyy-MM-dd") & "'," & mes & "," & anio & ",'" &
-              fileName & "','" & urlArchivo & "',GETDATE(),'" & usuarioRegistro & "','" &
-              fileNameExcel & "','" & urlArchivoExcel & "')"
+                  "(NIT, FECHA_CIERRE, MES, ANIO, NOMBRE_ARCHIVO, URL_ARCHIVO, FECHA_REGISTRO, USUARIO_REGISTRO, NOMBRE_EXCEL, URL_EXCEL) " &
+                  "VALUES ('" & nit & "','" & fechaCierre.ToString("yyyy-MM-dd") & "'," & mes & "," & anio & ",'" &
+                  fileName & "','" & urlArchivo & "',GETDATE(),'" & usuarioRegistro & "','" &
+                  fileNameExcel & "','" & urlArchivoExcel & "')"
             cls.CrearDS(sql)
+
+            ' Crear ZIP y descargar
             Using zipStream As New MemoryStream()
                 Using archive As New ZipArchive(zipStream, ZipArchiveMode.Create, True)
                     Dim pdfEntry = archive.CreateEntry($"CierreContable_{fechaSegura}.pdf")
                     Using entryStream = pdfEntry.Open()
                         entryStream.Write(pdfBytes, 0, pdfBytes.Length)
                     End Using
+
                     Dim excelEntry = archive.CreateEntry($"HistorialHUSI_{fechaSegura}.xlsx")
                     Using entryStream = excelEntry.Open()
                         entryStream.Write(excelBytes, 0, excelBytes.Length)
                     End Using
                 End Using
+
                 Dim zipBytes = zipStream.ToArray()
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "OcultarModal", "ocultarModalFechas();", True)
                 EnviarArchivoAlNavegador(zipBytes, "application/zip", $"CierreContable_{fechaSegura}.zip")
             End Using
+
         Catch ex As Exception
             reportarError("Error: " & ex.Message)
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "OcultarModal", "ocultarModalFechas();", True)
         End Try
     End Sub
+
+    Protected Sub btnCancelarFechas_Click(sender As Object, e As EventArgs) Handles btnCancelarFechas.Click
+        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "OcultarModal", "ocultarModalFechas();", True)
+    End Sub
+
     Private Function ToSafeDecimal(value As Object) As Decimal
         If value Is Nothing OrElse IsDBNull(value) Then
             Return 0D
@@ -316,11 +482,13 @@ Public Class CierreContable
         End If
         Return 0D
     End Function
+
     Private Function CrearTablaGerencial(ByVal numCols As Integer, ByVal headers As String()) As iText.Layout.Element.Table
         Dim tabla As New iText.Layout.Element.Table(iText.Layout.Properties.UnitValue.CreatePercentArray(numCols))
         tabla.UseAllAvailableWidth()
         Dim encabezadoColor As iText.Kernel.Colors.Color = New iText.Kernel.Colors.DeviceRgb(135, 206, 250)
         Dim fontHeader As iText.Kernel.Font.PdfFont = iText.Kernel.Font.PdfFontFactory.CreateFont(iText.IO.Font.Constants.StandardFonts.HELVETICA_BOLD)
+
         For Each h In headers
             Dim celdaEncabezado As New iText.Layout.Element.Cell()
             celdaEncabezado.Add(New iText.Layout.Element.Paragraph(h).SetFont(fontHeader).SetFontSize(8).SetFontColor(iText.Kernel.Colors.ColorConstants.BLACK))
@@ -331,59 +499,34 @@ Public Class CierreContable
         Next
         Return tabla
     End Function
-    Private Function ToSafeInt64(value As Object) As Long
-        Try
-            If IsDBNull(value) OrElse value Is Nothing Then Return 0
-            Dim str = value.ToString().Replace(".", "").Replace(",", "").Trim()
-            If Long.TryParse(str, Nothing) Then
-                Return Convert.ToInt64(str)
-            End If
-            Return 0
-        Catch
-            Return 0
-        End Try
-    End Function
+
     Private Sub AgregarFila(ByRef tabla As iText.Layout.Element.Table, ByVal campos As String())
         Dim fontCell As iText.Kernel.Font.PdfFont = iText.Kernel.Font.PdfFontFactory.CreateFont(iText.IO.Font.Constants.StandardFonts.HELVETICA)
         For Each c In campos
             Dim celda As New iText.Layout.Element.Cell()
-            celda.Add(New iText.Layout.Element.Paragraph(c).SetFont(fontCell).SetFontSize(6))
-            celda.SetPadding(1)
+            celda.Add(New iText.Layout.Element.Paragraph(c).SetFont(fontCell).SetFontSize(8))
+            celda.SetPadding(3)
             celda.SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER)
             tabla.AddCell(celda)
         Next
     End Sub
-#End Region
-#Region "Funciones usuario"
-#End Region
-#Region "Procesamiento OK"
-    Private Sub ocultarProcesamientoOk()
-        Try
-            Dim prefijos As String() = {"lbl", "txt", "img", "tbl", "btn", "ddl", "gv", "mvi", "check"}
-            Dim content As System.Web.UI.Control = Page.FindControl("ContentPlaceHolder2")
-            If content IsNot Nothing Then
-                OcultarControles(content.Controls, prefijos)
-            End If
-        Catch ex As Exception
-            reportarError(ex.Message)
-        End Try
-    End Sub
-    Private Sub OcultarControles(ByVal controls As ControlCollection, ByVal prefijos As String())
-        For Each ctrl As System.Web.UI.Control In controls
-            If ctrl.ID IsNot Nothing Then
-                For Each prefijo As String In prefijos
-                    If ctrl.ID.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) Then
-                        ctrl.Visible = False
-                        Exit For
-                    End If
-                Next
-            End If
-            If ctrl.HasControls() Then
-                OcultarControles(ctrl.Controls, prefijos)
-            End If
+
+    Private Sub AgregarFilaTotales(ByRef tabla As iText.Layout.Element.Table, ByVal campos As String())
+        Dim fontCellBold As iText.Kernel.Font.PdfFont = iText.Kernel.Font.PdfFontFactory.CreateFont(iText.IO.Font.Constants.StandardFonts.HELVETICA_BOLD)
+        Dim colorTotales As iText.Kernel.Colors.Color = New iText.Kernel.Colors.DeviceRgb(220, 220, 220)
+
+        For Each c In campos
+            Dim celda As New iText.Layout.Element.Cell()
+            celda.Add(New iText.Layout.Element.Paragraph(c).SetFont(fontCellBold).SetFontSize(8))
+            celda.SetPadding(3)
+            celda.SetBackgroundColor(colorTotales)
+            celda.SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER)
+            tabla.AddCell(celda)
         Next
     End Sub
+
 #End Region
+
 #Region "Control Error - Advertencia"
 
     Private Sub reportarError(ByVal pi_sError As String)

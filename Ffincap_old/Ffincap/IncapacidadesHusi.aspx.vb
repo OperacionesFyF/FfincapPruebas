@@ -90,25 +90,21 @@ SELECT
     MAX(h.ORIGEN) AS ORIGEN,
     MAX(h.CONTINGENCIA) AS CONTINGENCIA,
     MAX(h.OBSERVACIONES) AS OBSERVACIONES,
-
     -- 🔹 TXTNUMINCEPS: prioridad TXTMEDTELCTO -> NO_RADICACION
     COALESCE(
         MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.TXTNUMINCEPS END),
         MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.TXTNUMINCEPS END)
     ) AS TXTNUMINCEPS,
-
     -- 🔹 ESTADO_INCAPACIDAD: prioridad TXTMEDTELCTO -> NO_RADICACION
     COALESCE(
         MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.ESTADO_INCAPACIDAD END),
         MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.ESTADO_INCAPACIDAD END)
     ) AS ESTADO_INCAPACIDAD,
-
     -- 🔹 PRORGA
     COALESCE(
         MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.PRORGA END),
         MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.PRORGA END)
     ) AS PRORGA
-
 FROM " & database & "..HISTORIAL_HUSI h
 LEFT JOIN " & database & "..RADICACIONES r1
     ON r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1)
@@ -129,12 +125,10 @@ ORDER BY
 
 
             Dim ds As DataSet = cls.CrearDS(sql)
-
             If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No se encontraron datos para el secuencial: " & secKactus)
                 Exit Sub
             End If
-
             Dim firstRow As DataRow = ds.Tables(0).Rows(0)
 
             ' ======= Asignar valores a los campos =======
@@ -166,23 +160,8 @@ ORDER BY
             Next
             txtValAprobado.Text = String.Format("{0:n0}", totalAprobado)
 
-            txtFecPagoConta.Text = GetSafeString(firstRow("FECHA_PAGO_CONTABILIZACIÓN"))
-            txtRCHusi.Text = GetSafeString(firstRow("RC_HUSI"))
+
             txtTramiteHusi.Text = GetSafeString(firstRow("ESTADO_FINAL_PROCESO"))
-            txtTramiteFyF.Text = GetSafeString(firstRow("ESTADO_INCAPACIDAD"))
-
-            ' ======= Calcular diferencias =======
-            Dim Difpagado As Integer = totalAprobado - valorContabilidad
-            txtDifpagado.Text = String.Format("{0:n0}", Difpagado)
-
-            If Difpagado > 0 Then
-                txtDifpagado.BackColor = Drawing.Color.LightGreen
-            ElseIf Difpagado < 0 Then
-                txtDifpagado.BackColor = Drawing.Color.LightCoral
-            Else
-                txtDifpagado.BackColor = Drawing.Color.White
-            End If
-
             ' ======= Valor aplicar =======
             Dim valorAplicar As Integer = totalAprobado - valorContabilidad
 
@@ -201,16 +180,13 @@ ORDER BY
             Dim valorDiferenci As Integer = totalAprobado - valorContabilidad
             txtDifContabilidad.Text = String.Format("{0:n0}", valorDiferenci)
             txtObservacion.Text = GetSafeString(firstRow("OBSERVACIONES"))
-
             txtNumRadicado.Enabled = False
             txtNumIdentificacion.Enabled = False
-
             If (totalAprobado <= 0 OrElse valorContabilidad <= 0) Then
                 panelPagosEps.Visible = False
             Else
                 panelPagosEps.Visible = True
             End If
-
             ' ======= Otros radicados relacionados =======
             If ds.Tables(0).Rows.Count > 1 Then
                 Dim otherRows As New DataTable()
@@ -223,11 +199,9 @@ ORDER BY
                 otherRows.Columns.Add("FECHA_PAGO_CONTABILIZACIÓN", GetType(String))
                 otherRows.Columns.Add("RC_HUSI", GetType(String))
                 otherRows.Columns.Add("DIF_VALOR_EPS_HUSI", GetType(Decimal))
-
                 Dim totalDias As Integer = 0
                 Dim totalAprobadoOtros As Decimal = 0
                 Dim totalDif As Decimal = 0
-
                 For Each row As DataRow In ds.Tables(0).Rows
                     Dim newRow As DataRow = otherRows.NewRow()
                     newRow("EPS") = GetSafeString(row("EPS"))
@@ -239,13 +213,11 @@ ORDER BY
                     newRow("FECHA_PAGO_CONTABILIZACIÓN") = GetSafeString(row("FECHA_PAGO_CONTABILIZACIÓN"))
                     newRow("RC_HUSI") = GetSafeString(row("RC_HUSI"))
                     newRow("DIF_VALOR_EPS_HUSI") = GetSafeInt(row("DIF_VALOR_EPS_HUSI"))
-
                     totalDias += GetSafeInt(row("DIAS_RECONOCIDOS"))
                     totalAprobadoOtros += GetSafeInt(row("VALOR_APROBADO"))
                     totalDif += GetSafeInt(row("DIF_VALOR_EPS_HUSI"))
                     otherRows.Rows.Add(newRow)
                 Next
-
                 ViewState("TotalDias") = totalDias
                 ViewState("TotalAprobado") = totalAprobadoOtros
                 ViewState("TotalDif") = totalDif
@@ -258,19 +230,13 @@ ORDER BY
                 otrosRadicadosContainer.Visible = False
             End If
 
-            ' ============================================================
-            ' NUEVA LÓGICA: mostrar/ocultar txtValIncap y cargar valores
-            ' ============================================================
             Dim origen As String = GetSafeString(firstRow("ORIGEN")).Trim().ToUpper()
 
             If origen = "EXCEL" Then
-                txtValIncap.Visible = False
-                lblValIncap.Visible = False
+                txtValIncap.Text = 0
             Else
-                txtValIncap.Visible = True
-                lblValIncap.Visible = True
 
-                ' 🔹 Calcular valores desde CONTABILIDAD
+
                 Dim sqlAjuste As String =
                 "SELECT SUM(CAST(VALOR AS FLOAT)) AS Total_Excel " &
                 "FROM CONTABILIDAD " &
@@ -284,7 +250,6 @@ ORDER BY
                 End If
                 txtValAjuste.Text = String.Format("{0:n0}", totalAjuste)
 
-                ' 🔹 Calcular valor contable
                 Dim sqlContab As String =
                 "SELECT SUM(CAST(VALOR AS FLOAT)) AS Total_Excel " &
                 "FROM CONTABILIDAD " &
@@ -303,9 +268,7 @@ ORDER BY
             reportarError("Error en cargarDetalle: " & ex.Message)
         End Try
     End Sub
-    ' ============================================
-    ' Función auxiliar segura para decimales
-    ' ============================================
+
     Private Function GetSafeDecimal(value As Object) As Decimal
         If value Is Nothing OrElse IsDBNull(value) Then
             Return 0D
@@ -316,8 +279,6 @@ ORDER BY
         End If
         Return 0D
     End Function
-
-
     Protected Sub GridView1_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles GridView1.RowDataBound
         If e.Row.RowType = DataControlRowType.Footer Then
             e.Row.Cells(3).Text = "TOTALES:"
@@ -326,7 +287,6 @@ ORDER BY
             e.Row.Cells(8).Text = String.Format("{0:n0}", ViewState("TotalDif"))
         End If
     End Sub
-
     Private Sub LimpiarControles()
         txtNumRadicado.Text = ""
         txtNumKactus.Text = ""
@@ -344,11 +304,7 @@ ORDER BY
         txtValAjuste.Text = ""
         txtDiasRec.Text = ""
         txtValAprobado.Text = ""
-        txtFecPagoConta.Text = ""
-        txtRCHusi.Text = ""
-        txtDifpagado.Text = ""
         txtTramiteHusi.Text = ""
-        txtTramiteFyF.Text = ""
         txtObservacion.Text = ""
     End Sub
     Private Sub CargarContabilidad()

@@ -257,40 +257,22 @@ Partial Public Class IncapacidadesHusi
     Protected WithEvents txtValIncap As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblValAjuste.
+    '''Control lblValAprobado.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblValAjuste As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblValAprobado As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control txtValAjuste.
+    '''Control txtValAprobado.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtValAjuste As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblValContab.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblValContab As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtValorContab.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtValorContab As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents txtValAprobado As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
     '''Control lblDiasRec.
@@ -311,76 +293,40 @@ Partial Public Class IncapacidadesHusi
     Protected WithEvents txtDiasRec As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblValAprobado.
+    '''Control lblValContab.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblValAprobado As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblValContab As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control txtValAprobado.
+    '''Control txtValorContab.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtValAprobado As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents txtValorContab As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblFecPagoConta.
+    '''Control lblDifContabilidad.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblFecPagoConta As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblDifContabilidad As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control txtFecPagoConta.
+    '''Control txtDifContabilidad.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtFecPagoConta As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblRCHusi.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblRCHusi As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtRCHusi.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtRCHusi As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblDifpagado.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblDifpagado As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtDifpagado.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtDifpagado As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents txtDifContabilidad As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
     '''Control lblTramiteHusi.
@@ -401,22 +347,40 @@ Partial Public Class IncapacidadesHusi
     Protected WithEvents txtTramiteHusi As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblTramiteFyF.
+    '''Control lblValAjuste.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblTramiteFyF As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblValAjuste As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control txtTramiteFyF.
+    '''Control txtValAjuste.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtTramiteFyF As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents txtValAjuste As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control lblValorAplicar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblValorAplicar As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtValorAplicar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtValorAplicar As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
     '''Control lblObservacion.
@@ -453,42 +417,6 @@ Partial Public Class IncapacidadesHusi
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents txtValorContabilida As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblValorAplicar.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblValorAplicar As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtValorAplicar.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtValorAplicar As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblDifContabilidad.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblDifContabilidad As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtDifContabilidad.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtDifContabilidad As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
     '''Control Button1.
