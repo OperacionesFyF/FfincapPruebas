@@ -48,7 +48,7 @@ Public Class ListadoRecursosHumanos
             sql = $"SELECT * FROM {database}..Recursos_Humanos"
             ds = cls.CrearDS(sql)
             Dim dsOriginalRecursos As DataSet = ds.Copy()
-
+            cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE  ERROR_CARGA LIKE '%REPETIDA%'")
             For Each row As DataRow In ds.Tables(0).Rows
                 ' Saltar si tiene error de digitación
                 If row("OBSERVACIONES").ToString() = "Error Digitacion" Then Continue For
@@ -189,79 +189,167 @@ Public Class ListadoRecursosHumanos
                 End If
 
                 ' Validar si ERROR_CARGA = 'Ok' para procesar normalmente
+                ' Validar si ERROR_CARGA = 'Ok' para procesar normalmente
                 If errorCarga = "Ok" Then
 
                     ' Insert en HISTORIAL_HUSI
                     cls.Ejecutar($"
-                INSERT INTO {database}..HISTORIAL_HUSI (
-                    NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES,
-                    FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, OBSERVACIONES, ANO_RECEPCION,
-                    NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL,
-                    PERIODO_PLANTILLA, VALOR_CONTABILIDAD, FECHA_ACUMULA,
-                    VALOR_AJUSTE, FECHA_AJUSTE_CONTABILIDAD, ESTADO_FINAL_PROCESO
-                )
-                VALUES (
-                    '{noRad}', '{numRadicacion}', '{nit}', '{entidad}', '{valorDouble}', '{cedula}', '{nombres}',
-                    '{fechaInicioStr}', '{fechaFinStr}', '{diasInt}', '{observaciones}', '{ano}', '{numIncap}',
-                    '{nombreConcepto}', '{descripcionContingencia}', '{estadoCargueInicial}',
-                    '{rango}', {valorContabilidad.ToString().Replace(",", ".")},
-                    {If(String.IsNullOrEmpty(fechaAcumula), "NULL", $"'{fechaAcumula}'")},
-                    {valorAjuste.ToString().Replace(",", ".")},
-                    {If(String.IsNullOrEmpty(fechaAjusteCont), "NULL", $"'{fechaAjusteCont}'")},
-                    '{estadoCargueFinal}'
-                );")
+INSERT INTO {database}..HISTORIAL_HUSI (
+    NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES,
+    FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, OBSERVACIONES, ANO_RECEPCION,
+    NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL,
+    PERIODO_PLANTILLA, VALOR_CONTABILIDAD, FECHA_ACUMULA,
+    VALOR_AJUSTE, FECHA_AJUSTE_CONTABILIDAD, ESTADO_FINAL_PROCESO, ORIGEN
+)
+VALUES (
+    '{noRad}', '{numRadicacion}', '{nit}', '{entidad}', '{valorDouble}', '{cedula}', '{nombres}',
+    '{fechaInicioStr}', '{fechaFinStr}', '{diasInt}', '{observaciones}', '{ano}', '{numIncap}',
+    '{nombreConcepto}', '{descripcionContingencia}', '{estadoCargueInicial}',
+    '{rango}', {valorContabilidad.ToString().Replace(",", ".")},
+    {If(String.IsNullOrEmpty(fechaAcumula), "NULL", $"'{fechaAcumula}'")},
+    {valorAjuste.ToString().Replace(",", ".")},
+    {If(String.IsNullOrEmpty(fechaAjusteCont), "NULL", $"'{fechaAjusteCont}'")},
+    '{estadoCargueFinal}', 'NUEVO'
+);")
 
                     ' Actualizar radicación
                     cls.Ejecutar($"UPDATE {database}..RADICACIONES SET VALINC={valorDouble}, TXTMEDTELCTO='{numRadicacion}' WHERE NO_RADICACION='{noRad}'")
 
-                    ' Eliminar de RECURSOS_HUMANOS después de procesar exitosamente
-                    cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD='{numRadicacion}' AND NUMERO_IDENTIFICACION='{cedula}' AND NIT='{nit}' AND ERROR_CARGA='Ok'")
-                ElseIf observaciones.ToUpper().Contains("REPETIDA") Then
-                    ' --- LÓGICA PARA REPETIDAS ---
+                    ' ====== VERIFICAR SI EXISTE EN CONTABILIDAD Y ACTUALIZAR ======
+                    Dim sqlVerificarContab As String = $"SELECT COUNT(*) FROM {database}..CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}'"
+                    Dim dsVerifContab As DataSet = cls.CrearDS(sqlVerificarContab)
 
-                    ' Buscar en HISTORIAL_HUSI con fechas ±1 día
-                    Dim sqlBuscarSRK As String = $"
-        SELECT TOP 1 SECUENCIAL_KACTUS
-        FROM {database}..HISTORIAL_HUSI
-        WHERE NO_IDENTIFICACION = '{cedula}'
-          AND NIT = '{nit}'
-          AND SECUENCIAL_KACTUS IS NOT NULL
-          AND SECUENCIAL_KACTUS <> '{numRadicacion}'
-          AND (
-               (FECHA_INICIO_INCAPACIDAD BETWEEN DATEADD(DAY, -1, '{fechaInicioStr}') AND DATEADD(DAY, 1, '{fechaInicioStr}'))
-               OR
-               (FECHA_FIN_INCAPACIDAD BETWEEN DATEADD(DAY, -1, '{fechaFinStr}') AND DATEADD(DAY, 1, '{fechaFinStr}'))
-          )"
+                    If dsVerifContab.Tables(0).Rows.Count > 0 AndAlso Convert.ToInt32(dsVerifContab.Tables(0).Rows(0)(0)) > 0 Then
+                        ' Existe registro en CONTABILIDAD, ejecutar actualización completa
 
-                    Dim dsSRK As DataSet = cls.CrearDS(sqlBuscarSRK)
+                        ' 1. Obtener información de pagos si existe
+                        Dim sqlPagos As String = $"
+            SELECT TOP 1 
+                HP.NUMCOMPAG, 
+                ISNULL(HP.VALAPR, 0) AS VALAPR, 
+                ISNULL(HP.NUMDIAREC, 0) AS NUMDIAREC,
+                C.FECHA_PAGO
+            FROM {database}..RADICACIONES R
+            LEFT JOIN {database}..HISPAGOS HP ON R.NUMRAD = HP.NUMRAD
+            LEFT JOIN {database}..CARTERA C ON HP.NUMCOMPAG = C.RECIBO_CAJA
+            WHERE R.NO_RADICACION = '{noRad}'
+              AND HP.NUMCOMPAG IS NOT NULL"
 
-                    If dsSRK.Tables.Count > 0 AndAlso dsSRK.Tables(0).Rows.Count > 0 Then
-                        ' Se encontró un registro en HISTORIAL_HUSI con otro SECUENCIAL_KACTUS
-                        Dim srkAnterior As String = dsSRK.Tables(0).Rows(0)("SECUENCIAL_KACTUS").ToString()
+                        Dim dsPagos As DataSet = cls.CrearDS(sqlPagos)
 
-                        If Not String.IsNullOrWhiteSpace(srkAnterior) Then
-                            ' Actualizar el SECUENCIAL_KACTUS en HISTORIAL_HUSI
-                            Dim sqlUpdateSRK As String = $"
-                UPDATE {database}..HISTORIAL_HUSI 
-                SET SECUENCIAL_KACTUS = '{numRadicacion}' 
-                WHERE NO_IDENTIFICACION = '{cedula}' 
-                  AND NIT = '{nit}' 
-                  AND SECUENCIAL_KACTUS = '{srkAnterior}'
-                  AND (
-                       (FECHA_INICIO_INCAPACIDAD BETWEEN DATEADD(DAY, -1, '{fechaInicioStr}') AND DATEADD(DAY, 1, '{fechaInicioStr}'))
-                       OR
-                       (FECHA_FIN_INCAPACIDAD BETWEEN DATEADD(DAY, -1, '{fechaFinStr}') AND DATEADD(DAY, 1, '{fechaFinStr}'))
-                  )"
-                            cls.Ejecutar(sqlUpdateSRK)
+                        If dsPagos.Tables(0).Rows.Count > 0 Then
+                            Dim regPago As DataRow = dsPagos.Tables(0).Rows(0)
+                            Dim numcompag As String = regPago("NUMCOMPAG").ToString()
+                            Dim valapr As Decimal = Convert.ToDecimal(regPago("VALAPR"))
+                            Dim numdiarec As Integer = Convert.ToInt32(regPago("NUMDIAREC"))
+                            Dim fechaPago As String = If(IsDBNull(regPago("FECHA_PAGO")), "", Convert.ToDateTime(regPago("FECHA_PAGO")).ToString("yyyy-MM-dd"))
 
-
-                            Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)
-                VALUES ('REPETIDA: Actualizado SECUENCIAL_KACTUS en HISTORIAL_HUSI de {srkAnterior} a {numRadicacion} para cédula {cedula}', '{fechaActual}', 'INFO', '{Session("usuario")}', 'Carga Recursos Humanos', '{numRadicacion}')"
-                            cls.Ejecutar(sqlLog)
+                            ' Actualizar HISTORIAL_HUSI con información de pago
+                            cls.Ejecutar($"
+                UPDATE {database}..HISTORIAL_HUSI
+                SET 
+                    VALOR_APROBADO = {valapr.ToString().Replace(",", ".")},
+                    DIAS_RECONOCIDOS = {numdiarec},
+                    RC_HUSI = '{numcompag}',
+                    FECHA_PAGO_CONTABILIZACIÓN = {If(String.IsNullOrEmpty(fechaPago), "NULL", $"'{fechaPago}'")},
+                    ESTADO_FINAL_PROCESO = 'PAGADO',
+                    VALOR_DIFERENCIA_EPS_CONTABILIDAD = {valapr.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                    DIF_VALOR_EPS_HUSI = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                    DIFERENCIA_HUSI_CONTABILIDAD = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                    ORIGEN = 'NUEVO'
+                WHERE SECUENCIAL_KACTUS = '{numRadicacion}' 
+                  AND NO_IDENTIFICACION = '{cedula}'")
+                        Else
+                            cls.Ejecutar($"
+                UPDATE {database}..HISTORIAL_HUSI
+                SET 
+                    VALOR_DIFERENCIA_EPS_CONTABILIDAD = ISNULL(VALOR_APROBADO, 0) - {valorContabilidad.ToString().Replace(",", ".")},
+                    DIF_VALOR_EPS_HUSI = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                    DIFERENCIA_HUSI_CONTABILIDAD = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                    ORIGEN = 'NUEVO'
+                WHERE SECUENCIAL_KACTUS = '{numRadicacion}' 
+                  AND NO_IDENTIFICACION = '{cedula}'")
                         End If
-                    End If
-                    cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD='{numRadicacion}' AND NUMERO_IDENTIFICACION='{cedula}' AND NIT='{nit}' AND OBSERVACIONES LIKE '%REPETIDA%'")
 
+                        cls.Ejecutar($"
+            ;WITH HUSI_VALIDO AS (
+                SELECT 
+                    TRY_CAST(SECUENCIAL_KACTUS AS INT) AS SECUENCIAL,
+                    TRY_CAST(VALOR_APROBADO AS DECIMAL(18)) AS VALOR_APROBADO
+                FROM {database}..HISTORIAL_HUSI
+                WHERE SECUENCIAL_KACTUS = '{numRadicacion}'
+                  AND TRY_CAST(SECUENCIAL_KACTUS AS INT) IS NOT NULL
+            ),
+            ORDENADO AS (
+                SELECT 
+                    C.SECUENCIAL_INCAPACIDAD,
+                    C.CONCEPTO,
+                    CAST(C.VALOR AS DECIMAL(18)) AS VALOR,
+                    H.VALOR_APROBADO,
+                    SUM(CAST(C.VALOR AS DECIMAL(18))) OVER (
+                        PARTITION BY C.SECUENCIAL_INCAPACIDAD 
+                        ORDER BY C.CONCEPTO 
+                        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+                    ) AS ACUMULADO
+                FROM {database}..CONTABILIDAD C
+                INNER JOIN HUSI_VALIDO H ON H.SECUENCIAL = C.SECUENCIAL_INCAPACIDAD
+                WHERE C.SECUENCIAL_INCAPACIDAD = '{numRadicacion}'
+            ),
+            CALCULADO AS (
+                SELECT 
+                    O.SECUENCIAL_INCAPACIDAD,
+                    O.CONCEPTO,
+                    O.VALOR,
+                    O.VALOR_APROBADO,
+                    O.ACUMULADO,
+                    CASE 
+                        WHEN O.VALOR_APROBADO IS NULL OR O.VALOR_APROBADO = 0 THEN 0
+                        WHEN O.VALOR_APROBADO <= LAG(O.ACUMULADO, 1, 0) OVER (
+                            PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO
+                        ) THEN 0
+                        WHEN O.VALOR_APROBADO >= O.ACUMULADO THEN O.VALOR
+                        ELSE O.VALOR_APROBADO - LAG(O.ACUMULADO, 1, 0) OVER (
+                            PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO
+                        )
+                    END AS VALOR_APLICADO
+                FROM ORDENADO O
+            )
+            UPDATE C
+            SET 
+                C.ESTADO_PROCESO_INICIAL = 
+                    CASE 
+                        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC'
+                        WHEN X.VALOR_APLICADO >= (X.VALOR * 0.95) THEN 'PAGADA'
+                        WHEN X.VALOR_APLICADO < (X.VALOR * 0.95) THEN 'CXC PARCIAL'
+                        ELSE 'CXC'
+                    END,
+                C.ANTICIPO = 
+                    CASE 
+                        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 0
+                        WHEN X.VALOR_APLICADO >= (X.VALOR * 0.95) THEN 
+                            CASE WHEN X.VALOR_APROBADO > X.ACUMULADO 
+                                 THEN X.VALOR_APROBADO - X.ACUMULADO 
+                                 ELSE 0 
+                            END
+                        ELSE 0
+                    END,
+                C.FALTANTE = 
+                    CASE 
+                        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN CAST(X.VALOR AS VARCHAR(50))
+                        WHEN X.VALOR_APLICADO < (X.VALOR * 0.95) THEN CAST((X.VALOR - X.VALOR_APLICADO) AS VARCHAR(50))
+                        ELSE '0'
+                    END
+            FROM {database}..CONTABILIDAD C
+            INNER JOIN CALCULADO X 
+                ON C.SECUENCIAL_INCAPACIDAD = X.SECUENCIAL_INCAPACIDAD 
+               AND C.CONCEPTO = X.CONCEPTO;")
+
+                        Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)
+            VALUES ('Actualización automática de HISTORIAL_HUSI y CONTABILIDAD para SECUENCIAL {numRadicacion} - ORIGEN: NUEVO', '{fechaActual}', 'INFO', '{Session("usuario")}', 'Carga Recursos Humanos', '{numRadicacion}')"
+                        cls.Ejecutar(sqlLog)
+                    End If
+
+                    cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD='{numRadicacion}' AND NUMERO_IDENTIFICACION='{cedula}' AND NIT='{nit}' AND ERROR_CARGA='Ok'")
                 End If
 
             Next

@@ -67,25 +67,25 @@
                 </tr>
                 <tr>
                     <td>CXC</td>
-                    <td><asp:TextBox ID="txtInicioCXC" runat="server" CssClass="form-control" /></td>
+                    <td style="text-align: center; color: #999;">N/A</td>
                     <td><asp:TextBox ID="txtFinCXC" runat="server" CssClass="form-control" ReadOnly="true" /></td>
                     <td><asp:TextBox ID="txtCierreCXC" runat="server" CssClass="form-control" ReadOnly="true" /></td>
                 </tr>
                 <tr>
                     <td>Pagadas</td>
-                    <td><asp:TextBox ID="txtInicioPagadas" runat="server" CssClass="form-control" /></td>
+                    <td><asp:TextBox ID="txtInicioPagadas" runat="server" CssClass="form-control" onchange="sincronizarFechaInicio(this)" /></td>
                     <td><asp:TextBox ID="txtFinPagadas" runat="server" CssClass="form-control" ReadOnly="true" /></td>
                     <td><asp:TextBox ID="txtCierrePagadas" runat="server" CssClass="form-control" ReadOnly="true" /></td>
                 </tr>
                 <tr>
                     <td>Doble Pago</td>
-                    <td><asp:TextBox ID="txtInicioDP" runat="server" CssClass="form-control" /></td>
+                    <td><asp:TextBox ID="txtInicioDP" runat="server" CssClass="form-control" onchange="sincronizarFechaInicio(this)" /></td>
                     <td><asp:TextBox ID="txtFinDP" runat="server" CssClass="form-control" ReadOnly="true" /></td>
                     <td><asp:TextBox ID="txtCierreDP" runat="server" CssClass="form-control" ReadOnly="true" /></td>
                 </tr>
                 <tr>
                     <td>Anticipos</td>
-                    <td><asp:TextBox ID="txtInicioAnticipo" runat="server" CssClass="form-control" /></td>
+                    <td><asp:TextBox ID="txtInicioAnticipo" runat="server" CssClass="form-control" onchange="sincronizarFechaInicio(this)" /></td>
                     <td><asp:TextBox ID="txtFinAnticipo" runat="server" CssClass="form-control" ReadOnly="true" /></td>
                     <td><asp:TextBox ID="txtCierreAnticipo" runat="server" CssClass="form-control" ReadOnly="true" /></td>
                 </tr>
@@ -103,12 +103,28 @@
 
     <script>
         function mostrarModalFechas() {
+            // Establecer fecha del sistema en todos los campos de Fecha Cierre
+            var fechaHoy = new Date().toISOString().split('T')[0];
+            document.getElementById('<%= txtCierreCXC.ClientID %>').value = fechaHoy;
+            document.getElementById('<%= txtCierrePagadas.ClientID %>').value = fechaHoy;
+            document.getElementById('<%= txtCierreDP.ClientID %>').value = fechaHoy;
+            document.getElementById('<%= txtCierreAnticipo.ClientID %>').value = fechaHoy;
+
             document.getElementById('<%= pnlFechas.ClientID %>').style.display = 'block';
             document.getElementById('modalBackground').style.display = 'block';
         }
+        
         function ocultarModalFechas() {
             document.getElementById('<%= pnlFechas.ClientID %>').style.display = 'none';
             document.getElementById('modalBackground').style.display = 'none';
+        }
+        
+        function sincronizarFechaInicio(elemento) {
+            var fechaInicio = elemento.value;
+            // Sincronizar en todos los campos de Fecha Inicio (excepto CXC que no tiene)
+            document.getElementById('<%= txtInicioPagadas.ClientID %>').value = fechaInicio;
+            document.getElementById('<%= txtInicioDP.ClientID %>').value = fechaInicio;
+            document.getElementById('<%= txtInicioAnticipo.ClientID %>').value = fechaInicio;
         }
     </script>
 

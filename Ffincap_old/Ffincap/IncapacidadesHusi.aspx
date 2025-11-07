@@ -689,6 +689,7 @@
                  <asp:BoundField DataField="ESTADO_PROCESO_INICIAL" HeaderText="ESTADO" />
                  <asp:BoundField DataField="ANTICIPO" HeaderText="ANTICIPO" DataFormatString="{0:N0}" />
                   <asp:BoundField DataField="FALTANTE" HeaderText="CXC" DataFormatString="{0:N0}" />
+                 <asp:BoundField DataField="MAYOR" HeaderText="MAYOR" DataFormatString="{0:N0}" />
             </Columns>
         </asp:GridView>
     </div>
