@@ -208,35 +208,35 @@ Public Class CargaRecursosHumanos
             Dim textoFallidos As String = ""
 
             Dim htmlContent As String =
-$"<html>
-  <body style='font-family:Segoe UI, sans-serif; color:#333; background-color:#f9f9f9; padding:20px;'>
-    <div style='background-color:#ffffff; padding:20px; border-radius:10px; max-width:600px; margin:auto; box-shadow:0 2px 8px rgba(0,0,0,0.1);'>
-        <h2 style='color:#2C3E50; margin-top:0;'>Resultado de la carga de Registros</h2>
-        <p>Se realizó la carga de datos con los siguientes resultados:</p>
-        <table style='width:100%; border-collapse:collapse; margin-top:20px;'>
-            <tr>
-                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Total leídos</th>
-                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{totalLeidos}</td>
-            </tr>
-            <tr>
-                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Registros exitosos</th>
-                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{exitosos}</td>
-            </tr>
-            <tr>
-                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Error de datos</th>
-                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{fallidos}</td>
-            </tr>
-            <tr>
-                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>duplicados</th>
-                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{repetidos}</td>
-            </tr>
-        </table>
-        <div style='font-size:12px; color:#999; text-align:center; margin-top:30px;'>
-            Este correo fue generado automáticamente. Por favor, no responder.
-        </div>
-    </div>
-  </body>
-</html>"
+                $"<html>
+                  <body style='font-family:Segoe UI, sans-serif; color:#333; background-color:#f9f9f9; padding:20px;'>
+                    <div style='background-color:#ffffff; padding:20px; border-radius:10px; max-width:600px; margin:auto; box-shadow:0 2px 8px rgba(0,0,0,0.1);'>
+                        <h2 style='color:#2C3E50; margin-top:0;'>Resultado de la carga de Registros</h2>
+                        <p>Se realizó la carga de datos con los siguientes resultados:</p>
+                        <table style='width:100%; border-collapse:collapse; margin-top:20px;'>
+                            <tr>
+                                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Total leídos</th>
+                                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{totalLeidos}</td>
+                            </tr>
+                            <tr>
+                                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Registros exitosos</th>
+                                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{exitosos}</td>
+                            </tr>
+                            <tr>
+                                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>Error de datos</th>
+                                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{fallidos}</td>
+                            </tr>
+                            <tr>
+                                <th style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>duplicados</th>
+                                <td style='padding:10px; border-bottom:1px solid #ccc; text-align:left;'>{repetidos}</td>
+                            </tr>
+                        </table>
+                        <div style='font-size:12px; color:#999; text-align:center; margin-top:30px;'>
+                            Este correo fue generado automáticamente. Por favor, no responder.
+                        </div>
+                    </div>
+                  </body>
+                </html>"
             Dim mensaje As New Microsoft.Graph.Models.Message With {
             .Subject = "Servicio de Alertas y Notificaciones F & F Consultores",
             .Body = New Microsoft.Graph.Models.ItemBody With {

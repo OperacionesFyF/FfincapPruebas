@@ -1136,13 +1136,13 @@ WHERE H.ESTADO_FINAL_PROCESO = 'DP'
                         lblMenores.Visible = False
                         lblMenoresM.Visible = False
 
-                        If totalRegistrosH > 0 Then
-                            If labelTipo = "PAGADO" Then
-                                lblPagadoH.Visible = True
-                                lblPagadoTH.Visible = True
-                                lblPagadoTH.Text = valorTotal.ToString("N0")
+                        If labelTipo = "PAGADO" Then
+                            lblPagadoH.Visible = True
+                            lblPagadoTH.Visible = True
+                            lblPagadoTH.Text = valorTotal.ToString("N0")
 
-                                ' Mostrar diferencias solo para PAGADA
+                            ' Mostrar diferencias solo si es PAGADA
+                            If estadoTexto = "PAGADA" Then
                                 Dim mayoresValores As Decimal = If(IsDBNull(row("MayoresValores")), 0, row("MayoresValores"))
                                 Dim menoresValores As Decimal = If(IsDBNull(row("MenoresValores")), 0, row("MenoresValores"))
 
@@ -1154,14 +1154,12 @@ WHERE H.ESTADO_FINAL_PROCESO = 'DP'
                                 lblMenoresM.Visible = True
                                 lblMenoresM.Text = menoresValores.ToString("N0")
                             Else
-                                lblCXCCH.Visible = True
-                                lblCXTCH.Visible = True
-                                lblCXTCH.Text = valorTotal.ToString("N0")
+                                lblMayores.Visible = False
+                                lblMayoresM.Visible = False
+                                lblMenores.Visible = False
+                                lblMenoresM.Visible = False
                             End If
-                            lblTotalHR.Visible = True
-                            lblTotalHRR.Visible = True
-                            lblaValorTH.Visible = True
-                            lblaValorTTH.Visible = True
+
                             lblTotalHRR.Text = totalRegistrosH.ToString()
                             lblaValorTTH.Text = valorTotal.ToString("N0")
                         Else

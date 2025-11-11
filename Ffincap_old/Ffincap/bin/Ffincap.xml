@@ -3349,6 +3349,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.CierreContable._txtInicioCXC">
+<summary>
+Control txtInicioCXC.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.CierreContable._txtFinCXC">
 <summary>
 Control txtFinCXC.
@@ -3358,9 +3367,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CierreContable._txtCierreCXC">
+<member name="F:Ffincap.CierreContable._calFinCXC">
 <summary>
-Control txtCierreCXC.
+Control calFinCXC.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -3385,15 +3394,6 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CierreContable._txtCierrePagadas">
-<summary>
-Control txtCierrePagadas.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
 <member name="F:Ffincap.CierreContable._txtInicioDP">
 <summary>
 Control txtInicioDP.
@@ -3412,15 +3412,6 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CierreContable._txtCierreDP">
-<summary>
-Control txtCierreDP.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
 <member name="F:Ffincap.CierreContable._txtInicioAnticipo">
 <summary>
 Control txtInicioAnticipo.
@@ -3433,15 +3424,6 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.CierreContable._txtFinAnticipo">
 <summary>
 Control txtFinAnticipo.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CierreContable._txtCierreAnticipo">
-<summary>
-Control txtCierreAnticipo.
 </summary>
 <remarks>
 Campo generado automáticamente.

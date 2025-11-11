@@ -25,6 +25,8 @@ Imports iText.Layout
 Imports iText.Layout.Borders
 Imports iText.Layout.Element
 Imports iText.Layout.Properties
+Imports System.Drawing
+
 
 Public Class CierreContable
     Inherits System.Web.UI.Page
@@ -37,24 +39,41 @@ Public Class CierreContable
 #End Region
 
 #Region "Acciones Forma"
+
+
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
             inicializarAdvertencia()
             inicializarError()
             inicializarExito()
+
+            If Not IsPostBack Then
+                ' ========= CONFIGURACIÓN INICIAL =========
+                Dim fechaSistema As String = DateTime.Now.ToString("yyyy-MM-dd")
+
+                ' ----- CXC -----
+                txtInicioCXC.ReadOnly = True
+                txtInicioCXC.Text = ""
+                txtInicioCXC.BackColor = ColorTranslator.FromHtml("#f5f5f5")
+
+
+
+            End If
+
         Catch ex As Exception
             reportarError("Load2 - " & ex.Message)
         End Try
     End Sub
+
 #End Region
 
 #Region "Acciones objetos"
 
-
     Private Function GenerarPDF(fechaCierre As Date, fechaInicioPagadas As Date, fechaFinPagadas As Date,
-                            fechaInicioDP As Date, fechaFinDP As Date,
-                            empresa As String, nit As String) As Byte()
+                              fechaInicioDP As Date, fechaFinDP As Date,
+                              empresa As String, nit As String) As Byte()
 
+        ' ========== TOTAL CXC ==========
         Dim sqlCXC As String = $"SELECT SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CXC
                             FROM {database}..HISTORIAL_HUSI 
                             WHERE ESTADO_FINAL_PROCESO = 'CXC' 
@@ -62,48 +81,85 @@ Public Class CierreContable
         Dim dsCXC = cls.CrearDS(sqlCXC)
         Dim totalCXC As Decimal = If(IsDBNull(dsCXC.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC.Tables(0).Rows(0)(0)))
 
-        Dim sqlPagadas As String = $"WITH CarteraValor AS (
-        SELECT SUM(TRY_CAST(VALOR_PAGADO AS FLOAT)) AS ValorPagado
-        FROM {database}..CARTERA 
-    )
-    SELECT 
-        ISNULL(H.ValorAprobado, 0) AS ValorAprobado
-    FROM CarteraValor C
-    OUTER APPLY (
-        SELECT SUM(TRY_CAST(HI.VALAPR AS FLOAT)) AS ValorAprobado
-        FROM {database}..HISPAGOS HI
-        INNER JOIN {database}..CARTERA CA ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
-        INNER JOIN {database}..RADICACIONES R ON R.NUMRAD = HI.NUMRAD
-        INNER JOIN {database}..HISTORIAL_HUSI H ON H.NO_RADICACION = R.NO_RADICACION
+        ' ========== CONDICIONAL SEGÚN AÑO ==========
+        Dim totalPagado As Decimal = 0D
+        Dim mayoresValores As Decimal = 0D
+        Dim menoresValores As Decimal = 0D
+        Dim totalDP As Decimal = 0D
+
+        If fechaFinPagadas.Year <= 2024 Then
+            ' ================= CONSULTAS PARA AÑO 2024 O MENOR =================
+            Dim sqlPagadas As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18,2))) AS total_valor_aprobado
+                                    FROM {database}..HISTORIAL_HUSI
+                                    WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+                                    AND OBSERVACIONES = 'pagadas informe 7'"
+            Dim dsPagadas = cls.CrearDS(sqlPagadas)
+            totalPagado = If(IsDBNull(dsPagadas.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsPagadas.Tables(0).Rows(0)(0)))
+
+            Dim sqlMayores As String = $"SELECT SUM(TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))) AS total_valor_aprobado
+                                   FROM {database}..HISTORIAL_HUSI
+                                   WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+                                   AND OBSERVACIONES = 'pagadas informe 7'
+                                   AND DIF_VALOR_EPS_HUSI > 0"
+            Dim dsMayores = cls.CrearDS(sqlMayores)
+            mayoresValores = If(IsDBNull(dsMayores.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsMayores.Tables(0).Rows(0)(0)))
+
+            Dim sqlMenores As String = $"SELECT SUM(TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))) AS total_valor_aprobado
+                                   FROM {database}..HISTORIAL_HUSI
+                                   WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+                                   AND OBSERVACIONES = 'pagadas informe 7'
+                                   AND DIF_VALOR_EPS_HUSI < 0"
+            Dim dsMenores = cls.CrearDS(sqlMenores)
+            menoresValores = If(IsDBNull(dsMenores.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsMenores.Tables(0).Rows(0)(0)))
+
+            Dim sqlDP As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18,2))) AS total_valor_aprobado
+                              FROM {database}..HISTORIAL_HUSI
+                              WHERE ESTADO_FINAL_PROCESO = 'DP'"
+            Dim dsDP = cls.CrearDS(sqlDP)
+            totalDP = If(IsDBNull(dsDP.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDP.Tables(0).Rows(0)(0)))
+
+        Else
+            ' ================= CONSULTAS PARA AÑOS POSTERIORES A 2024 =================
+            Dim sqlPagadas As String = $"WITH CarteraValor AS (
+            SELECT SUM(TRY_CAST(VALOR_PAGADO AS FLOAT)) AS ValorPagado
+            FROM {database}..CARTERA 
+        )
+        SELECT 
+            ISNULL(H.ValorAprobado, 0) AS ValorAprobado
+        FROM CarteraValor C
+        OUTER APPLY (
+            SELECT SUM(TRY_CAST(HI.VALAPR AS FLOAT)) AS ValorAprobado
+            FROM {database}..HISPAGOS HI
+            INNER JOIN {database}..CARTERA CA ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
+            INNER JOIN {database}..RADICACIONES R ON R.NUMRAD = HI.NUMRAD
+            INNER JOIN {database}..HISTORIAL_HUSI H ON H.NO_RADICACION = R.NO_RADICACION
+            WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
+            AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
+        ) H"
+            Dim dsPagadas = cls.CrearDS(sqlPagadas)
+            totalPagado = If(IsDBNull(dsPagadas.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsPagadas.Tables(0).Rows(0)(0)))
+
+            Dim sqlDiferencias As String = $"SELECT 
+            SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0 
+                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS MayoresValores,
+            SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0 
+                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS MenoresValores
+        FROM {database}..HISTORIAL_HUSI H
+        INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
+        INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
         WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-        AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
-    ) H"
+        AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'"
+            Dim dsDiferencias = cls.CrearDS(sqlDiferencias)
+            mayoresValores = If(IsDBNull(dsDiferencias.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDiferencias.Tables(0).Rows(0)(0)))
+            menoresValores = If(IsDBNull(dsDiferencias.Tables(0).Rows(0)(1)), 0D, Convert.ToDecimal(dsDiferencias.Tables(0).Rows(0)(1)))
 
-        Dim dsPagadas = cls.CrearDS(sqlPagadas)
-        Dim totalPagado As Decimal = If(IsDBNull(dsPagadas.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsPagadas.Tables(0).Rows(0)(0)))
-
-        Dim sqlDiferencias As String = $"SELECT 
-        SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0 
-            THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS MayoresValores,
-        SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0 
-            THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS MenoresValores
-    FROM {database}..HISTORIAL_HUSI H
-    INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
-    INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
-    WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-    AND H.ESTADO_FINAL_PROCESO = 'PAGADA'"
-
-        Dim dsDiferencias = cls.CrearDS(sqlDiferencias)
-        Dim mayoresValores As Decimal = If(IsDBNull(dsDiferencias.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDiferencias.Tables(0).Rows(0)(0)))
-        Dim menoresValores As Decimal = If(IsDBNull(dsDiferencias.Tables(0).Rows(0)(1)), 0D, Convert.ToDecimal(dsDiferencias.Tables(0).Rows(0)(1)))
-
-        Dim sqlDP As String = $"SELECT SUM(CAST(VALOR_APROBADO AS FLOAT)) AS TOTAL_DP
-                           FROM {database}..HISTORIAL_HUSI 
-                           WHERE ESTADO_FINAL_PROCESO = 'DP' 
-                           AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
-        Dim dsDP = cls.CrearDS(sqlDP)
-        Dim totalDP As Decimal = If(IsDBNull(dsDP.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDP.Tables(0).Rows(0)(0)))
-
+            Dim sqlDP As String = $"SELECT SUM(CAST(VALOR_APROBADO AS FLOAT)) AS TOTAL_DP
+                               FROM {database}..HISTORIAL_HUSI 
+                               WHERE ESTADO_FINAL_PROCESO = 'DP' 
+                               AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
+            Dim dsDP = cls.CrearDS(sqlDP)
+            totalDP = If(IsDBNull(dsDP.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDP.Tables(0).Rows(0)(0)))
+        End If
         Using ms As New MemoryStream()
             Dim writer As New PdfWriter(ms)
             Dim pdfDoc As New PdfDocument(writer)
@@ -130,7 +186,7 @@ Public Class CierreContable
             End If
 
             document.Add(New Paragraph("COMPROBANTE CIERRE CONTABLE HOSPITAL SAN IGNACIO").
-            SetFont(titleFont).SetFontSize(12).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
+                SetFont(titleFont).SetFontSize(12).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
             document.Add(New Paragraph(" "))
 
             Dim info As New iText.Layout.Element.Table(UnitValue.CreatePercentArray({1, 2}))
@@ -139,7 +195,7 @@ Public Class CierreContable
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph(empresa).SetFont(normalFont).SetFontSize(9)))
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph("NIT:").SetFont(titleFont).SetFontSize(9)))
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph(nit).SetFont(normalFont).SetFontSize(9)))
-            info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph("Fecha de generación:").SetFont(titleFont).SetFontSize(9)))
+            info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph("Fecha de generacion:").SetFont(titleFont).SetFontSize(9)))
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph(DateTime.Now.ToString("dd/MM/yyyy HH:mm")).SetFont(normalFont).SetFontSize(9)))
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph("Fecha de cierre contable:").SetFont(titleFont).SetFontSize(9)))
             info.AddCell(New iText.Layout.Element.Cell().Add(New Paragraph(fechaCierre.ToString("dd/MM/yyyy")).SetFont(normalFont).SetFontSize(9)))
@@ -155,105 +211,258 @@ Public Class CierreContable
             document.Add(tablaResumen)
 
             document.Add(New Paragraph(" "))
-
-            ' ========== TABLA 1: CXC POR EPS ==========
+            ' Consulta CXC agrupado por EPS
             Dim sqlCXCporEPS As String = $"SELECT 
-            ISNULL(EPS, 'SIN EPS') AS EPS,
-            COUNT(*) AS Cantidad,
-            SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS Total
-        FROM {database}..HISTORIAL_HUSI 
-        WHERE ESTADO_FINAL_PROCESO = 'CXC' 
-        AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'
-        GROUP BY EPS
-        ORDER BY EPS"
+               ISNULL(EPS, 'SIN EPS') AS EPS,
+               COUNT(*) AS Cantidad,
+               SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS Total
+           FROM {database}..HISTORIAL_HUSI 
+           WHERE ESTADO_FINAL_PROCESO = 'CXC' 
+           AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'
+           GROUP BY EPS
+           ORDER BY VALOR_CONTABILIDAD DESC"
 
             Dim dsCXCporEPS = cls.CrearDS(sqlCXCporEPS)
 
+            ' =============================================
+            ' NUEVO: Consulta CXC agrupado por AÑO
+            ' =============================================
+            Dim sqlCXCporAnio As String = $"SELECT 
+               YEAR(FECHA_ACUMULA) AS Anio,
+               COUNT(*) AS Cantidad,
+               SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS Total
+           FROM {database}..HISTORIAL_HUSI 
+           WHERE ESTADO_FINAL_PROCESO = 'CXC' 
+           AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'
+           GROUP BY YEAR(FECHA_ACUMULA)
+           ORDER BY Total DESC"
+
+            Dim dsCXCporAnio = cls.CrearDS(sqlCXCporAnio)
+
             If dsCXCporEPS.Tables(0).Rows.Count > 0 Then
+                ' Título de la tabla
                 document.Add(New Paragraph("DETALLE CXC POR EPS").
-                SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
+                   SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
                 document.Add(New Paragraph(" "))
 
+                ' Crear tabla con 3 columnas
                 Dim tablaCXCporEPS = CrearTablaGerencial(3, {"EPS", "Cantidad Registros", "Valor Total"})
 
+                ' Agregar filas con los datos
                 For Each row As DataRow In dsCXCporEPS.Tables(0).Rows
                     Dim eps As String = If(IsDBNull(row("EPS")), "SIN EPS", row("EPS").ToString())
                     Dim cantidad As String = If(IsDBNull(row("Cantidad")), "0", row("Cantidad").ToString())
                     Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
 
                     AgregarFila(tablaCXCporEPS, {
-                    eps,
-                    cantidad,
-                    total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
-                })
+                       eps,
+                       cantidad,
+                       total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+                   })
                 Next
 
-                Dim totalRegistrosCXC As Integer = dsCXCporEPS.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
+                ' Agregar fila de totales
+                Dim totalRegistros As Integer = dsCXCporEPS.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
                 AgregarFilaTotales(tablaCXCporEPS, {
-                "TOTAL",
-                totalRegistrosCXC.ToString(),
-                totalCXC.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
-            })
+                   "TOTAL",
+                   totalRegistros.ToString(),
+                   totalCXC.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+               })
 
                 document.Add(tablaCXCporEPS)
                 document.Add(New Paragraph(" "))
             End If
 
-            ' ========== TABLA 2: PAGADAS POR EPS ==========
-            Dim sqlPagadasPorEPS As String = $"SELECT 
-            ISNULL(H.EPS, 'SIN EPS') AS EPS,
-            COUNT(DISTINCT H.NO_RADICACION) AS Cantidad,
-            SUM(TRY_CAST(H.VALOR_APROBADO AS FLOAT)) AS Total
-        FROM {database}..HISTORIAL_HUSI H
-        INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
-        INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
-        WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
-        AND HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-        GROUP BY H.EPS
-        ORDER BY H.EPS"
-
-            Dim dsPagadasPorEPS = cls.CrearDS(sqlPagadasPorEPS)
-
-            If dsPagadasPorEPS.Tables(0).Rows.Count > 0 Then
-                document.Add(New Paragraph("DETALLE PAGADAS POR EPS").
-                SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
+            ' =============================================
+            ' NUEVO: DETALLE CXC POR AÑO
+            ' =============================================
+            If dsCXCporAnio.Tables(0).Rows.Count > 0 Then
+                document.Add(New Paragraph("DETALLE CXC POR AÑO").
+                   SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
                 document.Add(New Paragraph(" "))
 
-                Dim tablaPagadasPorEPS = CrearTablaGerencial(3, {"EPS", "Cantidad Registros", "Valor Total"})
+                Dim tablaCXCporAnio = CrearTablaGerencial(3, {"Año", "Cantidad Registros", "Valor Total"})
 
-                For Each row As DataRow In dsPagadasPorEPS.Tables(0).Rows
-                    Dim eps As String = If(IsDBNull(row("EPS")), "SIN EPS", row("EPS").ToString())
+                For Each row As DataRow In dsCXCporAnio.Tables(0).Rows
+                    Dim anio As String = If(IsDBNull(row("Anio")), "SIN AÑO", row("Anio").ToString())
                     Dim cantidad As String = If(IsDBNull(row("Cantidad")), "0", row("Cantidad").ToString())
                     Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
 
-                    AgregarFila(tablaPagadasPorEPS, {
-                    eps,
-                    cantidad,
-                    total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
-                })
+                    AgregarFila(tablaCXCporAnio, {
+                       anio,
+                       cantidad,
+                       total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+                   })
                 Next
 
-                Dim totalRegistrosPagadas As Integer = dsPagadasPorEPS.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
+                Dim totalRegistrosAnio As Integer = dsCXCporAnio.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
+                AgregarFilaTotales(tablaCXCporAnio, {
+                   "TOTAL",
+                   totalRegistrosAnio.ToString(),
+                   totalCXC.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+               })
+
+                document.Add(tablaCXCporAnio)
+                document.Add(New Paragraph(" "))
+            End If
+
+            ' =============================================
+            ' DETALLE PAGADA POR EPS
+            ' =============================================
+            Dim dsPagadasPorEPS As DataSet
+
+            If fechaFinPagadas.Year <= 2024 Then
+                Dim sqlPagadasPorEPS As String = $"
+                   SELECT 
+                       ISNULL(EPS, 'SIN EPS') AS EPS,
+                       COUNT(*) AS Cantidad,
+                       SUM(CAST(REPLACE(valor_aprobado, ',', '.') AS FLOAT)) AS Total
+                   FROM {database}..HISTORIAL_HUSI
+                   WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+                     AND observaciones = 'pagadas informe 7'
+                   GROUP BY EPS
+                   ORDER BY valor_aprobado DESC"
+                dsPagadasPorEPS = cls.CrearDS(sqlPagadasPorEPS)
+            Else
+                Dim sqlPagadasPorEPS As String = $"
+                   SELECT 
+                       ISNULL(EPS, 'SIN EPS') AS EPS,
+                       COUNT(*) AS Cantidad,
+                       SUM(CAST(REPLACE(valor_aprobado, ',', '.') AS FLOAT)) AS Total
+                   FROM {database}..HISTORIAL_HUSI
+                   WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+                     AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                                                        AND '{fechaFinPagadas:yyyy-MM-dd}'
+                   GROUP BY EPS
+                   ORDER BY valor_aprobado DESC"
+                dsPagadasPorEPS = cls.CrearDS(sqlPagadasPorEPS)
+            End If
+
+            ' =============================================
+            ' NUEVO: PAGADAS POR AÑO
+            ' =============================================
+            Dim dsPagadasPorAnio As DataSet
+
+            If fechaFinPagadas.Year <= 2024 Then
+                Dim sqlPagadasPorAnio As String = $"
+                   SELECT 
+                       YEAR(FECHA_ACUMULA) AS Anio,
+                       COUNT(*) AS Cantidad,
+                       SUM(CAST(REPLACE(valor_aprobado, ',', '.') AS FLOAT)) AS Total
+                   FROM {database}..HISTORIAL_HUSI
+                   WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+                     AND observaciones = 'pagadas informe 7'
+                   GROUP BY YEAR(FECHA_ACUMULA)
+                   ORDER BY Total DESC"
+                dsPagadasPorAnio = cls.CrearDS(sqlPagadasPorAnio)
+            Else
+                Dim sqlPagadasPorAnio As String = $"
+                   SELECT 
+                       YEAR(FECHA_ACUMULA) AS Anio,
+                       COUNT(*) AS Cantidad,
+                       SUM(CAST(REPLACE(valor_aprobado, ',', '.') AS FLOAT)) AS Total
+                   FROM {database}..HISTORIAL_HUSI
+                   WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+                     AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                                                        AND '{fechaFinPagadas:yyyy-MM-dd}'
+                   GROUP BY YEAR(FECHA_ACUMULA)
+                   ORDER BY Total DESC"
+                dsPagadasPorAnio = cls.CrearDS(sqlPagadasPorAnio)
+            End If
+
+            If dsPagadasPorEPS IsNot Nothing AndAlso
+                  dsPagadasPorEPS.Tables.Count > 0 AndAlso
+                  dsPagadasPorEPS.Tables(0).Rows.Count > 0 Then
+
+                document.Add(New Paragraph("DETALLE PAGADA POR EPS").
+                   SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
+                document.Add(New Paragraph(" "))
+
+                Dim tablaPagadasPorEPS = CrearTablaGerencial(3, {"EPS", "Cantidad Registros", "Valor Total"})
+                Dim totalPagadoEPS As Decimal = 0D
+
+                For Each row As DataRow In dsPagadasPorEPS.Tables(0).Rows
+                    Dim eps As String = If(IsDBNull(row("EPS")), "SIN EPS", row("EPS").ToString())
+                    Dim cantidad As Integer = If(IsDBNull(row("Cantidad")), 0, Convert.ToInt32(row("Cantidad")))
+                    Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
+
+                    totalPagadoEPS += total
+
+                    AgregarFila(tablaPagadasPorEPS, {
+                       eps,
+                       cantidad.ToString(),
+                       total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+                   })
+                Next
+
+                Dim totalRegistrosPagadas As Integer =
+                   dsPagadasPorEPS.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
+
                 AgregarFilaTotales(tablaPagadasPorEPS, {
-                "TOTAL",
-                totalRegistrosPagadas.ToString(),
-                totalPagado.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
-            })
+                   "TOTAL",
+                   totalRegistrosPagadas.ToString(),
+                   totalPagadoEPS.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+               })
 
                 document.Add(tablaPagadasPorEPS)
                 document.Add(New Paragraph(" "))
             End If
 
-            ' ========== TABLA 3: DOBLE PAGO POR EPS ==========
-            Dim sqlDPporEPS As String = $"SELECT 
-            ISNULL(EPS, 'SIN EPS') AS EPS,
-            COUNT(*) AS Cantidad,
-            SUM(CAST(VALOR_APROBADO AS FLOAT)) AS Total
-        FROM {database}..HISTORIAL_HUSI 
-        WHERE ESTADO_FINAL_PROCESO = 'DP' 
-        AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'
-        GROUP BY EPS
-        ORDER BY EPS"
+            ' =============================================
+            ' NUEVO: DETALLE PAGADA POR AÑO
+            ' =============================================
+            If dsPagadasPorAnio IsNot Nothing AndAlso
+                  dsPagadasPorAnio.Tables.Count > 0 AndAlso
+                  dsPagadasPorAnio.Tables(0).Rows.Count > 0 Then
+
+                document.Add(New Paragraph("DETALLE PAGADA POR AÑO").
+                   SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
+                document.Add(New Paragraph(" "))
+
+                Dim tablaPagadasPorAnio = CrearTablaGerencial(3, {"Año", "Cantidad Registros", "Valor Total"})
+                Dim totalPagadoAnio As Decimal = 0D
+
+                For Each row As DataRow In dsPagadasPorAnio.Tables(0).Rows
+                    Dim anio As String = If(IsDBNull(row("Anio")), "SIN AÑO", row("Anio").ToString())
+                    Dim cantidad As Integer = If(IsDBNull(row("Cantidad")), 0, Convert.ToInt32(row("Cantidad")))
+                    Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
+
+                    totalPagadoAnio += total
+
+                    AgregarFila(tablaPagadasPorAnio, {
+                       anio,
+                       cantidad.ToString(),
+                       total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+                   })
+                Next
+
+                Dim totalRegistrosPagadasAnio As Integer =
+                   dsPagadasPorAnio.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
+
+                AgregarFilaTotales(tablaPagadasPorAnio, {
+                   "TOTAL",
+                   totalRegistrosPagadasAnio.ToString(),
+                   totalPagadoAnio.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+               })
+
+                document.Add(tablaPagadasPorAnio)
+                document.Add(New Paragraph(" "))
+            End If
+
+
+            ' =============================================
+            ' DETALLE DOBLE PAGO POR EPS
+            ' =============================================
+            Dim sqlDPporEPS As String = $"
+            SELECT 
+                ISNULL(EPS, 'SIN EPS') AS EPS,
+                COUNT(*) AS Cantidad,
+                SUM(CAST(VALOR_APROBADO AS FLOAT)) AS Total
+            FROM {database}..HISTORIAL_HUSI
+            WHERE ESTADO_FINAL_PROCESO = 'DP'
+            AND FECHA_ACUMULA BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'
+            GROUP BY EPS
+            ORDER BY VALOR_APROBADO DESC"
 
             Dim dsDPporEPS = cls.CrearDS(sqlDPporEPS)
 
@@ -287,102 +496,9 @@ Public Class CierreContable
                 document.Add(New Paragraph(" "))
             End If
 
-            ' ========== TABLA 4: MAYORES VALORES POR EPS ==========
-            Dim sqlMayoresPorEPS As String = $"SELECT 
-            ISNULL(H.EPS, 'SIN EPS') AS EPS,
-            COUNT(*) AS Cantidad,
-            SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0 
-                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS Total
-        FROM {database}..HISTORIAL_HUSI H
-        INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
-        INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
-        WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-        AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
-        AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
-        GROUP BY H.EPS
-        ORDER BY H.EPS"
 
-            Dim dsMayoresPorEPS = cls.CrearDS(sqlMayoresPorEPS)
-
-            If dsMayoresPorEPS.Tables(0).Rows.Count > 0 Then
-                document.Add(New Paragraph("DETALLE MAYORES VALORES POR EPS").
-                SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
-                document.Add(New Paragraph(" "))
-
-                Dim tablaMayoresPorEPS = CrearTablaGerencial(3, {"EPS", "Cantidad Registros", "Valor Total"})
-
-                For Each row As DataRow In dsMayoresPorEPS.Tables(0).Rows
-                    Dim eps As String = If(IsDBNull(row("EPS")), "SIN EPS", row("EPS").ToString())
-                    Dim cantidad As String = If(IsDBNull(row("Cantidad")), "0", row("Cantidad").ToString())
-                    Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
-
-                    AgregarFila(tablaMayoresPorEPS, {
-                    eps,
-                    cantidad,
-                    total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
-                })
-                Next
-
-                Dim totalRegistrosMayores As Integer = dsMayoresPorEPS.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
-                AgregarFilaTotales(tablaMayoresPorEPS, {
-                "TOTAL",
-                totalRegistrosMayores.ToString(),
-                mayoresValores.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
-            })
-
-                document.Add(tablaMayoresPorEPS)
-                document.Add(New Paragraph(" "))
-            End If
-
-            ' ========== TABLA 5: MENORES VALORES POR EPS ==========
-            Dim sqlMenoresPorEPS As String = $"SELECT 
-            ISNULL(H.EPS, 'SIN EPS') AS EPS,
-            COUNT(*) AS Cantidad,
-            SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0 
-                THEN ABS(TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS Total
-        FROM {database}..HISTORIAL_HUSI H
-        INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
-        INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
-        WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-        AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
-        AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0
-        GROUP BY H.EPS
-        ORDER BY H.EPS"
-
-            Dim dsMenoresPorEPS = cls.CrearDS(sqlMenoresPorEPS)
-
-            If dsMenoresPorEPS.Tables(0).Rows.Count > 0 Then
-                document.Add(New Paragraph("DETALLE MENORES VALORES POR EPS").
-                SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
-                document.Add(New Paragraph(" "))
-
-                Dim tablaMenoresPorEPS = CrearTablaGerencial(3, {"EPS", "Cantidad Registros", "Valor Total"})
-
-                For Each row As DataRow In dsMenoresPorEPS.Tables(0).Rows
-                    Dim eps As String = If(IsDBNull(row("EPS")), "SIN EPS", row("EPS").ToString())
-                    Dim cantidad As String = If(IsDBNull(row("Cantidad")), "0", row("Cantidad").ToString())
-                    Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
-
-                    AgregarFila(tablaMenoresPorEPS, {
-                    eps,
-                    cantidad,
-                    total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
-                })
-                Next
-
-                Dim totalRegistrosMenores As Integer = dsMenoresPorEPS.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
-                AgregarFilaTotales(tablaMenoresPorEPS, {
-                "TOTAL",
-                totalRegistrosMenores.ToString(),
-                Math.Abs(menoresValores).ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
-            })
-
-                document.Add(tablaMenoresPorEPS)
-                document.Add(New Paragraph(" "))
-            End If
-
-            document.Add(New Paragraph("Reporte generado automáticamente por el sistema FFincap.").
-            SetFont(normalFont).SetFontSize(8).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
+            document.Add(New Paragraph("Reporte generado autom?ticamente por el sistema FFincap.").
+                SetFont(normalFont).SetFontSize(8).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
 
             document.Close()
             Return ms.ToArray()
@@ -392,8 +508,8 @@ Public Class CierreContable
                               fechaInicioDP As Date, fechaFinDP As Date) As Byte()
         Using wb As New XLWorkbook()
 
-            ' HOJA 1: CXC
-            Dim sqlCXC As String = $"SELECT * FROM {database}..HISTORIAL_HUSI 
+            ' ====================== HOJA 1: CXC ======================
+            Dim sqlCXC As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,FECHA_ACUMULA, FECHA_AJUSTE_CONTABILIDAD FROM {database}..HISTORIAL_HUSI 
                                 WHERE ESTADO_FINAL_PROCESO = 'CXC' 
                                 AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'"
             Dim dtCXC As DataTable = cls.CrearDS(sqlCXC).Tables(0)
@@ -403,34 +519,82 @@ Public Class CierreContable
                 AgregarDatosAHoja(wsCXC, dtCXC)
             End If
 
-            ' HOJA 2: PAGADAS
-            Dim sqlPagadas As String = $"SELECT DISTINCT
-                                    H.*,
-                                    HI.VALAPR AS VALOR_APROBADO,
-                                    HI.FECPAG AS FECHA_PAGO
-                                    FROM {database}..HISTORIAL_HUSI H
-                                    INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION OR H.SECUENCIAL_KACTUS = R.TXTMEDTELCTO
-                                    INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
-                                    WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
-                                    AND HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
-            Dim dtPagadas As DataTable = cls.CrearDS(sqlPagadas).Tables(0)
+            ' ====================== HOJA 2: PAGADAS ======================
+            Dim dtPagadas As DataTable
+
+            If fechaFinPagadas.Year <= 2024 Then
+                ' ---- Si el año es 2024 o anterior ----
+                Dim sqlPagadas As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION,APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD
+                                        CONTINGENCIA,DIAS_RECONOCIDOS,VALOR_APROBADO,FECHA_PAGO_CONTABILIZACIÓN,RC_HUSI,DIF_VALOR_EPS_HUSI,VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+                                        VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,DIFERENCIA_HUSI_CONTABILIDAD,FECHA_ACUMULA,FECHA_AJUSTE_CONTABILIDAD
+                                        FROM {database}..HISTORIAL_HUSI 
+                                        WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+                                        AND OBSERVACIONES = 'pagadas informe 7'"
+                dtPagadas = cls.CrearDS(sqlPagadas).Tables(0)
+            Else
+                ' ---- Años posteriores a 2024 ----
+                Dim sqlPagadas As String = $"SELECT DISTINCT 
+                                        H.EPS,
+                                        H.SECUENCIAL_KACTUS,
+                                        H.NO_IDENTIFICACION,
+                                        H.APELLIDOS_NOMBRES,
+                                        H.FECHA_INICIO_INCAPACIDAD,
+                                        H.FECHA_FIN_INCAPACIDAD,
+                                        H.DIAS_INCAPACIDAD,
+                                        H.CONTINGENCIA,
+                                        H.DIAS_RECONOCIDOS,
+                                        H.VALOR_APROBADO,
+                                        H.FECHA_PAGO_CONTABILIZACIÓN,
+                                        H.RC_HUSI,
+                                        H.DIF_VALOR_EPS_HUSI,
+                                        H.VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+                                        H.VALOR_CONTABILIDAD,
+                                        H.DIAS_CONTABILIDAD,
+                                        H.DIFERENCIA_HUSI_CONTABILIDAD,
+                                        H.FECHA_ACUMULA,
+                                        H.FECHA_AJUSTE_CONTABILIDAD,
+                                        C.ANTICIPO,
+                                        C.FALTANTE,
+                                        C.MAYOR
+                                        FROM {database}..HISTORIAL_HUSI H
+                                        INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
+                                        INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
+                                        INNER JOIN {database}..CONTABILIDAD C ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
+                                        WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
+                                        AND HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
+                                        AND C.FECHA_ACUMULA BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+                dtPagadas = cls.CrearDS(sqlPagadas).Tables(0)
+            End If
 
             If dtPagadas.Rows.Count > 0 Then
                 Dim wsPagadas = wb.Worksheets.Add("PAGADAS")
                 AgregarDatosAHoja(wsPagadas, dtPagadas)
             End If
 
-            ' HOJA 3: DP (Dobles Pagos)
-            Dim sqlDP As String = $"SELECT * FROM {database}..HISTORIAL_HUSI 
-                               WHERE ESTADO_FINAL_PROCESO = 'DP' 
-                               AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
-            Dim dtDP As DataTable = cls.CrearDS(sqlDP).Tables(0)
+            ' ====================== HOJA 3: DP (Dobles Pagos) ======================
+            Dim dtDP As DataTable
+
+            If fechaFinPagadas.Year <= 2024 Then
+                ' ---- Año 2024 o anterior ----
+                Dim sqlDP As String = $"SELECT * 
+                                   FROM {database}..HISTORIAL_HUSI 
+                                   WHERE ESTADO_FINAL_PROCESO = 'DP'"
+                dtDP = cls.CrearDS(sqlDP).Tables(0)
+            Else
+                ' ---- Año posterior a 2024 ----
+                Dim sqlDP As String = $"SELECT * 
+                                   FROM {database}..HISTORIAL_HUSI 
+                                   WHERE ESTADO_FINAL_PROCESO = 'DP' 
+                                   AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
+                dtDP = cls.CrearDS(sqlDP).Tables(0)
+            End If
 
             If dtDP.Rows.Count > 0 Then
                 Dim wsDP = wb.Worksheets.Add("DP")
                 AgregarDatosAHoja(wsDP, dtDP)
             End If
 
+            ' ====================== HOJA VACÍA SI NO HAY DATOS ======================
             If wb.Worksheets.Count = 0 Then
                 wb.Worksheets.Add("Sin Datos")
             End If
@@ -441,6 +605,7 @@ Public Class CierreContable
             End Using
         End Using
     End Function
+
     Private Sub AgregarDatosAHoja(ws As IXLWorksheet, dt As DataTable)
         ' Agregar encabezados
         For col As Integer = 0 To dt.Columns.Count - 1
@@ -467,7 +632,6 @@ Public Class CierreContable
         ' Ajustar columnas
         ws.Columns().AdjustToContents()
     End Sub
-
     Private Sub SubirPDFaAzure(pdfBytes As Byte(), nit As String, fecha As Date)
         Dim fechaSegura As String = fecha.ToString("yyyyMMdd")
         Dim shareName As String = "soportes"
@@ -489,7 +653,6 @@ Public Class CierreContable
             fileClient.UploadRange(New HttpRange(0, stream.Length), stream)
         End Using
     End Sub
-
     Private Sub SubirExcelAAzure(excelBytes As Byte(), nit As String, fecha As Date)
         Dim fechaSegura As String = fecha.ToString("yyyyMMdd")
         Dim shareName As String = "soportes"
@@ -522,7 +685,6 @@ Public Class CierreContable
             Loop While bytesRead > 0
         End Using
     End Sub
-
     Private Sub EnviarArchivoAlNavegador(archivoBytes As Byte(), contentType As String, nombreArchivo As String)
         Response.Clear()
         Response.Buffer = True
@@ -532,7 +694,6 @@ Public Class CierreContable
         Response.Flush()
         Response.End()
     End Sub
-
     Protected Sub btnBuscar_Click(sender As Object, e As EventArgs) Handles btnBuscar.Click
         Try
             ' Validar que se haya ingresado una fecha
@@ -543,23 +704,15 @@ Public Class CierreContable
 
             Dim fechaCierre As Date = Date.Parse(txtFechaInicial.Text)
 
-            ' Inicializar fechas automáticas
-            ' CXC: Fecha Cierre = fecha del sistema, Fecha Fin = fecha ingresada, NO tiene Fecha Inicio
-            txtCierreCXC.Text = DateTime.Now.ToString("yyyy-MM-dd")
+
             txtFinCXC.Text = fechaCierre.ToString("yyyy-MM-dd")
 
-            ' Pagadas: Fecha Cierre = fecha del sistema, Fecha Fin = fecha ingresada, Fecha Inicio = mes anterior
-            txtCierrePagadas.Text = DateTime.Now.ToString("yyyy-MM-dd")
             txtFinPagadas.Text = fechaCierre.ToString("yyyy-MM-dd")
             txtInicioPagadas.Text = fechaCierre.AddMonths(-1).AddDays(1).ToString("yyyy-MM-dd")
 
-            ' Doble Pago: Fecha Cierre = fecha del sistema, Fecha Fin = fecha ingresada, Fecha Inicio = mes anterior
-            txtCierreDP.Text = DateTime.Now.ToString("yyyy-MM-dd")
             txtFinDP.Text = fechaCierre.ToString("yyyy-MM-dd")
             txtInicioDP.Text = fechaCierre.AddMonths(-1).AddDays(1).ToString("yyyy-MM-dd")
 
-            ' Anticipos: Fecha Cierre = fecha del sistema, Fecha Fin = fecha ingresada, Fecha Inicio = mes anterior
-            txtCierreAnticipo.Text = DateTime.Now.ToString("yyyy-MM-dd")
             txtFinAnticipo.Text = fechaCierre.ToString("yyyy-MM-dd")
             txtInicioAnticipo.Text = fechaCierre.AddMonths(-1).AddDays(1).ToString("yyyy-MM-dd")
 
@@ -597,7 +750,7 @@ Public Class CierreContable
             Dim existe As Integer = Convert.ToInt32(cls.CrearDS(sqlValidacion).Tables(0).Rows(0)(0))
 
             If existe > 0 Then
-                reportarAdvertencia("Ya existe un registro con la misma fecha de cierre contable o se hizo el día de hoy.")
+                reportarAdvertencia("Ya existe un registro con la misma fecha de cierre contable o se hizo el d?a de hoy.")
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "OcultarModal", "ocultarModalFechas();", True)
                 Exit Sub
             End If
