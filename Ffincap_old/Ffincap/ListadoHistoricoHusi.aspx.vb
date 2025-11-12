@@ -844,11 +844,11 @@ WHERE H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'CXC PARCIAL')
                             ' Filtro de anticipo
                             If conAnticipo Then
                                 sqlSum &= "
-    AND H.CONTINGENCIA LIKE '%maternidad%'
-    AND C.ANTICIPO > 0
-    AND TRY_CAST(H.VALOR_APROBADO AS BIGINT) > ISNULL(H.VALOR_CONTABILIDAD, 0)
-    AND ISNULL(H.DIAS_CONTABILIDAD, 0) < TRY_CAST(H.DIAS_RECONOCIDOS AS BIGINT)
-"
+                                        AND H.CONTINGENCIA LIKE '%maternidad%'
+                                        AND C.ANTICIPO > 0
+                                        AND TRY_CAST(H.VALOR_APROBADO AS BIGINT) > ISNULL(H.VALOR_CONTABILIDAD, 0)
+                                        AND ISNULL(H.DIAS_CONTABILIDAD, 0) < TRY_CAST(H.DIAS_RECONOCIDOS AS BIGINT)
+                                    "
                             End If
 
                             ' Filtro de subestado
@@ -869,23 +869,23 @@ WHERE H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'CXC PARCIAL')
                             lblValPagaDD.Visible = True
 
                             sqlSum = "
-SELECT 
-    SUM(CAST(H.VALOR_APROBADO AS FLOAT)) AS TOTAL_APROBADO,
-    COUNT(*) AS TotalRegistros
-FROM " & database & "..HISTORIAL_HUSI H
-"
+                                SELECT 
+                                    SUM(CAST(H.VALOR_APROBADO AS FLOAT)) AS TOTAL_APROBADO,
+                                    COUNT(*) AS TotalRegistros
+                                FROM " & database & "..HISTORIAL_HUSI H
+                                "
                             If subestadoSel <> "" Then
                                 sqlSum &= "
-LEFT JOIN " & database & "..CONTABILIDAD C 
-    ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
-    AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
-"
+                                LEFT JOIN " & database & "..CONTABILIDAD C 
+                                    ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
+                                    AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
+                                "
                             End If
 
                             sqlSum &= "
-WHERE H.ESTADO_FINAL_PROCESO = 'DP'
-  AND H.NIT = '" & nit & "'
-"
+                    WHERE H.ESTADO_FINAL_PROCESO = 'DP'
+                      AND H.NIT = '" & nit & "'
+                            "
 
                             ' Filtro de subestado
                             If subestadoSel <> "" Then
@@ -1117,7 +1117,6 @@ WHERE H.ESTADO_FINAL_PROCESO = 'DP'
         " & whereHistorialH & "
 "
                     End If
-
                     ' --- Ejecutar consulta ---
                     ds = cls.CrearDS(sql)
 
@@ -1126,7 +1125,7 @@ WHERE H.ESTADO_FINAL_PROCESO = 'DP'
                         Dim valorTotal As Decimal = If(IsDBNull(row("ValorTotal")), 0, row("ValorTotal"))
                         Dim totalRegistrosH As Integer = If(IsDBNull(row("TotalRegistros")), 0, row("TotalRegistros"))
 
-                        ' --- Mostrar resultados ---
+                        ' --- Ocultar todos los labels primero ---
                         lblCXCCH.Visible = False
                         lblCXTCH.Visible = False
                         lblPagadoH.Visible = False
@@ -1135,6 +1134,10 @@ WHERE H.ESTADO_FINAL_PROCESO = 'DP'
                         lblMayoresM.Visible = False
                         lblMenores.Visible = False
                         lblMenoresM.Visible = False
+                        lblTotalHR.Visible = False
+                        lblTotalHRR.Visible = False
+                        lblaValorTH.Visible = False
+                        lblaValorTTH.Visible = False
 
                         If labelTipo = "PAGADO" Then
                             lblPagadoH.Visible = True
@@ -1153,20 +1156,27 @@ WHERE H.ESTADO_FINAL_PROCESO = 'DP'
                                 lblMenores.Visible = True
                                 lblMenoresM.Visible = True
                                 lblMenoresM.Text = menoresValores.ToString("N0")
-                            Else
-                                lblMayores.Visible = False
-                                lblMayoresM.Visible = False
-                                lblMenores.Visible = False
-                                lblMenoresM.Visible = False
                             End If
 
+                            lblTotalHR.Visible = True
+                            lblTotalHRR.Visible = True
                             lblTotalHRR.Text = totalRegistrosH.ToString()
+                            lblaValorTH.Visible = True
+                            lblaValorTTH.Visible = True
                             lblaValorTTH.Text = valorTotal.ToString("N0")
-                        Else
-                            lblTotalHRR.Text = "0"
-                            lblaValorTTH.Text = "0"
+                        Else ' Para CXC y otros estados
+                            lblCXCCH.Visible = True
+                            lblCXTCH.Visible = True
+                            lblCXTCH.Text = valorTotal.ToString("N0")
+                            lblTotalHR.Visible = True
+                            lblTotalHRR.Visible = True
+                            lblTotalHRR.Text = totalRegistrosH.ToString()
+                            lblaValorTH.Visible = True
+                            lblaValorTTH.Visible = True
+                            lblaValorTTH.Text = valorTotal.ToString("N0")
                         End If
                     End If
+
 
                 Case "contabilidad"
                     ' --- Listas para filtros ---

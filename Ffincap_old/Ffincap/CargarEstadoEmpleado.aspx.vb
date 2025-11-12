@@ -71,43 +71,60 @@ Public Class CargarEstadoEmpleado
                     End If
 
                     Dim dp As String() = line.Split(";"c)
-                    If dp.Length < 11 Then Continue Do
+                    If dp.Length < 25 Then Continue Do
 
 
-                    Dim secuencial = dp(0).Trim()
-                    Dim nit = dp(1).Trim()
-                    Dim identificacion = dp(2).Trim()
-                    Dim nombres = dp(3).Trim()
-                    Dim concepto = dp(4).Trim()
-                    Dim nombreconcepto = dp(5).Trim()
-                    Dim cantidad = dp(6).Trim()
-                    Dim valor As String = dp(7).Trim()
-                    Dim fecha_acumula = ConvertirFecha(dp(8).Trim(), "FECHA_ACUMULA")
-                    Dim obsercaciones = dp(9).Trim()
-                    Dim NunInc As String = dp(10).Trim()
+                    Dim eps = dp(0).Trim()
+                    Dim anoRecepcion = limpiarValorEntero(dp(1))
+                    Dim noRadicacion = dp(2).Trim()
+                    Dim secuencialKactus = dp(3).Trim()
+                    Dim noIdentificacion = limpiarValorEntero(dp(4))
+                    Dim nombres = dp(5).Trim()
+                    Dim fechaInicio = ConvertirFecha(dp(6).Trim(), "FECHA_INICIO_INCAPACIDAD")
+                    Dim fechaFin = ConvertirFecha(dp(7).Trim(), "FECHA_FIN_INCAPACIDAD")
+                    Dim diasIncapacidad = limpiarValorEntero(dp(8))
+                    Dim noIncapacidad = dp(9).Trim()
+                    Dim tipoIncapacidad = dp(10).Trim()
+                    Dim contingencia = dp(11).Trim()
 
-
+                    Dim valorHusi As String = dp(12).Trim()
+                    Dim valorAjuste As String = dp(13).Trim()
+                    Dim diasReconocidos As String = dp(14).Trim()
+                    Dim valorAprobado As String = dp(15).Trim()
+                    Dim fechaPago = ConvertirFecha(dp(16).Trim(), "FECHA_PAGO_CONTABILIZACIÓN")
+                    Dim rcHusi = dp(17).Trim()
+                    Dim difValorEpsHusi As String = dp(18).Trim()
+                    Dim estadoFinal = dp(19).Trim()
+                    Dim estadoCargue = dp(20).Trim()
+                    Dim periodo = dp(21).Trim()
+                    Dim observaciones = dp(22).Trim()
+                    Dim fechaAcumula = ConvertirFecha(dp(23).Trim(), "FECHA_ACUMULA")
+                    Dim fechaAcumulaAjuste = ConvertirFecha(dp(24).Trim(), "FECHA_AJUSTE_CONTABILIDAD")
                     insertsHusi.AppendLine($"
-    INSERT INTO {database}..CONTABILIDAD (
-        SECUENCIAL_INCAPACIDAD, NIT, NUMERO_IDENTIFICACION, APELLIDOS_NOMBRES, CONCEPTO, NOMBRE_CONCEPTO,
-        CANTIDAD, VALOR, OBSERVACIONES, FECHA_ACUMULA, NUMERO_INCAPACIDAD
-    ) VALUES (
-        '{secuencial.Replace("'", "''")}',
-        '{nit.Replace("'", "''")}',
-        '{identificacion.Replace("'", "''")}',
-        '{nombres.Replace("'", "''")}',
-        '{concepto}',
-        '{nombreconcepto.Replace("'", "''")}',
-        '{cantidad.Replace("'", "''")}',
-        '{valor.Replace("'", "''")}',
-        '{obsercaciones.Replace("'", "''")}',
-        {If(fecha_acumula.HasValue, $"'{fecha_acumula.Value:yyyy-MM-dd}'", "NULL")},
-        '{NunInc.Replace("'", "''")}'
-    );
-")
+INSERT INTO {database}..HISTORIAL_HUSI (
+    EPS, ANO_RECEPCION, NO_RADICACION, SECUENCIAL_KACTUS, NO_IDENTIFICACION, APELLIDOS_NOMBRES,
+    FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA,
+    VALOR_HUSI, VALOR_AJUSTE, DIAS_RECONOCIDOS, VALOR_APROBADO, FECHA_PAGO_CONTABILIZACIÓN, RC_HUSI,
+    DIF_VALOR_EPS_HUSI, ESTADO_FINAL_PROCESO, ESTADO_CARGUE_INICIAL, PERIODO_PLANTILLA, OBSERVACIONES, NIT, FECHA_ACUMULA, FECHA_AJUSTE_CONTABILIDAD
+) VALUES (
+    '{eps.Replace("'", "''")}', '{anoRecepcion}', '{noRadicacion.Replace("'", "''")}', '{secuencialKactus.Replace("'", "''")}', '{noIdentificacion}', '{nombres.Replace("'", "''")}',
+    {If(fechaInicio.HasValue, $"'{fechaInicio.Value:yyyy-MM-dd}'", "NULL")},
+    {If(fechaFin.HasValue, $"'{fechaFin.Value:yyyy-MM-dd}'", "NULL")},
+    '{diasIncapacidad}', '{noIncapacidad.Replace("'", "''")}', '{tipoIncapacidad.Replace("'", "''")}', '{contingencia.Replace("'", "''")}',
+    '{valorHusi.Replace("'", "''")}', '{valorAjuste.Replace("'", "''")}', '{diasReconocidos.Replace("'", "''")}', '{valorAprobado.Replace("'", "''")}',
+    {If(fechaPago.HasValue, $"'{fechaPago.Value:yyyy-MM-dd}'", "NULL")},
+    '{rcHusi.Replace("'", "''")}', '{difValorEpsHusi.Replace("'", "''")}', '{estadoFinal.Replace("'", "''")}',
+    '{estadoCargue.Replace("'", "''")}', '{periodo.Replace("'", "''")}', '{observaciones.Replace("'", "''")}', 
+    '860015536', 
+    {If(fechaAcumula.HasValue, $"'{fechaAcumula.Value:yyyy-MM-dd}'", "NULL")},
+    {If(fechaAcumulaAjuste.HasValue, $"'{fechaAcumulaAjuste.Value:yyyy-MM-dd}'", "NULL")}
+);")
+
 
                     batchCount += 1
+                    epsProcesadas.Add(eps)
                     existioDato = True
+
                     If batchCount >= batchSize Then
                         cls.Ejecutar(insertsHusi.ToString())
                         insertsHusi.Clear()
@@ -115,6 +132,7 @@ Public Class CargarEstadoEmpleado
                     End If
                 Loop
             End Using
+
             If existioDato AndAlso insertsHusi.Length > 0 Then
                 cls.Ejecutar(insertsHusi.ToString())
             End If

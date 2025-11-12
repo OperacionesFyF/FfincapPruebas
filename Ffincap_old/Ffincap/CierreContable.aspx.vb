@@ -65,13 +65,28 @@ Public Class CierreContable
                               fechaInicioDP As Date, fechaFinDP As Date,
                               empresa As String, nit As String) As Byte()
 
-        ' ========== TOTAL CXC ==========
-        Dim sqlCXC As String = $"SELECT SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CXC
-                            FROM {database}..HISTORIAL_HUSI 
-                            WHERE ESTADO_FINAL_PROCESO = 'CXC' 
-                            AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'"
-        Dim dsCXC = cls.CrearDS(sqlCXC)
-        Dim totalCXC As Decimal = If(IsDBNull(dsCXC.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC.Tables(0).Rows(0)(0)))
+        ' ========== TOTAL CXC (para años > 2024) ==========
+        Dim sqlCXC_Historial As String = $"
+    SELECT SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CXC
+    FROM {database}..HISTORIAL_HUSI 
+    WHERE ESTADO_FINAL_PROCESO = 'CXC' 
+    AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'"
+
+        Dim dsCXC_Historial = cls.CrearDS(sqlCXC_Historial)
+        Dim totalCXC_Historial As Decimal = If(IsDBNull(dsCXC_Historial.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC_Historial.Tables(0).Rows(0)(0)))
+
+        ' === NUEVO: incluir faltante de CONTABILIDAD (CXC Parcial) ===
+        Dim sqlCXC_Contabilidad As String = $"
+    SELECT SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS TOTAL_FALTANTE
+    FROM {database}..CONTABILIDAD
+    WHERE FECHA_ACUMULA BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
+      AND ESTADO_PROCESO_INICIAL = 'cxc parcial'"
+
+        Dim dsCXC_Contabilidad = cls.CrearDS(sqlCXC_Contabilidad)
+        Dim totalCXC_Contabilidad As Decimal = If(IsDBNull(dsCXC_Contabilidad.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC_Contabilidad.Tables(0).Rows(0)(0)))
+
+        ' === TOTAL FINAL CXC ===
+        Dim totalCXC As Decimal = totalCXC_Historial + totalCXC_Contabilidad
 
         ' ========== CONDICIONAL SEGÚN AÑO ==========
         Dim totalPagado As Decimal = 0D
@@ -106,10 +121,10 @@ Public Class CierreContable
             menoresValores = If(IsDBNull(dsMenores.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsMenores.Tables(0).Rows(0)(0)))
 
             Dim sqlDP As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18,2))) AS total_valor_aprobado
-                              FROM {database}..HISTORIAL_HUSI
-                              WHERE ESTADO_FINAL_PROCESO = 'DP'"
+                  FROM {database}..HISTORIAL_HUSI
+                  WHERE ESTADO_FINAL_PROCESO = 'DP'"
             Dim dsDP = cls.CrearDS(sqlDP)
-            Anticipos = If(IsDBNull(dsDP.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDP.Tables(0).Rows(0)(0)))
+            totalDP = If(IsDBNull(dsDP.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDP.Tables(0).Rows(0)(0)))
 
         Else
             ' ================= CONSULTAS PARA AÑOS POSTERIORES A 2024 =================
@@ -496,13 +511,13 @@ Public Class CierreContable
         End Using
     End Function
     Private Function GenerarExcel(fechaCierre As Date, fechaInicioPagadas As Date, fechaFinPagadas As Date,
-                              fechaInicioDP As Date, fechaFinDP As Date) As Byte()
+                         fechaInicioDP As Date, fechaFinDP As Date) As Byte()
         Using wb As New XLWorkbook()
 
             ' ====================== HOJA 1: CXC ======================
             Dim sqlCXC As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,FECHA_ACUMULA, FECHA_AJUSTE_CONTABILIDAD FROM {database}..HISTORIAL_HUSI 
-                                WHERE ESTADO_FINAL_PROCESO = 'CXC' 
-                                AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'"
+                           WHERE ESTADO_FINAL_PROCESO = 'CXC' 
+                           AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'"
             Dim dtCXC As DataTable = cls.CrearDS(sqlCXC).Tables(0)
 
             If dtCXC.Rows.Count > 0 Then
@@ -510,70 +525,98 @@ Public Class CierreContable
                 AgregarDatosAHoja(wsCXC, dtCXC)
             End If
 
-            ' ====================== HOJA 2: PAGADAS ======================
+            ' ====================== HOJA 2: CXC PARCIAL (Solo para años > 2024) ======================
+            If fechaFinPagadas.Year > 2024 Then
+                Dim sqlCXCParcial As String = $"SELECT 
+                                               EPS,
+                                               SECUENCIAL_KACTUS,
+                                               NO_IDENTIFICACION,
+                                               APELLIDOS_NOMBRES,
+                                               FECHA_INICIO_INCAPACIDAD,
+                                               FECHA_FIN_INCAPACIDAD,
+                                               DIAS_INCAPACIDAD,
+                                               CONTINGENCIA,
+                                               FALTANTE,
+                                               DIAS_CONTABILIDAD,
+                                               FECHA_ACUMULA,
+                                               FECHA_AJUSTE_CONTABILIDAD,
+                                               ESTADO_PROCESO_INICIAL
+                                           FROM {database}..CONTABILIDAD
+                                           WHERE FECHA_ACUMULA BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
+                                           AND ESTADO_PROCESO_INICIAL = 'cxc parcial'"
+
+                Dim dtCXCParcial As DataTable = cls.CrearDS(sqlCXCParcial).Tables(0)
+
+                If dtCXCParcial.Rows.Count > 0 Then
+                    Dim wsCXCParcial = wb.Worksheets.Add("CXC PARCIAL")
+                    AgregarDatosAHoja(wsCXCParcial, dtCXCParcial)
+                End If
+            End If
+
+            ' ====================== HOJA 3: PAGADAS ======================
             Dim dtPagadas As DataTable
 
             If fechaFinPagadas.Year <= 2024 Then
                 ' ---- Si el año es 2024 o anterior ----
-                Dim sqlPagadas As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION,APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD
-                                        CONTINGENCIA,DIAS_RECONOCIDOS,VALOR_APROBADO,FECHA_PAGO_CONTABILIZACIÓN,RC_HUSI,DIF_VALOR_EPS_HUSI,VALOR_DIFERENCIA_EPS_CONTABILIDAD,
-                                        VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,DIFERENCIA_HUSI_CONTABILIDAD,FECHA_ACUMULA,FECHA_AJUSTE_CONTABILIDAD
-                                        FROM {database}..HISTORIAL_HUSI 
-                                        WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
-                                        AND OBSERVACIONES = 'pagadas informe 7'"
+                Dim sqlPagadas As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION,APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,
+                                   CONTINGENCIA,DIAS_RECONOCIDOS,VALOR_APROBADO,FECHA_PAGO_CONTABILIZACIÓN,RC_HUSI,DIF_VALOR_EPS_HUSI,VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+                                   VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,DIFERENCIA_HUSI_CONTABILIDAD,FECHA_ACUMULA,FECHA_AJUSTE_CONTABILIDAD
+                                   FROM {database}..HISTORIAL_HUSI 
+                                   WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+                                   AND OBSERVACIONES = 'pagadas informe 7'"
                 dtPagadas = cls.CrearDS(sqlPagadas).Tables(0)
             Else
                 ' ---- Años posteriores a 2024 ----
                 Dim sqlPagadas As String = $"SELECT DISTINCT 
-                                            H.EPS,
-                                            H.SECUENCIAL_KACTUS,
-                                            H.NO_IDENTIFICACION,
-                                            H.APELLIDOS_NOMBRES,
-                                            H.FECHA_INICIO_INCAPACIDAD,
-                                            H.FECHA_FIN_INCAPACIDAD,
-                                            H.DIAS_INCAPACIDAD,
-                                            H.CONTINGENCIA,
-                                            H.DIAS_RECONOCIDOS,
-                                            HI.VALAPR AS VALOR_APROBADO,
-                                            H.FECHA_PAGO_CONTABILIZACIÓN,
-                                            H.RC_HUSI,
-                                            H.DIF_VALOR_EPS_HUSI,
-                                            H.VALOR_DIFERENCIA_EPS_CONTABILIDAD,
-                                            H.VALOR_CONTABILIDAD,
-                                            H.DIAS_CONTABILIDAD,
-                                            H.DIFERENCIA_HUSI_CONTABILIDAD,
-                                            H.FECHA_ACUMULA,
-                                            H.FECHA_AJUSTE_CONTABILIDAD,
+                                       H.EPS,
+                                       H.SECUENCIAL_KACTUS,
+                                       H.NO_IDENTIFICACION,
+                                       H.APELLIDOS_NOMBRES,
+                                       H.FECHA_INICIO_INCAPACIDAD,
+                                       H.FECHA_FIN_INCAPACIDAD,
+                                       H.DIAS_INCAPACIDAD,
+                                       H.CONTINGENCIA,
+                                       H.DIAS_RECONOCIDOS,
+                                       HI.VALAPR AS VALOR_APROBADO,
+                                       H.FECHA_PAGO_CONTABILIZACIÓN,
+                                       H.RC_HUSI,
+                                       H.DIF_VALOR_EPS_HUSI,
+                                       H.VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+                                       H.VALOR_CONTABILIDAD,
+                                       H.DIAS_CONTABILIDAD,
+                                       H.DIFERENCIA_HUSI_CONTABILIDAD,
+                                       H.FECHA_ACUMULA,
+                                       H.FECHA_AJUSTE_CONTABILIDAD,
 
-                                            -- Cálculo de ANTICIPO
-                                            CASE 
-                                                WHEN H.CONTINGENCIA LIKE '%maternidad%' 
-                                                     AND TRY_CAST(H.DIAS_CONTABILIDAD AS FLOAT) < TRY_CAST(H.DIAS_INCAPACIDAD AS FLOAT)
-                                                     AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
-                                                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
-                                                ELSE 0
-                                            END AS ANTICIPO,
+                                       -- Cálculo de ANTICIPO
+                                       CASE 
+                                           WHEN H.CONTINGENCIA LIKE '%maternidad%' 
+                                                AND TRY_CAST(H.DIAS_CONTABILIDAD AS FLOAT) < TRY_CAST(H.DIAS_INCAPACIDAD AS FLOAT)
+                                                AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
+                                           THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
+                                           ELSE 0
+                                       END AS ANTICIPO,
 
-                                            -- Cálculo de CXC
-                                            CASE 
-                                                WHEN H.CONTINGENCIA NOT LIKE '%maternidad%' 
-                                                     AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0
-                                                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
-                                                ELSE 0
-                                            END AS CXC,
+                                       -- Cálculo de CXC
+                                       CASE 
+                                           WHEN H.CONTINGENCIA NOT LIKE '%maternidad%' 
+                                                AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0
+                                           THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
+                                           ELSE 0
+                                       END AS CXC,
 
-                                            -- Cálculo de MAYOR
-                                            CASE 
-                                                WHEN H.CONTINGENCIA NOT LIKE '%maternidad%' 
-                                                     AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
-                                                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
-                                                ELSE 0
-                                            END AS MAYOR
-                                        FROM {database}..HISTORIAL_HUSI H
-                                        INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
-                                        INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
-                                        WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
-                                        AND HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+                                       -- Cálculo de MAYOR
+                                       CASE 
+                                           WHEN H.CONTINGENCIA NOT LIKE '%maternidad%' 
+                                                AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
+                                           THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
+                                           ELSE 0
+                                       END AS MAYOR
+                                   FROM {database}..HISTORIAL_HUSI H
+                                   INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
+                                   INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
+                                   WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
+                                   AND HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
                 dtPagadas = cls.CrearDS(sqlPagadas).Tables(0)
             End If
 
@@ -582,47 +625,47 @@ Public Class CierreContable
                 AgregarDatosAHoja(wsPagadas, dtPagadas)
             End If
 
-            ' ====================== HOJA 3: DP (Dobles Pagos) ======================
+            ' ====================== HOJA 4: DP (Dobles Pagos) ======================
             Dim dtDP As DataTable
 
             If fechaFinPagadas.Year <= 2024 Then
                 ' ---- Año 2024 o anterior ----
                 Dim sqlDP As String = $"SELECT 
-                                            EPS
-                                            SECUENCIAL_KACTUS,
-                                            NO_IDENTIFICACION,
-                                            APELLIDOS_NOMBRES,
-                                            FECHA_INICIO_INCAPACIDAD,
-                                            FECHA_FIN_INCAPACIDAD,
-                                            DIAS_INCAPACIDAD,
-                                            CONTINGENCIA,
-                                            DIAS_RECONOCIDOS,
-                                            VALOR_APROBADO,
-                                            FECHA_PAGO_CONTABILIZACIÓN,
-                                            RC_HUSI,
-                                            FECHA_ACUMULA
-                                   FROM {database}..HISTORIAL_HUSI 
-                                   WHERE ESTADO_FINAL_PROCESO = 'DP'"
+                                       EPS,
+                                       SECUENCIAL_KACTUS,
+                                       NO_IDENTIFICACION,
+                                       APELLIDOS_NOMBRES,
+                                       FECHA_INICIO_INCAPACIDAD,
+                                       FECHA_FIN_INCAPACIDAD,
+                                       DIAS_INCAPACIDAD,
+                                       CONTINGENCIA,
+                                       DIAS_RECONOCIDOS,
+                                       VALOR_APROBADO,
+                                       FECHA_PAGO_CONTABILIZACIÓN,
+                                       RC_HUSI,
+                                       FECHA_ACUMULA
+                              FROM {database}..HISTORIAL_HUSI 
+                              WHERE ESTADO_FINAL_PROCESO = 'DP'"
                 dtDP = cls.CrearDS(sqlDP).Tables(0)
             Else
                 ' ---- Año posterior a 2024 ----
                 Dim sqlDP As String = $"SELECT 
-                                            EPS
-                                            SECUENCIAL_KACTUS,
-                                            NO_IDENTIFICACION,
-                                            APELLIDOS_NOMBRES,
-                                            FECHA_INICIO_INCAPACIDAD,
-                                            FECHA_FIN_INCAPACIDAD,
-                                            DIAS_INCAPACIDAD,
-                                            CONTINGENCIA,
-                                            DIAS_RECONOCIDOS,
-                                            VALOR_APROBADO,
-                                            FECHA_PAGO_CONTABILIZACIÓN,
-                                            RC_HUSI,
-                                            FECHA_ACUMULA
-                                   FROM {database}..HISTORIAL_HUSI 
-                                   WHERE ESTADO_FINAL_PROCESO = 'DP' 
-                                   AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
+                                       EPS,
+                                       SECUENCIAL_KACTUS,
+                                       NO_IDENTIFICACION,
+                                       APELLIDOS_NOMBRES,
+                                       FECHA_INICIO_INCAPACIDAD,
+                                       FECHA_FIN_INCAPACIDAD,
+                                       DIAS_INCAPACIDAD,
+                                       CONTINGENCIA,
+                                       DIAS_RECONOCIDOS,
+                                       VALOR_APROBADO,
+                                       FECHA_PAGO_CONTABILIZACIÓN,
+                                       RC_HUSI,
+                                       FECHA_ACUMULA
+                              FROM {database}..HISTORIAL_HUSI 
+                              WHERE ESTADO_FINAL_PROCESO = 'DP' 
+                              AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
                 dtDP = cls.CrearDS(sqlDP).Tables(0)
             End If
 
@@ -631,7 +674,6 @@ Public Class CierreContable
                 AgregarDatosAHoja(wsDP, dtDP)
             End If
 
-            ' ====================== HOJA VACÍA SI NO HAY DATOS ======================
             If wb.Worksheets.Count = 0 Then
                 wb.Worksheets.Add("Sin Datos")
             End If
@@ -642,7 +684,6 @@ Public Class CierreContable
             End Using
         End Using
     End Function
-
     Private Sub AgregarDatosAHoja(ws As IXLWorksheet, dt As DataTable)
         ' Agregar encabezados
         For col As Integer = 0 To dt.Columns.Count - 1

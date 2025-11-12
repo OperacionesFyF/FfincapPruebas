@@ -139,15 +139,9 @@ Public Class CargaCastigada
                         Integer.TryParse(row("VALOR_HUSI").ToString(), valorIncap)
                         estadoIncap = row("ESTADO_FINAL_PROCESO").ToString()
                         noRadicadoIncap = row("NO_RADICACION").ToString()
-
-                        ' Si el estado actual es GASTO o CXC entonces lo marcamos como Ok (y procedemos a castigar)
                         estadoIncapacidad = If(estadoIncap.ToUpper().Trim() = "GASTO" OrElse estadoIncap.ToUpper().Trim() = "CXC", "Ok", "Valor no permitido")
-
-                        ' <-- CORRECCIÓN: actualizar cuando sea "Ok" (es decir, cuando el estado esté permitido) -->
                         If estadoIncapacidad = "Ok" Then
-                            ' Sanitizar observación para evitar errores de comillas
                             observacion = observacion.Replace("'", "''")
-
                             Dim updateSql1 As String = $"UPDATE {database}..HISTORIAL_HUSI SET " &
                            $"OBSERVACIONES = '{observacion}', " &
                            $"FECHA_CASTIGO = '{fechaCastigo:yyyy-MM-dd}', " &
