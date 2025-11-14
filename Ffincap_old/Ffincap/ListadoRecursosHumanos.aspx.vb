@@ -189,7 +189,6 @@ Public Class ListadoRecursosHumanos
                 End If
 
                 ' Validar si ERROR_CARGA = 'Ok' para procesar normalmente
-                ' Validar si ERROR_CARGA = 'Ok' para procesar normalmente
                 If errorCarga = "Ok" Then
 
                     ' Insert en HISTORIAL_HUSI
@@ -215,14 +214,10 @@ VALUES (
                     ' Actualizar radicación
                     cls.Ejecutar($"UPDATE {database}..RADICACIONES SET VALINC={valorDouble}, TXTMEDTELCTO='{numRadicacion}' WHERE NO_RADICACION='{noRad}'")
 
-                    ' ====== VERIFICAR SI EXISTE EN CONTABILIDAD Y ACTUALIZAR ======
                     Dim sqlVerificarContab As String = $"SELECT COUNT(*) FROM {database}..CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '{numRadicacion}'"
                     Dim dsVerifContab As DataSet = cls.CrearDS(sqlVerificarContab)
 
                     If dsVerifContab.Tables(0).Rows.Count > 0 AndAlso Convert.ToInt32(dsVerifContab.Tables(0).Rows(0)(0)) > 0 Then
-                        ' Existe registro en CONTABILIDAD, ejecutar actualización completa
-
-                        ' 1. Obtener información de pagos si existe
                         Dim sqlPagos As String = $"
             SELECT TOP 1 
                 HP.NUMCOMPAG, 

@@ -50,79 +50,76 @@ Public Class IncapacidadesHusi
             Response.Write("Error en Page_Load: " & ex.Message)
         End Try
     End Sub
-
-
 #Region "Acciones objetos"
 #End Region
 #Region "Funciones empleado"
     Private Sub cargarDetalle()
         Try
             Dim secKactus As String = Session("SecKactus")
-
+            Dim numeroRadicado As String = Request.QueryString("numRadicado")
             If String.IsNullOrEmpty(secKactus) Then
                 reportarError("No se recibió el secuencial de Kactus.")
                 Exit Sub
             End If
 
             Dim sql As String = "
-SELECT 
-    MAX(h.EPS) AS EPS,
-    MAX(h.ANO_RECEPCION) AS ANO_RECEPCION,
-    MAX(h.NO_RADICACION) AS NO_RADICACION,
-    LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) AS SECUENCIAL_KACTUS,
-    MAX(h.NO_IDENTIFICACION) AS NO_IDENTIFICACION,
-    MAX(h.APELLIDOS_NOMBRES) AS APELLIDOS_NOMBRES,
-    MIN(h.FECHA_INICIO_INCAPACIDAD) AS FECHA_INICIO_INCAPACIDAD,
-    MAX(h.FECHA_FIN_INCAPACIDAD) AS FECHA_FIN_INCAPACIDAD,
-    SUM(TRY_CAST(h.DIAS_INCAPACIDAD AS FLOAT)) AS DIAS_INCAPACIDAD,
-    SUM(TRY_CAST(h.VALOR_HUSI AS FLOAT)) AS VALOR_HUSI,
-    SUM(TRY_CAST(h.VALOR_AJUSTE AS FLOAT)) AS VALOR_AJUSTE,
-    SUM(TRY_CAST(h.DIAS_RECONOCIDOS AS FLOAT)) AS DIAS_RECONOCIDOS,
-    SUM(TRY_CAST(h.VALOR_APROBADO AS FLOAT)) AS VALOR_APROBADO,
-    MAX(h.RC_HUSI) AS RC_HUSI,
-    SUM(TRY_CAST(h.DIF_VALOR_EPS_HUSI AS FLOAT)) AS DIF_VALOR_EPS_HUSI,
-    SUM(TRY_CAST(h.VALOR_CONTABILIDAD AS FLOAT)) AS VALOR_CONTABILIDAD,
-    SUM(TRY_CAST(h.DIAS_CONTABILIDAD AS FLOAT)) AS DIAS_CONTABILIDAD,
-    MAX(h.ESTADO_FINAL_PROCESO) AS ESTADO_FINAL_PROCESO,
-    MAX(h.ESTADO_CARGUE_INICIAL) AS ESTADO_CARGUE_INICIAL,
-    MAX(h.FECHA_PAGO_CONTABILIZACIÓN) AS FECHA_PAGO_CONTABILIZACIÓN,
-    MAX(h.FECHA_ACUMULA) AS FECHA_ACUMULA,
-    MAX(h.ORIGEN) AS ORIGEN,
-    MAX(h.CONTINGENCIA) AS CONTINGENCIA,
-    MAX(h.OBSERVACIONES) AS OBSERVACIONES,
-    -- 🔹 TXTNUMINCEPS: prioridad TXTMEDTELCTO -> NO_RADICACION
-    COALESCE(
-        MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.TXTNUMINCEPS END),
-        MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.TXTNUMINCEPS END)
-    ) AS TXTNUMINCEPS,
-    -- 🔹 ESTADO_INCAPACIDAD: prioridad TXTMEDTELCTO -> NO_RADICACION
-    COALESCE(
-        MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.ESTADO_INCAPACIDAD END),
-        MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.ESTADO_INCAPACIDAD END)
-    ) AS ESTADO_INCAPACIDAD,
-    -- 🔹 PRORGA
-    COALESCE(
-        MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.PRORGA END),
-        MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.PRORGA END)
-    ) AS PRORGA
-FROM " & database & "..HISTORIAL_HUSI h
-LEFT JOIN " & database & "..RADICACIONES r1
-    ON r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1)
-    AND CAST(h.NO_IDENTIFICACION AS VARCHAR(50)) = CAST(r1.NUMERO_IDENTIFICACION AS VARCHAR(50))
-LEFT JOIN " & database & "..RADICACIONES r2
-    ON r2.NO_RADICACION = h.NO_RADICACION
-    AND CAST(h.NO_IDENTIFICACION AS VARCHAR(50)) = CAST(r2.NUMERO_IDENTIFICACION AS VARCHAR(50))
-WHERE h.SECUENCIAL_KACTUS LIKE '" & secKactus & "%'
-  AND COALESCE(
-        CASE WHEN r1.TXTMEDTELCTO IS NOT NULL THEN r1.ESTADO_INCAPACIDAD ELSE r2.ESTADO_INCAPACIDAD END,
-        0
-      ) NOT IN (6,8)
-GROUP BY LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1)
-ORDER BY 
-    CASE WHEN TRY_CAST(LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) AS INT) IS NOT NULL THEN 0 ELSE 1 END,
-    SUM(TRY_CAST(h.DIAS_RECONOCIDOS AS FLOAT)) DESC"
-
-
+                SELECT 
+                    MAX(h.EPS) AS EPS,
+                    MAX(h.ANO_RECEPCION) AS ANO_RECEPCION,
+                    MAX(h.NO_RADICACION) AS NO_RADICACION,
+                    LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) AS SECUENCIAL_KACTUS,
+                    MAX(h.NO_IDENTIFICACION) AS NO_IDENTIFICACION,
+                    MAX(h.APELLIDOS_NOMBRES) AS APELLIDOS_NOMBRES,
+                    MIN(h.FECHA_INICIO_INCAPACIDAD) AS FECHA_INICIO_INCAPACIDAD,
+                    MAX(h.FECHA_FIN_INCAPACIDAD) AS FECHA_FIN_INCAPACIDAD,
+                    SUM(TRY_CAST(h.DIAS_INCAPACIDAD AS FLOAT)) AS DIAS_INCAPACIDAD,
+                    SUM(TRY_CAST(h.VALOR_HUSI AS FLOAT)) AS VALOR_HUSI,
+                    SUM(TRY_CAST(h.VALOR_AJUSTE AS FLOAT)) AS VALOR_AJUSTE,
+                    SUM(TRY_CAST(h.DIAS_RECONOCIDOS AS FLOAT)) AS DIAS_RECONOCIDOS,
+                    SUM(TRY_CAST(h.VALOR_APROBADO AS FLOAT)) AS VALOR_APROBADO,
+                    MAX(h.RC_HUSI) AS RC_HUSI,
+                    SUM(TRY_CAST(h.DIF_VALOR_EPS_HUSI AS FLOAT)) AS DIF_VALOR_EPS_HUSI,
+                    SUM(TRY_CAST(h.VALOR_CONTABILIDAD AS FLOAT)) AS VALOR_CONTABILIDAD,
+                    SUM(TRY_CAST(h.DIAS_CONTABILIDAD AS FLOAT)) AS DIAS_CONTABILIDAD,
+                    MAX(h.ESTADO_FINAL_PROCESO) AS ESTADO_FINAL_PROCESO,
+                    MAX(h.ESTADO_CARGUE_INICIAL) AS ESTADO_CARGUE_INICIAL,
+                    MAX(h.FECHA_PAGO_CONTABILIZACIÓN) AS FECHA_PAGO_CONTABILIZACIÓN,
+                    MAX(h.FECHA_ACUMULA) AS FECHA_ACUMULA,
+                    MAX(h.ORIGEN) AS ORIGEN,
+                    MAX(h.CONTINGENCIA) AS CONTINGENCIA,
+                    MAX(h.OBSERVACIONES) AS OBSERVACIONES,
+                    -- 🔹 TXTNUMINCEPS: prioridad TXTMEDTELCTO -> NO_RADICACION
+                    COALESCE(
+                        MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.TXTNUMINCEPS END),
+                        MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.TXTNUMINCEPS END)
+                    ) AS TXTNUMINCEPS,
+                    -- 🔹 ESTADO_INCAPACIDAD: prioridad TXTMEDTELCTO -> NO_RADICACION
+                    COALESCE(
+                        MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.ESTADO_INCAPACIDAD END),
+                        MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.ESTADO_INCAPACIDAD END)
+                    ) AS ESTADO_INCAPACIDAD,
+                    -- 🔹 PRORGA
+                    COALESCE(
+                        MAX(CASE WHEN r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) THEN r1.PRORGA END),
+                        MAX(CASE WHEN r2.NO_RADICACION = h.NO_RADICACION THEN r2.PRORGA END)
+                    ) AS PRORGA
+                FROM " & database & "..HISTORIAL_HUSI h
+                LEFT JOIN " & database & "..RADICACIONES r1
+                    ON r1.TXTMEDTELCTO = LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1)
+                    AND CAST(h.NO_IDENTIFICACION AS VARCHAR(50)) = CAST(r1.NUMERO_IDENTIFICACION AS VARCHAR(50))
+                LEFT JOIN " & database & "..RADICACIONES r2
+                    ON r2.NO_RADICACION = h.NO_RADICACION
+                    AND CAST(h.NO_IDENTIFICACION AS VARCHAR(50)) = CAST(r2.NUMERO_IDENTIFICACION AS VARCHAR(50))
+                WHERE h.SECUENCIAL_KACTUS LIKE '" & secKactus & "%'
+                  AND h.NO_RADICACION LIKE '" & numeroRadicado & "'
+                  AND COALESCE(
+                        CASE WHEN r1.TXTMEDTELCTO IS NOT NULL THEN r1.ESTADO_INCAPACIDAD ELSE r2.ESTADO_INCAPACIDAD END,
+                        0
+                      ) NOT IN (6,8)
+                GROUP BY LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1)
+                ORDER BY 
+                    CASE WHEN TRY_CAST(LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) AS INT) IS NOT NULL THEN 0 ELSE 1 END,
+                    SUM(TRY_CAST(h.DIAS_RECONOCIDOS AS FLOAT)) DESC"
 
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
@@ -130,6 +127,10 @@ ORDER BY
                 Exit Sub
             End If
             Dim firstRow As DataRow = ds.Tables(0).Rows(0)
+
+            ' ======= Verificar si ESTADO_FINAL_PROCESO es "DP" =======
+            Dim estadoFinalProceso As String = GetSafeString(firstRow("ESTADO_FINAL_PROCESO")).Trim().ToUpper()
+            Dim esEstadoDP As Boolean = (estadoFinalProceso = "DP")
 
             ' ======= Asignar valores a los campos =======
             txtNumRadicado.Text = GetSafeString(firstRow("NO_RADICACION"))
@@ -159,16 +160,13 @@ ORDER BY
                 totalAprobado += GetSafeInt(row("VALOR_APROBADO"))
             Next
             txtValAprobado.Text = String.Format("{0:n0}", totalAprobado)
-
-
             txtTramiteHusi.Text = GetSafeString(firstRow("ESTADO_FINAL_PROCESO"))
+
             ' ======= Valor aplicar =======
             Dim valorAplicar As Integer = totalAprobado - valorContabilidad
-
             If valorAplicar < 0 Then
                 valorAplicar = 0
             End If
-
             txtValorAplicar.Text = String.Format("{0:n0}", valorAplicar)
 
             If valorAplicar > 0 Then
@@ -182,11 +180,13 @@ ORDER BY
             txtObservacion.Text = GetSafeString(firstRow("OBSERVACIONES"))
             txtNumRadicado.Enabled = False
             txtNumIdentificacion.Enabled = False
+
             If (totalAprobado <= 0 OrElse valorContabilidad <= 0) Then
                 panelPagosEps.Visible = False
             Else
                 panelPagosEps.Visible = True
             End If
+
             ' ======= Otros radicados relacionados =======
             If ds.Tables(0).Rows.Count > 1 Then
                 Dim otherRows As New DataTable()
@@ -232,43 +232,46 @@ ORDER BY
 
             Dim origen As String = GetSafeString(firstRow("ORIGEN")).Trim().ToUpper()
 
-            If origen = "EXCEL" Then
-                txtValIncap.Text = 0
-            Else
-
-
-                Dim sqlAjuste As String =
+            ' ======= SI ESTADO_FINAL_PROCESO = "DP", NO consultar CONTABILIDAD =======
+            ' Cuando es DP, mantener valores de HISTORIAL_HUSI (ya están asignados arriba)
+            If Not esEstadoDP Then
+                ' Solo ejecutar consultas de CONTABILIDAD si NO es DP
+                If origen = "EXCEL" Then
+                    txtValIncap.Text = 0
+                Else
+                    ' Consultas de CONTABILIDAD solo cuando NO es DP
+                    Dim sqlAjuste As String =
                 "SELECT SUM(CAST(VALOR AS FLOAT)) AS Total_Excel " &
                 "FROM CONTABILIDAD " &
                 "WHERE SECUENCIAL_INCAPACIDAD = '" & secKactus & "' " &
                 "AND (CONCEPTO = '223' OR CONCEPTO = '224' OR CONCEPTO = '225')"
 
-                Dim dsAjuste As DataSet = cls.CrearDS(sqlAjuste)
-                Dim totalAjuste As Decimal = 0
-                If dsAjuste IsNot Nothing AndAlso dsAjuste.Tables.Count > 0 AndAlso dsAjuste.Tables(0).Rows.Count > 0 Then
-                    totalAjuste = GetSafeDecimal(dsAjuste.Tables(0).Rows(0)("Total_Excel"))
-                End If
-                txtValAjuste.Text = String.Format("{0:n0}", totalAjuste)
+                    Dim dsAjuste As DataSet = cls.CrearDS(sqlAjuste)
+                    Dim totalAjuste As Decimal = 0
+                    If dsAjuste IsNot Nothing AndAlso dsAjuste.Tables.Count > 0 AndAlso dsAjuste.Tables(0).Rows.Count > 0 Then
+                        totalAjuste = GetSafeDecimal(dsAjuste.Tables(0).Rows(0)("Total_Excel"))
+                    End If
+                    txtValAjuste.Text = String.Format("{0:n0}", totalAjuste)
 
-                Dim sqlContab As String =
+                    Dim sqlContab As String =
                 "SELECT SUM(CAST(VALOR AS FLOAT)) AS Total_Excel " &
                 "FROM CONTABILIDAD " &
                 "WHERE SECUENCIAL_INCAPACIDAD = '" & secKactus & "' " &
                 "AND (CONCEPTO = '23' OR CONCEPTO = '24' OR CONCEPTO = '25')"
 
-                Dim dsContab As DataSet = cls.CrearDS(sqlContab)
-                Dim totalContab As Decimal = 0
-                If dsContab IsNot Nothing AndAlso dsContab.Tables.Count > 0 AndAlso dsContab.Tables(0).Rows.Count > 0 Then
-                    totalContab = GetSafeDecimal(dsContab.Tables(0).Rows(0)("Total_Excel"))
+                    Dim dsContab As DataSet = cls.CrearDS(sqlContab)
+                    Dim totalContab As Decimal = 0
+                    If dsContab IsNot Nothing AndAlso dsContab.Tables.Count > 0 AndAlso dsContab.Tables(0).Rows.Count > 0 Then
+                        totalContab = GetSafeDecimal(dsContab.Tables(0).Rows(0)("Total_Excel"))
+                    End If
+                    txtValorContab.Text = String.Format("{0:n0}", totalContab)
                 End If
-                txtValorContab.Text = String.Format("{0:n0}", totalContab)
             End If
 
         Catch ex As Exception
             reportarError("Error en cargarDetalle: " & ex.Message)
         End Try
     End Sub
-
     Private Function GetSafeDecimal(value As Object) As Decimal
         If value Is Nothing OrElse IsDBNull(value) Then
             Return 0D
@@ -314,16 +317,11 @@ ORDER BY
         gvContabilidad.DataSource = ds
         gvContabilidad.DataBind()
     End Sub
-
-
-
     Private Sub CargarHispagos()
         Try
             Dim secuencialKactus As String = Session("numRadicado")
             Dim noRadicacion As String = txtNumRadicado.Text
-
             Dim sqlRadicaciones As String = ""
-
             If Not String.IsNullOrEmpty(noRadicacion) Then
                 sqlRadicaciones = "SELECT numrad FROM RADICACIONES WHERE no_radicacion = '" & noRadicacion & "' AND ESTADO_INCAPACIDAD NOT IN (6, 8) AND nit='" & hdfNitSesion.Value & "'"
             ElseIf Not String.IsNullOrEmpty(secuencialKactus) Then
@@ -332,22 +330,17 @@ ORDER BY
                 reportarError("No se ha recibido el número de radicación ni el secuencial.")
                 Exit Sub
             End If
-
             Dim dsRadicaciones As DataSet = cls.CrearDS(sqlRadicaciones)
-
             If dsRadicaciones IsNot Nothing AndAlso dsRadicaciones.Tables.Count > 0 AndAlso dsRadicaciones.Tables(0).Rows.Count > 0 Then
                 Dim numrad As String = dsRadicaciones.Tables(0).Rows(0)("numrad").ToString()
-
                 Dim sqlRtaEps As String = "SELECT * FROM HISPAGOS WHERE numrad = '" & numrad & "'"
                 Dim dsRtaEps As DataSet = cls.CrearDS(sqlRtaEps)
-
                 ' Si no hay datos en HISPAGOS o valapr = 0, buscar en RTAEPS
                 If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 AndAlso dsRtaEps.Tables(0).Rows.Count > 0 Then
                     Dim valAprobado As Decimal = 0
                     If Not IsDBNull(dsRtaEps.Tables(0).Rows(0)("valapr")) Then
                         valAprobado = Convert.ToDecimal(dsRtaEps.Tables(0).Rows(0)("valapr"))
                     End If
-
                     If valAprobado = 0 Then
                         sqlRtaEps = "SELECT * FROM RTAEPS WHERE numrad = '" & numrad & "'"
                         dsRtaEps = cls.CrearDS(sqlRtaEps)
@@ -459,14 +452,9 @@ ORDER BY
     Private totalValor As Decimal = 0
     Protected Sub gvContabilidad_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles gvContabilidad.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
-            ' 🧮 Acumular totales
             totalCantidad += Convert.ToInt32(DataBinder.Eval(e.Row.DataItem, "CANTIDAD"))
             totalValor += Convert.ToDecimal(DataBinder.Eval(e.Row.DataItem, "VALOR"))
-
-            ' 🎨 Obtener estado
             Dim estado As String = DataBinder.Eval(e.Row.DataItem, "ESTADO_PROCESO_INICIAL").ToString().Trim().ToUpper()
-
-            ' 📍 Buscar el índice de la columna ESTADO
             Dim indexEstado As Integer = -1
             For i As Integer = 0 To gvContabilidad.Columns.Count - 1
                 If gvContabilidad.Columns(i).HeaderText.ToUpper() = "ESTADO" Then
@@ -497,7 +485,6 @@ ORDER BY
             End If
 
         ElseIf e.Row.RowType = DataControlRowType.Footer Then
-            ' 🦶 Totales
             e.Row.Cells(1).Text = "TOTALES:"
             e.Row.Cells(2).Text = totalCantidad.ToString()
             e.Row.Cells(3).Text = String.Format("{0:N0}", totalValor)

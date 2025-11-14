@@ -208,10 +208,17 @@
                                        <HeaderStyle HorizontalAlign="Center" />
                                        <ItemStyle HorizontalAlign="Center" />
                                    </asp:BoundField>
-                                <asp:BoundField DataField="SECUENCIAL_KACTUS" HeaderText="SECUENCIAL">
+                                <asp:TemplateField HeaderText="SECUENCIAL">
+                                    <ItemTemplate>
+                                        <asp:TextBox ID="txtSecuencial" runat="server" 
+                                            Text='<%# Eval("SECUENCIAL_KACTUS") %>'
+                                            CssClass="textBoxDatosIngreso"
+                                            Width="100px"
+                                            style="text-align: center;" />
+                                    </ItemTemplate>
                                     <HeaderStyle HorizontalAlign="Center" />
                                     <ItemStyle HorizontalAlign="Center" />
-                                </asp:BoundField>
+                                </asp:TemplateField>
                                 <asp:BoundField DataField="NO_IDENTIFICACION" HeaderText="IDENTIFICACION">
                                     <HeaderStyle HorizontalAlign="Center" />
                                     <ItemStyle HorizontalAlign="Center" />

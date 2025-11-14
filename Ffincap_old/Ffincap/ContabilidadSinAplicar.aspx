@@ -306,8 +306,8 @@
                     OnPageIndexChanging="grdConfi_PageIndexChanging" OnRowEditing="grdConfi_RowEditing" OnRowUpdating="grdConfi_RowUpdating" OnRowCancelingEdit="grdConfi_RowCancelingEdit">
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
-                        <asp:BoundField DataField="Secuencial Incapacidad" HeaderText="SECUENCIAL_INCAPACIDAD" SortExpression="SECUENCIAL_INCAPACIDAD" Visible="False" />
-                        <asp:BoundField DataField="SECUENCIAL_INCAPACIDAD" HeaderText="SECUENCIAL" ReadOnly="True">
+                         <asp:BoundField DataField="SECUENCIAL_INCAPACIDAD" HeaderText="SECUENCIAL_INCAPACIDAD" SortExpression="SECUENCIAL_INCAPACIDAD" Visible="False" />
+                         <asp:BoundField DataField="SECUENCIAL_INCAPACIDAD" HeaderText="SECUENCIAL">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
@@ -348,9 +348,9 @@
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
                         <asp:CommandField ShowEditButton="True" HeaderText="Acciones" ButtonType="Button">
-                            <HeaderStyle HorizontalAlign="Center" />
-                            <ItemStyle HorizontalAlign="Center" />
-                        </asp:CommandField>
+                                <HeaderStyle HorizontalAlign="Center" />
+                                <ItemStyle HorizontalAlign="Center" />
+                            </asp:CommandField>
                     </Columns>
                     <FooterStyle CssClass="footer" />
                     <HeaderStyle HorizontalAlign="Center" />

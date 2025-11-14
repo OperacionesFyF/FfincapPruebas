@@ -528,7 +528,7 @@ Public Class ListadoHistoricoHusi
                     Dim filtrosH As New List(Of String)()
                     filtrosH.Add("H.NIT = '" & nit & "'")
                     filtrosH.Add("H.FECHA_ACUMULA IS NOT NULL")
-                    filtrosH.Add("H.ESTADO_FINAL_PROCESO = 'PAGADA'")
+                    filtrosH.Add("(H.ESTADO_FINAL_PROCESO = 'PAGADA' OR H.ESTADO_FINAL_PROCESO = 'DP')")
 
                     ' --- Filtros por identificación o secuencial ---
 
@@ -967,12 +967,14 @@ WHERE H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'CXC PARCIAL')
 
                     Dim whereCartera As String = If(filtrosCartera.Count > 0, "WHERE " & String.Join(" AND ", filtrosCartera), "")
                     Dim whereHistorial As String = If(filtrosHistorial.Count > 0, "WHERE " & String.Join(" AND ", filtrosHistorial), "")
+
                     ' --- Agregar filtro adicional a whereHistorial ---
                     If whereHistorial = "" Then
-                        whereHistorial = "WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'"
+                        whereHistorial = "WHERE (H.ESTADO_FINAL_PROCESO = 'PAGADA' OR H.ESTADO_FINAL_PROCESO = 'DP')"
                     Else
-                        whereHistorial &= " AND H.ESTADO_FINAL_PROCESO = 'PAGADA'"
+                        whereHistorial &= " AND (H.ESTADO_FINAL_PROCESO = 'PAGADA' OR H.ESTADO_FINAL_PROCESO = 'DP')"
                     End If
+
 
                     sql = "
                         WITH CarteraValor AS (
