@@ -490,6 +490,7 @@
     <Content Include="Imagenes\autorizaSinPago.png" />
     <Content Include="Imagenes\cargando.gif" />
     <Content Include="Imagenes\devuelta.png" />
+    <Content Include="Imagenes\editar.png" />
     <Content Include="Imagenes\emp\blanco.png" />
     <Content Include="Imagenes\emp\emp_3M.png" />
     <Content Include="Imagenes\emp\emp_baxter.png" />

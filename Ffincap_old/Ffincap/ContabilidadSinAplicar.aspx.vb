@@ -1,8 +1,9 @@
-﻿Imports DocumentFormat.OpenXml.Wordprocessing
-Imports OfficeOpenXml.FormulaParsing.Excel.Functions
+﻿Imports System.Data.SqlClient
 Imports System.Globalization
 Imports System.IO
 Imports System.Web.UI
+Imports DocumentFormat.OpenXml.Wordprocessing
+Imports OfficeOpenXml.FormulaParsing.Excel.Functions
 Public Class ContabilidadSinAplicar
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -17,7 +18,6 @@ Public Class ContabilidadSinAplicar
             inicializarAdvertencia()
             inicializarError()
             inicializarExito()
-
             If Not IsPostBack Then
                 cargarListado()
             End If
@@ -34,21 +34,46 @@ Public Class ContabilidadSinAplicar
             reportarError(ex.Message)
         End Try
     End Sub
-
+    Protected Sub grdConfi_RowCommand(ByVal sender As Object, ByVal e As GridViewCommandEventArgs) Handles grdConfi.RowCommand
+        Try
+            If e.CommandName = "Asociar" Then
+                inicializarError()
+                inicializarAdvertencia()
+                inicializarExito()
+                Dim secuencial As Integer = Convert.ToInt32(e.CommandArgument)
+                Dim rowIndex As Integer = Convert.ToInt32(e.CommandSource.FindControl("btnAsociar").Parent.Parent.RowIndex)
+                grdConfi.EditIndex = rowIndex
+                cargarListadoOBusqueda()
+                grdConfi.DataBind()
+                reportarExito("Modo Asociar activado. Ahora puede editar el Número de Incapacidad.")
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub grdConfi_DataBound(ByVal sender As Object, ByVal e As EventArgs) Handles grdConfi.DataBound
+        Try
+            Dim tieneEdicion As Boolean = False
+            For Each row As GridViewRow In grdConfi.Rows
+                If row.RowState = DataControlRowState.Edit Then
+                    tieneEdicion = True
+                End If
+                If row.Cells.Count > 11 Then
+                    row.Cells(11).Visible = (row.RowState = DataControlRowState.Edit)
+                End If
+            Next
+            If grdConfi.HeaderRow IsNot Nothing AndAlso grdConfi.HeaderRow.Cells.Count > 11 Then
+                grdConfi.HeaderRow.Cells(11).Visible = tieneEdicion
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
+            Me.grdConfi.EditIndex = -1
             Me.grdConfi.PageIndex = e.NewPageIndex
-
-            If txtBusNumRad.Text.Trim() <> "" OrElse
-           txtBusNumIdent.Text.Trim() <> "" OrElse
-           txtBusFecIni.Text.Trim() <> "" OrElse
-           txtBusFecFF.Text.Trim() <> "" Then
-
-                cargarBusqueda()
-            Else
-                cargarListado()
-            End If
-
+            cargarListadoOBusqueda()
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -59,14 +84,7 @@ Public Class ContabilidadSinAplicar
             inicializarAdvertencia()
             inicializarExito()
             Me.grdConfi.EditIndex = e.NewEditIndex
-            If txtBusNumRad.Text.Trim() <> "" OrElse
-               txtBusNumIdent.Text.Trim() <> "" OrElse
-               txtBusFecIni.Text.Trim() <> "" OrElse
-               txtBusFecFF.Text.Trim() <> "" Then
-                cargarBusqueda()
-            Else
-                cargarListado()
-            End If
+            cargarListadoOBusqueda()
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -77,14 +95,7 @@ Public Class ContabilidadSinAplicar
             inicializarAdvertencia()
             inicializarExito()
             Me.grdConfi.EditIndex = -1
-            If txtBusNumRad.Text.Trim() <> "" OrElse
-               txtBusNumIdent.Text.Trim() <> "" OrElse
-               txtBusFecIni.Text.Trim() <> "" OrElse
-               txtBusFecFF.Text.Trim() <> "" Then
-                cargarBusqueda()
-            Else
-                cargarListado()
-            End If
+            cargarListadoOBusqueda()
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -94,183 +105,209 @@ Public Class ContabilidadSinAplicar
             inicializarError()
             inicializarAdvertencia()
             inicializarExito()
-
             Dim row As GridViewRow = grdConfi.Rows(e.RowIndex)
             Dim secuencialOriginal As String = grdConfi.DataKeys(e.RowIndex).Value.ToString()
             Dim txtSecuencial As TextBox = CType(row.Cells(1).Controls(0), TextBox)
             Dim secuencialNuevo As String = txtSecuencial.Text.Trim()
             Dim txtObservaciones As TextBox = CType(row.Cells(8).Controls(0), TextBox)
             Dim observaciones As String = txtObservaciones.Text.Trim()
-
+            Dim txtNumeroIncapacidad As TextBox = CType(row.Cells(11).Controls(0), TextBox)
+            Dim numeroIncapacidad As String = txtNumeroIncapacidad.Text.Trim()
             If String.IsNullOrEmpty(secuencialNuevo) Then
                 reportarError("El secuencial no puede estar vacío.")
                 Return
             End If
-
             Dim secuencialNumero As Integer
             If Not Integer.TryParse(secuencialNuevo, secuencialNumero) Then
                 reportarError("El secuencial debe ser un número válido.")
                 Return
             End If
+            Dim secuencialOriginalNumero As Integer
+            If Not Integer.TryParse(secuencialOriginal, secuencialOriginalNumero) Then
+                reportarError("El secuencial original no es válido.")
+                Return
+            End If
 
-            ' ====== ACTUALIZAR CONTABILIDAD ======
+            ' ====== ACTUALIZAR CONTABILIDAD CON PARÁMETROS ======
             Dim sqlUpdate As String = "UPDATE " & database & "..CONTABILIDAD " &
-                              "SET OBSERVACIONES = '" & observaciones.Replace("'", "''") & "', " &
-                              "SECUENCIAL_INCAPACIDAD = " & secuencialNuevo & " " &
-                              "WHERE SECUENCIAL_INCAPACIDAD = " & secuencialOriginal
-
-            Dim resultado As Integer = cls.Ejecutar(sqlUpdate)
-
+                          "SET OBSERVACIONES = @Observaciones, " &
+                          "SECUENCIAL_INCAPACIDAD = @SecuencialNuevo, " &
+                          "NUMERO_INCAPACIDAD = @NumeroIncapacidad " &
+                          "WHERE SECUENCIAL_INCAPACIDAD = @SecuencialOriginal"
+            Dim parametros As New List(Of SqlParameter) From {
+            New SqlParameter("@Observaciones", SqlDbType.VarChar, 500) With {.Value = observaciones},
+            New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+            New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad},
+            New SqlParameter("@SecuencialOriginal", SqlDbType.VarChar, 50) With {.Value = secuencialOriginal}
+        }
+            Dim resultado As Integer = cls.EjecutarConParametros(sqlUpdate, parametros)
             If resultado > 0 Then
-                ' ====== VERIFICAR SI AHORA EXISTE EN HISTORIAL_HUSI ======
+                ' ====== VERIFICAR SI EXISTE EN HISTORIAL_HUSI CON PARÁMETROS ======
                 Dim sqlCheck As String = "SELECT COUNT(*) AS Existe " &
-                                    "FROM " & database & "..HISTORIAL_HUSI " &
-                                    "WHERE SECUENCIAL_KACTUS = '" & secuencialNuevo & "'"
+                                "FROM " & database & "..HISTORIAL_HUSI " &
+                                "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
+                                "OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
 
-                Dim dsCheck As DataSet = cls.CrearDS(sqlCheck)
+                Dim parametrosCheck As New List(Of SqlParameter) From {
+                New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
+                    }
+                Dim dsCheck As DataSet = cls.CrearDSParametros(sqlCheck, parametrosCheck)
                 Dim existeEnHusi As Integer = 0
-
-                If dsCheck.Tables(0).Rows.Count > 0 Then
+                If dsCheck IsNot Nothing AndAlso dsCheck.Tables.Count > 0 AndAlso dsCheck.Tables(0).Rows.Count > 0 Then
                     existeEnHusi = Convert.ToInt32(dsCheck.Tables(0).Rows(0)("Existe"))
                 End If
-
-                ' ====== SI EXISTE EN HISTORIAL_HUSI, ACTUALIZAR HISTORIAL_HUSI Y ESTADOS ======
+                ' ====== SI EXISTE EN HISTORIAL_HUSI, ACTUALIZAR ======
                 If existeEnHusi > 0 Then
-                    ' ====== PRIMERO: ACTUALIZAR HISTORIAL_HUSI CON VALORES DE CONTABILIDAD ======
+                    ' ====== ACTUALIZAR HISTORIAL_HUSI ======
                     Dim sqlUpdateHusi As String =
-                    "DECLARE @totalValorCont DECIMAL(18) = 0; " &
-                    "DECLARE @totalValorAjuste DECIMAL(18) = 0; " &
-                    "DECLARE @fechaAjusteMax DATE = NULL; " &
-                    "DECLARE @fechaContabilidadMax DATE = NULL; " &
-                    "DECLARE @tieneOtrosConceptos BIT = 0; " &
-                    "DECLARE @valorAprobado DECIMAL(18); " &
-                    "DECLARE @valorHusi DECIMAL(18); " &
-                    "DECLARE @diferenciaEPSCont DECIMAL(18); " &
-                    "DECLARE @diferenciaHusiCont DECIMAL(18); " &
-                    "DECLARE @origenRegistro VARCHAR(50); " &
-                    "DECLARE @numIdentificacion VARCHAR(50); " &
-                    "" &
-                    "SELECT @numIdentificacion = NUMERO_IDENTIFICACION " &
-                    "FROM " & database & "..CONTABILIDAD " &
-                    "WHERE SECUENCIAL_INCAPACIDAD = " & secuencialNuevo & "; " &
-                    "" &
-                    "SELECT " &
-                    "    @totalValorCont = SUM(CAST(VALOR AS DECIMAL(18))), " &
-                    "    @totalValorAjuste = SUM(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN CAST(VALOR AS DECIMAL(18)) ELSE 0 END), " &
-                    "    @fechaAjusteMax = MAX(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
-                    "    @fechaContabilidadMax = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
-                    "    @tieneOtrosConceptos = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN 1 ELSE 0 END) " &
-                    "FROM " & database & "..CONTABILIDAD " &
-                    "WHERE SECUENCIAL_INCAPACIDAD = " & secuencialNuevo & " " &
-                    "  AND NUMERO_IDENTIFICACION = @numIdentificacion; " &
-                    "" &
-                    "IF @tieneOtrosConceptos = 0 AND @fechaAjusteMax IS NOT NULL " &
-                    "    SET @fechaContabilidadMax = @fechaAjusteMax; " &
-                    "" &
-                    "SELECT " &
-                    "    @valorAprobado = ISNULL(TRY_CAST(VALOR_APROBADO AS DECIMAL(18)), 0), " &
-                    "    @valorHusi = ISNULL(TRY_CAST(VALOR_HUSI AS DECIMAL(18)), 0), " &
-                    "    @origenRegistro = ISNULL(UPPER(LTRIM(RTRIM(ORIGEN))), '') " &
-                    "FROM " & database & "..HISTORIAL_HUSI " &
-                    "WHERE SECUENCIAL_KACTUS = '" & secuencialNuevo & "' " &
-                    "  AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT); " &
-                    "" &
-                    "SET @diferenciaEPSCont = @valorAprobado - ISNULL(@totalValorCont, 0); " &
-                    "SET @diferenciaHusiCont = @valorHusi - ISNULL(@totalValorCont, 0); " &
-                    "" &
-                    "UPDATE " & database & "..HISTORIAL_HUSI " &
-                    "SET " &
-                    "    VALOR_CONTABILIDAD = CAST(ISNULL(@totalValorCont, 0) AS BIGINT), " &
-                    "    VALOR_AJUSTE = CAST(ISNULL(@totalValorAjuste, 0) AS VARCHAR(50)), " &
-                    "    FECHA_AJUSTE_CONTABILIDAD = CASE WHEN @fechaAjusteMax IS NOT NULL THEN @fechaAjusteMax ELSE FECHA_AJUSTE_CONTABILIDAD END, " &
-                    "    FECHA_ACUMULA = CASE WHEN @fechaContabilidadMax IS NOT NULL THEN @fechaContabilidadMax ELSE FECHA_ACUMULA END, " &
-                    "    VALOR_DIFERENCIA_EPS_CONTABILIDAD = CAST(@diferenciaEPSCont AS BIGINT), " &
-                    "    DIF_VALOR_EPS_HUSI = CAST(@diferenciaHusiCont AS VARCHAR(50)), " &
-                    "    DIFERENCIA_HUSI_CONTABILIDAD = CAST(@diferenciaHusiCont AS BIGINT) " &
-                    "WHERE SECUENCIAL_KACTUS = '" & secuencialNuevo & "' " &
-                    "  AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT);"
-
-                    Dim resultadoHusi As Integer = cls.Ejecutar(sqlUpdateHusi)
-
-                    ' ====== SEGUNDO: ACTUALIZAR ESTADOS EN CONTABILIDAD ======
+                        "DECLARE @totalValorCont DECIMAL(18) = 0; " &
+                        "DECLARE @totalValorAjuste DECIMAL(18) = 0; " &
+                        "DECLARE @fechaAjusteMax DATE = NULL; " &
+                        "DECLARE @fechaContabilidadMax DATE = NULL; " &
+                        "DECLARE @tieneOtrosConceptos BIT = 0; " &
+                        "DECLARE @valorAprobado DECIMAL(18); " &
+                        "DECLARE @valorHusi DECIMAL(18); " &
+                        "DECLARE @diferenciaEPSCont DECIMAL(18); " &
+                        "DECLARE @diferenciaHusiCont DECIMAL(18); " &
+                        "DECLARE @numIdentificacion VARCHAR(50); " &
+                        "DECLARE @DiasContabilidad DECIMAL(18) = 0; " &
+                        "" &
+                        "SELECT @numIdentificacion = NUMERO_IDENTIFICACION " &
+                        "FROM " & database & "..CONTABILIDAD " &
+                        "WHERE SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
+                        "OR NUMERO_INCAPACIDAD = @NumeroIncapacidad; " &
+                        "" &
+                        "SELECT " &
+                        "    @DiasContabilidad = ISNULL(MAX(TRY_CAST(CANTIDAD AS DECIMAL(18))), 0), " &
+                        "    @totalValorCont = ISNULL(SUM(TRY_CAST(VALOR AS DECIMAL(18))), 0), " &
+                        "    @totalValorAjuste = ISNULL(SUM(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN TRY_CAST(VALOR AS DECIMAL(18)) ELSE 0 END), 0), " &
+                        "    @fechaAjusteMax = MAX(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
+                        "    @fechaContabilidadMax = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
+                        "    @tieneOtrosConceptos = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN 1 ELSE 0 END) " &
+                        "FROM " & database & "..CONTABILIDAD " &
+                        "WHERE (SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
+                        "OR NUMERO_INCAPACIDAD = @NumeroIncapacidad) " &
+                        "AND NUMERO_IDENTIFICACION = @numIdentificacion; " &
+                        "" &
+                        "IF @tieneOtrosConceptos = 0 AND @fechaAjusteMax IS NOT NULL " &
+                        "    SET @fechaContabilidadMax = @fechaAjusteMax; " &
+                        "" &
+                        "SELECT " &
+                        "    @valorAprobado = ISNULL(TRY_CAST(VALOR_APROBADO AS DECIMAL(18)), 0), " &
+                        "    @valorHusi = ISNULL(TRY_CAST(VALOR_HUSI AS DECIMAL(18)), 0) " &
+                        "FROM " & database & "..HISTORIAL_HUSI " &
+                        "WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
+                        "AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT); " &
+                        "" &
+                        "SET @diferenciaEPSCont = @valorAprobado - @totalValorCont; " &
+                        "SET @diferenciaHusiCont = @valorHusi - @totalValorCont; " &
+                        "" &
+                        "UPDATE " & database & "..HISTORIAL_HUSI " &
+                        "SET " &
+                        "    VALOR_CONTABILIDAD = CAST(FLOOR(@totalValorCont) AS BIGINT), " &
+                        "    VALOR_AJUSTE = CAST(@totalValorAjuste AS VARCHAR(50)), " &
+                        "    DIAS_CONTABILIDAD = CAST(@DiasContabilidad AS VARCHAR(50)), " &
+                        "    FECHA_AJUSTE_CONTABILIDAD = CASE WHEN @fechaAjusteMax IS NOT NULL THEN @fechaAjusteMax ELSE FECHA_AJUSTE_CONTABILIDAD END, " &
+                        "    FECHA_ACUMULA = CASE WHEN @fechaContabilidadMax IS NOT NULL THEN @fechaContabilidadMax ELSE FECHA_ACUMULA END, " &
+                        "    VALOR_DIFERENCIA_EPS_CONTABILIDAD = CAST(FLOOR(@diferenciaEPSCont) AS BIGINT), " &
+                        "    DIF_VALOR_EPS_HUSI = CAST(@diferenciaHusiCont AS VARCHAR(50)), " &
+                        "    DIFERENCIA_HUSI_CONTABILIDAD = CAST(FLOOR(@diferenciaHusiCont) AS BIGINT) " &
+                        "WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
+                        "AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT);"
+                    Dim parametrosHusi As New List(Of SqlParameter) From {
+                New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                    New SqlParameter("@SecuencialNuevoStr", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                    New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
+                }
+                    Dim resultadoHusi As Integer = cls.EjecutarConParametros(sqlUpdateHusi, parametrosHusi)
+                    ' ====== ACTUALIZAR ESTADOS EN CONTABILIDAD ======
                     Dim sqlUpdateEstados As String =
-                    ";WITH HUSI_VALIDO AS ( " &
-                    "    SELECT " &
-                    "        TRY_CAST(SECUENCIAL_KACTUS AS INT) AS SECUENCIAL, " &
-                    "        TRY_CAST(VALOR_APROBADO AS DECIMAL(18)) AS VALOR_APROBADO " &
-                    "    FROM " & database & "..HISTORIAL_HUSI " &
-                    "    WHERE TRY_CAST(SECUENCIAL_KACTUS AS INT) IS NOT NULL " &
-                    "        AND TRY_CAST(SECUENCIAL_KACTUS AS INT) = " & secuencialNuevo & " " &
-                    "), " &
-                    "ORDENADO AS ( " &
-                    "    SELECT " &
-                    "        C.SECUENCIAL_INCAPACIDAD, " &
-                    "        C.CONCEPTO, " &
-                    "        CAST(C.VALOR AS DECIMAL(18)) AS VALOR, " &
-                    "        H.VALOR_APROBADO, " &
-                    "        ROW_NUMBER() OVER (PARTITION BY C.SECUENCIAL_INCAPACIDAD ORDER BY C.CONCEPTO) AS POSICION, " &
-                    "        SUM(CAST(C.VALOR AS DECIMAL(18))) OVER ( " &
-                    "            PARTITION BY C.SECUENCIAL_INCAPACIDAD " &
-                    "            ORDER BY C.CONCEPTO " &
-                    "            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW " &
-                    "        ) AS ACUMULADO, " &
-                    "        SUM(CAST(C.VALOR AS DECIMAL(18))) OVER (PARTITION BY C.SECUENCIAL_INCAPACIDAD) AS TOTAL_CONTABILIDAD " &
-                    "    FROM " & database & "..CONTABILIDAD C " &
-                    "    LEFT JOIN HUSI_VALIDO H " &
-                    "        ON H.SECUENCIAL = C.SECUENCIAL_INCAPACIDAD " &
-                    "    WHERE C.SECUENCIAL_INCAPACIDAD = " & secuencialNuevo & " " &
-                    "), " &
-                    "CALCULADO AS ( " &
-                    "    SELECT " &
-                    "        O.SECUENCIAL_INCAPACIDAD, " &
-                    "        O.CONCEPTO, " &
-                    "        O.VALOR, " &
-                    "        O.VALOR_APROBADO, " &
-                    "        O.TOTAL_CONTABILIDAD, " &
-                    "        O.ACUMULADO, " &
-                    "        LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO) AS ACUMULADO_ANTERIOR, " &
-                    "        CASE " &
-                    "            WHEN O.VALOR_APROBADO IS NULL OR O.VALOR_APROBADO = 0 THEN 0 " &
-                    "            WHEN O.VALOR_APROBADO <= LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO) THEN 0 " &
-                    "            WHEN O.VALOR_APROBADO >= O.ACUMULADO THEN O.VALOR " &
-                    "            ELSE O.VALOR_APROBADO - LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO) " &
-                    "        END AS VALOR_APLICADO " &
-                    "    FROM ORDENADO O " &
-                    ") " &
-                    "UPDATE C " &
-                    "SET " &
-                    "    C.ESTADO_PROCESO_INICIAL = " &
-                    "        CASE " &
-                    "            WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC' " &
-                    "            WHEN X.VALOR_APLICADO >= X.VALOR  THEN 'PAGADA' " &
-                    "            WHEN X.VALOR_APLICADO < X.VALOR  THEN 'CXC PARCIAL' " &
-                    "            ELSE 'CXC' " &
-                    "        END, " &
-                    "    C.ANTICIPO = " &
-                    "        CASE " &
-                    "            WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 0 " &
-                    "            WHEN X.VALOR_APLICADO >= X.VALOR  THEN " &
-                    "                CASE " &
-                    "                    WHEN X.VALOR_APROBADO > X.ACUMULADO THEN CAST((X.VALOR_APROBADO - X.ACUMULADO) AS INT) " &
-                    "                    ELSE 0 " &
-                    "                END " &
-                    "            ELSE 0 " &
-                    "        END, " &
-                    "    C.FALTANTE = " &
-                    "        CASE " &
-                    "            WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN CAST(X.VALOR AS VARCHAR(50)) " &
-                    "            WHEN X.VALOR_APLICADO < X.VALOR THEN CAST((X.VALOR - X.VALOR_APLICADO) AS VARCHAR(50)) " &
-                    "            ELSE '0' " &
-                    "        END " &
-                    "FROM " & database & "..CONTABILIDAD C " &
-                    "INNER JOIN CALCULADO X " &
-                    "    ON C.SECUENCIAL_INCAPACIDAD = X.SECUENCIAL_INCAPACIDAD " &
-                    "   AND C.CONCEPTO = X.CONCEPTO " &
-                    "WHERE C.SECUENCIAL_INCAPACIDAD = " & secuencialNuevo
+                ";WITH HUSI_VALIDO AS ( " &
+                "    SELECT " &
+                "        SECUENCIAL_KACTUS AS SECUENCIAL," &
+                "         VALOR_APROBADO," &
+                "          NO_INCAPACIDAD     " &
+                "    FROM " & database & "..HISTORIAL_HUSI " &
+                "    WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr " &
+                "         OR NO_INCAPACIDAD = @NumeroIncapacidad) " &
+                "), " &
+                "ORDENADO AS ( " &
+                "    SELECT " &
+                "        C.SECUENCIAL_INCAPACIDAD, " &
+                "        C.CONCEPTO, " &
+                "        TRY_CAST(C.VALOR AS DECIMAL(18)) AS VALOR, " &
+                "        H.VALOR_APROBADO, " &
+                "        ROW_NUMBER() OVER (PARTITION BY C.SECUENCIAL_INCAPACIDAD ORDER BY C.CONCEPTO) AS POSICION, " &
+                "        SUM(TRY_CAST(C.VALOR AS DECIMAL(18))) OVER ( " &
+                "            PARTITION BY C.SECUENCIAL_INCAPACIDAD " &
+                "            ORDER BY C.CONCEPTO " &
+                "            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW " &
+                "        ) AS ACUMULADO, " &
+                "        SUM(TRY_CAST(C.VALOR AS DECIMAL(18))) OVER (PARTITION BY C.SECUENCIAL_INCAPACIDAD) AS TOTAL_CONTABILIDAD " &
+                "    FROM " & database & "..CONTABILIDAD C " &
+                "    LEFT JOIN HUSI_VALIDO H " &
+                "           ON H.SECUENCIAL = C.SECUENCIAL_INCAPACIDAD" &
+                "       OR H.NO_INCAPACIDAD = C.NUMERO_INCAPACIDAD" &
+                "    WHERE C.SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
+                "        OR C.NUMERO_INCAPACIDAD = @NumeroIncapacidad " &
+                "), " &
+                "CALCULADO AS ( " &
+                "    SELECT " &
+                "        O.SECUENCIAL_INCAPACIDAD, " &
+                "        O.CONCEPTO, " &
+                "        O.VALOR, " &
+                "        O.VALOR_APROBADO, " &
+                "        O.TOTAL_CONTABILIDAD, " &
+                "        O.ACUMULADO, " &
+                "        LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO) AS ACUMULADO_ANTERIOR, " &
+                "        CASE " &
+                "            WHEN O.VALOR_APROBADO IS NULL OR O.VALOR_APROBADO = 0 THEN 0 " &
+                "            WHEN O.VALOR_APROBADO <= LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO) THEN 0 " &
+                "            WHEN O.VALOR_APROBADO >= O.ACUMULADO THEN O.VALOR " &
+                "            ELSE O.VALOR_APROBADO - LAG(O.ACUMULADO, 1, 0) OVER (PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO) " &
+                "        END AS VALOR_APLICADO " &
+                "    FROM ORDENADO O " &
+                ") " &
+                "UPDATE C " &
+                "SET " &
+                "    C.ESTADO_PROCESO_INICIAL = " &
+                "        CASE " &
+                "            WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC' " &
+                "            WHEN X.VALOR_APLICADO >= X.VALOR THEN 'PAGADA' " &
+                "            WHEN X.VALOR_APLICADO < X.VALOR THEN 'CXC PARCIAL' " &
+                "            ELSE 'CXC' " &
+                "        END, " &
+                "    C.ANTICIPO = " &
+                "        CASE " &
+                "             WHEN X.VALOR_APROBADO > X.ACUMULADO THEN CAST(FLOOR(X.VALOR_APROBADO - X.ACUMULADO) AS INT)" &
+                "              WHEN X.VALOR_APLICADO >= X.VALOR THEN " &
+                "                CASE " &
+                "                WHEN X.VALOR_APROBADO > X.ACUMULADO THEN CAST(FLOOR(X.VALOR_APROBADO - X.ACUMULADO) AS VARCHAR(50)) " &
+                "                    ELSE 0 " &
+                "                END " &
+                "            ELSE 0 " &
+                "        END, " &
+                "    C.FALTANTE = " &
+                "        CASE " &
+                "            WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN CAST(X.VALOR AS VARCHAR(50)) " &
+                "            WHEN X.VALOR_APLICADO < X.VALOR THEN CAST(FLOOR(X.VALOR - X.VALOR_APLICADO) AS VARCHAR(50)) " &
+                "            ELSE '0' " &
+                "        END " &
+                "FROM " & database & "..CONTABILIDAD C " &
+                "INNER JOIN CALCULADO X " &
+                "    ON C.SECUENCIAL_INCAPACIDAD = X.SECUENCIAL_INCAPACIDAD " &
+                "    AND C.CONCEPTO = X.CONCEPTO " &
+                "WHERE C.SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
+                "    OR C.NUMERO_INCAPACIDAD = @NumeroIncapacidad"
+                    Dim parametrosEstados As New List(Of SqlParameter) From {
+                    New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                    New SqlParameter("@SecuencialNuevoStr", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                    New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
+                }
 
-                    Dim resultadoEstados As Integer = cls.Ejecutar(sqlUpdateEstados)
-
-                    If resultadoHusi >= 0 And resultadoEstados >= 0 Then
+                    Dim resultadoEstados As Integer = cls.EjecutarConParametros(sqlUpdateEstados, parametrosEstados)
+                    If resultadoHusi >= 0 AndAlso resultadoEstados >= 0 Then
                         reportarExito("Registro actualizado correctamente. HISTORIAL_HUSI y estados recalculados.")
                     ElseIf resultadoHusi >= 0 Then
                         reportarAdvertencia("Registro actualizado. HISTORIAL_HUSI actualizado, pero no se pudieron recalcular estados.")
@@ -280,107 +317,89 @@ Public Class ContabilidadSinAplicar
                 Else
                     reportarExito("Registro actualizado correctamente.")
                 End If
-
                 Me.grdConfi.EditIndex = -1
-
-                If txtBusNumRad.Text.Trim() <> "" OrElse
-               txtBusNumIdent.Text.Trim() <> "" OrElse
-               txtBusFecIni.Text.Trim() <> "" OrElse
-               txtBusFecFF.Text.Trim() <> "" Then
-                    cargarBusqueda()
-                Else
-                    cargarListado()
-                End If
+                cargarListadoOBusqueda()
             Else
                 reportarError("No se pudo actualizar el registro.")
             End If
-
+        Catch ex As SqlException
+            reportarError("Error de base de datos: " & ex.Message)
         Catch ex As Exception
-            reportarError(ex.Message)
+            reportarError("Error inesperado: " & ex.Message)
         End Try
     End Sub
 #End Region
 #Region "Funciones usuario"
     Private Sub cargarListado()
         Try
+            Dim sql As String = "SELECT TOP 100 * " &
+                          "FROM " & database & "..CONTABILIDAD " &
+                          "WHERE CONTABILIDAD.ORIGEN NOT IN ('EXCEL') " &
+                          "AND NOT EXISTS (" &
+                          "    SELECT 1 " &
+                          "    FROM " & database & "..historial_husi " &
+                          "    WHERE (SECUENCIAL_KACTUS = CAST(CONTABILIDAD.secuencial_incapacidad AS VARCHAR(50)) " &
+                          "           OR SECUENCIAL_KACTUS = CAST(CONTABILIDAD.numero_incapacidad AS VARCHAR(50))) " &
+                          ") " &
+                          "ORDER BY fecha_Acumula DESC"
 
-            Dim sql As String
-            sql = "SELECT * " &
-              "FROM " & database & "..CONTABILIDAD " &
-              "WHERE CONTABILIDAD.ORIGEN NOT IN ('EXCEL') and secuencial_incapacidad NOT IN (" &
-              "SELECT TRY_CAST(Secuencial_kactus AS INT) FROM " & database & "..historial_husi " &
-              "WHERE TRY_CAST(Secuencial_kactus AS INT) IS NOT NULL)  "
-
-            Dim ds As DataSet
-            ds = cls.CrearDS(sql)
-
+            Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen radicaciones registradas.")
             End If
+
             grdConfi.DataSource = ds
             grdConfi.DataBind()
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
-
-
     Private Sub cargarBusqueda()
         Try
-            Dim nit As String
-            Dim palabraAnd As String = " AND "
-            Dim queryInicio As String
-            Dim queryInicioBase As String
-            Dim queryFinalBase As String
-
-            Dim sql As String = "SELECT NIT FROM " & database & "..HISTORIAL_HUSI"
-            Dim ds As DataSet = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count > 0 Then
-                nit = ds.Tables(0).Rows(0)("NIT").ToString()
-            Else
-                nit = String.Empty
+            Dim nit As String = String.Empty
+            Dim whereConditions As New List(Of String)
+            Dim sqlNit As String = "SELECT TOP 1 NIT FROM " & database & "..HISTORIAL_HUSI"
+            Dim dsNit As DataSet = cls.CrearDS(sqlNit)
+            If dsNit.Tables(0).Rows.Count > 0 Then
+                nit = dsNit.Tables(0).Rows(0)("NIT").ToString()
             End If
-
-            Dim queryBase As String = "SELECT * FROM " & database & "..CONTABILIDAD WHERE NIT = '" & nit & "' "
-            Dim querySinHistorial As String = "SELECT * FROM " & database & "..CONTABILIDAD WHERE NIT = '" & nit & "' " &
-                                          "AND SECUENCIAL_INCAPACIDAD NOT IN (SELECT SECUENCIAL_KACTUS FROM " & database & "..HISTORIAL_HUSI)"
-            Dim queryFinal As String = " ORDER BY FECHA_INICIO_INCAPACIDAD DESC"
+            whereConditions.Add("NIT = '" & nit & "'")
             If Me.txtBusNumRad.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " SECUENCIAL_INCAPACIDAD = '" & Me.txtBusNumRad.Text.Trim() & "' "
+                whereConditions.Add("SECUENCIAL_INCAPACIDAD = '" & Me.txtBusNumRad.Text.Trim() & "'")
             End If
+
             If Me.txtBusNumIdent.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
+                whereConditions.Add("NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "'")
             End If
             If Me.txtBusFecIni.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " FECHA_ACUMULA = '" & Me.txtBusFecIni.Text.Trim() & "' "
+                whereConditions.Add("CONVERT(DATE, FECHA_ACUMULA) = '" & Me.txtBusFecIni.Text.Trim() & "'")
             End If
             If Me.txtBusFecFF.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " CONCEPTO = '" & Me.txtBusFecFF.Text.Trim() & "' "
+                whereConditions.Add("CONCEPTO = '" & Me.txtBusFecFF.Text.Trim() & "'")
             End If
-
-            If queryInicio <> queryInicioBase Then
-                ds = cls.CrearDS(queryInicio & queryFinalBase)
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de busqueda.")
-                End If
-                Me.grdConfi.DataSource = ds
-                Me.grdConfi.DataBind()
-            Else
-                ds = cls.CrearDS(queryInicioBase)
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de busqueda.")
-                End If
-                Me.grdConfi.DataSource = ds
-                Me.grdConfi.DataBind()
+            Dim sql As String = "SELECT * FROM " & database & "..CONTABILIDAD " &
+                                "WHERE " & String.Join(" AND ", whereConditions) & " " &
+                                "ORDER BY fecha_acumula asc"
+            Dim ds As DataSet = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
             End If
+            Me.grdConfi.DataSource = ds
+            Me.grdConfi.DataBind()
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
-
+    Private Sub cargarListadoOBusqueda()
+        If txtBusNumRad.Text.Trim() <> "" OrElse
+           txtBusNumIdent.Text.Trim() <> "" OrElse
+           txtBusFecIni.Text.Trim() <> "" OrElse
+           txtBusFecFF.Text.Trim() <> "" Then
+            cargarBusqueda()
+        Else
+            cargarListado()
+        End If
+    End Sub
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
@@ -410,10 +429,8 @@ Public Class ContabilidadSinAplicar
             End If
         Next
     End Sub
-
 #End Region
 #Region "Control Error - Advertencia"
-
     Private Sub reportarError(ByVal pi_sError As String)
         Try
             Me.lblError.Text = pi_sError
@@ -425,7 +442,6 @@ Public Class ContabilidadSinAplicar
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarError()
         Try
             Me.lblError.Visible = False
@@ -436,7 +452,6 @@ Public Class ContabilidadSinAplicar
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje
@@ -448,7 +463,6 @@ Public Class ContabilidadSinAplicar
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarAdvertencia()
         Try
             Me.lblAdvertencia.Visible = False
@@ -459,7 +473,6 @@ Public Class ContabilidadSinAplicar
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub reportarExito(ByVal pi_sMensaje As String)
         Try
             Me.lblExito.Text = pi_sMensaje
@@ -471,7 +484,6 @@ Public Class ContabilidadSinAplicar
             Me.imgExito.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarExito()
         Try
             Me.lblExito.Visible = False
@@ -482,6 +494,5 @@ Public Class ContabilidadSinAplicar
             Me.imgExito.Visible = True
         End Try
     End Sub
-
 #End Region
 End Class

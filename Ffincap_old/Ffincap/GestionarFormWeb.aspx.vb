@@ -336,7 +336,8 @@ Public Class GestionarFormWeb
                 End Using
             End Using
         End Using
-        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal", "document.getElementById('modalEditar').style.display='flex';", True)
+        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal", "document.getElementById('modalEditar').classList.add('show'); document.getElementById('modalEditar').style.display='flex';", True)
+
     End Sub
     Protected Sub btnActualizarModal_Click(sender As Object, e As EventArgs)
         Try
@@ -1023,7 +1024,7 @@ Public Class GestionarFormWeb
                     Case "MATERNIDAD"
                         validDocs = (docIncMed = "S" And docResAte = "S" And docFotCed = "S" And docRegCiv = "S")
                     Case "PATERNIDAD"
-                        validDocs = (docRegCiv = "S" And docFotCed = "S" And docIncMedMad = "S")
+                        validDocs = (docRegCiv = "S" And docFotCed = "S" And docIncMedMad = "S" And docResAte = "S")
                     Case "TRANSITO"
                         validDocs = (docIncMed = "S" And docResAte = "S" And docFotCed = "S" And docFurips = "S")
                     Case "ACCITRABAJO", "ENFERPROF"
@@ -1061,6 +1062,7 @@ Public Class GestionarFormWeb
                             If docRegCiv = "N" Then docsFaltan.Add("Registro civil de nacimiento")
                             If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
                             If docIncMedMad = "N" Then docsFaltan.Add("Incapacidad médica de la madre")
+                            If docResAte = "N" Then docsFaltan.Add("Resumen de atención")
                         Case "TRANSITO"
                             If docIncMed = "N" Then docsFaltan.Add("Incapacidad médica")
                             If docResAte = "N" Then docsFaltan.Add("Resumen de atención")
@@ -1201,18 +1203,13 @@ Public Class GestionarFormWeb
                              FROM {databaseo}..RADICACIONES R
                              LEFT JOIN {databaseo}..TRAMITES T ON R.TRAMITE = T.TRAMITE
                              WHERE R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.NIT = '{nit}'"
-
             Dim ds As DataSet = cls.CrearDS(sql)
-
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros para exportar.")
                 Return False
             End If
-
-
             If Not ds.Tables(0).Columns.Contains("RUTA_PDF") Then ds.Tables(0).Columns.Add("RUTA_PDF", GetType(String))
             If Not ds.Tables(0).Columns.Contains("NOMBRE_PDF") Then ds.Tables(0).Columns.Add("NOMBRE_PDF", GetType(String))
-
             For Each row As DataRow In ds.Tables(0).Rows
                 Dim numeroIdent As String = row("NUMERO_IDENTIFICACION").ToString().Trim()
                 Dim noRadicacion As String = row("NO_RADICACION").ToString().Trim()
@@ -1220,28 +1217,21 @@ Public Class GestionarFormWeb
                 row("RUTA_PDF") = $"rutaServidorHusi/{nombrePDF}"
                 row("NOMBRE_PDF") = nombrePDF
             Next
-
             Dim wb As New XLWorkbook()
             Dim ws = wb.Worksheets.Add("csv_pdfs_husi")
             Dim currentRow As Integer = 1
-
-
             For colIndex As Integer = 0 To ds.Tables(0).Columns.Count - 1
                 ws.Cell(currentRow, colIndex + 1).Value = ds.Tables(0).Columns(colIndex).ColumnName
             Next
             currentRow += 1
-
-
             For Each row As DataRow In ds.Tables(0).Rows
                 For colIndex As Integer = 0 To ds.Tables(0).Columns.Count - 1
                     ws.Cell(currentRow, colIndex + 1).Value = row(colIndex).ToString()
                 Next
                 currentRow += 1
             Next
-
             wb.SaveAs(excelFilePath)
             Return True
-
         Catch ex As Exception
             reportarError("Error al generar Excel: " & ex.Message)
             Return False

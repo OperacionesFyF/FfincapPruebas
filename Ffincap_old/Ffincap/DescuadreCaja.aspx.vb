@@ -45,7 +45,6 @@ Public Class DescuadreCaja
         Try
             Dim sql As String = "SELECT * FROM " & database & "..HISTORIAL_HUSI_NOENCONTRADAS ORDER BY RC_HUSI, FECHA_INICIO_INCAPACIDAD DESC"
             Dim ds As DataSet = cls.CrearDS(sql)
-
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen radicaciones registradas.")
                 lblValorInc.Text = "0"
@@ -63,16 +62,12 @@ Public Class DescuadreCaja
             Dim datosAgrupados As List(Of TabData) = AgruparPorRCHUSI(ds)
             rptTabs.DataSource = datosAgrupados
             rptTabs.DataBind()
-
             rptTabContent.DataSource = datosAgrupados
             rptTabContent.DataBind()
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
-
     Private Sub cargarBusquedaConTabs()
         Try
             Dim nit As String
@@ -124,7 +119,6 @@ Public Class DescuadreCaja
     Private Function AgruparPorRCHUSI(ByVal ds As DataSet) As List(Of TabData)
         Dim resultado As New List(Of TabData)
         Dim grupos As New Dictionary(Of String, List(Of DataRow))
-
         For Each row As DataRow In ds.Tables(0).Rows
             Dim rcHusi As String = If(IsDBNull(row("RC_HUSI")), "SIN RC", row("RC_HUSI").ToString())
 
@@ -140,57 +134,39 @@ Public Class DescuadreCaja
                 .ValorTotal = 0,
                 .Registros = New DataTable()
             }
-
             tabData.Registros = ds.Tables(0).Clone()
-
             For Each row As DataRow In kvp.Value
                 tabData.Registros.ImportRow(row)
                 If Not IsDBNull(row("VALOR_APROBADO")) Then
                     tabData.ValorTotal += Convert.ToDecimal(row("VALOR_APROBADO"))
                 End If
             Next
-
             resultado.Add(tabData)
         Next
-
         resultado.Sort(Function(x, y) x.RC_HUSI.CompareTo(y.RC_HUSI))
-
         Return resultado
     End Function
-
-
     Protected Sub imgbttDetalleSeleccion_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim btn As ImageButton = CType(sender, ImageButton)
             Dim row As GridViewRow = CType(btn.NamingContainer, GridViewRow)
-
-            ' Obtener el valor del TextBox editable del secuencial
             Dim txtSecuencial As TextBox = CType(row.FindControl("txtSecuencial"), TextBox)
             Dim secuencialKactus As String = If(txtSecuencial IsNot Nothing, txtSecuencial.Text.Trim(), String.Empty)
-
             Dim noIdentificacion As String = row.Cells(2).Text.Trim()
             Dim fechaInicio As DateTime
             Dim fechaFin As DateTime
-
             Dim formatos() As String = {"dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd", "dd-MM-yyyy", "yyyy/MM/dd"}
-
             Dim textoInicio As String = row.Cells(4).Text.Trim()
             Dim textoFin As String = row.Cells(5).Text.Trim()
-
             If Not DateTime.TryParseExact(textoInicio, formatos, Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fechaInicio) Then
                 Throw New Exception("Formato de fecha inválido en FECHA_INICIO_INCAPACIDAD: " & textoInicio)
             End If
-
             If Not DateTime.TryParseExact(textoFin, formatos, Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fechaFin) Then
                 Throw New Exception("Formato de fecha inválido en FECHA_FIN_INCAPACIDAD: " & textoFin)
             End If
-
             Dim noRadicacion As String = row.Cells(0).Text.Trim()
-
             Using cn As New SqlConnection("server=gestionincapacidadesdb.database.windows.net;User Id=gestiondb;Password=r9#A6vp4;Initial Catalog=bdincapacidades_test_pruebasqa")
                 cn.Open()
-
-                ' --- Buscar el registro en HISTORIAL_HUSI_NOENCONTRADAS primero ---
                 Dim querySelect As String = "
             SELECT TOP 1 * 
             FROM HISTORIAL_HUSI_NOENCONTRADAS 
@@ -206,22 +182,17 @@ Public Class DescuadreCaja
                     da.SelectCommand.Parameters.AddWithValue("@NO_RADICACION", noRadicacion)
                     da.Fill(dt)
                 End Using
-
                 If dt.Rows.Count = 0 Then
                     ScriptManager.RegisterStartupScript(Me, Me.GetType(), "no", "alert('No se encontró el registro en HISTORIAL_HUSI_NOENCONTRADAS');", True)
                     Return
                 End If
-
                 Dim dr As DataRow = dt.Rows(0)
-
-                ' --- Variables para lógica condicional ---
                 Dim existe As Boolean = False
                 Dim fechaAcumula As Object = Nothing
                 Dim valorContabilidad As Object = 0
                 Dim secuencialFinal As String = secuencialKactus
-                Dim estadoCargue As String = If(IsDBNull(dr("ESTADO_CARGUE_INICIAL")), String.Empty, dr("ESTADO_CARGUE_INICIAL").ToString().ToUpper())
+                Dim estadoCargue As String = If(IsDBNull(dr("ESTADO_CARGA")), String.Empty, dr("ESTADO_CARGA").ToString().ToUpper())
                 Dim observaciones As String = If(IsDBNull(dr("OBSERVACIONES")), String.Empty, dr("OBSERVACIONES").ToString().ToUpper())
-
                 Dim esGasto As Boolean = (estadoCargue = "INCAPACIDAD POSIBLE GASTO")
                 Dim queryExiste As String = "
                         SELECT COUNT(*) FROM HISTORIAL_HUSI 
@@ -229,7 +200,6 @@ Public Class DescuadreCaja
                         AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO 
                         AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN
                         AND NO_RADICACION = @NO_RADICACION"
-
                 Using cmdExiste As New SqlCommand(queryExiste, cn)
                     cmdExiste.Parameters.Add("@NO_IDENTIFICACION", SqlDbType.VarChar).Value = noIdentificacion
                     cmdExiste.Parameters.Add("@FECHA_INICIO", SqlDbType.DateTime).Value = fechaInicio
@@ -237,12 +207,9 @@ Public Class DescuadreCaja
                     cmdExiste.Parameters.Add("@NO_RADICACION", SqlDbType.VarChar).Value = noRadicacion
                     existe = Convert.ToInt32(cmdExiste.ExecuteScalar()) > 0
                 End Using
-
                 If (estadoCargue = "NO ESTA REPORTADA EN HISTORIAL" OrElse estadoCargue = "INCAPACIDAD POSIBLE GASTO") AndAlso observaciones.Contains("SIN REGISTRO CLIENTE") Then
                     fechaAcumula = If(IsDBNull(dr("FECHA_PAGO_CONTABILIZACIÓN")), DBNull.Value, dr("FECHA_PAGO_CONTABILIZACIÓN"))
                     valorContabilidad = If(IsDBNull(dr("VALOR_APROBADO")), 0, dr("VALOR_APROBADO"))
-
-                    ' Construir SECUENCIAL_KACTUS solo para "NO ESTA REPORTADA EN HISTORIAL"
                     If estadoCargue = "NO ESTA REPORTADA EN HISTORIAL" AndAlso String.IsNullOrWhiteSpace(secuencialKactus) Then
                         Dim rcHusi As String = If(IsDBNull(dr("RC_HUSI")), String.Empty, dr("RC_HUSI").ToString())
                         Dim ultimos4Digitos As String = noIdentificacion
@@ -252,11 +219,9 @@ Public Class DescuadreCaja
                         secuencialFinal = rcHusi & ultimos4Digitos
                     End If
                 ElseIf esGasto Then
-                    ' Caso GASTO: usar valores de HISTORIAL_HUSI_NOENCONTRADAS
                     fechaAcumula = If(IsDBNull(dr("FECHA_PAGO_CONTABILIZACIÓN")), DBNull.Value, dr("FECHA_PAGO_CONTABILIZACIÓN"))
                     valorContabilidad = If(IsDBNull(dr("VALOR_APROBADO")), 0, dr("VALOR_APROBADO"))
                 Else
-                    ' Caso normal: obtener FECHA_ACUMULA desde HISTORIAL_HUSI original
                     Dim sqlFecha As String = "
                     SELECT TOP 1 FECHA_ACUMULA 
                     FROM HISTORIAL_HUSI 
@@ -274,47 +239,50 @@ Public Class DescuadreCaja
                     End If
                     valorContabilidad = 0
                 End If
-
                 ' --- Determinar estado final ---
                 Dim estadoFinal As String = If(IsDBNull(dr("ESTADO_FINAL_PROCESO")), String.Empty, dr("ESTADO_FINAL_PROCESO").ToString())
                 Dim estadoCargueInicial As String = If(IsDBNull(dr("ESTADO_CARGUE_INICIAL")), String.Empty, dr("ESTADO_CARGUE_INICIAL").ToString())
-
                 If observaciones.Contains("DOBLE PAGO_EPS_ARL") Then
                     estadoFinal = "DP"
                 ElseIf esGasto Then
-                    ' Para GASTO: cambiar estado a PAGADA
                     estadoFinal = "PAGADA"
                     estadoCargueInicial = "GASTO"
                 ElseIf (estadoCargue = "NO ESTA REPORTADA EN HISTORIAL" OrElse estadoCargue = "INCAPACIDAD POSIBLE GASTO") AndAlso observaciones.Contains("SIN REGISTRO CLIENTE") Then
-                    ' Cambiar a PAGADA para casos SIN REGISTRO CLIENTE
                     estadoFinal = "PAGADA"
                 End If
-
                 If Not existe Then
+                    If estadoCargue = "NO ESTA REPORTADA EN HISTORIAL" AndAlso observaciones.Contains("SIN REGISTRO CLIENTE") Then
+                        Dim noIdStr As String = dr("NO_IDENTIFICACION").ToString()
+                        Dim ultimos4 As String = If(noIdStr.Length >= 4, noIdStr.Substring(noIdStr.Length - 4), noIdStr)
+                        secuencialFinal = dr("RC_HUSI").ToString() & ultimos4
+                        fechaAcumula = dr("FECHA_PAGO_CONTABILIZACIÓN")
+                        valorContabilidad = dr("VALOR_APROBADO")
+                        estadoFinal = "PAGADA"
+                    End If
                     ' --- INSERTAR: Registro no existe en HISTORIAL_HUSI ---
                     Dim queryInsert As String = "
-                INSERT INTO HISTORIAL_HUSI
-                (EPS, ANO_RECEPCION, NO_RADICACION, SECUENCIAL_KACTUS, NO_IDENTIFICACION, 
-                 APELLIDOS_NOMBRES, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, 
-                 DIAS_INCAPACIDAD, NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, 
-                 VALOR_HUSI, VALOR_AJUSTE, DIAS_RECONOCIDOS, VALOR_APROBADO, 
-                 FECHA_PAGO_CONTABILIZACIÓN, RC_HUSI, DIF_VALOR_EPS_HUSI, 
-                 VALOR_DIFERENCIA_EPS_CONTABILIDAD, ESTADO_FINAL_PROCESO, 
-                 ESTADO_CARGUE_INICIAL, PERIODO_PLANTILLA, OBSERVACIONES, 
-                 NIT, VALOR_CONTABILIDAD, DIAS_CONTABILIDAD, 
-                 DIFERENCIA_HUSI_CONTABILIDAD, FECHA_ACUMULA, 
-                 FECHA_AJUSTE_CONTABILIDAD, ORIGEN)
-                VALUES
-                (@EPS, @ANO_RECEPCION, @NO_RADICACION, @SECUENCIAL_KACTUS, @NO_IDENTIFICACION, 
-                 @APELLIDOS_NOMBRES, @FECHA_INICIO_INCAPACIDAD, @FECHA_FIN_INCAPACIDAD, 
-                 @DIAS_INCAPACIDAD, @NO_INCAPACIDAD, @TIPO_INCAPACIDAD, @CONTINGENCIA, 
-                 @VALOR_HUSI, @VALOR_AJUSTE, @DIAS_RECONOCIDOS, @VALOR_APROBADO, 
-                 @FECHA_PAGO_CONTABILIZACIÓN, @RC_HUSI, @DIF_VALOR_EPS_HUSI, 
-                 @VALOR_DIFERENCIA_EPS_CONTABILIDAD, @ESTADO_FINAL_PROCESO, 
-                 @ESTADO_CARGUE_INICIAL, @PERIODO_PLANTILLA, @OBSERVACIONES, 
-                 @NIT, @VALOR_CONTABILIDAD, @DIAS_CONTABILIDAD, 
-                 @DIFERENCIA_HUSI_CONTABILIDAD, @FECHA_ACUMULA, 
-                 @FECHA_AJUSTE_CONTABILIDAD, @ORIGEN)"
+                            INSERT INTO HISTORIAL_HUSI
+                            (EPS, ANO_RECEPCION, NO_RADICACION, SECUENCIAL_KACTUS, NO_IDENTIFICACION, 
+                             APELLIDOS_NOMBRES, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, 
+                             DIAS_INCAPACIDAD, NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, 
+                             VALOR_HUSI, VALOR_AJUSTE, DIAS_RECONOCIDOS, VALOR_APROBADO, 
+                             FECHA_PAGO_CONTABILIZACIÓN, RC_HUSI, DIF_VALOR_EPS_HUSI, 
+                             VALOR_DIFERENCIA_EPS_CONTABILIDAD, ESTADO_FINAL_PROCESO, 
+                             ESTADO_CARGUE_INICIAL, PERIODO_PLANTILLA, OBSERVACIONES, 
+                             NIT, VALOR_CONTABILIDAD, DIAS_CONTABILIDAD, 
+                             DIFERENCIA_HUSI_CONTABILIDAD, FECHA_ACUMULA, 
+                             FECHA_AJUSTE_CONTABILIDAD, ORIGEN)
+                            VALUES
+                            (@EPS, @ANO_RECEPCION, @NO_RADICACION, @SECUENCIAL_KACTUS, @NO_IDENTIFICACION, 
+                             @APELLIDOS_NOMBRES, @FECHA_INICIO_INCAPACIDAD, @FECHA_FIN_INCAPACIDAD, 
+                             @DIAS_INCAPACIDAD, @NO_INCAPACIDAD, @TIPO_INCAPACIDAD, @CONTINGENCIA, 
+                             @VALOR_HUSI, @VALOR_AJUSTE, @DIAS_RECONOCIDOS, @VALOR_APROBADO, 
+                             @FECHA_PAGO_CONTABILIZACIÓN, @RC_HUSI, @DIF_VALOR_EPS_HUSI, 
+                             @VALOR_DIFERENCIA_EPS_CONTABILIDAD, @ESTADO_FINAL_PROCESO, 
+                             @ESTADO_CARGUE_INICIAL, @PERIODO_PLANTILLA, @OBSERVACIONES, 
+                             @NIT, @VALOR_CONTABILIDAD, @DIAS_CONTABILIDAD, 
+                             @DIFERENCIA_HUSI_CONTABILIDAD, @FECHA_ACUMULA, 
+                             @FECHA_AJUSTE_CONTABILIDAD, @ORIGEN)"
                     Using cmdInsert As New SqlCommand(queryInsert, cn)
                         cmdInsert.Parameters.AddWithValue("@EPS", dr("EPS"))
                         cmdInsert.Parameters.AddWithValue("@ANO_RECEPCION", dr("ANO_RECEPCION"))
@@ -349,10 +317,8 @@ Public Class DescuadreCaja
                         cmdInsert.Parameters.AddWithValue("@ORIGEN", DBNull.Value)
                         cmdInsert.ExecuteNonQuery()
                     End Using
-
                     ScriptManager.RegisterStartupScript(Me, Me.GetType(), "ok", "alert('Registro insertado correctamente en HISTORIAL_HUSI');", True)
                 Else
-                    ' --- ACTUALIZAR: Registro existe en HISTORIAL_HUSI (solo para GASTO) ---
                     If esGasto Then
                         Dim queryUpdate As String = "
                     UPDATE HISTORIAL_HUSI SET
@@ -367,7 +333,6 @@ Public Class DescuadreCaja
                     AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO
                     AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN
                     AND NO_RADICACION = @NO_RADICACION"
-
                         Using cmdUpdate As New SqlCommand(queryUpdate, cn)
                             cmdUpdate.Parameters.AddWithValue("@DIAS_RECONOCIDOS", dr("DIAS_RECONOCIDOS"))
                             cmdUpdate.Parameters.AddWithValue("@VALOR_APROBADO", dr("VALOR_APROBADO"))
@@ -382,15 +347,12 @@ Public Class DescuadreCaja
                             cmdUpdate.Parameters.AddWithValue("@NO_RADICACION", noRadicacion)
                             cmdUpdate.ExecuteNonQuery()
                         End Using
-
                         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "ok", "alert('Registro actualizado correctamente en HISTORIAL_HUSI (GASTO aplicado)');", True)
                     Else
                         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "existe", "alert('El registro ya existe en HISTORIAL_HUSI');", True)
                         Return
                     End If
                 End If
-
-                ' --- Eliminar de no encontradas ---
                 Dim queryDelete As String = "
                 DELETE FROM HISTORIAL_HUSI_NOENCONTRADAS
                 WHERE NO_IDENTIFICACION = @NO_IDENTIFICACION
@@ -404,10 +366,8 @@ Public Class DescuadreCaja
                     cmdDelete.Parameters.AddWithValue("@NO_RADICACION", noRadicacion)
                     cmdDelete.ExecuteNonQuery()
                 End Using
-
                 ' Recargar los datos después de la operación
                 cargarListadoConTabs()
-
             End Using
         Catch ex As Exception
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "err", "alert('Error: " & ex.Message.Replace("'", "") & "');", True)
@@ -433,7 +393,6 @@ Public Class DescuadreCaja
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub OcultarControles(ByVal controls As System.Web.UI.ControlCollection, ByVal prefijos As String())
         For Each ctrl As System.Web.UI.Control In controls
             If ctrl.ID IsNot Nothing Then
@@ -444,14 +403,12 @@ Public Class DescuadreCaja
                     End If
                 Next
             End If
-
             If ctrl.HasControls() Then
                 OcultarControles(ctrl.Controls, prefijos)
             End If
         Next
     End Sub
 #End Region
-
 #Region "Control Error - Advertencia"
     Private Sub reportarError(ByVal pi_sError As String)
         Try
@@ -464,7 +421,6 @@ Public Class DescuadreCaja
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarError()
         Try
             Me.lblError.Visible = False
@@ -487,7 +443,6 @@ Public Class DescuadreCaja
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarAdvertencia()
         Try
             Me.lblAdvertencia.Visible = False
@@ -498,7 +453,6 @@ Public Class DescuadreCaja
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub reportarExito(ByVal pi_sMensaje As String)
         Try
             Me.lblExito.Text = pi_sMensaje
@@ -510,7 +464,6 @@ Public Class DescuadreCaja
             Me.imgExito.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarExito()
         Try
             Me.lblExito.Visible = False

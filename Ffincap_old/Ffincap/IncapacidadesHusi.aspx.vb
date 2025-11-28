@@ -120,18 +120,15 @@ Public Class IncapacidadesHusi
                 ORDER BY 
                     CASE WHEN TRY_CAST(LEFT(h.SECUENCIAL_KACTUS, CHARINDEX('-', h.SECUENCIAL_KACTUS + '-') - 1) AS INT) IS NOT NULL THEN 0 ELSE 1 END,
                     SUM(TRY_CAST(h.DIAS_RECONOCIDOS AS FLOAT)) DESC"
-
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No se encontraron datos para el secuencial: " & secKactus)
                 Exit Sub
             End If
             Dim firstRow As DataRow = ds.Tables(0).Rows(0)
-
             ' ======= Verificar si ESTADO_FINAL_PROCESO es "DP" =======
             Dim estadoFinalProceso As String = GetSafeString(firstRow("ESTADO_FINAL_PROCESO")).Trim().ToUpper()
             Dim esEstadoDP As Boolean = (estadoFinalProceso = "DP")
-
             ' ======= Asignar valores a los campos =======
             txtNumRadicado.Text = GetSafeString(firstRow("NO_RADICACION"))
             txtNumKactus.Text = GetSafeString(firstRow("SECUENCIAL_KACTUS"))
@@ -149,11 +146,10 @@ Public Class IncapacidadesHusi
             Dim valorContabilidad As Integer = GetSafeInt(firstRow("VALOR_CONTABILIDAD"))
             Dim valorIncap As Integer = GetSafeInt(firstRow("VALOR_HUSI"))
             Dim valorAjuste As Integer = GetSafeInt(firstRow("VALOR_AJUSTE"))
-            txtValorContab.Text = String.Format("{0:n0}", valorIncap)
+            txtValorContab.Text = GetSafeString(firstRow("VALOR_CONTABILIDAD"))
             txtValIncap.Text = String.Format("{0:n0}", valorIncap)
             txtValAjuste.Text = String.Format("{0:n0}", valorAjuste)
             txtDiasRec.Text = GetSafeInt(firstRow("DIAS_RECONOCIDOS")).ToString()
-
             ' ======= Calcular total aprobado =======
             Dim totalAprobado As Integer = 0
             For Each row As DataRow In ds.Tables(0).Rows
@@ -161,32 +157,27 @@ Public Class IncapacidadesHusi
             Next
             txtValAprobado.Text = String.Format("{0:n0}", totalAprobado)
             txtTramiteHusi.Text = GetSafeString(firstRow("ESTADO_FINAL_PROCESO"))
-
             ' ======= Valor aplicar =======
             Dim valorAplicar As Integer = totalAprobado - valorContabilidad
             If valorAplicar < 0 Then
                 valorAplicar = 0
             End If
             txtValorAplicar.Text = String.Format("{0:n0}", valorAplicar)
-
             If valorAplicar > 0 Then
                 txtValorAplicar.BackColor = Drawing.Color.LightGreen
             ElseIf valorAplicar = 0 Then
                 txtValorAplicar.BackColor = Drawing.Color.White
             End If
-
             Dim valorDiferenci As Integer = totalAprobado - valorContabilidad
             txtDifContabilidad.Text = String.Format("{0:n0}", valorDiferenci)
             txtObservacion.Text = GetSafeString(firstRow("OBSERVACIONES"))
             txtNumRadicado.Enabled = False
             txtNumIdentificacion.Enabled = False
-
             If (totalAprobado <= 0 OrElse valorContabilidad <= 0) Then
                 panelPagosEps.Visible = False
             Else
                 panelPagosEps.Visible = True
             End If
-
             ' ======= Otros radicados relacionados =======
             If ds.Tables(0).Rows.Count > 1 Then
                 Dim otherRows As New DataTable()
@@ -229,36 +220,29 @@ Public Class IncapacidadesHusi
                 GridView1.DataBind()
                 otrosRadicadosContainer.Visible = False
             End If
-
             Dim origen As String = GetSafeString(firstRow("ORIGEN")).Trim().ToUpper()
-
             ' ======= SI ESTADO_FINAL_PROCESO = "DP", NO consultar CONTABILIDAD =======
             ' Cuando es DP, mantener valores de HISTORIAL_HUSI (ya están asignados arriba)
             If Not esEstadoDP Then
-                ' Solo ejecutar consultas de CONTABILIDAD si NO es DP
                 If origen = "EXCEL" Then
                     txtValIncap.Text = 0
                 Else
-                    ' Consultas de CONTABILIDAD solo cuando NO es DP
                     Dim sqlAjuste As String =
-                "SELECT SUM(CAST(VALOR AS FLOAT)) AS Total_Excel " &
-                "FROM CONTABILIDAD " &
-                "WHERE SECUENCIAL_INCAPACIDAD = '" & secKactus & "' " &
-                "AND (CONCEPTO = '223' OR CONCEPTO = '224' OR CONCEPTO = '225')"
-
+                        "SELECT SUM(CAST(VALOR AS FLOAT)) AS Total_Excel " &
+                        "FROM CONTABILIDAD " &
+                        "WHERE SECUENCIAL_INCAPACIDAD = '" & secKactus & "' OR NUMERO_INCAPACIDAD ='" & secKactus & "'" &
+                        "AND (CONCEPTO = '223' OR CONCEPTO = '224' OR CONCEPTO = '225')"
                     Dim dsAjuste As DataSet = cls.CrearDS(sqlAjuste)
                     Dim totalAjuste As Decimal = 0
                     If dsAjuste IsNot Nothing AndAlso dsAjuste.Tables.Count > 0 AndAlso dsAjuste.Tables(0).Rows.Count > 0 Then
                         totalAjuste = GetSafeDecimal(dsAjuste.Tables(0).Rows(0)("Total_Excel"))
                     End If
                     txtValAjuste.Text = String.Format("{0:n0}", totalAjuste)
-
                     Dim sqlContab As String =
-                "SELECT SUM(CAST(VALOR AS FLOAT)) AS Total_Excel " &
-                "FROM CONTABILIDAD " &
-                "WHERE SECUENCIAL_INCAPACIDAD = '" & secKactus & "' " &
-                "AND (CONCEPTO = '23' OR CONCEPTO = '24' OR CONCEPTO = '25')"
-
+                            "SELECT SUM(CAST(VALOR AS FLOAT)) AS Total_Excel " &
+                            "FROM CONTABILIDAD " &
+                            "WHERE SECUENCIAL_INCAPACIDAD = '" & secKactus & "' OR NUMERO_INCAPACIDAD ='" & secKactus & "'" &
+                            "AND (CONCEPTO = '23' OR CONCEPTO = '24' OR CONCEPTO = '25')"
                     Dim dsContab As DataSet = cls.CrearDS(sqlContab)
                     Dim totalContab As Decimal = 0
                     If dsContab IsNot Nothing AndAlso dsContab.Tables.Count > 0 AndAlso dsContab.Tables(0).Rows.Count > 0 Then
@@ -267,7 +251,6 @@ Public Class IncapacidadesHusi
                     txtValorContab.Text = String.Format("{0:n0}", totalContab)
                 End If
             End If
-
         Catch ex As Exception
             reportarError("Error en cargarDetalle: " & ex.Message)
         End Try
@@ -312,7 +295,7 @@ Public Class IncapacidadesHusi
     End Sub
     Private Sub CargarContabilidad()
         Dim secKactus As String = Session("SecKactus")
-        Dim sql As String = "SELECT * FROM CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '" & secKactus & "' ORDER BY FECHA_ACUMULA ASC"
+        Dim sql As String = "SELECT * FROM CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '" & secKactus & "' OR NUMERO_INCAPACIDAD= '" & secKactus & "' ORDER BY FECHA_ACUMULA ASC"
         Dim ds As DataSet = cls.CrearDS(sql)
         gvContabilidad.DataSource = ds
         gvContabilidad.DataBind()
@@ -485,10 +468,9 @@ Public Class IncapacidadesHusi
             End If
 
         ElseIf e.Row.RowType = DataControlRowType.Footer Then
-            e.Row.Cells(1).Text = "TOTALES:"
-            e.Row.Cells(2).Text = totalCantidad.ToString()
-            e.Row.Cells(3).Text = String.Format("{0:N0}", totalValor)
-            e.Row.Cells(1).HorizontalAlign = HorizontalAlign.Right
+            e.Row.Cells(2).Text = "TOTALES:"
+            e.Row.Cells(3).Text = totalCantidad.ToString()
+            e.Row.Cells(4).Text = String.Format("{0:N0}", totalValor)
             e.Row.Font.Bold = True
         End If
     End Sub

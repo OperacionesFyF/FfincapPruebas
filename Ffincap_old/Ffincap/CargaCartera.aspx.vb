@@ -6,17 +6,14 @@ Imports System.Web.UI.WebControls
 Imports Azure.Identity
 Imports ClosedXML.Excel
 Imports Microsoft.Graph
-
 Public Class CargaCartera
     Inherits System.Web.UI.Page
-
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
 #End Region
-
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
@@ -28,7 +25,6 @@ Public Class CargaCartera
         End Try
     End Sub
 #End Region
-
 #Region "Acciones objetos"
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
@@ -38,7 +34,6 @@ Public Class CargaCartera
         End Try
     End Sub
 #End Region
-
 #Region "Funciones usuario"
     Private Sub cargarArchivo()
         Try
@@ -143,15 +138,11 @@ Public Class CargaCartera
             RegistrarLog(fechaActual, $" Línea incompleta: {line}", "ERROR", partes(0))
             Exit Sub
         End If
-
         Dim reciboCaja = partes(0).Trim()
         Dim nit = partes(1).Trim()
         Dim fechaPago = partes(2).Trim()
         Dim nombreEntidad = partes(3).Trim()
         Dim valorReportadoStr = partes(4).Trim()
-
-        ' ? VALIDACIÓN: Verificar si el CSV contiene SECUENCIAL_INCAPACIDAD (posición 5 o más)
-        ' Si el secuencial tiene guión (-), OMITIR el registro
         If partes.Length > 5 Then
             Dim secuencialIncapacidad As String = partes(5).Trim()
             If secuencialIncapacidad.Contains("-") Then
@@ -161,7 +152,6 @@ Public Class CargaCartera
                 Exit Sub
             End If
         End If
-
         Dim fechaAcumula As DateTime
         If Not DateTime.TryParse(fechaPago, fechaAcumula) Then
             numEmpleadosNoCargas += 1
@@ -169,9 +159,7 @@ Public Class CargaCartera
             RegistrarLog(fechaActual, $" Fecha inválida para recibo {reciboCaja}: {fechaPago}", "ERROR", reciboCaja)
             Exit Sub
         End If
-
         Dim valorReportado As Decimal = ParsearValorMonetario(valorReportadoStr)
-
         Dim resultado As String = ""
         Dim mensaje As String = ""
         Try
@@ -187,7 +175,6 @@ Public Class CargaCartera
                     cmd.Parameters.AddWithValue("@ValorReportado", valorReportado)
                     cmd.Parameters.AddWithValue("@Usuario", If(Session("usuario"), "SISTEMA"))
                     conn.Open()
-
                     Using reader As SqlDataReader = cmd.ExecuteReader()
                         If reader.Read() Then
                             resultado = reader("Resultado").ToString()
@@ -196,7 +183,6 @@ Public Class CargaCartera
                     End Using
                 End Using
             End Using
-
             If resultado = "EXITOSO" Then
                 empleadosCargaExitosas += 1
                 Dim valorHUSI As Decimal = CalcularValorHUSI(reciboCaja)
@@ -222,8 +208,6 @@ Public Class CargaCartera
             RegistrarLog(fechaActual, $"Error procesando recibo {reciboCaja}: {ex.Message}", "ERROR", reciboCaja)
         End Try
     End Sub
-
-
     Private Function CrearTablaResumen() As DataTable
         Dim dt As New DataTable()
         dt.Columns.AddRange({
@@ -260,7 +244,6 @@ Public Class CargaCartera
     End Sub
     Private Sub AgregarCoincidencias(numrad As String, dtCoincidencias As DataTable)
         Try
-            ' ? CORREGIDO: Nombre completo de tabla HISTORIAL_HUSI
             Dim sql As String = $"
             WITH Coincidencias AS (
                 SELECT R.NUMERO_IDENTIFICACION, R.NO_RADICACION,
@@ -300,7 +283,6 @@ Public Class CargaCartera
             "ERROR", numrad)
         End Try
     End Sub
-
     Private Function CalcularValorHUSI(reciboCaja As String) As Decimal
         Try
             Dim sql As String = $"
@@ -325,11 +307,9 @@ Public Class CargaCartera
     Private Function ParsearValorMonetario(valor As String) As Decimal
         Try
             If String.IsNullOrWhiteSpace(valor) Then Return 0D
-
             If valor.Contains("-") Then
                 Return 0D
             End If
-
             Dim resultado As Decimal = 0D
             Dim valorLimpio As String = valor.Replace(".", "").Replace(",", "").Replace("$", "").Replace(" ", "").Trim()
             Decimal.TryParse(valorLimpio, resultado)
@@ -343,7 +323,6 @@ Public Class CargaCartera
         If valorReportado > valorHUSI Then Return "VALOR REPORTADO"
         Return "IGUALES"
     End Function
-
     Private Function GenerarExcel(dt As DataTable, nombreArchivo As String, nombreHoja As String) As String
         Try
             Dim rutaExcel As String = Server.MapPath($"~/Upload/{nombreArchivo}")
@@ -379,12 +358,10 @@ Public Class CargaCartera
                 $"Error actualizando interfaz: {ex.Message}", "ERROR", "SISTEMA")
         End Try
     End Sub
-    ' ============= MÉTODOS DE CORREO (SIN CAMBIOS) =============
     Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
         Try
             sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo"
             Dim ds As DataSet = cls.CrearDS(sql)
-
             Dim tenantId As String = ""
             Dim clientId As String = ""
             Dim clientSecret As String = ""
@@ -405,50 +382,38 @@ Public Class CargaCartera
             Throw
         End Try
     End Function
-
     Private Async Function EnviarCorreoOAuth2(total As Integer, exitosos As Integer, errores As Integer,
         radicacionesError As String, diferenciasHtml As String, rutaExcel As String,
         rutaCoincidenciasExcel As String) As Task
-
         Dim fechaLog As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")
-
         Try
             RegistrarLog(fechaLog, "?? Paso 1: Obteniendo GraphClient...", "INFO", "12001")
             Dim graphClient = Await GetGraphClient().ConfigureAwait(False)
-
             RegistrarLog(fechaLog, "?? Paso 2: Obteniendo correos...", "INFO", "12002")
-
             Dim correoRemitente As String = ""
             Dim correoDestinatario As String = ""
-
             sql = "SELECT TOP 1 Correo FROM " & database & "..ConfiguracionCorreo"
             Dim dsConfig = cls.CrearDS(sql)
-
             If dsConfig IsNot Nothing AndAlso dsConfig.Tables.Count > 0 AndAlso dsConfig.Tables(0).Rows.Count > 0 Then
                 correoRemitente = dsConfig.Tables(0).Rows(0)("Correo").ToString().Trim()
                 RegistrarLog(fechaLog, $"? Correo remitente (M365): {correoRemitente}", "INFO", "12003")
             End If
-
             If Session("Email") IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(Session("Email").ToString()) Then
                 correoDestinatario = Session("Email").ToString().Trim()
                 RegistrarLog(fechaLog, $"? Destinatario desde sesión: {correoDestinatario}", "INFO", "12005")
             Else
                 Dim sqlUsuario As String = $"SELECT TOP 1 Email FROM {database}..Usuarios WHERE Usuario = '{If(Session("usuario"), "ADMIN")}'"
                 Dim dsUsuario = cls.CrearDS(sqlUsuario)
-
                 If dsUsuario IsNot Nothing AndAlso dsUsuario.Tables.Count > 0 AndAlso dsUsuario.Tables(0).Rows.Count > 0 Then
                     correoDestinatario = dsUsuario.Tables(0).Rows(0)("Email").ToString()
                     RegistrarLog(fechaLog, $"? Destinatario desde BD: {correoDestinatario}", "INFO", "12007")
                 End If
             End If
-
             If String.IsNullOrWhiteSpace(correoDestinatario) Then
                 RegistrarLog(fechaLog, "? ERROR: No se pudo determinar destinatario", "ERROR", "12008")
                 Return
             End If
-
             RegistrarLog(fechaLog, "?? Paso 3: Construyendo mensaje...", "INFO", "12009")
-
             Dim mensaje As New Microsoft.Graph.Models.Message With {
                 .Subject = "Servicio de Alertas y Notificaciones F & F Consultores - Carga de Cartera",
                 .Body = New Microsoft.Graph.Models.ItemBody With {
@@ -498,12 +463,9 @@ Public Class CargaCartera
                     }
                 }
             }
-
             RegistrarLog(fechaLog, "? Mensaje construido correctamente", "INFO", "12010")
-
             RegistrarLog(fechaLog, "?? Paso 4: Adjuntando archivos Excel...", "INFO", "12011")
             mensaje.Attachments = New List(Of Microsoft.Graph.Models.Attachment)()
-
             If Not String.IsNullOrEmpty(rutaExcel) AndAlso File.Exists(rutaExcel) Then
                 Try
                     Dim bytes = File.ReadAllBytes(rutaExcel)
@@ -531,21 +493,15 @@ Public Class CargaCartera
                     RegistrarLog(fechaLog, $"?? Error adjuntando {rutaCoincidenciasExcel}: {attachEx.Message}", "WARNING", "12015")
                 End Try
             End If
-
             RegistrarLog(fechaLog, $"?? Paso 5: Enviando correo DESDE {correoRemitente} PARA {correoDestinatario}...", "INFO", "12016")
-
             Try
                 Dim sendMailBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
                     .Message = mensaje,
                     .SaveToSentItems = True
                 }
-
                 RegistrarLog(fechaLog, "?? Ejecutando PostAsync...", "INFO", "12017")
-
                 Await graphClient.Users(correoRemitente).SendMail.PostAsync(sendMailBody).ConfigureAwait(False)
-
                 RegistrarLog(fechaLog, $"? ¡CORREO ENVIADO! De: {correoRemitente} ? Para: {correoDestinatario}", "SUCCESS", "12018")
-
             Catch postEx As Exception
                 RegistrarLog(fechaLog, $"? Error en PostAsync: {postEx.GetType().Name} - {postEx.Message}", "ERROR", "12019")
                 If postEx.InnerException IsNot Nothing Then
@@ -568,15 +524,12 @@ Public Class CargaCartera
             Throw
         End Try
     End Function
-
 #End Region
-
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
         Try
             Dim prefijos As String() = {"lbl", "txt", "img", "tbl", "btn", "ddl", "gv", "mvi", "check"}
             Dim content As System.Web.UI.Control = Page.FindControl("ContentPlaceHolder2")
-
             If content IsNot Nothing Then
                 OcultarControles(content.Controls, prefijos)
             End If
@@ -584,7 +537,6 @@ Public Class CargaCartera
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub OcultarControles(ByVal controls As System.Web.UI.ControlCollection, ByVal prefijos As String())
         For Each ctrl As System.Web.UI.Control In controls
             If ctrl.ID IsNot Nothing Then
@@ -597,14 +549,12 @@ Public Class CargaCartera
                     End If
                 Next
             End If
-
             If ctrl.HasControls() Then
                 OcultarControles(ctrl.Controls, prefijos)
             End If
         Next
     End Sub
 #End Region
-
 #Region "Control Error - Advertencia"
     Private Sub reportarError(ByVal pi_sError As String)
         Try

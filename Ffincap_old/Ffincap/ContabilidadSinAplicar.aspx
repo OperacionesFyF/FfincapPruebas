@@ -2,6 +2,8 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/forms.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
     <style type="text/css">
 .grdConfi td {
     position: relative;
@@ -302,7 +304,7 @@
         <tr>
             <td align="center"> 
                 <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="19" CssClass="Grilla" DataKeyNames="SECUENCIAL_INCAPACIDAD" 
-                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="8" Width="80%" AllowPaging="True" AllowSorting="True" 
+                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="8" Width="85%" AllowPaging="True" AllowSorting="True" 
                     OnPageIndexChanging="grdConfi_PageIndexChanging" OnRowEditing="grdConfi_RowEditing" OnRowUpdating="grdConfi_RowUpdating" OnRowCancelingEdit="grdConfi_RowCancelingEdit">
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
@@ -347,10 +349,36 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:CommandField ShowEditButton="True" HeaderText="Acciones" ButtonType="Button">
-                                <HeaderStyle HorizontalAlign="Center" />
-                                <ItemStyle HorizontalAlign="Center" />
-                            </asp:CommandField>
+                        <asp:BoundField DataField="NUMERO_INCAPACIDAD" HeaderText="NUMERO_INCAPACIDAD">
+                         <HeaderStyle HorizontalAlign="Center" />
+                         <ItemStyle HorizontalAlign="Center" />
+                     </asp:BoundField>
+                       <asp:TemplateField HeaderText="Acciones">
+    <ItemTemplate>
+        <asp:LinkButton ID="btnEditar" runat="server" CommandName="Edit" CssClass="btnIcono" ToolTip="Editar">
+            <i class="fa-solid fa-pen-to-square"></i>
+        </asp:LinkButton>
+
+        <asp:LinkButton ID="btnAsociar" runat="server" CommandName="Asociar"
+            CommandArgument='<%# Eval("SECUENCIAL_INCAPACIDAD") %>' CssClass="btnIcono" ToolTip="Asociar">
+            <i class="fa-solid fa-link"></i>
+        </asp:LinkButton>
+    </ItemTemplate>
+
+    <EditItemTemplate>
+        <asp:LinkButton ID="btnActualizar" runat="server" CommandName="Update" CssClass="btnIcono" ToolTip="Actualizar">
+            <i class="fa-solid fa-check"></i>
+        </asp:LinkButton>
+
+        <asp:LinkButton ID="btnCancelar" runat="server" CommandName="Cancel" CssClass="btnIcono" ToolTip="Cancelar">
+            <i class="fa-solid fa-xmark"></i>
+        </asp:LinkButton>
+    </EditItemTemplate>
+
+    <HeaderStyle HorizontalAlign="Center" />
+    <ItemStyle HorizontalAlign="Center" />
+</asp:TemplateField>
+    
                     </Columns>
                     <FooterStyle CssClass="footer" />
                     <HeaderStyle HorizontalAlign="Center" />

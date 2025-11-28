@@ -679,6 +679,7 @@
     style="margin: 0 auto; width: auto;">
 
             <Columns>
+               <asp:BoundField DataField="SECUENCIAL_INCAPACIDAD" HeaderText="Secuencial" />
                 <asp:BoundField DataField="CONCEPTO" HeaderText="Concepto" />
                 <asp:BoundField DataField="NOMBRE_CONCEPTO" HeaderText="Nombre Concepto" />
                 <asp:BoundField DataField="CANTIDAD" HeaderText="Cantidad" />

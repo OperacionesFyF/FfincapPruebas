@@ -7,7 +7,6 @@ Imports System.Threading.Tasks
 Imports AjaxControlToolkit.HtmlEditor.ToolbarButtons
 Imports Azure.Identity
 Imports Microsoft.Graph
-
 Public Class VerificarCodigo
     Inherits System.Web.UI.Page
     Dim cls As New clsDatos
@@ -16,9 +15,7 @@ Public Class VerificarCodigo
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As EventArgs) Handles Me.Load
         System.Diagnostics.Debug.WriteLine("ID de sesión en VerificarCodigo: " & Session.SessionID)
-
         If Not IsPostBack Then
-
             If Session("CodigoVerificacion") Is Nothing OrElse Session("UsuarioValidado") Is Nothing Then
                 lblMensaje.Text = "Error: Sesión expirada o inválida."
                 Response.Redirect("~/Login.aspx", False)
@@ -26,7 +23,6 @@ Public Class VerificarCodigo
             End If
         End If
     End Sub
-
     Protected Sub btnVerificar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnVerificar.Click
         Try
             Dim codigoIngresado As String = txtCodigo.Text.Trim()
@@ -38,12 +34,10 @@ Public Class VerificarCodigo
                 Session("CodigoVerificacion") = Nothing
                 Return
             End If
-
             If codigoIngresado = codigoCorrecto Then
                 Session("Autenticado") = True
                 Session("CodigoVerificacion") = Nothing
                 Session("CodigoExpiracion") = Nothing
-
                 Dim perfil As String = If(Session("perfil") IsNot Nothing, Session("perfil").ToString(), "")
                 Dim nombre As String = If(Session("nombre") IsNot Nothing, Session("nombre").ToString(), "")
                 Dim empresa As String = If(Session("empresa") IsNot Nothing, Session("empresa").ToString(), "")
@@ -57,16 +51,12 @@ Public Class VerificarCodigo
                 Session("EmpresaSelec") = EmpresaS
                 Response.Redirect("~/VentanaInicialModal.aspx", False)
                 Context.ApplicationInstance.CompleteRequest()
-
-
             Else
                 lblMensaje.Text = "Código incorrecto. Inténtelo nuevamente."
                 txtCodigo.Text = ""
                 System.Diagnostics.Debug.WriteLine("Autenticación Fallida")
             End If
-
         Catch ex As ThreadAbortException
-            ' Ignorar esta excepción porque Response.Redirect la causa normalmente
             System.Diagnostics.Debug.WriteLine("ThreadAbortException detectada y manejada.")
         Catch ex As Exception
             lblMensaje.Text = "Ocurrió un error en la verificación."
@@ -80,70 +70,53 @@ Public Class VerificarCodigo
                 lblMensaje.Text = "La sesión ha expirado. Vuelva a iniciar sesión para reenviar el código."
                 Return
             End If
-
             Session("MostrarMenu") = "1"
             Dim nuevoCodigo As String = New Random().Next(100000, 999999).ToString()
             Session("CodigoVerificacion") = nuevoCodigo
             Session("CodigoExpiracion") = DateTime.Now.AddMinutes(10)
-
             Dim correoDestino As String = If(Session("Email") IsNot Nothing, Session("Email").ToString(), "")
             Dim nombre As String = If(Session("nombre") IsNot Nothing, Session("nombre").ToString(), "Usuario")
-
             If String.IsNullOrEmpty(correoDestino) Then
                 lblMensaje.Text = "No se encontró el correo del usuario."
                 Return
             End If
-
-
             Await EnviarCorreoOAuth2(correoDestino, nombre, nuevoCodigo)
-
             lblMensaje.Text = "Se ha enviado un nuevo código a su correo."
             System.Diagnostics.Debug.WriteLine("Nuevo código enviado: " & nuevoCodigo)
-
         Catch ex As Exception
             lblMensaje.Text = "Error al reenviar el código. Inténtelo más tarde."
             System.Diagnostics.Debug.WriteLine("Error en btnReenvio_Click: " & ex.Message)
         End Try
     End Sub
-    Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
-
+    Private Async Function GetGraphClient() As Task(Of (Client As GraphServiceClient, CorreoEmisor As String))
         sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo"
         Dim ds As DataSet = cls.CrearDS(sql)
-
-
         Dim tenantId As String = ""
         Dim clientId As String = ""
         Dim clientSecret As String = ""
-
-        Dim Correo As String = ""
-
+        Dim correo As String = ""
         If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
             Dim row As DataRow = ds.Tables(0).Rows(0)
-
             tenantId = row("tenantId").ToString()
             clientId = row("clientId").ToString()
             clientSecret = row("clientSecret").ToString()
-
-            Correo = row("Correo").ToString()
+            correo = row("Correo").ToString()
         Else
-            Me.lblMensaje.Text = "No se encontró configuración de correo en la base de datos."
+            Throw New Exception("No se encontró configuración de correo en la base de datos.")
         End If
-
-        Dim clientSecretCredential As New ClientSecretCredential(
+        Dim credential As New ClientSecretCredential(
         tenantId,
         clientId,
         clientSecret
     )
-
-        Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
-
-        Return graphClient
+        Dim graphClient As New GraphServiceClient(credential, {"https://graph.microsoft.com/.default"})
+        Return (graphClient, correo)
     End Function
-
     Private Async Function EnviarCorreoOAuth2(correoDestino As String, nombre As String, codigo As String) As Task
         Try
-            Dim graphClient = Await GetGraphClient()
-
+            Dim cfg = Await GetGraphClient()
+            Dim graphClient = cfg.Client
+            Dim correoEmisor = cfg.CorreoEmisor
             Dim mensaje As New Microsoft.Graph.Models.Message With {
             .Subject = "Servicio de Alertas y Notificaciones F & F Consultores",
             .Body = New Microsoft.Graph.Models.ItemBody With {
@@ -231,8 +204,7 @@ Public Class VerificarCodigo
         }
 
 
-            Await graphClient.Users(Session("Email")).SendMail.PostAsync(sendMailBody)
-
+            Await graphClient.Users(correoEmisor).SendMail.PostAsync(sendMailBody)
         Catch ex As Exception
 
             Me.lblMensaje.Text = "Error enviando el correo: " & ex.Message

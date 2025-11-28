@@ -98,6 +98,8 @@ Public Class CierreContable
         Dim menoresValores As Decimal = 0D
         Dim totalDP As Decimal = 0D
         Dim Anticipos As Decimal = 0D
+        Dim SRK As Decimal = 0D
+        Dim TROg As Decimal = 0D
 
         If fechaFinPagadas.Year <= 2024 Then
             ' ================= CONSULTAS PARA AÑO 2024 O MENOR =================
@@ -144,7 +146,17 @@ Public Class CierreContable
             FROM {database}..HISPAGOS HI
             INNER JOIN {database}..CARTERA CA ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
             INNER JOIN {database}..RADICACIONES R ON R.NUMRAD = HI.NUMRAD
-            INNER JOIN {database}..HISTORIAL_HUSI H ON H.NO_RADICACION = R.NO_RADICACION
+            INNER JOIN {database}..HISTORIAL_HUSI H  ON (
+                                    -- Cuando NO_RADICACION TIENE valor
+                                    (NULLIF(H.NO_RADICACION, '') IS NOT NULL 
+                                         AND H.NO_RADICACION = R.NO_RADICACION)
+            
+                                    OR
+            
+                                    -- Cuando NO_RADICACION está vacío o NULL
+                                    (NULLIF(H.NO_RADICACION, '') IS NULL 
+                                         AND H.SECUENCIAL_KACTUS = R.TXTMEDTELCTO)
+                                )
             WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
             AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
         ) H"
@@ -176,6 +188,14 @@ Public Class CierreContable
                             AND ESTADO_FINAL_PROCESO = 'PAGADA' AND CONTINGENCIA  LIKE '%maternidad%'"
             Dim dsAn = cls.CrearDS(sqlAnticipo)
             Anticipos = If(IsDBNull(dsAn.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsAn.Tables(0).Rows(0)(0)))
+            Dim sqlSrk As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18))) AS total_valor_aprobado 
+                              FROM {database}..HISTORIAL_HUSI  WHERE OBSERVACIONES='SIN REGISTRO CLIENTE'"
+            Dim dsSRK = cls.CrearDS(sqlSrk)
+            SRK = If(IsDBNull(dsSRK.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsSRK.Tables(0).Rows(0)(0)))
+            Dim sqlOtroG As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18))) AS total_valor_aprobado 
+                              FROM {database}..HISTORIAL_HUSI  WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA'"
+            Dim dsoTROg = cls.CrearDS(sqlOtroG)
+            TROg = If(IsDBNull(dsoTROg.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsoTROg.Tables(0).Rows(0)(0)))
         End If
         Using ms As New MemoryStream()
             Dim writer As New PdfWriter(ms)
@@ -226,6 +246,8 @@ Public Class CierreContable
             AgregarFila(tablaResumen, {"Menores Valores", menoresValores.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Dobles pagos", totalDP.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Anticipo", Anticipos.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
+            AgregarFila(tablaResumen, {"Incapacidades Sin registro ", SRK.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
+            AgregarFila(tablaResumen, {"Otros Ingresos ", TROg.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
 
             document.Add(tablaResumen)
 
@@ -357,7 +379,17 @@ Public Class CierreContable
         FROM {database}..HISPAGOS HI
         INNER JOIN {database}..CARTERA CA ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
         INNER JOIN {database}..RADICACIONES R ON R.NUMRAD = HI.NUMRAD
-        INNER JOIN {database}..HISTORIAL_HUSI H ON H.NO_RADICACION = R.NO_RADICACION
+        INNER JOIN {database}..HISTORIAL_HUSI H  ON (
+                                    -- Cuando NO_RADICACION TIENE valor
+                                    (NULLIF(H.NO_RADICACION, '') IS NOT NULL 
+                                         AND H.NO_RADICACION = R.NO_RADICACION)
+            
+                                    OR
+            
+                                    -- Cuando NO_RADICACION está vacío o NULL
+                                    (NULLIF(H.NO_RADICACION, '') IS NULL 
+                                         AND H.SECUENCIAL_KACTUS = R.TXTMEDTELCTO)
+                                )
         WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
         AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
         GROUP BY H.EPS
@@ -405,7 +437,17 @@ Public Class CierreContable
     FROM {database}..HISPAGOS HI
     INNER JOIN {database}..CARTERA CA ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
     INNER JOIN {database}..RADICACIONES R ON R.NUMRAD = HI.NUMRAD
-    INNER JOIN {database}..HISTORIAL_HUSI H ON H.NO_RADICACION = R.NO_RADICACION
+    INNER JOIN {database}..HISTORIAL_HUSI H  ON (
+                                    -- Cuando NO_RADICACION TIENE valor
+                                    (NULLIF(H.NO_RADICACION, '') IS NOT NULL 
+                                         AND H.NO_RADICACION = R.NO_RADICACION)
+            
+                                    OR
+            
+                                    -- Cuando NO_RADICACION está vacío o NULL
+                                    (NULLIF(H.NO_RADICACION, '') IS NULL 
+                                         AND H.SECUENCIAL_KACTUS = R.TXTMEDTELCTO)
+                                )
     WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
     AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
     GROUP BY 
@@ -612,8 +654,40 @@ Public Class CierreContable
                 Dim wsCXC = wb.Worksheets.Add("CXC")
                 AgregarDatosAHoja(wsCXC, dtCXC)
             End If
+            ' ====================== HOJA 2: OTROS GASTOS ======================
 
-            ' ====================== HOJA 2: CXC PARCIAL (Solo para años > 2024) ======================
+            Dim sqlgastos As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,FECHA_ACUMULA, FECHA_AJUSTE_CONTABILIDAD FROM {database}..HISTORIAL_HUSI 
+                           WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA' "
+            Dim dtGASTOS As DataTable = cls.CrearDS(sqlgastos).Tables(0)
+            If dtGASTOS.Rows.Count > 0 Then
+                Dim wsGASTOS = wb.Worksheets.Add("OTROS GASTOS")
+                AgregarDatosAHoja(wsGASTOS, dtGASTOS)
+            End If
+            ' ====================== HOJA 3: SIN REGISTRO CLIENTE ======================
+
+            Dim sqlSRK As String = $"SELECT
+                                        EPS,
+                                       SECUENCIAL_KACTUS,
+                                       NO_IDENTIFICACION,
+                                       APELLIDOS_NOMBRES,
+                                       FECHA_INICIO_INCAPACIDAD,
+                                       FECHA_FIN_INCAPACIDAD,
+                                       DIAS_INCAPACIDAD,
+                                       CONTINGENCIA,
+                                       DIAS_RECONOCIDOS,
+                                       VALOR_APROBADO,
+                                       FECHA_PAGO_CONTABILIZACIÓN,
+                                       RC_HUSI,
+                                       FECHA_ACUMULA
+                                    FROM {database}..HISTORIAL_HUSI 
+                           WHERE OBSERVACIONES = 'SIN REGISTRO CLIENTE'"
+            Dim dtSRK As DataTable = cls.CrearDS(sqlSRK).Tables(0)
+
+            If dtSRK.Rows.Count > 0 Then
+                Dim wsSRK = wb.Worksheets.Add("SIN REGISTRO")
+                AgregarDatosAHoja(wsSRK, dtSRK)
+            End If
+            ' ====================== HOJA 4: CXC PARCIAL (Solo para años > 2024) ======================
             If fechaFinPagadas.Year > 2024 Then
                 Dim sqlCXCParcial As String = $"SELECT *
                                         FROM {database}..CONTABILIDAD
@@ -628,7 +702,7 @@ Public Class CierreContable
                 End If
             End If
 
-            ' ====================== HOJA 3: PAGADAS ======================
+            ' ====================== HOJA 5: PAGADAS ======================
             Dim dtPagadas As DataTable
 
             If fechaFinPagadas.Year <= 2024 Then
@@ -700,7 +774,7 @@ Public Class CierreContable
                 AgregarDatosAHoja(wsPagadas, dtPagadas)
             End If
 
-            ' ====================== HOJA 4: DP (Dobles Pagos) ======================
+            ' ====================== HOJA 6: DP (Dobles Pagos) ======================
             Dim dtDP As DataTable
 
             If fechaFinPagadas.Year <= 2024 Then
@@ -743,16 +817,13 @@ Public Class CierreContable
                               AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
                 dtDP = cls.CrearDS(sqlDP).Tables(0)
             End If
-
             If dtDP.Rows.Count > 0 Then
                 Dim wsDP = wb.Worksheets.Add("DP")
                 AgregarDatosAHoja(wsDP, dtDP)
             End If
-
             If wb.Worksheets.Count = 0 Then
                 wb.Worksheets.Add("Sin Datos")
             End If
-
             Using ms As New MemoryStream()
                 wb.SaveAs(ms)
                 Return ms.ToArray()
@@ -766,7 +837,6 @@ Public Class CierreContable
             ws.Cell(1, col + 1).Style.Font.Bold = True
             ws.Cell(1, col + 1).Style.Fill.BackgroundColor = XLColor.LightBlue
         Next
-
         ' Agregar datos
         For row As Integer = 0 To dt.Rows.Count - 1
             For col As Integer = 0 To dt.Columns.Count - 1
@@ -781,7 +851,6 @@ Public Class CierreContable
                 End If
             Next
         Next
-
         ' Ajustar columnas
         ws.Columns().AdjustToContents()
     End Sub
@@ -791,15 +860,12 @@ Public Class CierreContable
         Dim fileName As String = $"Comprobante{fechaSegura}.pdf"
         Dim relativePath As String = $"CierreContable/{nit}/Comprobantes"
         Dim connectionString As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
-
         Dim shareClient As New ShareClient(connectionString, shareName)
         Dim directoryClient As ShareDirectoryClient = shareClient.GetRootDirectoryClient()
-
         For Each folder As String In relativePath.Split("/"c)
             directoryClient = directoryClient.GetSubdirectoryClient(folder)
             directoryClient.CreateIfNotExists()
         Next
-
         Dim fileClient = directoryClient.GetFileClient(fileName)
         Using stream = New MemoryStream(pdfBytes)
             fileClient.Create(stream.Length)
@@ -812,15 +878,12 @@ Public Class CierreContable
         Dim fileName As String = $"Registros{fechaSegura}.xlsx"
         Dim relativePath As String = $"CierreContable/{nit}/Registros"
         Dim connectionString As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
-
         Dim shareClient As New ShareClient(connectionString, shareName)
         Dim directoryClient As ShareDirectoryClient = shareClient.GetRootDirectoryClient()
-
         For Each folder As String In relativePath.Split("/"c)
             directoryClient = directoryClient.GetSubdirectoryClient(folder)
             directoryClient.CreateIfNotExists()
         Next
-
         Dim fileClient = directoryClient.GetFileClient(fileName)
         Using stream = New MemoryStream(excelBytes)
             fileClient.Create(stream.Length)
@@ -928,17 +991,14 @@ Public Class CierreContable
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "OcultarModal", "ocultarModalFechas();", True)
                 EnviarArchivoAlNavegador(zipBytes, "application/zip", $"CierreContable_{fechaSegura}.zip")
             End Using
-
         Catch ex As Exception
             reportarError("Error: " & ex.Message)
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "OcultarModal", "ocultarModalFechas();", True)
         End Try
     End Sub
-
     Protected Sub btnCancelarFechas_Click(sender As Object, e As EventArgs) Handles btnCancelarFechas.Click
         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "OcultarModal", "ocultarModalFechas();", True)
     End Sub
-
     Private Function ToSafeDecimal(value As Object) As Decimal
         If value Is Nothing OrElse IsDBNull(value) Then
             Return 0D
@@ -951,13 +1011,11 @@ Public Class CierreContable
         End If
         Return 0D
     End Function
-
     Private Function CrearTablaGerencial(ByVal numCols As Integer, ByVal headers As String()) As iText.Layout.Element.Table
         Dim tabla As New iText.Layout.Element.Table(iText.Layout.Properties.UnitValue.CreatePercentArray(numCols))
         tabla.UseAllAvailableWidth()
         Dim encabezadoColor As iText.Kernel.Colors.Color = New iText.Kernel.Colors.DeviceRgb(135, 206, 250)
         Dim fontHeader As iText.Kernel.Font.PdfFont = iText.Kernel.Font.PdfFontFactory.CreateFont(iText.IO.Font.Constants.StandardFonts.HELVETICA_BOLD)
-
         For Each h In headers
             Dim celdaEncabezado As New iText.Layout.Element.Cell()
             celdaEncabezado.Add(New iText.Layout.Element.Paragraph(h).SetFont(fontHeader).SetFontSize(8).SetFontColor(iText.Kernel.Colors.ColorConstants.BLACK))
@@ -968,7 +1026,6 @@ Public Class CierreContable
         Next
         Return tabla
     End Function
-
     Private Sub AgregarFila(ByRef tabla As iText.Layout.Element.Table, ByVal campos As String())
         Dim fontCell As iText.Kernel.Font.PdfFont = iText.Kernel.Font.PdfFontFactory.CreateFont(iText.IO.Font.Constants.StandardFonts.HELVETICA)
         For Each c In campos
@@ -979,7 +1036,6 @@ Public Class CierreContable
             tabla.AddCell(celda)
         Next
     End Sub
-
     Private Sub AgregarFilaTotales(ByRef tabla As iText.Layout.Element.Table, ByVal campos As String())
         Dim fontCellBold As iText.Kernel.Font.PdfFont = iText.Kernel.Font.PdfFontFactory.CreateFont(iText.IO.Font.Constants.StandardFonts.HELVETICA_BOLD)
         Dim colorTotales As iText.Kernel.Colors.Color = New iText.Kernel.Colors.DeviceRgb(220, 220, 220)
@@ -993,11 +1049,8 @@ Public Class CierreContable
             tabla.AddCell(celda)
         Next
     End Sub
-
 #End Region
-
 #Region "Control Error - Advertencia"
-
     Private Sub reportarError(ByVal pi_sError As String)
         Try
             Me.lblError.Text = pi_sError
@@ -1009,7 +1062,6 @@ Public Class CierreContable
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarError()
         Try
             Me.lblError.Visible = False
@@ -1020,7 +1072,6 @@ Public Class CierreContable
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje
@@ -1032,7 +1083,6 @@ Public Class CierreContable
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarAdvertencia()
         Try
             Me.lblAdvertencia.Visible = False
@@ -1043,7 +1093,6 @@ Public Class CierreContable
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub reportarExito(ByVal pi_sMensaje As String)
         Try
             Me.lblExito.Text = pi_sMensaje
@@ -1055,7 +1104,6 @@ Public Class CierreContable
             Me.imgExito.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarExito()
         Try
             Me.lblExito.Visible = False
@@ -1066,6 +1114,5 @@ Public Class CierreContable
             Me.imgExito.Visible = True
         End Try
     End Sub
-
 #End Region
 End Class

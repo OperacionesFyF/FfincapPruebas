@@ -180,6 +180,14 @@ Public Class Correo
                             docsFaltan = docsFaltan & "Fotocopia cédula"
                         End If
                     End If
+                    If docResumAten <> "S" Then
+                        If docsAgrego = False Then
+                            docsFaltan = "Resumén de atención "
+                            docsAgrego = True
+                        Else
+                            docsFaltan = docsFaltan & "Resumén de atención"
+                        End If
+                    End If
                 ElseIf tipoConting = "4" Then
                     'TRANSITO
                     If docIncap <> "S" Then

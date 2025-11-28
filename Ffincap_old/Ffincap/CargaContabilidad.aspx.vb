@@ -40,54 +40,41 @@ Public Class CargaContabilidad
 
     Private Sub cargarArchivo()
         Try
-            ' Deshabilitar botón para evitar doble clic
             btnCargar.Enabled = False
-
             If Not Me.FileUploader.HasFile Then
                 reportarError("El archivo especificado no existe. Favor validar.")
                 btnCargar.Enabled = True
                 Return
             End If
-
             Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then Directory.CreateDirectory(uploadFolderPath)
-
             Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             FileUploader.SaveAs(csvFilePath)
-
             Dim totalEmpleadosLeidos As Integer = 0
             Dim empleadosCargaExitosas As Integer = 0
             Dim numEmpleadosNoCargas As Integer = 0
             Dim empleadosNoCargas As String = ""
             Dim registrosNoEncontrados As New List(Of String)()
             registrosNoEncontrados.Add("LINEA_ORIGINAL;ERROR_CARGA")
-
             Using reader As New StreamReader(csvFilePath)
                 Dim leeCsvEncabezado As Boolean = False
-
                 Do While Not reader.EndOfStream
                     Dim line As String = reader.ReadLine()
                     If String.IsNullOrWhiteSpace(line) Then Continue Do
-
                     If Not leeCsvEncabezado Then
                         leeCsvEncabezado = True
                         Continue Do
                     End If
-
                     Try
                         Dim dataParts As String() = line.Split(";"c)
                         totalEmpleadosLeidos += 1
-
-                        ' Validar cantidad de campos
                         If dataParts.Length < 11 Then
                             numEmpleadosNoCargas += 1
                             empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & dataParts(0).Trim()
                             registrosNoEncontrados.Add(line & ";Cantidad de campos insuficiente")
                             Continue Do
                         End If
-
-                        ' Extraer y limpiar datos
                         Dim Secuencial As String = dataParts(0).Trim()
                         Dim nit As String = dataParts(1).Trim()
                         Dim numIdentificacion As String = dataParts(2).Trim()
@@ -99,8 +86,6 @@ Public Class CargaContabilidad
                         Dim fechaAcumula As DateTime
                         Dim observaciones As String = dataParts(9).Trim()
                         Dim numeroIncapacidad As String = dataParts(10).Trim()
-
-                        ' Validar Fecha
                         If Not DateTime.TryParseExact(dataParts(8).Trim(), {"dd/MM/yyyy", "yyyy-MM-dd"},
                                                  CultureInfo.InvariantCulture, DateTimeStyles.None, fechaAcumula) Then
                             numEmpleadosNoCargas += 1
@@ -108,8 +93,6 @@ Public Class CargaContabilidad
                             registrosNoEncontrados.Add(line & ";Fecha inválida: " & dataParts(8).Trim())
                             Continue Do
                         End If
-
-                        ' Validar Cantidad
                         If Not Decimal.TryParse(dataParts(6).Trim().Replace(",", "."), NumberStyles.Any,
                                           CultureInfo.InvariantCulture, cantidad) Then
                             numEmpleadosNoCargas += 1
@@ -117,8 +100,6 @@ Public Class CargaContabilidad
                             registrosNoEncontrados.Add(line & ";Cantidad inválida: " & dataParts(6).Trim())
                             Continue Do
                         End If
-
-                        ' Validar Valor
                         If Not Decimal.TryParse(dataParts(7).Trim().Replace(",", "."), NumberStyles.Any,
                                           CultureInfo.InvariantCulture, valor) Then
                             numEmpleadosNoCargas += 1
@@ -126,11 +107,9 @@ Public Class CargaContabilidad
                             registrosNoEncontrados.Add(line & ";Valor inválido: " & dataParts(7).Trim())
                             Continue Do
                         End If
-
                         ' ====== LLAMAR AL PROCEDIMIENTO ALMACENADO ======
                         Dim resultado As Integer = 0
                         Dim mensajeError As String = ""
-
                         Dim parametros As New List(Of SqlParameter) From {
                         New SqlParameter("@Secuencial", SqlDbType.VarChar, 50) With {.Value = Secuencial},
                         New SqlParameter("@NIT", SqlDbType.VarChar, 50) With {.Value = nit},
@@ -147,25 +126,20 @@ Public Class CargaContabilidad
                         New SqlParameter("@Resultado", SqlDbType.Int) With {.Direction = ParameterDirection.Output},
                         New SqlParameter("@MensajeError", SqlDbType.NVarChar, 500) With {.Direction = ParameterDirection.Output}
                     }
-
-                        ' Ejecutar el procedimiento almacenado
                         cls.EjecutarSP($"{database}..sp_ProcesarRegistroContabilidad", parametros)
-
-                        ' Obtener valores de salida
                         resultado = CInt(parametros(12).Value)
                         mensajeError = If(parametros(13).Value IsNot DBNull.Value, parametros(13).Value.ToString(), "")
-
-                        ' Verificar resultado
                         If resultado = 1 Then
-                            ' Éxito
                             empleadosCargaExitosas += 1
+                        ElseIf resultado = 2 Then
+                            numEmpleadosNoCargas += 1
+                            empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
+                            registrosNoEncontrados.Add(line & ";" & mensajeError)
                         Else
-                            ' Error
                             numEmpleadosNoCargas += 1
                             empleadosNoCargas &= If(String.IsNullOrEmpty(empleadosNoCargas), "", ",") & Secuencial
                             registrosNoEncontrados.Add(line & ";" & mensajeError)
                         End If
-
                     Catch exLinea As Exception
                         numEmpleadosNoCargas += 1
                         Dim secuencialError As String = "N/A"

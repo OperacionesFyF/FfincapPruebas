@@ -11,8 +11,6 @@ Public Class clsDatos
             Throw New System.Exception("Ha ocurrido un error." & ex.Message)
         End Try
     End Function
-
-
     Public Function CrearDSFormWeb(ByVal query As String) As DataSet
         Try
             Dim Conn As New SqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings("sqlstrFormWeb").ConnectionString)
@@ -114,8 +112,6 @@ Public Class clsDatos
             If Conn.State <> ConnectionState.Closed Then Conn.Close()
         End Try
     End Function
-    ' En clsDatos.vb, agregar este método:
-
     Public Sub EjecutarSP(nombreSP As String, parametros As List(Of SqlParameter))
         Dim connString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
 
@@ -154,6 +150,4 @@ Public Class clsDatos
             Throw New System.Exception("Error en CargarDT: " & ex.Message)
         End Try
     End Function
-
-
 End Class
