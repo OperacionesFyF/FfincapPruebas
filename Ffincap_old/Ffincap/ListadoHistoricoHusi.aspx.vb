@@ -92,7 +92,6 @@ Public Class ListadoHistoricoHusi
 #End Region
 #Region "Funciones usuario"
     Private sqlFinal As String = ""
-
     Private Sub cargarListado()
         Try
             inicializarError()
@@ -282,7 +281,6 @@ Public Class ListadoHistoricoHusi
             reportarError("Error al limpiar: " & ex.Message)
         End Try
     End Sub
-
     Protected Sub GridView1_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
         Try
             If e.Row.RowType = DataControlRowType.DataRow Then
@@ -330,7 +328,6 @@ Public Class ListadoHistoricoHusi
             System.Diagnostics.Debug.WriteLine("Error en GridView1_RowDataBound: " & ex.Message)
         End Try
     End Sub
-
     Private Sub cargarBusqueda()
         Try
             Dim ValorHusi As Decimal = 0
@@ -1054,7 +1051,7 @@ Public Class ListadoHistoricoHusi
                     Select Case estadoTexto
                         Case "PAGADA", "DP", "CXC PARCIAL"
                             campoValor = "H.VALOR_APROBADO"
-                            labelTipo = "PAGADO"
+                            labelTipo = "PAGADA"
                         Case Else
                             campoValor = "H.VALOR_CONTABILIDAD"
                             labelTipo = "CXC"
@@ -1358,20 +1355,16 @@ Public Class ListadoHistoricoHusi
     End Sub
     Protected Sub btnExportarExcel_Click(sender As Object, e As EventArgs) Handles btnExportarExcel.Click
         Try
-            ' Obtener la pestaña activa
             Dim tabActivo As String = Request.Form("activeTab")
             If String.IsNullOrEmpty(tabActivo) Then
                 tabActivo = "general"
             End If
-            ' Obtener TODOS los datos sin paginación
             Dim dsExportar As DataSet = ObtenerDatosCompletos()
-
             If dsExportar Is Nothing OrElse dsExportar.Tables.Count = 0 OrElse dsExportar.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No hay datos para exportar.")
                 Exit Sub
             End If
             Dim dt As DataTable = dsExportar.Tables(0)
-            ' Configurar respuesta para Excel (formato tabla HTML)
             Response.Clear()
             Response.Buffer = True
             Response.ContentType = "application/vnd.ms-excel"
@@ -1380,16 +1373,13 @@ Public Class ListadoHistoricoHusi
             Response.AddHeader("content-disposition", "attachment;filename=Reporte_" & tabActivo & "_" & DateTime.Now.ToString("yyyyMMdd_HHmmss") & ".xls")
             Using sw As New System.IO.StringWriter()
                 Using hw As New HtmlTextWriter(sw)
-                    ' Estilo básico de tabla
                     hw.WriteLine("<style>td, th { border:1px solid #000; padding:4px; } th { background-color:#DCE6F1; }</style>")
                     hw.WriteLine("<table border='1'>")
-                    ' Encabezados
                     hw.WriteLine("<tr>")
                     For Each col As DataColumn In dt.Columns
                         hw.WriteLine("<th>" & col.ColumnName & "</th>")
                     Next
                     hw.WriteLine("</tr>")
-                    ' Filas de datos
                     For Each row As DataRow In dt.Rows
                         hw.WriteLine("<tr>")
                         For Each col As DataColumn In dt.Columns
@@ -1421,19 +1411,16 @@ Public Class ListadoHistoricoHusi
         Try
             Dim nit As String
             Dim filtrosComunes As New List(Of String)
-            ' Obtener NIT
             sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             nit = ds.Tables(0).Rows(0)("NIT").ToString()
             filtrosComunes.Add("H.NIT = '" & nit & "'")
-            ' Aplicar filtros comunes
             If Me.txtBusNumRad.Text.Trim() <> "" Then filtrosComunes.Add("H.NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "'")
             If Me.txtBusNumIdent.Text.Trim() <> "" Then filtrosComunes.Add("H.NO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "'")
             If Me.txtBusFecFF.Text.Trim() <> "" Then filtrosComunes.Add("H.SECUENCIAL_KACTUS LIKE '%" & Me.txtBusFecFF.Text.Trim() & "%'")
             If Me.txtContingencia.SelectedIndex <> -1 AndAlso Me.txtContingencia.SelectedValue <> "" Then
                 filtrosComunes.Add("H.CONTINGENCIA LIKE '%" & txtContingencia.SelectedValue & "%'")
             End If
-            ' Obtener pestaña activa
             Dim tabActivo As String = Request.Form("activeTab")
             If String.IsNullOrEmpty(tabActivo) Then
                 tabActivo = "general"
@@ -1559,9 +1546,6 @@ Public Class ListadoHistoricoHusi
                     AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
                 " & whereClause & "
                 ORDER BY " & campoFecha & " DESC, H.ANO_RECEPCION DESC"
-
-
-
                 Case "historia"
                     Dim filtrosHistoria As New List(Of String)()
                     filtrosHistoria.Add("H.NIT = '" & nit & "'")
@@ -1659,14 +1643,12 @@ Public Class ListadoHistoricoHusi
                 " & If(filtrosCompletos.Count > 0, "WHERE " & String.Join(" AND ", filtrosCompletos), "") & "
                 ORDER BY C.FECHA_ACUMULA DESC"
             End Select
-            ' Ejecutar la consulta y retornar el DataSet completo
             Return cls.CrearDS(sqlFinal)
         Catch ex As Exception
             reportarError("Error al obtener datos completos: " & ex.Message)
             Return Nothing
         End Try
     End Function
-
     Protected Sub btnExportarPdf_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnExportarPdf.Click
         Try
             Dim dt As DataTable = TryCast(Session("resultadoBusqueda"), DataTable)
@@ -1723,7 +1705,6 @@ Public Class ListadoHistoricoHusi
                                                             Return Convert.ToDateTime(r("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM")
                                                         End Function).OrderBy(Function(g) g.Key)
                 Dim suma = group.Sum(Function(r) ToSafeInt64(r("VALOR_HUSI")))
-
                 AgregarFila(tablaMes, {group.Key, group.Count.ToString(), "$" & String.Format("{0:n0}", suma)})
             Next
             document.Add(New Paragraph("Totales por Mes:").SetFont(titleFont).SetFontSize(12).SetFontColor(azulOscuro))
@@ -1732,7 +1713,6 @@ Public Class ListadoHistoricoHusi
             Dim tablaCont = CrearTablaGerencial(3, {"Contingencia", "Cantidad", "Valor HUSI"})
             For Each group In dt.AsEnumerable().GroupBy(Function(r) If(IsDBNull(r("CONTINGENCIA")), "SIN CONTINGENCIA", r("CONTINGENCIA").ToString()))
                 Dim suma = group.Sum(Function(r) ToSafeInt64(r("VALOR_HUSI")))
-
                 AgregarFila(tablaCont, {group.Key, group.Count.ToString(), "$" & String.Format("{0:n0}", suma)})
             Next
             document.Add(New Paragraph("Totales por Tipo de Contingencia:").SetFont(titleFont).SetFontSize(12).SetFontColor(azulOscuro))

@@ -127,7 +127,6 @@ Public Class ContabilidadSinAplicar
                 reportarError("El secuencial original no es válido.")
                 Return
             End If
-
             ' ====== ACTUALIZAR CONTABILIDAD CON PARÁMETROS ======
             Dim sqlUpdate As String = "UPDATE " & database & "..CONTABILIDAD " &
                           "SET OBSERVACIONES = @Observaciones, " &
@@ -305,7 +304,6 @@ Public Class ContabilidadSinAplicar
                     New SqlParameter("@SecuencialNuevoStr", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
                     New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
                 }
-
                     Dim resultadoEstados As Integer = cls.EjecutarConParametros(sqlUpdateEstados, parametrosEstados)
                     If resultadoHusi >= 0 AndAlso resultadoEstados >= 0 Then
                         reportarExito("Registro actualizado correctamente. HISTORIAL_HUSI y estados recalculados.")
@@ -342,12 +340,10 @@ Public Class ContabilidadSinAplicar
                           "           OR SECUENCIAL_KACTUS = CAST(CONTABILIDAD.numero_incapacidad AS VARCHAR(50))) " &
                           ") " &
                           "ORDER BY fecha_Acumula DESC"
-
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen radicaciones registradas.")
             End If
-
             grdConfi.DataSource = ds
             grdConfi.DataBind()
         Catch ex As Exception
