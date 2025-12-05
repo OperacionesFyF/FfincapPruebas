@@ -304,7 +304,7 @@
         <tr>
             <td align="center"> 
                 <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="19" CssClass="Grilla" DataKeyNames="SECUENCIAL_INCAPACIDAD" 
-                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="8" Width="85%" AllowPaging="True" AllowSorting="True" 
+                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="8" Width="55%" AllowPaging="True" AllowSorting="True" 
                     OnPageIndexChanging="grdConfi_PageIndexChanging" OnRowEditing="grdConfi_RowEditing" OnRowUpdating="grdConfi_RowUpdating" OnRowCancelingEdit="grdConfi_RowCancelingEdit">
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
@@ -349,10 +349,19 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:BoundField DataField="NUMERO_INCAPACIDAD" HeaderText="NUMERO_INCAPACIDAD">
-                         <HeaderStyle HorizontalAlign="Center" />
-                         <ItemStyle HorizontalAlign="Center" />
-                     </asp:BoundField>
+                       <asp:TemplateField HeaderText="NUMERO_INCAPACIDAD">
+    <ItemTemplate>
+        <asp:Label ID="lblNumeroIncapacidad" runat="server" 
+                   Text='<%# Eval("NUMERO_INCAPACIDAD") %>' />
+    </ItemTemplate>
+    <EditItemTemplate>
+        <asp:TextBox ID="txtNumeroIncapacidad" runat="server" 
+                     Text='<%# Bind("NUMERO_INCAPACIDAD") %>'
+                     CssClass="textBoxDatosIngreso" />
+    </EditItemTemplate>
+    <HeaderStyle HorizontalAlign="Center" />
+    <ItemStyle HorizontalAlign="Center" />
+</asp:TemplateField>
                        <asp:TemplateField HeaderText="Acciones">
     <ItemTemplate>
         <asp:LinkButton ID="btnEditar" runat="server" CommandName="Edit" CssClass="btnIcono" ToolTip="Editar">

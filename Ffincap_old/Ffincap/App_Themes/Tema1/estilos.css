@@ -545,6 +545,8 @@ color: rgba(0,142,198,1);
     font: normal 12px/150% Arial, Helvetica, sans-serif;
     overflow: hidden;
     border: 0px solid #8C8C8C;
+    width: 95% !important; /* Cambiado de 80% original */
+    margin: 0 auto;
 }
 
     .datagridListado table td, .datagridListado table th {
@@ -638,9 +640,9 @@ div.dhtmlx_window_active, div.dhx_modal_cover_dv {
     background-color: #fff;
     margin: 20px auto 50px auto;
     color: #505050;
-    width: 100%;
-    font-size: 1em;
-
+    width:90% !important;
+    font-size: 0.85em; 
+    table-layout: auto;
 }
 
     .Grilla td {

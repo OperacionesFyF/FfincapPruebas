@@ -6,11 +6,7 @@
 
 <!-- Y para los tabs, agregar solo el JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
 	<style type="text/css">
-	/* Agregar estos estilos en el <style> de tu página */
-
-/* Estilos base para tabs */
 .nav {
     display: flex;
     flex-wrap: wrap;
@@ -18,15 +14,12 @@
     margin-bottom: 0;
     list-style: none;
 }
-
 .nav-tabs {
     border-bottom: 1px solid #dee2e6;
 }
-
 .nav-item {
     margin-bottom: -1px;
 }
-
 .nav-link {
     display: block;
     padding: 0.5rem 1rem;
@@ -37,7 +30,6 @@
     border: 0;
     cursor: pointer;
 }
-
 .nav-tabs .nav-link {
     margin-bottom: -1px;
     background: none;
@@ -46,37 +38,30 @@
     border-top-right-radius: 0.25rem;
     color: #495057;
 }
-
 .nav-tabs .nav-link:hover {
     border-color: #e9ecef #e9ecef #dee2e6;
     isolation: isolate;
     background-color: #f8f9fa;
 }
-
 .nav-tabs .nav-link.active {
     color: #495057;
     background-color: #fff;
     border-color: #dee2e6 #dee2e6 #fff;
     font-weight: 600;
 }
-
 /* Estilos para el contenido de tabs */
 .tab-content {
     background-color: #f8f9fa;
 }
-
 .tab-pane {
     display: none;
 }
-
 .tab-pane.active {
     display: block;
 }
-
 .fade {
     transition: opacity 0.15s linear;
 }
-
 .fade:not(.show) {
     opacity: 0;
 }
@@ -89,40 +74,31 @@
 .border {
     border: 1px solid #dee2e6 !important;
 }
-
 .p-3 {
     padding: 1rem !important;
 }
-
 .bg-light {
     background-color: #f8f9fa !important;
 }
-
 .rounded-bottom {
     border-bottom-right-radius: 0.25rem !important;
     border-bottom-left-radius: 0.25rem !important;
 }
-
 .shadow-sm {
     box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
 }
-
 .mt-3 {
     margin-top: 1rem !important;
 }
-
 .mt-4 {
     margin-top: 1.5rem !important;
 }
-
 .mb-3 {
     margin-bottom: 1rem !important;
 }
-
 .d-flex {
     display: flex !important;
 }
-
 .justify-content-center {
     justify-content: center !important;
 }
@@ -130,7 +106,6 @@
 .gap-3 {
     gap: 1rem !important;
 }
-
 /* Estilos de grid que necesitas */
 .row {
     display: flex;
@@ -139,8 +114,6 @@
     margin-left: -0.75rem;
     gap: 15px; 
 }
-
-
 .col-md-3 {
     flex: 0 0 auto;
     width: 24%;
@@ -148,30 +121,24 @@
     padding-left: 0.75rem;
     margin-bottom: 20px;
 }
-
-
-
 .col-md-4 {
     flex: 0 0 auto;
     width: 33.333333%;
     padding-right: 0.75rem;
     padding-left: 0.75rem;
 }
-
 .col-md-6 {
     flex: 0 0 auto;
     width: 50%;
     padding-right: 0.75rem;
     padding-left: 0.75rem;
 }
-
 /* Responsive */
 @media (max-width: 768px) {
     .col-md-3, .col-md-4, .col-md-6 {
         width: 100%;
     }
 }
-
 .form-control {
     display: block;
     width: 100%;
@@ -188,7 +155,6 @@
     border-radius: 0.25rem;
     transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 }
-
 .form-control:focus {
     color: #212529;
     background-color: #fff;
@@ -196,7 +162,6 @@
     outline: 0;
     box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
 }
-
 /* Estilos para labels */
 label {
     display: inline-block;
@@ -204,7 +169,6 @@ label {
     font-weight: 500;
     color: #333;
 }
-
 /* Estilos para botones */
 .btn {
     display: inline-block;
@@ -223,36 +187,30 @@ label {
     border-radius: 0.25rem;
     transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 }
-
 .btn-primary {
     color: #fff;
     background-color: #0d6efd;
     border-color: #0d6efd;
 }
-
 .btn-primary:hover {
     color: #fff;
     background-color: #0b5ed7;
     border-color: #0a58ca;
 }
-
 .btn-secondary {
     color: #fff;
     background-color: #6c757d;
     border-color: #6c757d;
 }
-
 .btn-secondary:hover {
     color: #fff;
     background-color: #5c636a;
     border-color: #565e64;
 }
-
 .px-4 {
     padding-left: 1.5rem !important;
     padding-right: 1.5rem !important;
 }
-
 /* Container */
 .container {
     width: 100%;
@@ -261,7 +219,6 @@ label {
     margin-right: auto;
     margin-left: auto;
 }
-
 @media (min-width: 1200px) {
     .container {
         max-width: 1140px;
@@ -273,12 +230,10 @@ label {
 		color: #333;
 		margin-bottom: 5px;
 	}
-
 	</style>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <div class="container mt-4">
-
         <!-- Tabs de navegación -->
         <ul class="nav nav-tabs" id="filtrosTabs" role="tablist">
             <li class="nav-item" role="presentation">
@@ -297,9 +252,7 @@ label {
                 <button class="nav-link" id="tab-Historia" data-bs-toggle="tab" data-bs-target="#Historia" type="button" role="tab">Historico</button>
             </li>
         </ul>
-
         <div class="tab-content border p-3 bg-light rounded-bottom shadow-sm" id="filtrosTabsContent">
-            
             <!-- TAB GENERAL -->
             <div class="tab-pane fade show active" id="general" role="tabpanel">
                 <div class="row mb-3">
@@ -333,11 +286,9 @@ label {
                              <asp:ListItem Text="Enfermedad profesional" Value="Enfermedad profesional" />
                              <asp:ListItem Text="Paternidad" Value="Paternidad" />
                          </asp:DropDownList>
-                     </div>
-                   
+                     </div>         
                      </div>
             </div>
-
             <!-- TAB EMPRESA -->
             <div class="tab-pane fade" id="Pagos" role="tabpanel">
                 <div class="row mb-3">
@@ -447,13 +398,11 @@ label {
             <asp:TextBox ID="txtFecRangoF" runat="server" CssClass="form-control" TextMode="Date" />
         </div>
     </div>
-    
     <div class="row mb-3">
         <div class="col-md-3">
             <asp:CheckBox ID="chkConAnticipo" runat="server" Text="Con Anticipo" CssClass="form-check-input" />
         </div>
     </div>
-
     <div id="divCXC" runat="server" class="form-row mt-4" 
          style="display: flex; flex-direction: column; align-items: center; gap: 15px;" visible="false">
         <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 15px;">
@@ -585,7 +534,6 @@ label {
                 </ItemTemplate>
                 <ItemStyle />
             </asp:TemplateField>
-       
                 <asp:TemplateField HeaderText="Seleccionar">
                 <ItemTemplate>
                     <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server"
@@ -614,7 +562,6 @@ label {
         OnClick="btnExportarExcel_Click"
         CssClass="btn-exportar"
         Visible="false" />
-
     <asp:Button 
         ID="btnExportarPdf" 
         runat="server" 
@@ -625,7 +572,6 @@ label {
 </div>
         <!-- Campo oculto para saber qué tab está activo -->
     <input type="hidden" id="activeTab" name="activeTab" value="general" />
-
     <!-- Script para actualizar el tab activo -->
     <script>
         document.addEventListener("DOMContentLoaded", function () {
@@ -643,8 +589,6 @@ label {
                     hiddenInput.value = lastTab;
                 }
             }
-
-  
             tabLinks.forEach(tab => {
                 tab.addEventListener("shown.bs.tab", function (e) {
                     const activeTabId = e.target.getAttribute("data-bs-target").replace("#", "");

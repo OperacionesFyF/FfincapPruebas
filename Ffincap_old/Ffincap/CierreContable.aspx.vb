@@ -111,18 +111,18 @@ Public Class CierreContable
             totalPagado = If(IsDBNull(dsPagadas.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsPagadas.Tables(0).Rows(0)(0)))
 
             Dim sqlMayores As String = $"SELECT SUM(TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))) AS total_valor_aprobado
-                                   FROM {database}..HISTORIAL_HUSI
-                                   WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
-                                   AND OBSERVACIONES = 'pagadas informe 7'
-                                   AND DIF_VALOR_EPS_HUSI > 0"
+                           FROM {database}..HISTORIAL_HUSI
+                           WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+                           AND OBSERVACIONES = 'pagadas informe 7'
+                           AND TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2)) > 0"
             Dim dsMayores = cls.CrearDS(sqlMayores)
             mayoresValores = If(IsDBNull(dsMayores.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsMayores.Tables(0).Rows(0)(0)))
 
             Dim sqlMenores As String = $"SELECT SUM(TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))) AS total_valor_aprobado
-                                   FROM {database}..HISTORIAL_HUSI
-                                   WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
-                                   AND OBSERVACIONES = 'pagadas informe 7'
-                                   AND DIF_VALOR_EPS_HUSI < 0"
+                           FROM {database}..HISTORIAL_HUSI
+                           WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+                           AND OBSERVACIONES = 'pagadas informe 7'
+                           AND TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2)) < 0"
             Dim dsMenores = cls.CrearDS(sqlMenores)
             menoresValores = If(IsDBNull(dsMenores.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsMenores.Tables(0).Rows(0)(0)))
 
@@ -163,16 +163,18 @@ Public Class CierreContable
             Dim dsPagadas = cls.CrearDS(sqlPagadas)
             totalPagado = If(IsDBNull(dsPagadas.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsPagadas.Tables(0).Rows(0)(0)))
 
+            ' VERIFICA que esta consulta también use FLOAT o DECIMAL(18,2):
+            ' En la consulta de DIFERENCIAS (año > 2024)
             Dim sqlDiferencias As String = $"SELECT 
-            SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0 
-                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS MayoresValores,
-            SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0 
-                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS MenoresValores
-        FROM {database}..HISTORIAL_HUSI H
-        INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
-        INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
-        WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-        AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'"
+    SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0 
+        THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS MayoresValores,
+    SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0 
+        THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) ELSE 0 END) AS MenoresValores
+FROM {database}..HISTORIAL_HUSI H
+INNER JOIN {database}..RADICACIONES R ON H.NO_RADICACION = R.NO_RADICACION
+INNER JOIN {database}..HISPAGOS HI ON R.NUMRAD = HI.NUMRAD
+WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
+AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'"
             Dim dsDiferencias = cls.CrearDS(sqlDiferencias)
             mayoresValores = If(IsDBNull(dsDiferencias.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDiferencias.Tables(0).Rows(0)(0)))
             menoresValores = If(IsDBNull(dsDiferencias.Tables(0).Rows(0)(1)), 0D, Convert.ToDecimal(dsDiferencias.Tables(0).Rows(0)(1)))
@@ -183,8 +185,8 @@ Public Class CierreContable
                                AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
             Dim dsDP = cls.CrearDS(sqlDP)
             totalDP = If(IsDBNull(dsDP.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDP.Tables(0).Rows(0)(0)))
-            Dim sqlAnticipo As String = $"SELECT SUM(TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18))) AS total_valor_aprobado 
-                              FROM {database}..HISTORIAL_HUSI  WHERE FECHA_PAGO_CONTABILIZACIÓN BETWEEN '2025-01-01' AND '2025-01-31'
+            Dim sqlAnticipo As String = $"SELECT SUM(TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))) AS total_valor_aprobado 
+                              FROM {database}..HISTORIAL_HUSI  WHERE FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'
                             AND ESTADO_FINAL_PROCESO = 'PAGADA' AND CONTINGENCIA  LIKE '%maternidad%'"
             Dim dsAn = cls.CrearDS(sqlAnticipo)
             Anticipos = If(IsDBNull(dsAn.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsAn.Tables(0).Rows(0)(0)))
@@ -543,16 +545,16 @@ Public Class CierreContable
             ' =============================================
             If fechaFinPagadas.Year > 2024 AndAlso Anticipos > 0 Then
                 Dim sqlAnticiposPorEPS As String = $"
-        SELECT 
-            ISNULL(H.EPS, 'SIN EPS') AS EPS,
-            COUNT(DISTINCT H.NO_RADICACION) AS Cantidad,
-            SUM(TRY_CAST(H.DIF_VALOR_EPS_HUSI AS DECIMAL(18))) AS Total
-        FROM {database}..HISTORIAL_HUSI H
-        WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-        AND H.ESTADO_FINAL_PROCESO = 'PAGADA' 
-        AND H.CONTINGENCIA LIKE '%maternidad%'
-        GROUP BY H.EPS
-        ORDER BY Total DESC"
+    SELECT 
+        ISNULL(H.EPS, 'SIN EPS') AS EPS,
+        COUNT(DISTINCT H.NO_RADICACION) AS Cantidad,
+        SUM(TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))) AS Total
+    FROM {database}..HISTORIAL_HUSI H
+    WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
+    AND H.ESTADO_FINAL_PROCESO = 'PAGADA' 
+    AND H.CONTINGENCIA LIKE '%maternidad%'
+    GROUP BY H.EPS
+    ORDER BY Total DESC"
 
                 Dim dsAnticiposPorEPS = cls.CrearDS(sqlAnticiposPorEPS)
 
@@ -939,6 +941,7 @@ Public Class CierreContable
             Dim fechaFinPagadas As Date = Date.Parse(txtFinPagadas.Text)
             Dim fechaInicioDP As Date = Date.Parse(txtInicioDP.Text)
             Dim fechaFinDP As Date = Date.Parse(txtFinDP.Text)
+            Dim Fechanticipo As Date = Date.Parse(txtInicioAnticipo.Text)
             Dim mes As Integer = fechaCierre.Month
             Dim anio As Integer = fechaCierre.Year
             Dim usuarioRegistro As String = Session("usuario")

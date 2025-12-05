@@ -260,7 +260,6 @@ Public Class CargaCartera
                 WHERE R.NUMRAD = '{numrad}'
             )
             SELECT * FROM Coincidencias WHERE rn = 1"
-
             Dim ds = cls.CrearDS(sql)
             If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                 For Each row As DataRow In ds.Tables(0).Rows

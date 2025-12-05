@@ -3,7 +3,6 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/formsDos.css"/>
-
 <style type="text/css">
  .Grilla {
      width: 75%;
@@ -47,11 +46,13 @@
         cursor: pointer;
         transition: background-color 0.3s ease;
         min-width: 180px;
+        text-align:center;
+        display: block;
+    margin: 0 auto;
     }
     .btn-accion:hover {
         background-color: #0056b3;
-    }
-    
+    }   
     /* MODAL STYLES - ESPECÍFICO PARA ESTE FORMULARIO */
     #modalEditar {
         display: none !important;
@@ -67,11 +68,9 @@
         padding: 20px;
         overflow-y: auto;
     }
-
     #modalEditar.show {
         display: flex !important;
     }
-
     #resultadoModal {
         display: none !important;
         position: fixed;
@@ -86,17 +85,15 @@
         padding: 20px;
         overflow-y: auto;
     }
-
     #resultadoModal.show {
         display: flex !important;
     }
-
     .modal-content {
         background: #ffffff;
         padding: 30px 40px;
         border-radius: 16px;
-        width: 90%;
-        max-width: 1000px;
+        width: 50%;
+        max-width:900px;
         max-height: 90vh;
         overflow-y: auto;
         box-shadow: 0 12px 30px rgba(0,0,0,0.25);
@@ -105,7 +102,6 @@
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         z-index: 100000;
     }
-
     .close {
         position: absolute;
         top: 15px;
@@ -117,11 +113,9 @@
         transition: color 0.2s;
         z-index: 100001;
     }
-
     .close:hover {
         color: #00cc66;
     }
-
     @keyframes fadeIn {
         from {
             opacity: 0;
@@ -132,7 +126,6 @@
             transform: scale(1);
         }
     }
-
     .modal-content h3 {
         margin-top: 0;
         margin-bottom: 25px;
@@ -140,32 +133,27 @@
         color: #00467f;
         text-align: center;
     }
-
     .modal-table {
         width: 100%;
         border-collapse: collapse;
     }
-
     .modal-table tr {
         display: grid;
         grid-template-columns: 1fr 1fr 1fr 1fr;
         gap: 15px;
         margin-bottom: 12px;
     }
-
     .modal-table td {
         display: flex;
         flex-direction: column;
         padding: 0;
     }
-
     .modal-table label {
         font-weight: 600;
         color: #333;
         font-size: 11px;
         margin-bottom: 4px;
     }
-
     .modal-table .editable {
         width: 100%;
         padding: 7px 10px;
@@ -174,38 +162,32 @@
         font-size: 12px;
         box-sizing: border-box;
     }
-
     .modal-table .editable:focus {
         outline: 2px solid #0078d4;
         border-color: #0078d4;
         background-color: #fff;
     }
-
     .modal .btn-accion {
         display: block;
         margin: 20px auto 0;
         width: 200px;
     }
-
     /* Responsive */
     @media (max-width: 1200px) {
         .modal-table tr {
             grid-template-columns: 1fr 1fr 1fr;
         }
     }
-
     @media (max-width: 900px) {
         .modal-table tr {
             grid-template-columns: 1fr 1fr;
         }
     }
-
     @media (max-width: 768px) {
         .modal-content {
             padding: 20px;
             max-width: 95%;
         }
-
         .modal-table tr {
             grid-template-columns: 1fr;
         }
@@ -267,9 +249,7 @@
             </tr>
         </table>
     </div>
-
     <br /><br />
-
     <!-- GridView -->
        <div style="text-align: center;">
         <div class="scroll-container">
@@ -291,7 +271,6 @@
                             <asp:TextBox ID="txtESTADOCARGAFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-
                     <asp:TemplateField HeaderText="NO.RADICACION">
                         <ItemTemplate>
                             <%# Eval("NO_RADICACION") %>
@@ -300,7 +279,6 @@
                             <asp:TextBox ID="txtNUMRADICACIONWEBFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-
                     <asp:TemplateField HeaderText="NIT">
                         <ItemTemplate>
                             <%# Eval("NIT") %>
@@ -309,7 +287,6 @@
                             <asp:TextBox ID="txtNITFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-
                     <asp:TemplateField HeaderText="CEDULA">
                         <ItemTemplate>
                             <%# Eval("NUMERO_IDENTIFICACION") %>
@@ -318,7 +295,6 @@
                             <asp:TextBox ID="txtNumeroIdentificacionFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-
                     <asp:TemplateField HeaderText="FECHA SISTEMA">
                         <ItemTemplate>
                             <%# Eval("FECRECEMP", "{0:yyyy-MM-dd}") %>
@@ -327,7 +303,6 @@
                             <asp:TextBox ID="txtFechaRecepFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-
                     <asp:TemplateField HeaderText="FEC.INICIO">
                         <ItemTemplate>
                             <%# Eval("FECHA_INICIO_INCAPACIDAD", "{0:yyyy-MM-dd}") %>
@@ -336,7 +311,6 @@
                             <asp:TextBox ID="txtFechaIniFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-
                     <asp:TemplateField HeaderText="FEC.FIN">
                         <ItemTemplate>
                             <%# Eval("FECHA_FIN_INCAPACIDAD", "{0:yyyy-MM-dd}") %>
@@ -353,14 +327,12 @@
                             <asp:TextBox ID="txtDiasIncapFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-
                     <asp:TemplateField HeaderText="" HeaderStyle-Width="20px" ItemStyle-Width="35px">
                         <FooterTemplate>
                             <asp:Button ID="btnAgregarFila" runat="server" Text="+" CssClass="btnAgregarFila" OnClick="btnAgregarFila_Click" />
                         </FooterTemplate>
                     </asp:TemplateField>
-
-                    <asp:TemplateField HeaderText="PDF" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                   <asp:TemplateField HeaderText="PDF" HeaderStyle-Width="35px" ItemStyle-Width="35px">
                         <ItemTemplate>
                             <asp:ImageButton ID="UnirYDescargarPdfs" runat="server"
                                 ImageUrl="~/Imagenes/seleccionar.png"
@@ -369,7 +341,6 @@
                                 CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
-
                     <asp:TemplateField HeaderText="EDIT" HeaderStyle-Width="35px" ItemStyle-Width="35px">
                             <ItemTemplate>
                                 <asp:ImageButton ID="btnEditarRegistro" runat="server"
@@ -398,47 +369,40 @@
             </asp:GridView>
         </div>
     </div>
-
     <!-- Botones de acción -->
     <div class="botones-contenedor">
         <asp:Button ID="btnDescargarExcel" runat="server" 
             Text="Excel Husi" 
             CssClass="btn-accion" 
             OnClick="btnDescargarExcel_Click" 
-            Visible="false" />
-
+           Visible="false" />
         <asp:Button ID="btnCargar" runat="server" 
             Text="Cargar Incapacidades" 
             CssClass="btn-accion" 
             OnClick="btnCargar_Click" 
             Visible="false" />
-
         <asp:Button ID="btnAzure" runat="server" 
             Text="Cargar Azure" 
             CssClass="btn-accion" 
             OnClick="btnAzure_Click" 
             Visible="false" />
-
         <asp:Button ID="btnDescargarPdfs" runat="server" 
             Text="Descargar Carpeta" 
             CssClass="btn-accion" 
             OnClick="btnDescargarPdfs_Click" 
-            Visible="false" />
-        
+            Visible="false" />  
         <asp:Button ID="btnEnvairCorreo" runat="server" 
             Text="Enviar Correos" 
             CssClass="btn-accion" 
             OnClick="btnEnvairCorreo_Click" 
             Visible="false" />
-
         <asp:Button ID="btnExcelVpn" runat="server" 
             Text="VPN" 
             CssClass="btn-accion" 
             OnClick="btnExcelVpn_Click" 
             Visible="false" />
     </div>
-    <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" />
-    
+    <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" /> 
     <!-- Modal Editar -->
     <div id="modalEditar" runat="server" ClientIDMode="Static">
         <div class="modal-content">
@@ -518,7 +482,6 @@
             <asp:Button ID="btnActualizarModal" runat="server" Text="Actualizar" CssClass="btn-accion" OnClick="btnActualizarModal_Click" />
         </div>
     </div>
-
     <!-- Modal Resultado -->
     <div id="resultadoModal" ClientIDMode="Static">
         <div class="modal-content">
@@ -526,12 +489,10 @@
             <pre id="modalMensaje"></pre>
         </div>
     </div>
-
    <script type="text/javascript">
        function guardarValor(cell) {
            console.log("Nuevo valor:", cell.innerText);
        }
-
        function seleccionarTodos(chk) {
            var grid = chk.closest("table");
            var inputs = grid.getElementsByTagName("input");
@@ -541,32 +502,27 @@
                }
            }
        }
-
        function mostrarModal(mensaje) {
            var modal = document.getElementById("resultadoModal");
            var mensajeContainer = document.getElementById("modalMensaje");
            mensajeContainer.textContent = mensaje;
            modal.classList.add("show");
        }
-
        document.addEventListener("DOMContentLoaded", function () {
            var cerrarModal = document.getElementById("cerrarModal");
            var cerrarModalEditar = document.getElementById("cerrarModalEditar");
            var modalEditar = document.getElementById("modalEditar");
            var resultadoModal = document.getElementById("resultadoModal");
-
            if (cerrarModal) {
                cerrarModal.addEventListener("click", function () {
                    resultadoModal.classList.remove("show");
                });
            }
-
            if (cerrarModalEditar) {
                cerrarModalEditar.addEventListener("click", function () {
                    modalEditar.classList.remove("show");
                });
            }
-
            window.addEventListener("click", function (event) {
                if (event.target === resultadoModal) {
                    resultadoModal.classList.remove("show");

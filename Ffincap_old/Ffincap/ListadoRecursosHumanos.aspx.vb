@@ -70,7 +70,6 @@ Public Class ListadoRecursosHumanos
                 If errorCarga.Trim().ToUpper() <> "OK" Then
                     Continue For
                 End If
-
                 ' ------------------------------
                 '  Traer datos desde RADICACIONES
                 '  BÚSQUEDA CON FALLBACK
@@ -80,28 +79,23 @@ Public Class ListadoRecursosHumanos
              WHERE NIT='{SafeSql(nit)}' 
                AND NUMERO_IDENTIFICACION='{SafeSql(cedula)}' 
                AND TXTMEDTELCTO='{SafeSql(numRadicacion)}'"
-
                 ds = cls.CrearDS(sql)
                 Dim dt As DataTable = ds.Tables(0)
-
                 ' 2. Si no encuentra, buscar por fechas con rango de tolerancia (±1 días)
                 If dt.Rows.Count = 0 Then
                     Dim fechaInicioMin As String = fechaInicioIncapDate.AddDays(-1).ToString("yyyy-MM-dd")
                     Dim fechaInicioMax As String = fechaInicioIncapDate.AddDays(1).ToString("yyyy-MM-dd")
                     Dim fechaFinMin As String = fechaFinalDate.AddDays(-1).ToString("yyyy-MM-dd")
                     Dim fechaFinMax As String = fechaFinalDate.AddDays(1).ToString("yyyy-MM-dd")
-
                     sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES 
                  WHERE NUMERO_IDENTIFICACION = '{SafeSql(cedula)}' 
                    AND NIT = '{SafeSql(nit)}' 
                    AND FECHA_INICIO_INCAPACIDAD BETWEEN '{fechaInicioMin}' AND '{fechaInicioMax}'
                    AND FECHA_FIN_INCAPACIDAD BETWEEN '{fechaFinMin}' AND '{fechaFinMax}'
                  ORDER BY FECHA_RECEPCION DESC"
-
                     ds = cls.CrearDS(sql)
                     dt = ds.Tables(0)
                 End If
-
                 ' Variables por defecto cuando NO hay radicación
                 Dim noRad As String = ""
                 Dim fechaRad As String = ""
@@ -109,7 +103,6 @@ Public Class ListadoRecursosHumanos
                 Dim tipoContingencia As String = ""
                 Dim estadoIncapacidad As String = ""
                 Dim descripcionContingencia As String = ""
-
                 If dt.Rows.Count > 0 Then
                     Dim reg As DataRow = dt.Rows(0)
                     noRad = If(IsDBNull(reg("NO_RADICACION")), "", reg("NO_RADICACION").ToString().Trim())
@@ -121,7 +114,6 @@ Public Class ListadoRecursosHumanos
                             ano = dtRec.Year.ToString()
                         End If
                     End If
-
                     tipoContingencia = If(IsDBNull(reg("TIPO_CONTINGENCIA")), "", reg("TIPO_CONTINGENCIA").ToString().Trim())
                     estadoIncapacidad = If(IsDBNull(reg("ESTADO_INCAPACIDAD")), "", reg("ESTADO_INCAPACIDAD").ToString().Trim())
                     If tipoContingencia <> "" Then
@@ -143,7 +135,6 @@ Public Class ListadoRecursosHumanos
                     Case "1", "2", "0"
                         estadoCargueFinal = "GASTO"
                 End Select
-
                 Dim estadoCargueInicial As String = "CXC"
                 Select Case estadoIncapacidad
                     Case "7" : estadoCargueInicial = "PAGADA"
@@ -151,7 +142,6 @@ Public Class ListadoRecursosHumanos
                     Case "9" : estadoCargueInicial = "GASTO"
                     Case "2", "12" : estadoCargueInicial = "CXC"
                 End Select
-
                 ' ------------------------------
                 ' Lógica CONTABILIDAD
                 ' ------------------------------
@@ -382,7 +372,6 @@ Public Class ListadoRecursosHumanos
         If value Is Nothing Then Return ""
         Return value.Replace("'", "''")
     End Function
-
     Private Function ObtenerDescripcion(tabla As String, campoDescripcion As String, campoClave As String, valor As Object) As String
         Try
             Dim sql = $"SELECT {campoDescripcion} FROM {database}..{tabla} WHERE {campoClave} = '{valor}'"

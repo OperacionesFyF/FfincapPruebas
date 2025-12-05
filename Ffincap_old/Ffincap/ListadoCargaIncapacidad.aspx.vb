@@ -369,12 +369,10 @@ Public Class ListadoCargaIncapacidad
                         Else
                             reportarError("No se logró convertir la fecha de recepción: " & ds.Tables(0).Rows(0).Item("FECHA_RECEPCION"))
                         End If
-
                         If DateTime.TryParse(ds.Tables(0).Rows(0).Item("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicio) Then
                         Else
                             reportarError("No se logró convertir la fecha de inicio: " & ds.Tables(0).Rows(0).Item("FECHA_INICIO_INCAPACIDAD"))
                         End If
-
                         If DateTime.TryParse(ds.Tables(0).Rows(0).Item("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin) Then
                         Else
                             reportarError("No se logró convertir la fecha final: " & ds.Tables(0).Rows(0).Item("FECHA_FIN_INCAPACIDAD"))
@@ -383,12 +381,10 @@ Public Class ListadoCargaIncapacidad
                         Else
                             reportarError("No se logró convertir la fecha de empresa: " & ds.Tables(0).Rows(0).Item("FECRECEMP"))
                         End If
-
                         If DateTime.TryParse(ds.Tables(0).Rows(0).Item("FECCAU").ToString(), fechaCausacion) Then
                         Else
                             reportarError("No se logró convertir la fecha de causación " & ds.Tables(0).Rows(0).Item("FECCAU"))
                         End If
-
                         If DateTime.TryParse(ds.Tables(0).Rows(0).Item("FECUSUARIOCARGA").ToString(), fechaUsuarioIngreso) Then
                         Else
                             reportarError("No se logró convertir la fecha del usuario que ingreso el dato " & ds.Tables(0).Rows(0).Item("FECUSUARIOCARGA"))

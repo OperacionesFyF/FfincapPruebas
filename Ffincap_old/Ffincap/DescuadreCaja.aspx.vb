@@ -6,14 +6,12 @@ Imports DocumentFormat.OpenXml.Wordprocessing
 Imports OfficeOpenXml.FormulaParsing.Excel.Functions
 Public Class DescuadreCaja
     Inherits System.Web.UI.Page
-
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
 #End Region
-
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
@@ -29,7 +27,6 @@ Public Class DescuadreCaja
         End Try
     End Sub
 #End Region
-
 #Region "Acciones objetos"
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try
@@ -39,7 +36,6 @@ Public Class DescuadreCaja
         End Try
     End Sub
 #End Region
-
 #Region "Funciones usuario"
     Private Sub cargarListadoConTabs()
         Try
@@ -115,7 +111,6 @@ Public Class DescuadreCaja
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Function AgruparPorRCHUSI(ByVal ds As DataSet) As List(Of TabData)
         Dim resultado As New List(Of TabData)
         Dim grupos As New Dictionary(Of String, List(Of DataRow))
@@ -158,28 +153,22 @@ Public Class DescuadreCaja
             Dim formatos() As String = {"dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd", "dd-MM-yyyy", "yyyy/MM/dd"}
             Dim textoInicio As String = row.Cells(4).Text.Trim()
             Dim textoFin As String = row.Cells(5).Text.Trim()
-
             If Not DateTime.TryParseExact(textoInicio, formatos, Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fechaInicio) Then
                 Throw New Exception("Formato de fecha inválido en FECHA_INICIO_INCAPACIDAD: " & textoInicio)
             End If
-
             If Not DateTime.TryParseExact(textoFin, formatos, Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fechaFin) Then
                 Throw New Exception("Formato de fecha inválido en FECHA_FIN_INCAPACIDAD: " & textoFin)
             End If
-
             Dim noRadicacion As String = row.Cells(0).Text.Trim()
-
             Using cn As New SqlConnection("server=gestionincapacidadesdb.database.windows.net;User Id=gestiondb;Password=r9#A6vp4;Initial Catalog=bdincapacidades_test_pruebasqa")
                 cn.Open()
-
                 Dim querySelect As String = "
-            SELECT TOP 1 * 
-            FROM HISTORIAL_HUSI_NOENCONTRADAS 
-            WHERE NO_IDENTIFICACION = @NO_IDENTIFICACION 
-            AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO 
-            AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN
-            AND NO_RADICACION = @NO_RADICACION"
-
+                    SELECT TOP 1 * 
+                    FROM HISTORIAL_HUSI_NOENCONTRADAS 
+                    WHERE NO_IDENTIFICACION = @NO_IDENTIFICACION 
+                    AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO 
+                    AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN
+                    AND NO_RADICACION = @NO_RADICACION"
                 Dim dt As New DataTable()
                 Using da As New SqlDataAdapter(querySelect, cn)
                     da.SelectCommand.Parameters.AddWithValue("@NO_IDENTIFICACION", noIdentificacion)
@@ -188,12 +177,10 @@ Public Class DescuadreCaja
                     da.SelectCommand.Parameters.AddWithValue("@NO_RADICACION", noRadicacion)
                     da.Fill(dt)
                 End Using
-
                 If dt.Rows.Count = 0 Then
                     ScriptManager.RegisterStartupScript(Me, Me.GetType(), "no", "alert('No se encontró el registro en HISTORIAL_HUSI_NOENCONTRADAS');", True)
                     Return
                 End If
-
                 Dim dr As DataRow = dt.Rows(0)
                 Dim existe As Boolean = False
                 Dim fechaAcumula As Object = Nothing
@@ -202,14 +189,13 @@ Public Class DescuadreCaja
                 Dim estadoCargue As String = If(IsDBNull(dr("ESTADO_CARGA")), String.Empty, dr("ESTADO_CARGA").ToString().ToUpper())
                 Dim observaciones As String = If(IsDBNull(dr("OBSERVACIONES")), String.Empty, dr("OBSERVACIONES").ToString().ToUpper())
                 Dim esGasto As Boolean = (estadoCargue = "INCAPACIDAD POSIBLE GASTO")
-
+                Dim esSinContabilizacion As Boolean = (estadoCargue = "REPORTADA EN HISTORIAL SIN CONTABILIZACION")
                 Dim queryExiste As String = "
-                SELECT COUNT(*) FROM HISTORIAL_HUSI 
-                WHERE NO_IDENTIFICACION = @NO_IDENTIFICACION 
-                AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO 
-                AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN
-                AND NO_RADICACION = @NO_RADICACION"
-
+                        SELECT COUNT(*) FROM HISTORIAL_HUSI 
+                        WHERE NO_IDENTIFICACION = @NO_IDENTIFICACION 
+                        AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO 
+                        AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN
+                        AND NO_RADICACION = @NO_RADICACION"
                 Using cmdExiste As New SqlCommand(queryExiste, cn)
                     cmdExiste.Parameters.Add("@NO_IDENTIFICACION", SqlDbType.VarChar).Value = noIdentificacion
                     cmdExiste.Parameters.Add("@FECHA_INICIO", SqlDbType.DateTime).Value = fechaInicio
@@ -217,11 +203,30 @@ Public Class DescuadreCaja
                     cmdExiste.Parameters.Add("@NO_RADICACION", SqlDbType.VarChar).Value = noRadicacion
                     existe = Convert.ToInt32(cmdExiste.ExecuteScalar()) > 0
                 End Using
-
+                ' --- Si ya existe y requiere confirmación, verificar si ya se confirmó ---
+                If existe AndAlso (esGasto OrElse esSinContabilizacion) Then
+                    Dim hiddenConfirm As HiddenField = CType(row.FindControl("hfConfirm"), HiddenField)
+                    If hiddenConfirm Is Nothing OrElse hiddenConfirm.Value <> "confirmed" Then
+                        ' Primera ejecución: mostrar confirmación
+                        Dim mensajeConfirmacion As String = ""
+                        If esGasto Then
+                            mensajeConfirmacion = "¿Está seguro de actualizar este registro como GASTO?"
+                        ElseIf esSinContabilizacion Then
+                            mensajeConfirmacion = "¿Está seguro de actualizar este registro? Las OBSERVACIONES cambiarán a SIN CONTABILIZACION."
+                        End If
+                        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "confirm_" & noRadicacion,
+                        "if(confirm('" & mensajeConfirmacion & "')) { " &
+                        "document.getElementById('" & hiddenConfirm.ClientID & "').value = 'confirmed'; " &
+                        Page.ClientScript.GetPostBackEventReference(btn, "") & "; " &
+                        "} else { alert('Operación cancelada'); }", True)
+                        Return
+                    End If
+                    ' Si llegamos aquí, el usuario ya confirmó
+                    hiddenConfirm.Value = "" ' Resetear para próxima vez
+                End If
                 If (estadoCargue = "NO ESTA REPORTADA EN HISTORIAL" OrElse estadoCargue = "INCAPACIDAD POSIBLE GASTO") AndAlso observaciones.Contains("SIN REGISTRO CLIENTE") Then
                     fechaAcumula = If(IsDBNull(dr("FECHA_PAGO_CONTABILIZACIÓN")), DBNull.Value, dr("FECHA_PAGO_CONTABILIZACIÓN"))
                     valorContabilidad = If(IsDBNull(dr("VALOR_APROBADO")), 0, dr("VALOR_APROBADO"))
-
                     If estadoCargue = "NO ESTA REPORTADA EN HISTORIAL" AndAlso String.IsNullOrWhiteSpace(secuencialKactus) Then
                         Dim rcHusi As String = If(IsDBNull(dr("RC_HUSI")), String.Empty, dr("RC_HUSI").ToString())
                         Dim ultimos4Digitos As String = noIdentificacion
@@ -230,44 +235,43 @@ Public Class DescuadreCaja
                         End If
                         secuencialFinal = rcHusi & ultimos4Digitos
                     End If
-                ElseIf esGasto Then
+                ElseIf esGasto OrElse esSinContabilizacion Then
                     fechaAcumula = If(IsDBNull(dr("FECHA_PAGO_CONTABILIZACIÓN")), DBNull.Value, dr("FECHA_PAGO_CONTABILIZACIÓN"))
                     valorContabilidad = If(IsDBNull(dr("VALOR_APROBADO")), 0, dr("VALOR_APROBADO"))
                 Else
                     Dim sqlFecha As String = "
-                SELECT TOP 1 FECHA_ACUMULA 
-                FROM HISTORIAL_HUSI 
-                WHERE NO_IDENTIFICACION = @NO_IDENTIFICACION 
-                AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO 
-                AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN"
-
+                        SELECT TOP 1 FECHA_ACUMULA 
+                        FROM HISTORIAL_HUSI 
+                        WHERE NO_IDENTIFICACION = @NO_IDENTIFICACION 
+                        AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO 
+                        AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN"
                     Using cmdFecha As New SqlCommand(sqlFecha, cn)
                         cmdFecha.Parameters.AddWithValue("@NO_IDENTIFICACION", noIdentificacion)
                         cmdFecha.Parameters.AddWithValue("@FECHA_INICIO", fechaInicio)
                         cmdFecha.Parameters.AddWithValue("@FECHA_FIN", fechaFin)
                         fechaAcumula = cmdFecha.ExecuteScalar()
                     End Using
-
                     If fechaAcumula Is Nothing OrElse IsDBNull(fechaAcumula) Then
                         fechaAcumula = DBNull.Value
                     End If
 
                     valorContabilidad = 0
                 End If
-
                 ' --- Determinar estado final ---
                 Dim estadoFinal As String = If(IsDBNull(dr("ESTADO_FINAL_PROCESO")), String.Empty, dr("ESTADO_FINAL_PROCESO").ToString())
                 Dim estadoCargueInicial As String = If(IsDBNull(dr("ESTADO_CARGUE_INICIAL")), String.Empty, dr("ESTADO_CARGUE_INICIAL").ToString())
-
+                Dim observacionesFinal As String = observaciones
                 If observaciones.Contains("DOBLE PAGO_EPS_ARL") Then
                     estadoFinal = "DP"
                 ElseIf esGasto Then
                     estadoFinal = "PAGADA"
                     estadoCargueInicial = "GASTO"
+                ElseIf esSinContabilizacion Then
+                    estadoFinal = "PAGADA"
+                    observacionesFinal = "SIN CONTABILIZACION"
                 ElseIf (estadoCargue = "NO ESTA REPORTADA EN HISTORIAL" OrElse estadoCargue = "INCAPACIDAD POSIBLE GASTO") AndAlso observaciones.Contains("SIN REGISTRO CLIENTE") Then
                     estadoFinal = "PAGADA"
                 End If
-
                 If Not existe Then
                     If estadoCargue = "NO ESTA REPORTADA EN HISTORIAL" AndAlso observaciones.Contains("SIN REGISTRO CLIENTE") Then
                         Dim noIdStr As String = dr("NO_IDENTIFICACION").ToString()
@@ -277,31 +281,29 @@ Public Class DescuadreCaja
                         valorContabilidad = dr("VALOR_APROBADO")
                         estadoFinal = "PAGADA"
                     End If
-
                     Dim queryInsert As String = "
-                    INSERT INTO HISTORIAL_HUSI
-                    (EPS, ANO_RECEPCION, NO_RADICACION, SECUENCIAL_KACTUS, NO_IDENTIFICACION, 
-                     APELLIDOS_NOMBRES, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, 
-                     DIAS_INCAPACIDAD, NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, 
-                     VALOR_HUSI, VALOR_AJUSTE, DIAS_RECONOCIDOS, VALOR_APROBADO, 
-                     FECHA_PAGO_CONTABILIZACIÓN, RC_HUSI, DIF_VALOR_EPS_HUSI, 
-                     VALOR_DIFERENCIA_EPS_CONTABILIDAD, ESTADO_FINAL_PROCESO, 
-                     ESTADO_CARGUE_INICIAL, PERIODO_PLANTILLA, OBSERVACIONES, 
-                     NIT, VALOR_CONTABILIDAD, DIAS_CONTABILIDAD, 
-                     DIFERENCIA_HUSI_CONTABILIDAD, FECHA_ACUMULA, 
-                     FECHA_AJUSTE_CONTABILIDAD, ORIGEN)
-                    VALUES
-                    (@EPS, @ANO_RECEPCION, @NO_RADICACION, @SECUENCIAL_KACTUS, @NO_IDENTIFICACION, 
-                     @APELLIDOS_NOMBRES, @FECHA_INICIO_INCAPACIDAD, @FECHA_FIN_INCAPACIDAD, 
-                     @DIAS_INCAPACIDAD, @NO_INCAPACIDAD, @TIPO_INCAPACIDAD, @CONTINGENCIA, 
-                     @VALOR_HUSI, @VALOR_AJUSTE, @DIAS_RECONOCIDOS, @VALOR_APROBADO, 
-                     @FECHA_PAGO_CONTABILIZACIÓN, @RC_HUSI, @DIF_VALOR_EPS_HUSI, 
-                     @VALOR_DIFERENCIA_EPS_CONTABILIDAD, @ESTADO_FINAL_PROCESO, 
-                     @ESTADO_CARGUE_INICIAL, @PERIODO_PLANTILLA, @OBSERVACIONES, 
-                     @NIT, @VALOR_CONTABILIDAD, @DIAS_CONTABILIDAD, 
-                     @DIFERENCIA_HUSI_CONTABILIDAD, @FECHA_ACUMULA, 
-                     @FECHA_AJUSTE_CONTABILIDAD, @ORIGEN)"
-
+                INSERT INTO HISTORIAL_HUSI
+                (EPS, ANO_RECEPCION, NO_RADICACION, SECUENCIAL_KACTUS, NO_IDENTIFICACION, 
+                 APELLIDOS_NOMBRES, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, 
+                 DIAS_INCAPACIDAD, NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, 
+                 VALOR_HUSI, VALOR_AJUSTE, DIAS_RECONOCIDOS, VALOR_APROBADO, 
+                 FECHA_PAGO_CONTABILIZACIÓN, RC_HUSI, DIF_VALOR_EPS_HUSI, 
+                 VALOR_DIFERENCIA_EPS_CONTABILIDAD, ESTADO_FINAL_PROCESO, 
+                 ESTADO_CARGUE_INICIAL, PERIODO_PLANTILLA, OBSERVACIONES, 
+                 NIT, VALOR_CONTABILIDAD, DIAS_CONTABILIDAD, 
+                 DIFERENCIA_HUSI_CONTABILIDAD, FECHA_ACUMULA, 
+                 FECHA_AJUSTE_CONTABILIDAD, ORIGEN)
+                VALUES
+                (@EPS, @ANO_RECEPCION, @NO_RADICACION, @SECUENCIAL_KACTUS, @NO_IDENTIFICACION, 
+                 @APELLIDOS_NOMBRES, @FECHA_INICIO_INCAPACIDAD, @FECHA_FIN_INCAPACIDAD, 
+                 @DIAS_INCAPACIDAD, @NO_INCAPACIDAD, @TIPO_INCAPACIDAD, @CONTINGENCIA, 
+                 @VALOR_HUSI, @VALOR_AJUSTE, @DIAS_RECONOCIDOS, @VALOR_APROBADO, 
+                 @FECHA_PAGO_CONTABILIZACIÓN, @RC_HUSI, @DIF_VALOR_EPS_HUSI, 
+                 @VALOR_DIFERENCIA_EPS_CONTABILIDAD, @ESTADO_FINAL_PROCESO, 
+                 @ESTADO_CARGUE_INICIAL, @PERIODO_PLANTILLA, @OBSERVACIONES, 
+                 @NIT, @VALOR_CONTABILIDAD, @DIAS_CONTABILIDAD, 
+                 @DIFERENCIA_HUSI_CONTABILIDAD, @FECHA_ACUMULA, 
+                 @FECHA_AJUSTE_CONTABILIDAD, @ORIGEN)"
                     Using cmdInsert As New SqlCommand(queryInsert, cn)
                         cmdInsert.Parameters.AddWithValue("@EPS", dr("EPS"))
                         cmdInsert.Parameters.AddWithValue("@ANO_RECEPCION", dr("ANO_RECEPCION"))
@@ -326,7 +328,7 @@ Public Class DescuadreCaja
                         cmdInsert.Parameters.AddWithValue("@ESTADO_FINAL_PROCESO", estadoFinal)
                         cmdInsert.Parameters.AddWithValue("@ESTADO_CARGUE_INICIAL", estadoCargueInicial)
                         cmdInsert.Parameters.AddWithValue("@PERIODO_PLANTILLA", dr("PERIODO_PLANTILLA"))
-                        cmdInsert.Parameters.AddWithValue("@OBSERVACIONES", dr("OBSERVACIONES"))
+                        cmdInsert.Parameters.AddWithValue("@OBSERVACIONES", observacionesFinal)
                         cmdInsert.Parameters.AddWithValue("@NIT", dr("NIT"))
                         cmdInsert.Parameters.AddWithValue("@VALOR_CONTABILIDAD", valorContabilidad)
                         cmdInsert.Parameters.AddWithValue("@DIAS_CONTABILIDAD", 0)
@@ -336,9 +338,7 @@ Public Class DescuadreCaja
                         cmdInsert.Parameters.AddWithValue("@ORIGEN", DBNull.Value)
                         cmdInsert.ExecuteNonQuery()
                     End Using
-
                     Dim fechaPagoParaHisPagos As Object = dr("FECHA_PAGO_CONTABILIZACIÓN")
-
                     Dim numRad As String = String.Empty
                     Dim queryRadicacion As String = "SELECT TOP 1 NUMRAD FROM RADICACIONES WHERE NO_RADICACION = @NO_RADICACION"
                     Using cmdRadicacion As New SqlCommand(queryRadicacion, cn)
@@ -348,7 +348,6 @@ Public Class DescuadreCaja
                             numRad = resultNumRad.ToString()
                         End If
                     End Using
-
                     If Not String.IsNullOrWhiteSpace(numRad) AndAlso Not IsDBNull(fechaPagoParaHisPagos) Then
                         Dim queryUpdateHisPagos As String = "UPDATE HISPAGOS SET FECPAG = @FECPAG WHERE NUMRAD = @NUMRAD"
                         Using cmdUpdateHisPagos As New SqlCommand(queryUpdateHisPagos, cn)
@@ -357,10 +356,10 @@ Public Class DescuadreCaja
                             cmdUpdateHisPagos.ExecuteNonQuery()
                         End Using
                     End If
-
                     ScriptManager.RegisterStartupScript(Me, Me.GetType(), "ok", "alert('Registro insertado correctamente en HISTORIAL_HUSI');", True)
                 Else
-                    If esGasto Then
+                    ' El registro ya existe - aquí sabemos que ya se confirmó si era necesario
+                    If esGasto OrElse esSinContabilizacion Then
                         Dim queryUpdate As String = "
                     UPDATE HISTORIAL_HUSI SET
                         DIAS_RECONOCIDOS = @DIAS_RECONOCIDOS,
@@ -370,12 +369,12 @@ Public Class DescuadreCaja
                         FECHA_ACUMULA = @FECHA_ACUMULA,
                         ESTADO_FINAL_PROCESO = @ESTADO_FINAL_PROCESO,
                         ESTADO_CARGUE_INICIAL = @ESTADO_CARGUE_INICIAL,
-                        RC_HUSI = @RC_HUSI
+                        RC_HUSI = @RC_HUSI,
+                        OBSERVACIONES = @OBSERVACIONES
                     WHERE NO_IDENTIFICACION = @NO_IDENTIFICACION
                     AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO
                     AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN
                     AND NO_RADICACION = @NO_RADICACION"
-
                         Using cmdUpdate As New SqlCommand(queryUpdate, cn)
                             cmdUpdate.Parameters.AddWithValue("@DIAS_RECONOCIDOS", dr("DIAS_RECONOCIDOS"))
                             cmdUpdate.Parameters.AddWithValue("@VALOR_APROBADO", dr("VALOR_APROBADO"))
@@ -385,15 +384,14 @@ Public Class DescuadreCaja
                             cmdUpdate.Parameters.AddWithValue("@ESTADO_FINAL_PROCESO", estadoFinal)
                             cmdUpdate.Parameters.AddWithValue("@ESTADO_CARGUE_INICIAL", estadoCargueInicial)
                             cmdUpdate.Parameters.AddWithValue("@RC_HUSI", dr("RC_HUSI"))
+                            cmdUpdate.Parameters.AddWithValue("@OBSERVACIONES", observacionesFinal)
                             cmdUpdate.Parameters.AddWithValue("@NO_IDENTIFICACION", noIdentificacion)
                             cmdUpdate.Parameters.AddWithValue("@FECHA_INICIO", fechaInicio)
                             cmdUpdate.Parameters.AddWithValue("@FECHA_FIN", fechaFin)
                             cmdUpdate.Parameters.AddWithValue("@NO_RADICACION", noRadicacion)
                             cmdUpdate.ExecuteNonQuery()
                         End Using
-
                         Dim fechaPagoParaHisPagos As Object = dr("FECHA_PAGO_CONTABILIZACIÓN")
-
                         Dim numRad As String = String.Empty
                         Dim queryRadicacion As String = "SELECT TOP 1 NUMRAD FROM RADICACIONES WHERE NO_RADICACION = @NO_RADICACION"
                         Using cmdRadicacion As New SqlCommand(queryRadicacion, cn)
@@ -403,7 +401,6 @@ Public Class DescuadreCaja
                                 numRad = resultNumRad.ToString()
                             End If
                         End Using
-
                         If Not String.IsNullOrWhiteSpace(numRad) AndAlso Not IsDBNull(fechaPagoParaHisPagos) Then
                             Dim queryUpdateHisPagos As String = "UPDATE HISPAGOS SET FECPAG = @FECPAG WHERE NUMRAD = @NUMRAD"
                             Using cmdUpdateHisPagos As New SqlCommand(queryUpdateHisPagos, cn)
@@ -412,22 +409,24 @@ Public Class DescuadreCaja
                                 cmdUpdateHisPagos.ExecuteNonQuery()
                             End Using
                         End If
-
-
-                        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "ok", "alert('Registro actualizado correctamente en HISTORIAL_HUSI (GASTO aplicado)');", True)
+                        Dim mensajeExito As String = ""
+                        If esGasto Then
+                            mensajeExito = "Registro actualizado correctamente en HISTORIAL_HUSI (GASTO aplicado)"
+                        ElseIf esSinContabilizacion Then
+                            mensajeExito = "Registro actualizado correctamente en HISTORIAL_HUSI (SIN CONTABILIZACION)"
+                        End If
+                        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "ok", "alert('" & mensajeExito & "');", True)
                     Else
                         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "existe", "alert('El registro ya existe en HISTORIAL_HUSI');", True)
                         Return
                     End If
                 End If
-
                 Dim queryDelete As String = "
-            DELETE FROM HISTORIAL_HUSI_NOENCONTRADAS
-            WHERE NO_IDENTIFICACION = @NO_IDENTIFICACION
-            AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO
-            AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN
-            AND NO_RADICACION = @NO_RADICACION"
-
+                    DELETE FROM HISTORIAL_HUSI_NOENCONTRADAS
+                    WHERE NO_IDENTIFICACION = @NO_IDENTIFICACION
+                    AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO
+                    AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN
+                    AND NO_RADICACION = @NO_RADICACION"
                 Using cmdDelete As New SqlCommand(queryDelete, cn)
                     cmdDelete.Parameters.AddWithValue("@NO_IDENTIFICACION", noIdentificacion)
                     cmdDelete.Parameters.AddWithValue("@FECHA_INICIO", fechaInicio)
@@ -435,7 +434,6 @@ Public Class DescuadreCaja
                     cmdDelete.Parameters.AddWithValue("@NO_RADICACION", noRadicacion)
                     cmdDelete.ExecuteNonQuery()
                 End Using
-
                 cargarListadoConTabs()
             End Using
         Catch ex As Exception
@@ -449,7 +447,6 @@ Public Class DescuadreCaja
         Public Property Registros As DataTable
     End Class
 #End Region
-
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
         Try

@@ -7,14 +7,12 @@
             display: flex;
             width: 100%;
             margin-top: 20px;
-        }
-        
+        }    
         .tabs-vertical {
             width: 200px;
             border-right: 2px solid #ddd;
             padding-right: 0;
-        }
-        
+        }       
         .tab-item {
             padding: 15px 20px;
             cursor: pointer;
@@ -23,45 +21,37 @@
             transition: all 0.3s ease;
             font-weight: 500;
             color: #333;
-        }
-        
+        }      
         .tab-item:hover {
             background-color: #e8e8e8;
-        }
-        
+        }        
         .tab-item.active {
             background-color: #fff;
             border-left: 4px solid #007bff;
             color: #007bff;
             font-weight: 600;
-        }
-        
+        }        
         .tab-content-area {
             flex: 1;
             padding-left: 20px;
-        }
-        
+        }       
         .tab-panel {
             display: none;
-        }
-        
+        }       
         .tab-panel.active {
             display: block;
         }
-        
         .tab-header {
             background-color: #f8f9fa;
             padding: 15px;
             margin-bottom: 15px;
             border-left: 4px solid #007bff;
         }
-        
         .tab-header h3 {
             margin: 0;
             color: #333;
             font-size: 18px;
         }
-        
         .tab-info {
             display: flex;
             gap: 20px;
@@ -76,7 +66,6 @@
     gap: 30px;
     margin-top: 25px;
 }
-
 .tarjeta-total {
     background: #ffffff;
     border: 2px solid #e0e0e0;
@@ -87,13 +76,11 @@
     transition: all 0.3s ease;
     min-width: 260px;
 }
-
 .tarjeta-total:hover {
     border-color: #007bff;
     box-shadow: 0 6px 15px rgba(0, 123, 255, 0.1);
     transform: translateY(-3px);
 }
-
 .tarjeta-total .titulo {
     display: block;
     font-size: 16px;
@@ -101,7 +88,6 @@
     margin-bottom: 8px;
     font-weight: 600;
 }
-
 .tarjeta-total .valor {
     font-size: 22px;
     color: #007bff;
@@ -119,29 +105,21 @@
     scrollbar-width: thin; 
     scrollbar-color: #007bff #f1f1f1;
 }
-
-
 .tab-panel::-webkit-scrollbar {
     width: 8px;
 }
-
 .tab-panel::-webkit-scrollbar-thumb {
     background-color: #007bff;
     border-radius: 10px;
 }
-
 .tab-panel::-webkit-scrollbar-thumb:hover {
     background-color: #0056b3;
 }
-
 .tab-panel::-webkit-scrollbar-track {
     background: #f1f1f1;
 }
-
-
     </style>
 </asp:Content>
-
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <table class="datagridListado" width="100%">
         <tr width="50%">
@@ -168,7 +146,6 @@
         <asp:Label ID="lblValord" runat="server" CssClass="valor" />
     </div>
 </div>
-
     <div class="tabs-container">
         <div class="tabs-vertical" id="tabsVertical">
             <asp:Repeater ID="rptTabs" runat="server">
@@ -181,7 +158,6 @@
                 </ItemTemplate>
             </asp:Repeater>
         </div>
-
         <div class="tab-content-area">
             <asp:Repeater ID="rptTabContent" runat="server">
                 <ItemTemplate>
@@ -193,7 +169,6 @@
                                 <span><strong>Valor total:</strong> $<%# String.Format("{0:N0}", Eval("ValorTotal")) %></span>
                             </div>
                         </div>
-                        
                         <asp:GridView ID="grdDetalle" runat="server" 
                             AutoGenerateColumns="False" 
                             CellPadding="19" 
@@ -255,20 +230,21 @@
                                     <HeaderStyle HorizontalAlign="Center" />
                                     <ItemStyle HorizontalAlign="Center" />
                                 </asp:BoundField>
-                                <asp:TemplateField HeaderText="Seleccionar">
-                                <ItemTemplate>
-                                    <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server"
-                                        AlternateText="Seleccionar"
-                                        ImageAlign="Middle"
-                                        CssClass="imagenGrilla"
-                                        ImageUrl="~/Imagenes/seleccionar.png"
-                                        ToolTip="Seleccionar"
-                                        Height="15px"
-                                        OnClick="imgbttDetalleSeleccion_Click" />
-                                </ItemTemplate>
-                                <HeaderStyle HorizontalAlign="Center" />
-                                <ItemStyle HorizontalAlign="Center" />
-                            </asp:TemplateField>
+                    <asp:TemplateField HeaderText="Seleccionar">
+                            <ItemTemplate>
+                                <asp:HiddenField ID="hfConfirm" runat="server" Value="" />
+                                <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server"
+                                    AlternateText="Seleccionar"
+                                    ImageAlign="Middle"
+                                    CssClass="imagenGrilla"
+                                    ImageUrl="~/Imagenes/seleccionar.png"
+                                    ToolTip="Seleccionar"
+                                    Height="15px"
+                                    OnClick="imgbttDetalleSeleccion_Click" />
+                            </ItemTemplate>
+                            <HeaderStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center" />
+                        </asp:TemplateField>
                             </Columns>
                             <FooterStyle CssClass="footer" />
                             <HeaderStyle HorizontalAlign="Center" />
@@ -279,7 +255,6 @@
             </asp:Repeater>
         </div>
     </div>
-
     <table class="datagridListado" width="100%">
         <tr>
             <td>&nbsp;</td>
@@ -303,7 +278,6 @@
             </td>
         </tr>
     </table>
-
     <script type="text/javascript">
         function cambiarTab(elemento) {
             var tabs = document.querySelectorAll('.tab-item');
@@ -318,7 +292,6 @@
             var tabId = elemento.getAttribute('data-tab');
             document.getElementById(tabId).classList.add('active');
         }
-
         window.onload = function () {
             var primerTab = document.querySelector('.tab-item');
             if (primerTab) {

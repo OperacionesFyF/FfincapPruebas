@@ -3385,6 +3385,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.CierreContable._calInicioPagadas">
+<summary>
+Control calInicioPagadas.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.CierreContable._txtFinPagadas">
 <summary>
 Control txtFinPagadas.
@@ -3403,6 +3412,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.CierreContable._calInicioDP">
+<summary>
+Control calInicioDP.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.CierreContable._txtFinDP">
 <summary>
 Control txtFinDP.
@@ -3415,6 +3433,15 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.CierreContable._txtInicioAnticipo">
 <summary>
 Control txtInicioAnticipo.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CierreContable._calInicioAnticipo">
+<summary>
+Control calInicioAnticipo.
 </summary>
 <remarks>
 Campo generado automáticamente.

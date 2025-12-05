@@ -47,23 +47,18 @@ Public Class CargaRecursosHumanos
                 reportarError("El archivo especificado no existe. Favor validar.")
                 Return
             End If
-
             Dim uploadFolderPath = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then Directory.CreateDirectory(uploadFolderPath)
-
             Dim localCsvFile = Path.Combine(uploadFolderPath, Path.GetFileName(FileUploader.FileName))
             FileUploader.SaveAs(localCsvFile)
-
             Dim sqlConnectionString = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
             Dim queueConnectionString = ConfigurationManager.AppSettings("AzureQueueConnectionString")
             Dim queueName = "cola-procesos-rrhh"
-
             Dim fechaInicioRango As Date, fechaFinRango As Date
             If Not Date.TryParseExact(txtFechaInicio.Text, "dd/MM/yyyy", CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fechaInicioRango) OrElse
            Not Date.TryParseExact(txtFechaFin.Text, "dd/MM/yyyy", CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fechaFinRango) Then
                 Throw New Exception("Formato de fecha incorrecto. Use dd/mm/aaaa")
             End If
-
             Dim dt As New DataTable()
             dt.Columns.Add("Secuencial", GetType(String))
             dt.Columns.Add("Nit", GetType(String))
@@ -80,42 +75,32 @@ Public Class CargaRecursosHumanos
             dt.Columns.Add("NombreConcepto", GetType(String))
             dt.Columns.Add("NumeroIncapacidad", GetType(String))
             dt.Columns.Add("FechaRadicacion", GetType(Date))
-
             ' **VARIABLES PARA CONTROL DE REGISTROS**
             Dim totalLineas As Integer = 0
             Dim registrosOmitidos As Integer = 0
             Dim registrosInvalidos As New List(Of String)()
-
             Using sr As New StreamReader(localCsvFile, Encoding.Default)
                 Dim header = sr.ReadLine()
                 dt.BeginLoadData()
-
                 While Not sr.EndOfStream
                     totalLineas += 1
                     Dim line = sr.ReadLine()
-
                     If String.IsNullOrWhiteSpace(line) Then
                         registrosOmitidos += 1
                         Continue While
                     End If
-
                     Dim parts = line.Split(";"c)
-
                     If parts.Length < 15 Then
                         registrosOmitidos += 1
                         registrosInvalidos.Add($"Línea {totalLineas}: Cantidad de columnas insuficiente ({parts.Length})")
                         Continue While
                     End If
-
-                    ' **VALIDACIÓN DE SECUENCIAL**
                     Dim secuencial As String = parts(0).Trim()
                     If String.IsNullOrWhiteSpace(secuencial) OrElse secuencial = "0" Then
                         registrosOmitidos += 1
                         registrosInvalidos.Add($"Línea {totalLineas}: Secuencial inválido ('{parts(0)}')")
                         Continue While
                     End If
-
-                    ' **VALIDACIÓN DE VALOR**
                     Dim valorDec As Decimal = 0
                     If Not String.IsNullOrWhiteSpace(parts(3)) Then
                         If Not Decimal.TryParse(parts(3).Replace(",", "."), NumberStyles.Any, CultureInfo.InvariantCulture, valorDec) Then
@@ -124,27 +109,18 @@ Public Class CargaRecursosHumanos
                             Continue While
                         End If
                     End If
-
-                    ' **VALIDACIÓN DE FECHAS**
                     Dim fi As Date = Date.MinValue
                     Dim ff As Date = Date.MinValue
                     Date.TryParse(parts(6), fi)
                     Date.TryParse(parts(7), ff)
-
-                    ' **VALIDACIÓN DE DÍAS**
                     Dim diasInt As Integer = 0
                     If Not String.IsNullOrWhiteSpace(parts(8)) Then
                         If Not Integer.TryParse(parts(8), diasInt) Then
-                            ' Si no es numérico, intentar dejarlo en 0 pero registrar
                             diasInt = 0
                         End If
                     End If
-
-                    ' **VALIDACIÓN DE FECHA RADICACIÓN**
                     Dim fechaRad As Date = Date.MinValue
                     Date.TryParse(parts(14), fechaRad)
-
-                    ' **AGREGAR REGISTRO VÁLIDO**
                     dt.Rows.Add(
                     secuencial,
                     parts(1),
@@ -165,26 +141,20 @@ Public Class CargaRecursosHumanos
                 End While
                 dt.EndLoadData()
             End Using
-
-            ' **MOSTRAR ADVERTENCIA SI HAY REGISTROS OMITIDOS**
             If registrosOmitidos > 0 Then
                 Dim mensajeAdvertencia As String = $"Se omitieron {registrosOmitidos} registros de {totalLineas} líneas leídas."
-
                 If registrosInvalidos.Count > 0 AndAlso registrosInvalidos.Count <= 10 Then
                     mensajeAdvertencia &= "<br/><strong>Detalles:</strong><br/>" & String.Join("<br/>", registrosInvalidos)
                 ElseIf registrosInvalidos.Count > 10 Then
                     mensajeAdvertencia &= "<br/><strong>Primeros 10 errores:</strong><br/>" & String.Join("<br/>", registrosInvalidos.Take(10))
                 End If
-
                 reportarAdvertencia(mensajeAdvertencia)
             End If
 
-            ' **VALIDAR QUE HAYA REGISTROS PARA PROCESAR**
             If dt.Rows.Count = 0 Then
                 reportarError("No hay registros válidos para procesar en el archivo.")
                 Return
             End If
-
             Using con As New SqlConnection(sqlConnectionString)
                 con.Open()
 
@@ -192,36 +162,28 @@ Public Class CargaRecursosHumanos
                     cmdTrunc.CommandTimeout = 60
                     cmdTrunc.ExecuteNonQuery()
                 End Using
-
                 Using bulk As New SqlBulkCopy(con, SqlBulkCopyOptions.TableLock Or SqlBulkCopyOptions.FireTriggers, Nothing)
                     bulk.DestinationTableName = "dbo.TempCargaRH"
                     bulk.BatchSize = 5000
                     bulk.BulkCopyTimeout = 600
-
                     For Each col As DataColumn In dt.Columns
                         bulk.ColumnMappings.Add(col.ColumnName, col.ColumnName)
                     Next
-
                     bulk.WriteToServer(dt)
                 End Using
-
                 Using cmd As New SqlCommand("usp_ProcesarCargaRRHH", con)
                     cmd.CommandType = CommandType.StoredProcedure
                     cmd.Parameters.Add(New SqlParameter("@fechaInicio", SqlDbType.Date) With {.Value = fechaInicioRango})
                     cmd.Parameters.Add(New SqlParameter("@fechaFin", SqlDbType.Date) With {.Value = fechaFinRango})
-
                     Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "Sistema")
                     cmd.Parameters.Add(New SqlParameter("@usuario", SqlDbType.VarChar, 100) With {.Value = usuario})
-
                     cmd.CommandTimeout = 160
-
                     Try
                         Using reader = cmd.ExecuteReader()
                             If reader.Read() Then
                                 Dim exitosos As Integer = reader("Exitosos")
                                 Dim repetidos As Integer = reader("Repetidos")
                                 Dim errores As Integer = reader("Errores")
-
                                 Dim mensajeExito As String = $"Archivo procesado correctamente.<br/>" &
                                                         $"<strong>Registros cargados:</strong> {exitosos}<br/>" &
                                                         $"<strong>Registros duplicados:</strong> {repetidos}<br/>" &
@@ -230,43 +192,33 @@ Public Class CargaRecursosHumanos
                                 If registrosOmitidos > 0 Then
                                     mensajeExito &= $"<br/><strong>Registros omitidos por validación:</strong> {registrosOmitidos}"
                                 End If
-
                                 reportarExito(mensajeExito)
-
                                 lblNumCargaExitosa.Visible = True
                                 txtNumCargaExitosa.Visible = True
                                 txtNumCargaExitosa.Text = exitosos.ToString()
-
                                 lblNumCargaError.Visible = True
                                 txtNumCargaError.Visible = True
                                 txtNumCargaError.Text = errores.ToString()
-
                                 lblNumRadCargaError.Visible = True
                                 txtNumRadCargaError.Visible = True
                                 txtNumRadCargaError.Text = repetidos.ToString()
-
                                 Await EnviarCorreoOAuth2(dt.Rows.Count, exitosos, errores, repetidos)
                             End If
                         End Using
-
                         btnDescargarExcel.Visible = True
-
                     Catch exSql As SqlException
                         If exSql.Number = -2 OrElse exSql.Message.ToLower().Contains("timeout") Then
                             If Not String.IsNullOrEmpty(queueConnectionString) Then
                                 Dim queueClient = New QueueClient(queueConnectionString, queueName)
                                 queueClient.CreateIfNotExists()
-
                                 Dim payload = New With {
                                 Key .FilePath = localCsvFile,
                                 Key .Usuario = usuario,
                                 Key .FechaInicio = fechaInicioRango.ToString("yyyy-MM-dd"),
                                 Key .FechaFin = fechaFinRango.ToString("yyyy-MM-dd")
-                            }
-
+                           }
                                 Dim json = Newtonsoft.Json.JsonConvert.SerializeObject(payload)
                                 queueClient.SendMessage(Convert.ToBase64String(Encoding.UTF8.GetBytes(json)))
-
                                 reportarExito("Archivo cargado correctamente. El procesamiento se ha encolado y se ejecutará en segundo plano.")
                             Else
                                 reportarError("El procesamiento excedió el tiempo y no está configurada la cola para procesamiento en segundo plano.")
@@ -277,7 +229,6 @@ Public Class CargaRecursosHumanos
                     End Try
                 End Using
             End Using
-
         Catch ex As Exception
             reportarError("Error al cargar archivo: " & ex.Message)
         End Try
@@ -315,7 +266,6 @@ Public Class CargaRecursosHumanos
             Dim correoDestino As String = If(Session("Email"), "").ToString()
             If String.IsNullOrWhiteSpace(correoDestino) Then Exit Function
             Dim textoFallidos As String = ""
-
             Dim htmlContent As String =
                 $"<html>
                   <body style='font-family:Segoe UI, sans-serif; color:#333; background-color:#f9f9f9; padding:20px;'>

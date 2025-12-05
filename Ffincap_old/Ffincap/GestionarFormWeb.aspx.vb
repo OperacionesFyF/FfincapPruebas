@@ -545,12 +545,16 @@ Public Class GestionarFormWeb
         Dim remoteDir As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
         Dim share = New ShareClient(AZURE_CONNECTION_STRING, shareName)
         Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
+
         If Not dirClient.Exists().Value Then
             lblMensaje.Text = $"No existe la carpeta: {remoteDir} en el File Share."
             lblMensaje.ForeColor = System.Drawing.Color.Red
             Exit Sub
         End If
+
         Dim pdfStreams As New List(Of MemoryStream)
+        Dim archivosProblematicos As New List(Of String)
+
         For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
             If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
                 Dim fileClient = dirClient.GetFileClient(item.Name)
@@ -561,46 +565,72 @@ Public Class GestionarFormWeb
                             stream.CopyTo(tmpStream)
                         End Using
                         tmpStream.Position = 0
+
+                        ' Desbloquear el PDF completamente
                         Dim unlockedBytes As Byte()
                         Try
-                            unlockedBytes = DesbloquearPdfConPassword(tmpStream.ToArray(), numeroIdent)
-                        Catch
-                            unlockedBytes = tmpStream.ToArray()
+                            unlockedBytes = DesbloquearPdfParaFusion(tmpStream.ToArray(), numeroIdent, item.Name)
+                            pdfStreams.Add(New MemoryStream(unlockedBytes))
+                        Catch ex As Exception
+                            archivosProblematicos.Add($"{item.Name}: {ex.Message}")
+                            RegistrarLog($"Error procesando {item.Name}: {ex.Message}",
+                                   "ERROR", Session("usuario"), "UnirPDFs", numRadicacion)
+                            ' NO hacer Continue For - seguir intentando con el siguiente método
                         End Try
-                        pdfStreams.Add(New MemoryStream(unlockedBytes))
                     End Using
-                Catch
+                Catch ex As Exception
+                    archivosProblematicos.Add($"{item.Name}: Error descarga")
+                    RegistrarLog($"Error descargando {item.Name}: {ex.Message}",
+                           "ERROR", Session("usuario"), "UnirPDFs", numRadicacion)
                     Continue For
                 End Try
             End If
         Next
+
         If pdfStreams.Count = 0 Then
-            lblMensaje.Text = "No se encontraron archivos PDF válidos para unir."
+            Dim mensaje As String = "No se encontraron archivos PDF válidos para unir."
+            If archivosProblematicos.Count > 0 Then
+                mensaje &= "<br/>Archivos con problemas:<br/>" & String.Join("<br/>", archivosProblematicos)
+            End If
+            lblMensaje.Text = mensaje
             lblMensaje.ForeColor = System.Drawing.Color.Red
             Exit Sub
         End If
+
         Using mergedStream As New MemoryStream()
             Dim pdfWriter As New iText.Kernel.Pdf.PdfWriter(mergedStream)
             pdfWriter.SetCloseStream(False)
+
             Using mergedDoc As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
                 Dim pdfMerger As New iText.Kernel.Utils.PdfMerger(mergedDoc)
+                Dim pdfsProcesados As Integer = 0
+
                 For Each msStream In pdfStreams
-                    msStream.Position = 0
-                    Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
-                    Dim reader As iText.Kernel.Pdf.PdfReader
                     Try
-                        readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(numeroIdent))
-                        reader = New iText.Kernel.Pdf.PdfReader(msStream, readerProps)
-                    Catch
-                        reader = New iText.Kernel.Pdf.PdfReader(msStream)
+                        msStream.Position = 0
+                        Dim reader As New iText.Kernel.Pdf.PdfReader(msStream)
+
+                        Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(reader)
+                            pdfMerger.Merge(pdfDoc, 1, pdfDoc.GetNumberOfPages())
+                            pdfsProcesados += 1
+                        End Using
+                    Catch ex As Exception
+                        RegistrarLog($"Error fusionando PDF #{pdfsProcesados + 1}: {ex.Message}",
+                               "ERROR", Session("usuario"), "UnirPDFs", numRadicacion)
+                        Continue For
                     End Try
-                    Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(reader)
-                        pdfMerger.Merge(pdfDoc, 1, pdfDoc.GetNumberOfPages())
-                    End Using
                 Next
+
+                If pdfsProcesados = 0 Then
+                    lblMensaje.Text = "Error: No se pudo fusionar ningún PDF."
+                    lblMensaje.ForeColor = System.Drawing.Color.Red
+                    Exit Sub
+                End If
             End Using
+
             mergedStream.Position = 0
             Dim mergedName = $"{numRadicacion}.pdf"
+
             Response.Clear()
             Response.ContentType = "application/pdf"
             Response.AddHeader("Content-Disposition", $"attachment; filename={mergedName}")
@@ -608,7 +638,110 @@ Public Class GestionarFormWeb
             Response.Flush()
             Response.End()
         End Using
+
+        ' Mostrar advertencia si hubo archivos problemáticos
+        If archivosProblematicos.Count > 0 Then
+            RegistrarLog($"PDFs fusionados con advertencias. Archivos omitidos: {String.Join(", ", archivosProblematicos)}",
+                   "WARNING", Session("usuario"), "UnirPDFs", numRadicacion)
+        End If
     End Sub
+
+    Private Function DesbloquearPdfParaFusion(pdfBytes As Byte(), password As String, nombreArchivo As String) As Byte()
+        ' Método 1: Intentar sin contraseña
+        Try
+            Using msTest As New MemoryStream(pdfBytes)
+                Dim testReader As New iText.Kernel.Pdf.PdfReader(msTest)
+                Using testDoc As New iText.Kernel.Pdf.PdfDocument(testReader)
+                    If Not testDoc.GetReader().IsEncrypted() Then
+                        ' PDF no encriptado, devolver tal cual
+                        Return pdfBytes
+                    End If
+                End Using
+            End Using
+        Catch
+            ' Está encriptado o protegido, continuar con siguientes métodos
+        End Try
+
+        ' Método 2: Intentar con la contraseña de usuario (numeroIdent)
+        Try
+            Using msInput As New MemoryStream(pdfBytes)
+                Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
+                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(password))
+
+                Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
+                    Using msOutput As New MemoryStream()
+                        Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
+                            pdfWriter.SetCloseStream(False)
+
+                            Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
+                                ' Forzar la copia de todas las páginas para eliminar restricciones
+                                Dim numPages = pdfDoc.GetNumberOfPages()
+                                For i = 1 To numPages
+                                    Dim page = pdfDoc.GetPage(i)
+                                    ' Acceder a los recursos de la página para forzar la desencriptación
+                                    Dim resources = page.GetResources()
+                                Next
+                            End Using
+                        End Using
+
+                        Return msOutput.ToArray()
+                    End Using
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistrarLog($"Método 2 falló para {nombreArchivo}: {ex.Message}",
+                   "WARNING", Session("usuario"), "DesbloquearPDF", password)
+        End Try
+
+        ' Método 3: Usar PdfSharp como alternativa (no tiene restricciones de owner password)
+        Try
+            Using msInput As New MemoryStream(pdfBytes)
+                Dim inputDoc = PdfSharp.Pdf.IO.PdfReader.Open(msInput,
+                password,
+                PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
+
+                Using msOutput As New MemoryStream()
+                    Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
+
+                    For i = 0 To inputDoc.PageCount - 1
+                        outputDoc.AddPage(inputDoc.Pages(i))
+                    Next
+
+                    outputDoc.Save(msOutput, False)
+                    Return msOutput.ToArray()
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistrarLog($"Método 3 (PdfSharp) falló para {nombreArchivo}: {ex.Message}",
+                   "WARNING", Session("usuario"), "DesbloquearPDF", password)
+        End Try
+
+        ' Método 4: Intentar con contraseña vacía (algunos PDFs la usan)
+        Try
+            Using msInput As New MemoryStream(pdfBytes)
+                Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
+                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(""))
+
+                Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
+                    Using msOutput As New MemoryStream()
+                        Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
+                            pdfWriter.SetCloseStream(False)
+                            Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
+                            End Using
+                        End Using
+                        Return msOutput.ToArray()
+                    End Using
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistrarLog($"Método 4 falló para {nombreArchivo}: {ex.Message}",
+                   "WARNING", Session("usuario"), "DesbloquearPDF", password)
+        End Try
+
+        ' Si todos los métodos fallan, lanzar excepción
+        Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible")
+    End Function
+
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
         Try
             Dim sql As String = "SELECT NIT FROM " & databaseo & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
@@ -784,8 +917,8 @@ Public Class GestionarFormWeb
             Dim totalUnidos As Integer = 0
             Dim errores As New List(Of String)
             Dim query As String = "SELECT NUM_RADICACION_WEB, NUMERO_IDENTIFICACION, NIT 
-                               FROM RADICACIONES_FORMULARIOS 
-                               WHERE CAST(FEC_RADICACION_SIST AS DATE) = @fecha"
+                           FROM RADICACIONES_FORMULARIOS 
+                           WHERE CAST(FEC_RADICACION_SIST AS DATE) = @fecha"
 
             Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
                 Using cmd As New SqlCommand(query, conn)
@@ -799,8 +932,8 @@ Public Class GestionarFormWeb
                             Dim nit As String = rdr("NIT").ToString().Trim()
 
                             If String.IsNullOrWhiteSpace(numRadicacion) OrElse
-                           String.IsNullOrWhiteSpace(numeroIdent) OrElse
-                           String.IsNullOrWhiteSpace(nit) Then
+                       String.IsNullOrWhiteSpace(numeroIdent) OrElse
+                       String.IsNullOrWhiteSpace(nit) Then
                                 errores.Add($"Faltan datos - Rad:{numRadicacion}, ID:{numeroIdent}, NIT:{nit}")
                                 Continue While
                             End If
@@ -816,10 +949,11 @@ Public Class GestionarFormWeb
                             End If
 
                             Dim pdfStreams As New List(Of MemoryStream)
+                            Dim archivosProblematicos As New List(Of String)
 
                             For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
                                 If Not item.IsDirectory AndAlso
-                               item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+                           item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
 
                                     Dim fileClient = dirClient.GetFileClient(item.Name)
                                     Try
@@ -833,12 +967,13 @@ Public Class GestionarFormWeb
                                             Dim pdfBytes As Byte() = tmp.ToArray()
 
                                             Try
-                                                pdfBytes = DesbloquearPdfConPassword(pdfBytes, numeroIdent)
+                                                ' USAR LA FUNCIÓN CON 4 MÉTODOS
+                                                pdfBytes = DesbloquearPdfParaFusion(pdfBytes, numeroIdent, item.Name)
+                                                pdfStreams.Add(New MemoryStream(pdfBytes))
                                             Catch ex As Exception
-                                                ' Si falla el desbloqueo, intenta usar el PDF sin desbloquear
+                                                archivosProblematicos.Add($"{item.Name}: {ex.Message}")
+                                                errores.Add($"Error procesando {item.Name}: {ex.Message}")
                                             End Try
-
-                                            pdfStreams.Add(New MemoryStream(pdfBytes))
                                         End Using
                                     Catch ex As Exception
                                         errores.Add($"Error descargando {item.Name}: {ex.Message}")
@@ -849,17 +984,21 @@ Public Class GestionarFormWeb
 
                             If pdfStreams.Count = 0 Then
                                 errores.Add($"No hay PDFs válidos en {remoteDir}")
+                                If archivosProblematicos.Count > 0 Then
+                                    errores.Add($"Archivos problemáticos: {String.Join(", ", archivosProblematicos)}")
+                                End If
                                 Continue While
                             End If
 
                             Try
+                                ' Usar PdfSharp para la unión final (más compatible)
                                 Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
 
                                 For Each msStream In pdfStreams
                                     Try
                                         msStream.Position = 0
                                         Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msStream,
-                                        PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
+                                    PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
 
                                         For i = 0 To input.PageCount - 1
                                             outputDoc.AddPage(input.Pages(i))
@@ -878,6 +1017,12 @@ Public Class GestionarFormWeb
                                     Dim rutaPDF As String = Path.Combine(rutaIdent, $"{numRadicacion}.pdf")
                                     outputDoc.Save(rutaPDF)
                                     totalUnidos += 1
+
+                                    ' Registrar advertencias si hubo archivos problemáticos
+                                    If archivosProblematicos.Count > 0 Then
+                                        RegistrarLog($"PDF {numRadicacion} unido con advertencias: {String.Join(", ", archivosProblematicos)}",
+                                               "WARNING", Session("usuario"), "DescargarPdfs", numRadicacion)
+                                    End If
                                 End If
 
                             Catch ex As Exception
@@ -924,7 +1069,7 @@ Public Class GestionarFormWeb
 
             If errores.Count > 0 Then
                 RegistrarLog($"Procesados: {totalUnidos}. Errores: {String.Join("; ", errores)}",
-                        "WARNING", Session("usuario"), "DescargarPdfs", "")
+                    "WARNING", Session("usuario"), "DescargarPdfs", "")
             End If
 
         Catch ex As Exception

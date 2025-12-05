@@ -51,24 +51,7 @@ Public Class ContabilidadSinAplicar
             reportarError(ex.Message)
         End Try
     End Sub
-    Protected Sub grdConfi_DataBound(ByVal sender As Object, ByVal e As EventArgs) Handles grdConfi.DataBound
-        Try
-            Dim tieneEdicion As Boolean = False
-            For Each row As GridViewRow In grdConfi.Rows
-                If row.RowState = DataControlRowState.Edit Then
-                    tieneEdicion = True
-                End If
-                If row.Cells.Count > 11 Then
-                    row.Cells(11).Visible = (row.RowState = DataControlRowState.Edit)
-                End If
-            Next
-            If grdConfi.HeaderRow IsNot Nothing AndAlso grdConfi.HeaderRow.Cells.Count > 11 Then
-                grdConfi.HeaderRow.Cells(11).Visible = tieneEdicion
-            End If
-        Catch ex As Exception
-            reportarError(ex.Message)
-        End Try
-    End Sub
+
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
             Me.grdConfi.EditIndex = -1
@@ -111,7 +94,7 @@ Public Class ContabilidadSinAplicar
             Dim secuencialNuevo As String = txtSecuencial.Text.Trim()
             Dim txtObservaciones As TextBox = CType(row.Cells(8).Controls(0), TextBox)
             Dim observaciones As String = txtObservaciones.Text.Trim()
-            Dim txtNumeroIncapacidad As TextBox = CType(row.Cells(11).Controls(0), TextBox)
+            Dim txtNumeroIncapacidad As TextBox = CType(row.FindControl("txtNumeroIncapacidad"), TextBox)
             Dim numeroIncapacidad As String = txtNumeroIncapacidad.Text.Trim()
             If String.IsNullOrEmpty(secuencialNuevo) Then
                 reportarError("El secuencial no puede estar vacío.")

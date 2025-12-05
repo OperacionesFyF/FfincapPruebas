@@ -102,7 +102,6 @@
                 <td>
                     <asp:Label ID="lblBusFecFF" runat="server" Text="Fecha F&F:" CssClass="SeguFijoLabel" />
                     <asp:TextBox ID="txtBusFecFF" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="140px" />
-
                 </td>          
                 <td>
                     <asp:Label ID="lblEstado" runat="server" Text="Estado:" CssClass="SeguFijoLabel" />
@@ -169,7 +168,7 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:BoundField DataField="DIAGNOSTICO" HeaderText="Diagnóstico">
+                        <asp:BoundField DataField="DIAGNOSTICO" HeaderText="Diag">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
@@ -188,38 +187,36 @@
                         <asp:BoundField DataField="VALINC" HeaderText="Valor incapacidad" DataFormatString="{0:n0}">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
-                        </asp:BoundField>
-                     
+                        </asp:BoundField>  
                         <asp:TemplateField HeaderText="Pdf">
-    <ItemTemplate>
-       <asp:ImageButton ID="UnirYDescargarPdfs" runat="server" 
-    AlternateText="Seleccionar" 
-    ImageAlign="Middle" 
-    CssClass="imagenGrilla" 
-    ImageUrl="~/Imagenes/pdf.png" 
-    ToolTip="Seleccionar" 
-    Height="15px" 
-    OnClick="UnirYDescargarPdfs_Click"  
-     Visible="false" />
-    </ItemTemplate>
-    <HeaderStyle HorizontalAlign="Center"/>
-    <ItemStyle HorizontalAlign="Center" />
-</asp:TemplateField>  
-                           <asp:TemplateField HeaderText="Seleccionar">
-       <ItemTemplate>
-           <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
-               ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttDetalleSeleccion_Click"  />
-       </ItemTemplate>
-       <HeaderStyle HorizontalAlign="Center"/>
-       <ItemStyle HorizontalAlign="Center" />
-   </asp:TemplateField>  
-                    </Columns>
-                    <FooterStyle CssClass="footer" />
-                    <HeaderStyle HorizontalAlign="Center" />
-                    <PagerStyle CssClass="pgr"/>
-                    <RowStyle HorizontalAlign="Left" />
-                </asp:GridView>
-
+                                <ItemTemplate>
+                                   <asp:ImageButton ID="UnirYDescargarPdfs" runat="server" 
+                                AlternateText="Selecionar" 
+                                ImageAlign="Middle" 
+                                CssClass="imagenGrilla" 
+                                ImageUrl="~/Imagenes/pdf.png" 
+                                ToolTip="Seleccionar" 
+                                Height="15px" 
+                                OnClick="UnirYDescargarPdfs_Click"  
+                                 Visible="false" />
+                                </ItemTemplate>
+                                <HeaderStyle HorizontalAlign="Center"/>
+                                <ItemStyle HorizontalAlign="Center" />
+                            </asp:TemplateField>  
+                           <asp:TemplateField HeaderText="Selec">
+                           <ItemTemplate>
+                               <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                                   ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttDetalleSeleccion_Click"  />
+                           </ItemTemplate>
+                           <HeaderStyle HorizontalAlign="Center"/>
+                           <ItemStyle HorizontalAlign="Center" />
+                       </asp:TemplateField>  
+                       </Columns>
+                       <FooterStyle CssClass="footer" />
+                       <HeaderStyle HorizontalAlign="Center" />
+                       <PagerStyle CssClass="pgr"/>
+                       <RowStyle HorizontalAlign="Left" />
+                                    </asp:GridView>
             </td>
         </tr> 
         <tr>

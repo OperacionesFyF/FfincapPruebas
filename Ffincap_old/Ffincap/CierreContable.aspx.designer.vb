@@ -167,6 +167,15 @@ Partial Public Class CierreContable
     Protected WithEvents txtInicioPagadas As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control calInicioPagadas.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents calInicioPagadas As Global.AjaxControlToolkit.CalendarExtender
+
+    '''<summary>
     '''Control txtFinPagadas.
     '''</summary>
     '''<remarks>
@@ -185,6 +194,15 @@ Partial Public Class CierreContable
     Protected WithEvents txtInicioDP As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control calInicioDP.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents calInicioDP As Global.AjaxControlToolkit.CalendarExtender
+
+    '''<summary>
     '''Control txtFinDP.
     '''</summary>
     '''<remarks>
@@ -201,6 +219,15 @@ Partial Public Class CierreContable
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents txtInicioAnticipo As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control calInicioAnticipo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents calInicioAnticipo As Global.AjaxControlToolkit.CalendarExtender
 
     '''<summary>
     '''Control txtFinAnticipo.
