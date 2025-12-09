@@ -19,20 +19,29 @@ Public Class InformeGenTotalAcumIncapacidad
 #End Region
 #Region "Acciones objetos"
     Protected Sub btnBuscar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBuscar.Click
-        Dim url As String = ""
         Try
-            url = "~/frmReporte.aspx?path=%2fFFincap%2fReporteGeneralAcumuladoIncapacidad"
-            url = url & "**Empresa=" & Session("Empresa")
-            url = url & "**FechaInicial=" & Me.txtFechaInicial.Text.Trim.ToUpper
-            url = url & "**FechaFinal=" & Me.txtFechaFinal.Text.Trim.ToUpper
-            url = url & "**DiaTotal=" & Me.txtDias.Text.Trim.ToUpper
-            url = url & "**DiaTotalF=" & Me.txtDiasF.Text.Trim.ToUpper
-            url = url & "*N"
-            Response.Redirect(url, False)
+            ' 1. Guardar path del reporte en sesión
+            Session("ReportePath") = "/FFincap/ReporteGeneralAcumuladoIncapacidad"
+
+            ' 2. Crear parámetros
+            Dim parametros As New Dictionary(Of String, Object)
+            parametros("Empresa") = Session("Empresa")
+            parametros("FechaInicial") = Me.txtFechaInicial.Text.Trim
+            parametros("FechaFinal") = Me.txtFechaFinal.Text.Trim
+            parametros("DiaTotal") = Me.txtDias.Text.Trim
+            parametros("DiaTotalF") = Me.txtDiasF.Text.Trim
+
+            ' Guardar en sesión
+            Session("ParametrosReporte") = parametros
+
+            ' 3. Redirigir al visor
+            Response.Redirect("~/frmReporte.aspx", False)
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
+
 #End Region
 #Region "Funciones usuario"
 #End Region

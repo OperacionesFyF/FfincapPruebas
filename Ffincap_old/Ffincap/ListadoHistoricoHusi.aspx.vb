@@ -637,7 +637,7 @@ Public Class ListadoHistoricoHusi
                     End If
                     filtrosCompletos.Add("C.ORIGEN = 'NUEVO'")
                     sqlFinal = "
-                        SELECT 
+                       SELECT 
                             C.SECUENCIAL_INCAPACIDAD,
                             H.NO_RADICACION,
                             H.SECUENCIAL_KACTUS,
@@ -654,9 +654,14 @@ Public Class ListadoHistoricoHusi
                             H.ESTADO_CARGUE_INICIAL,
                             C.FECHA_ACUMULA
                         FROM " & database & "..CONTABILIDAD C
-                        LEFT JOIN " & database & "..HISTORIAL_HUSI H ON CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS 
+                        LEFT JOIN " & database & "..HISTORIAL_HUSI H 
+                            ON (
+                                   CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
+                                OR CAST(C.NUMERO_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
+                            )
                         " & If(filtrosCompletos.Count > 0, "WHERE " & String.Join(" AND ", filtrosCompletos), "") & "
-                        ORDER BY C.FECHA_ACUMULA DESC"
+                        ORDER BY C.FECHA_ACUMULA DESC
+                        "
             End Select
             If String.IsNullOrWhiteSpace(sqlFinal) Then
                 reportarError("No se pudo determinar el tab activo o la consulta está vacía.")
@@ -1138,40 +1143,49 @@ Public Class ListadoHistoricoHusi
                     Dim whereC As String = If(filtrosContabC.Count > 0, " AND " & String.Join(" AND ", filtrosContabC), "")
                     ' --- Consulta SQL ---
                     sql = "
-                        WITH ValoresConRelacion AS (
-                            SELECT 
-                                SUM(TRY_CAST(C.VALOR AS FLOAT)) AS ValorContable,
-                                COUNT(*) AS RegistrosRelacionados
-                            FROM " & database & "..CONTABILIDAD C
-                            WHERE EXISTS (
-                                SELECT 1 
-                                FROM " & database & "..HISTORIAL_HUSI H
-                                WHERE CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
-                                " & whereHExist & "
-                            )
-                            " & whereC & "
-                        ),
-                        ValoresSinRelacion AS (
-                            SELECT 
-                                SUM(TRY_CAST(C.VALOR AS FLOAT)) AS ValorContabilidad,
-                                COUNT(*) AS RegistrosNoRelacionados
-                            FROM " & database & "..CONTABILIDAD C
-                            WHERE NOT EXISTS (
-                                SELECT 1 
-                                FROM " & database & "..HISTORIAL_HUSI H
-                                WHERE H.SECUENCIAL_KACTUS = CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR)
-                            )
-                            AND ISNULL(C.ORIGEN, '') <> 'EXCEL'
-                            " & whereC & "
-                        )
-                        SELECT 
-                            ISNULL(VR.ValorContable,0) AS ValorConRelacion,
-                            ISNULL(VR.RegistrosRelacionados,0) AS TotalConRelacion,
-                            ISNULL(VS.ValorContabilidad,0) AS ValorSinRelacion,
-                            ISNULL(VS.RegistrosNoRelacionados,0) AS TotalSinRelacion
-                        FROM ValoresConRelacion VR
-                        CROSS JOIN ValoresSinRelacion VS;
-                    "
+    WITH ValoresConRelacion AS (
+        SELECT 
+            SUM(TRY_CAST(C.VALOR AS FLOAT)) AS ValorContable,
+            COUNT(*) AS RegistrosRelacionados
+        FROM " & database & "..CONTABILIDAD C
+        WHERE EXISTS (
+            SELECT 1 
+            FROM " & database & "..HISTORIAL_HUSI H
+            WHERE 
+                (
+                    CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
+                    OR CAST(C.NUMERO_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
+                )
+                " & whereHExist & "
+        )
+        " & whereC & "
+    ),
+    ValoresSinRelacion AS (
+        SELECT 
+            SUM(TRY_CAST(C.VALOR AS FLOAT)) AS ValorContabilidad,
+            COUNT(*) AS RegistrosNoRelacionados
+        FROM " & database & "..CONTABILIDAD C
+        WHERE NOT EXISTS (
+            SELECT 1 
+            FROM " & database & "..HISTORIAL_HUSI H
+            WHERE 
+                (
+                    CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
+                    OR CAST(C.NUMERO_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
+                )
+        )
+        AND ISNULL(C.ORIGEN, '') <> 'EXCEL'
+        " & whereC & "
+    )
+    SELECT 
+        ISNULL(VR.ValorContable,0) AS ValorConRelacion,
+        ISNULL(VR.RegistrosRelacionados,0) AS TotalConRelacion,
+        ISNULL(VS.ValorContabilidad,0) AS ValorSinRelacion,
+        ISNULL(VS.RegistrosNoRelacionados,0) AS TotalSinRelacion
+    FROM ValoresConRelacion VR
+    CROSS JOIN ValoresSinRelacion VS;
+"
+
                     ds = cls.CrearDS(sql)
                     If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                         Dim row = ds.Tables(0).Rows(0)

@@ -294,6 +294,8 @@
                 <asp:Label ID="lblBusFecFF" runat="server" Text="Concepto: " CssClass="SeguFijoLabel" />
                 <asp:TextBox ID="txtBusFecFF" runat="server" CssClass="textBoxDatosIngreso" Width="8%"/>            
                 <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
+                <asp:Button ID="btnExportar" runat="server" Text="Descargar Excel"
+                CssClass="btn btn-success" OnClick="btnExportar_Click" />
             </td>            
         </tr>
     </table>

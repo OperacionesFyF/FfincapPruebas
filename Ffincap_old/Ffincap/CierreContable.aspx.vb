@@ -100,6 +100,7 @@ Public Class CierreContable
         Dim Anticipos As Decimal = 0D
         Dim SRK As Decimal = 0D
         Dim TROg As Decimal = 0D
+        Dim sINCO As Decimal = 0D
 
         If fechaFinPagadas.Year <= 2024 Then
             ' ================= CONSULTAS PARA AÑO 2024 O MENOR =================
@@ -162,8 +163,6 @@ Public Class CierreContable
         ) H"
             Dim dsPagadas = cls.CrearDS(sqlPagadas)
             totalPagado = If(IsDBNull(dsPagadas.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsPagadas.Tables(0).Rows(0)(0)))
-
-            ' VERIFICA que esta consulta también use FLOAT o DECIMAL(18,2):
             ' En la consulta de DIFERENCIAS (año > 2024)
             Dim sqlDiferencias As String = $"SELECT 
     SUM(CASE WHEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0 
@@ -198,6 +197,10 @@ AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'
                               FROM {database}..HISTORIAL_HUSI  WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA'"
             Dim dsoTROg = cls.CrearDS(sqlOtroG)
             TROg = If(IsDBNull(dsoTROg.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsoTROg.Tables(0).Rows(0)(0)))
+            Dim sqlSin As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18))) AS total_valor_aprobado 
+                              FROM {database}..HISTORIAL_HUSI  WHERE OBSERVACIONES='SIN CONTABILIZACION' AND ESTADO_FINAL_PROCESO='PAGADA'"
+            Dim dsoSincCO = cls.CrearDS(sqlSin)
+            sINCO = If(IsDBNull(dsoSincCO.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsoSincCO.Tables(0).Rows(0)(0)))
         End If
         Using ms As New MemoryStream()
             Dim writer As New PdfWriter(ms)
@@ -250,7 +253,7 @@ AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'
             AgregarFila(tablaResumen, {"Anticipo", Anticipos.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Incapacidades Sin registro ", SRK.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Otros Ingresos ", TROg.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-
+            AgregarFila(tablaResumen, {"Incapacidades Sin contabilizacion ", sINCO.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             document.Add(tablaResumen)
 
             document.Add(New Paragraph(" "))
@@ -665,7 +668,18 @@ AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'
                 Dim wsGASTOS = wb.Worksheets.Add("OTROS GASTOS")
                 AgregarDatosAHoja(wsGASTOS, dtGASTOS)
             End If
-            ' ====================== HOJA 3: SIN REGISTRO CLIENTE ======================
+
+            ' ====================== HOJA 5: PAGADA SIN CONTABILIZACION======================
+
+            Dim sqlsINcON As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,FECHA_ACUMULA, FECHA_AJUSTE_CONTABILIDAD FROM {database}..HISTORIAL_HUSI 
+                           WHERE OBSERVACIONES='SIN CONTABILIZACION' AND ESTADO_FINAL_PROCESO='PAGADA' "
+            Dim dtsqlsINcON As DataTable = cls.CrearDS(sqlsINcON).Tables(0)
+            If dtsqlsINcON.Rows.Count > 0 Then
+                Dim wssqlsINcON = wb.Worksheets.Add("SIN CONTABILIZACION")
+                AgregarDatosAHoja(wssqlsINcON, dtsqlsINcON)
+            End If
+
+            ' ====================== HOJA 4: SIN REGISTRO CLIENTE ======================
 
             Dim sqlSRK As String = $"SELECT
                                         EPS,
@@ -689,7 +703,7 @@ AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'
                 Dim wsSRK = wb.Worksheets.Add("SIN REGISTRO")
                 AgregarDatosAHoja(wsSRK, dtSRK)
             End If
-            ' ====================== HOJA 4: CXC PARCIAL (Solo para años > 2024) ======================
+            ' ====================== HOJA 6: CXC PARCIAL (Solo para años > 2024) ======================
             If fechaFinPagadas.Year > 2024 Then
                 Dim sqlCXCParcial As String = $"SELECT *
                                         FROM {database}..CONTABILIDAD
@@ -704,7 +718,7 @@ AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'
                 End If
             End If
 
-            ' ====================== HOJA 5: PAGADAS ======================
+            ' ====================== HOJA 7: PAGADAS ======================
             Dim dtPagadas As DataTable
 
             If fechaFinPagadas.Year <= 2024 Then

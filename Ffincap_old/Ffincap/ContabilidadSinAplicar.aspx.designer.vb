@@ -95,6 +95,15 @@ Partial Public Class ContabilidadSinAplicar
     Protected WithEvents btnBusqueda As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Control btnExportar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnExportar As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
     '''Control grdConfi.
     '''</summary>
     '''<remarks>

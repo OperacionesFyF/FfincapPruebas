@@ -335,40 +335,79 @@ Public Class ContabilidadSinAplicar
     End Sub
     Private Sub cargarBusqueda()
         Try
-            Dim nit As String = String.Empty
             Dim whereConditions As New List(Of String)
+
+            '------------------------------------------
+            '   BASE QUERY (misma de cargarListado)
+            '------------------------------------------
+            Dim sql As String =
+            "SELECT TOP 100 * " &
+            "FROM " & database & "..CONTABILIDAD C " &
+            "WHERE C.ORIGEN NOT IN ('EXCEL') " &
+            "AND NOT EXISTS (" &
+            "    SELECT 1 " &
+            "    FROM " & database & "..historial_husi H " &
+            "    WHERE (H.SECUENCIAL_KACTUS = CAST(C.secuencial_incapacidad AS VARCHAR(50)) " &
+            "           OR H.SECUENCIAL_KACTUS = CAST(C.numero_incapacidad AS VARCHAR(50))) " &
+            ")"
+
+            '------------------------------------------
+            '  OBTENER NIT por defecto
+            '------------------------------------------
+            Dim nit As String = ""
             Dim sqlNit As String = "SELECT TOP 1 NIT FROM " & database & "..HISTORIAL_HUSI"
             Dim dsNit As DataSet = cls.CrearDS(sqlNit)
+
             If dsNit.Tables(0).Rows.Count > 0 Then
                 nit = dsNit.Tables(0).Rows(0)("NIT").ToString()
             End If
-            whereConditions.Add("NIT = '" & nit & "'")
-            If Me.txtBusNumRad.Text.Trim() <> "" Then
-                whereConditions.Add("SECUENCIAL_INCAPACIDAD = '" & Me.txtBusNumRad.Text.Trim() & "'")
+
+            whereConditions.Add("C.NIT = '" & nit & "'")
+
+            '------------------------------------------
+            '  APLICAR FILTROS DEL FORMULARIO
+            '------------------------------------------
+            If txtBusNumRad.Text.Trim() <> "" Then
+                whereConditions.Add("C.SECUENCIAL_INCAPACIDAD = '" & txtBusNumRad.Text.Trim() & "'")
             End If
 
-            If Me.txtBusNumIdent.Text.Trim() <> "" Then
-                whereConditions.Add("NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "'")
+            If txtBusNumIdent.Text.Trim() <> "" Then
+                whereConditions.Add("C.NUMERO_IDENTIFICACION = '" & txtBusNumIdent.Text.Trim() & "'")
             End If
-            If Me.txtBusFecIni.Text.Trim() <> "" Then
-                whereConditions.Add("CONVERT(DATE, FECHA_ACUMULA) = '" & Me.txtBusFecIni.Text.Trim() & "'")
+
+            If txtBusFecIni.Text.Trim() <> "" Then
+                whereConditions.Add("CONVERT(date, C.FECHA_ACUMULA) = '" & txtBusFecIni.Text.Trim() & "'")
             End If
-            If Me.txtBusFecFF.Text.Trim() <> "" Then
-                whereConditions.Add("CONCEPTO = '" & Me.txtBusFecFF.Text.Trim() & "'")
+
+            If txtBusFecFF.Text.Trim() <> "" Then
+                whereConditions.Add("C.CONCEPTO = '" & txtBusFecFF.Text.Trim() & "'")
             End If
-            Dim sql As String = "SELECT * FROM " & database & "..CONTABILIDAD " &
-                                "WHERE " & String.Join(" AND ", whereConditions) & " " &
-                                "ORDER BY fecha_acumula asc"
+
+            '------------------------------------------
+            '  AGREGAR LOS FILTROS DINÁMICOS
+            '------------------------------------------
+            If whereConditions.Count > 0 Then
+                sql &= " AND " & String.Join(" AND ", whereConditions)
+            End If
+
+            sql &= " ORDER BY C.fecha_acumula ASC"
+
+            '------------------------------------------
+            '  EJECUTAR CONSULTA
+            '------------------------------------------
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
             End If
-            Me.grdConfi.DataSource = ds
-            Me.grdConfi.DataBind()
+
+            grdConfi.DataSource = ds
+            grdConfi.DataBind()
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub cargarListadoOBusqueda()
         If txtBusNumRad.Text.Trim() <> "" OrElse
            txtBusNumIdent.Text.Trim() <> "" OrElse
@@ -378,6 +417,149 @@ Public Class ContabilidadSinAplicar
         Else
             cargarListado()
         End If
+    End Sub
+
+    Private Function ObtenerDatosParaExportar() As DataTable
+        Dim sql As String
+
+        If txtBusNumRad.Text <> "" OrElse
+       txtBusNumIdent.Text <> "" OrElse
+       txtBusFecIni.Text <> "" OrElse
+       txtBusFecFF.Text <> "" Then
+            ' MISMA CONSULTA que cargarBusqueda()
+            Dim whereConditions As New List(Of String)
+
+            sql =
+        "SELECT * FROM " & database & "..CONTABILIDAD C " &
+        "WHERE C.ORIGEN NOT IN ('EXCEL') " &
+        "AND NOT EXISTS (" &
+        "    SELECT 1 FROM " & database & "..historial_husi H " &
+        "    WHERE (H.SECUENCIAL_KACTUS = CAST(C.secuencial_incapacidad AS VARCHAR(50)) " &
+        "       OR H.SECUENCIAL_KACTUS = CAST(C.numero_incapacidad AS VARCHAR(50))) ) "
+
+            Dim nit As String = ""
+            Dim sqlNit As String = "SELECT TOP 1 NIT FROM " & database & "..HISTORIAL_HUSI"
+            Dim dsNit As DataSet = cls.CrearDS(sqlNit)
+            If dsNit.Tables(0).Rows.Count > 0 Then
+                nit = dsNit.Tables(0).Rows(0)("NIT").ToString()
+            End If
+
+            whereConditions.Add("C.NIT = '" & nit & "'")
+
+            If txtBusNumRad.Text.Trim() <> "" Then
+                whereConditions.Add("C.SECUENCIAL_INCAPACIDAD = '" & txtBusNumRad.Text.Trim() & "'")
+            End If
+
+            If txtBusNumIdent.Text.Trim() <> "" Then
+                whereConditions.Add("C.NUMERO_IDENTIFICACION = '" & txtBusNumIdent.Text.Trim() & "'")
+            End If
+
+            If txtBusFecIni.Text.Trim() <> "" Then
+                whereConditions.Add("CONVERT(date, C.FECHA_ACUMULA) = '" & txtBusFecIni.Text.Trim() & "'")
+            End If
+
+            If txtBusFecFF.Text.Trim() <> "" Then
+                whereConditions.Add("C.CONCEPTO = '" & txtBusFecFF.Text.Trim() & "'")
+            End If
+
+            If whereConditions.Count > 0 Then
+                sql &= " AND " & String.Join(" AND ", whereConditions)
+            End If
+
+            sql &= " ORDER BY C.fecha_acumula ASC"
+
+        Else
+            ' MISMA CONSULTA que cargarListado()
+            sql =
+        "SELECT TOP 100 * " &
+        "FROM " & database & "..CONTABILIDAD " &
+        "WHERE CONTABILIDAD.ORIGEN NOT IN ('EXCEL') " &
+        "AND NOT EXISTS (" &
+        "    SELECT 1 FROM " & database & "..historial_husi " &
+        "    WHERE (SECUENCIAL_KACTUS = CAST(CONTABILIDAD.secuencial_incapacidad AS VARCHAR(50)) " &
+        "       OR SECUENCIAL_KACTUS = CAST(CONTABILIDAD.numero_incapacidad AS VARCHAR(50))) ) " &
+        "ORDER BY fecha_Acumula DESC"
+        End If
+
+        Dim ds As DataSet = cls.CrearDS(sql)
+
+        If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
+            Return ds.Tables(0)
+        End If
+
+        Return Nothing
+    End Function
+    Private Sub ExportarExcel(ByVal dt As DataTable)
+        Try
+            ' Limpiar la respuesta HTTP
+            Response.Clear()
+            Response.ClearHeaders()
+            Response.ClearContent()
+            Response.Buffer = True
+
+            ' Configurar headers para descarga de Excel
+            Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            Response.AddHeader("content-disposition", "attachment; filename=Contabilidad_Sin_Aplicar_" & DateTime.Now.ToString("yyyyMMdd_HHmmss") & ".xlsx")
+            Response.AddHeader("content-length", "0") ' Se actualizará después
+
+            Using pck As New OfficeOpenXml.ExcelPackage()
+                Dim ws = pck.Workbook.Worksheets.Add("Contabilidad Sin Aplicar")
+
+                ' Cargar el DataTable
+                ws.Cells("A1").LoadFromDataTable(dt, True)
+
+                ' Formatear encabezados
+                Using rng = ws.Cells(1, 1, 1, dt.Columns.Count)
+                    rng.Style.Font.Bold = True
+                    rng.Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid
+                    rng.Style.Fill.BackgroundColor.SetColor(System.Drawing.Color.LightBlue)
+                    rng.Style.HorizontalAlignment = OfficeOpenXml.Style.ExcelHorizontalAlignment.Center
+                End Using
+
+                ' Autoajustar columnas
+                ws.Cells.AutoFitColumns()
+
+                ' Agregar filtros
+                ws.Cells(1, 1, dt.Rows.Count + 1, dt.Columns.Count).AutoFilter = True
+
+                ' Obtener bytes del archivo
+                Dim excelBytes = pck.GetAsByteArray()
+
+                ' Actualizar content-length
+                Response.Headers("content-length") = excelBytes.Length.ToString()
+
+                ' Enviar archivo
+                Response.BinaryWrite(excelBytes)
+                Response.Flush()
+            End Using
+
+            ' Terminar la respuesta
+            HttpContext.Current.ApplicationInstance.CompleteRequest()
+
+        Catch ex As Exception
+            ' Si hay error, mostrar mensaje
+            Response.Clear()
+            Response.Write("Error al generar el archivo: " & ex.Message)
+            Response.End()
+        End Try
+    End Sub
+
+    Protected Sub btnExportar_Click(sender As Object, e As EventArgs) Handles btnExportar.Click
+        Try
+            inicializarError()
+            inicializarAdvertencia()
+            inicializarExito()
+            Dim dt As DataTable = ObtenerDatosParaExportar()
+            If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+                ExportarExcel(dt)
+            Else
+                reportarAdvertencia("No hay datos para exportar.")
+            End If
+
+        Catch threadAbort As Threading.ThreadAbortException
+        Catch ex As Exception
+            reportarError("Error al exportar: " & ex.Message)
+        End Try
     End Sub
 #End Region
 #Region "Procesamiento OK"
