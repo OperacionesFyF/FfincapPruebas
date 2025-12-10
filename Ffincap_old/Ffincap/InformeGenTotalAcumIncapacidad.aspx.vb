@@ -20,10 +20,8 @@ Public Class InformeGenTotalAcumIncapacidad
 #Region "Acciones objetos"
     Protected Sub btnBuscar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBuscar.Click
         Try
-            ' 1. Guardar path del reporte en sesión
             Session("ReportePath") = "/FFincap/ReporteGeneralAcumuladoIncapacidad"
 
-            ' 2. Crear parámetros
             Dim parametros As New Dictionary(Of String, Object)
             parametros("Empresa") = Session("Empresa")
             parametros("FechaInicial") = Me.txtFechaInicial.Text.Trim
@@ -31,10 +29,8 @@ Public Class InformeGenTotalAcumIncapacidad
             parametros("DiaTotal") = Me.txtDias.Text.Trim
             parametros("DiaTotalF") = Me.txtDiasF.Text.Trim
 
-            ' Guardar en sesión
             Session("ParametrosReporte") = parametros
 
-            ' 3. Redirigir al visor
             Response.Redirect("~/frmReporte.aspx", False)
 
         Catch ex As Exception

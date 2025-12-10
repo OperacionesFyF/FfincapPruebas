@@ -48,6 +48,7 @@ Public Class ListadoRecursosHumanos
             ds = cls.CrearDS(sql)
             Dim dsOriginalRecursos As DataSet = ds.Copy()
             cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE ERROR_CARGA LIKE '%REPETIDA%'")
+
             For Each row As DataRow In ds.Tables(0).Rows
                 Dim numRadicacion = If(row("SECUENCIAL_INCAPACIDAD") Is Nothing, "", row("SECUENCIAL_INCAPACIDAD").ToString().Trim())
                 Dim nit = If(row("NIT") Is Nothing, "", row("NIT").ToString().Trim())
@@ -61,48 +62,49 @@ Public Class ListadoRecursosHumanos
                 Dim nombreConcepto = If(row("NOMBRE_CONCEPTO") Is Nothing, "", row("NOMBRE_CONCEPTO").ToString().Trim())
                 Dim rango = If(row("RANGO") Is Nothing, "", row("RANGO").ToString().Trim())
                 Dim errorCarga = If(row("ERROR_CARGA") Is Nothing, "", row("ERROR_CARGA").ToString().Trim())
+
                 Dim fechaInicioIncapDate As DateTime
                 Dim fechaFinalDate As DateTime
                 If Not DateTime.TryParse(row("FECHA_INICIO").ToString(), fechaInicioIncapDate) Then Continue For
                 If Not DateTime.TryParse(row("FECHA_FIN").ToString(), fechaFinalDate) Then Continue For
                 Dim fechaInicioStr = fechaInicioIncapDate.ToString("yyyy-MM-dd")
                 Dim fechaFinStr = fechaFinalDate.ToString("yyyy-MM-dd")
+
                 If errorCarga.Trim().ToUpper() <> "OK" Then
                     Continue For
                 End If
-                ' ------------------------------
-                '  Traer datos desde RADICACIONES
-                '  BÚSQUEDA CON FALLBACK
-                ' ------------------------------
-                ' 1. Primero intentar búsqueda por TXTMEDTELCTO
+
+                ' Búsqueda en RADICACIONES
                 sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES 
-             WHERE NIT='{SafeSql(nit)}' 
-               AND NUMERO_IDENTIFICACION='{SafeSql(cedula)}' 
-               AND TXTMEDTELCTO='{SafeSql(numRadicacion)}'"
+                WHERE NIT='{SafeSql(nit)}' 
+                AND NUMERO_IDENTIFICACION='{SafeSql(cedula)}' 
+                AND TXTMEDTELCTO='{SafeSql(numRadicacion)}'"
                 ds = cls.CrearDS(sql)
                 Dim dt As DataTable = ds.Tables(0)
-                ' 2. Si no encuentra, buscar por fechas con rango de tolerancia (±1 días)
+
                 If dt.Rows.Count = 0 Then
                     Dim fechaInicioMin As String = fechaInicioIncapDate.AddDays(-1).ToString("yyyy-MM-dd")
                     Dim fechaInicioMax As String = fechaInicioIncapDate.AddDays(1).ToString("yyyy-MM-dd")
                     Dim fechaFinMin As String = fechaFinalDate.AddDays(-1).ToString("yyyy-MM-dd")
                     Dim fechaFinMax As String = fechaFinalDate.AddDays(1).ToString("yyyy-MM-dd")
+
                     sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES 
-                 WHERE NUMERO_IDENTIFICACION = '{SafeSql(cedula)}' 
-                   AND NIT = '{SafeSql(nit)}' 
-                   AND FECHA_INICIO_INCAPACIDAD BETWEEN '{fechaInicioMin}' AND '{fechaInicioMax}'
-                   AND FECHA_FIN_INCAPACIDAD BETWEEN '{fechaFinMin}' AND '{fechaFinMax}'
-                 ORDER BY FECHA_RECEPCION DESC"
+                    WHERE NUMERO_IDENTIFICACION = '{SafeSql(cedula)}' 
+                    AND NIT = '{SafeSql(nit)}' 
+                    AND FECHA_INICIO_INCAPACIDAD BETWEEN '{fechaInicioMin}' AND '{fechaInicioMax}'
+                    AND FECHA_FIN_INCAPACIDAD BETWEEN '{fechaFinMin}' AND '{fechaFinMax}'
+                    ORDER BY FECHA_RECEPCION DESC"
                     ds = cls.CrearDS(sql)
                     dt = ds.Tables(0)
                 End If
-                ' Variables por defecto cuando NO hay radicación
+
                 Dim noRad As String = ""
                 Dim fechaRad As String = ""
                 Dim ano As String = ""
                 Dim tipoContingencia As String = ""
                 Dim estadoIncapacidad As String = ""
                 Dim descripcionContingencia As String = ""
+
                 If dt.Rows.Count > 0 Then
                     Dim reg As DataRow = dt.Rows(0)
                     noRad = If(IsDBNull(reg("NO_RADICACION")), "", reg("NO_RADICACION").ToString().Trim())
@@ -114,8 +116,10 @@ Public Class ListadoRecursosHumanos
                             ano = dtRec.Year.ToString()
                         End If
                     End If
+
                     tipoContingencia = If(IsDBNull(reg("TIPO_CONTINGENCIA")), "", reg("TIPO_CONTINGENCIA").ToString().Trim())
                     estadoIncapacidad = If(IsDBNull(reg("ESTADO_INCAPACIDAD")), "", reg("ESTADO_INCAPACIDAD").ToString().Trim())
+
                     If tipoContingencia <> "" Then
                         Dim dsCont = cls.CrearDS($"SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA='{SafeSql(tipoContingencia)}'")
                         If dsCont.Tables(0).Rows.Count > 0 Then
@@ -126,15 +130,18 @@ Public Class ListadoRecursosHumanos
                     ano = fechaInicioIncapDate.Year.ToString()
                     descripcionContingencia = nombreConcepto
                 End If
+
                 Dim valorDouble As Double = 0
                 Double.TryParse(valorStr, valorDouble)
                 Dim diasInt As Integer = 0
                 Integer.TryParse(diasStr, diasInt)
+
                 Dim estadoCargueFinal As String = "CXC"
                 Select Case diasStr
                     Case "1", "2", "0"
                         estadoCargueFinal = "GASTO"
                 End Select
+
                 Dim estadoCargueInicial As String = "CXC"
                 Select Case estadoIncapacidad
                     Case "7" : estadoCargueInicial = "PAGADA"
@@ -142,9 +149,8 @@ Public Class ListadoRecursosHumanos
                     Case "9" : estadoCargueInicial = "GASTO"
                     Case "2", "12" : estadoCargueInicial = "CXC"
                 End Select
-                ' ------------------------------
+
                 ' Lógica CONTABILIDAD
-                ' ------------------------------
                 Dim sqlCont As String = $"SELECT CONCEPTO, VALOR, FECHA_ACUMULA FROM {database}..CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '{SafeSql(numRadicacion)}'"
                 Dim dsContab As DataSet = cls.CrearDS(sqlCont)
                 Dim dtContab As DataTable = dsContab.Tables(0)
@@ -152,14 +158,17 @@ Public Class ListadoRecursosHumanos
                 Dim valorContabilidad As Decimal = 0
                 Dim fechaAjusteCont As String = ""
                 Dim fechaAcumula As String = ""
+
                 If dtContab.Rows.Count > 0 Then
                     For Each r As DataRow In dtContab.Rows
                         If Not IsDBNull(r("VALOR")) Then
                             valorContabilidad += Convert.ToDecimal(r("VALOR"))
                         End If
                     Next
+
                     Dim dtAjuste As New List(Of DataRow)
                     Dim dtOtros As New List(Of DataRow)
+
                     For Each r As DataRow In dtContab.Rows
                         If Not IsDBNull(r("CONCEPTO")) Then
                             Dim c As String = r("CONCEPTO").ToString()
@@ -170,12 +179,15 @@ Public Class ListadoRecursosHumanos
                             End If
                         End If
                     Next
+
                     If dtOtros.Count > 0 Then
                         For Each r As DataRow In dtAjuste
                             If Not IsDBNull(r("VALOR")) Then valorAjuste += Convert.ToDecimal(r("VALOR"))
                         Next
+
                         Dim maxFechaAjuste As DateTime = Date.MinValue
                         Dim maxFechaOtros As DateTime = Date.MinValue
+
                         For Each r As DataRow In dtAjuste
                             If Not IsDBNull(r("FECHA_ACUMULA")) Then
                                 Dim f As DateTime
@@ -189,177 +201,232 @@ Public Class ListadoRecursosHumanos
                                 If DateTime.TryParse(r("FECHA_ACUMULA").ToString(), f) AndAlso f > maxFechaOtros Then maxFechaOtros = f
                             End If
                         Next
+
                         fechaAjusteCont = If(maxFechaAjuste <> Date.MinValue, maxFechaAjuste.ToString("yyyy-MM-dd"), "")
                         fechaAcumula = If(maxFechaOtros <> Date.MinValue, maxFechaOtros.ToString("yyyy-MM-dd"), "")
                     Else
                         valorAjuste = valorContabilidad
                         Dim maxFechaAjuste As DateTime = Date.MinValue
+
                         For Each r As DataRow In dtAjuste
                             If Not IsDBNull(r("FECHA_ACUMULA")) Then
                                 Dim f As DateTime
                                 If DateTime.TryParse(r("FECHA_ACUMULA").ToString(), f) AndAlso f > maxFechaAjuste Then maxFechaAjuste = f
                             End If
                         Next
+
                         fechaAjusteCont = If(maxFechaAjuste <> Date.MinValue, maxFechaAjuste.ToString("yyyy-MM-dd"), "")
                         fechaAcumula = fechaAjusteCont
                     End If
                 End If
-                ' ------------------------------
-                ' INSERT en HISTORIAL_HUSI (siempre que ERROR_CARGA = OK)
-                ' ------------------------------
+
+                ' INSERT en HISTORIAL_HUSI
                 Dim insertSql As String = $"
-                        INSERT INTO {database}..HISTORIAL_HUSI (
-                            NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES,
-                            FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, OBSERVACIONES, ANO_RECEPCION,
-                            NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL,
-                            PERIODO_PLANTILLA, VALOR_CONTABILIDAD, FECHA_ACUMULA,
-                            VALOR_AJUSTE, FECHA_AJUSTE_CONTABILIDAD, ESTADO_FINAL_PROCESO, ORIGEN
-                        )
-                        VALUES (
-                            '{SafeSql(noRad)}', '{SafeSql(numRadicacion)}', '{SafeSql(nit)}', '{SafeSql(entidad)}', {valorDouble.ToString().Replace(",", ".")}, '{SafeSql(cedula)}', '{SafeSql(nombres)}',
-                            '{SafeSql(fechaInicioStr)}', '{SafeSql(fechaFinStr)}', '{diasInt}', '{SafeSql(observaciones)}', '{SafeSql(ano)}', '{SafeSql(numIncap)}',
-                            '{SafeSql(nombreConcepto)}', '{SafeSql(descripcionContingencia)}', '{SafeSql(estadoCargueInicial)}',
-                            '{SafeSql(rango)}', {valorContabilidad.ToString().Replace(",", ".")},
-                            {If(String.IsNullOrEmpty(fechaAcumula), "NULL", $"'{SafeSql(fechaAcumula)}'")},
-                            {valorAjuste.ToString().Replace(",", ".")},
-                            {If(String.IsNullOrEmpty(fechaAjusteCont), "NULL", $"'{SafeSql(fechaAjusteCont)}'")},
-                            '{SafeSql(estadoCargueFinal)}', 'NUEVO'
-                        );"
+                INSERT INTO {database}..HISTORIAL_HUSI (
+                    NO_RADICACION, SECUENCIAL_KACTUS, NIT, EPS, VALOR_HUSI, NO_IDENTIFICACION, APELLIDOS_NOMBRES,
+                    FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, OBSERVACIONES, ANO_RECEPCION,
+                    NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, ESTADO_CARGUE_INICIAL,
+                    PERIODO_PLANTILLA, VALOR_CONTABILIDAD, FECHA_ACUMULA,
+                    VALOR_AJUSTE, FECHA_AJUSTE_CONTABILIDAD, ESTADO_FINAL_PROCESO, ORIGEN
+                )
+                VALUES (
+                    '{SafeSql(noRad)}', '{SafeSql(numRadicacion)}', '{SafeSql(nit)}', '{SafeSql(entidad)}', {valorDouble.ToString().Replace(",", ".")}, '{SafeSql(cedula)}', '{SafeSql(nombres)}',
+                    '{SafeSql(fechaInicioStr)}', '{SafeSql(fechaFinStr)}', '{diasInt}', '{SafeSql(observaciones)}', '{SafeSql(ano)}', '{SafeSql(numIncap)}',
+                    '{SafeSql(nombreConcepto)}', '{SafeSql(descripcionContingencia)}', '{SafeSql(estadoCargueInicial)}',
+                    '{SafeSql(rango)}', {valorContabilidad.ToString().Replace(",", ".")},
+                    {If(String.IsNullOrEmpty(fechaAcumula), "NULL", $"'{SafeSql(fechaAcumula)}'")},
+                    {valorAjuste.ToString().Replace(",", ".")},
+                    {If(String.IsNullOrEmpty(fechaAjusteCont), "NULL", $"'{SafeSql(fechaAjusteCont)}'")},
+                    '{SafeSql(estadoCargueFinal)}', 'NUEVO'
+                );"
                 cls.Ejecutar(insertSql)
-                ' ------------------------------
-                ' Actualizar RADICACIONES solo si existe NO_RADICACION
-                ' ------------------------------
+
+                ' Actualizar RADICACIONES
                 If Not String.IsNullOrEmpty(noRad) Then
                     cls.Ejecutar($"UPDATE {database}..RADICACIONES SET VALINC={valorDouble.ToString().Replace(",", ".")}, TXTMEDTELCTO='{SafeSql(numRadicacion)}' WHERE NO_RADICACION='{SafeSql(noRad)}'")
                 End If
-                ' ------------------------------
-                ' Verificar CONTABILIDAD y ejecutar actualizaciones si hay registros
-                ' ------------------------------
+
+                ' Verificar CONTABILIDAD
                 Dim sqlVerificarContab As String = $"SELECT COUNT(*) FROM {database}..CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '{SafeSql(numRadicacion)}'"
                 Dim dsVerifContab As DataSet = cls.CrearDS(sqlVerificarContab)
+
                 If dsVerifContab.Tables(0).Rows.Count > 0 AndAlso Convert.ToInt32(dsVerifContab.Tables(0).Rows(0)(0)) > 0 Then
                     Dim sqlPagos As String = $"
-                SELECT TOP 1 
-                    HP.NUMCOMPAG, 
-                    ISNULL(HP.VALAPR, 0) AS VALAPR, 
-                    ISNULL(HP.NUMDIAREC, 0) AS NUMDIAREC,
-                    C.FECHA_PAGO
-                FROM {database}..RADICACIONES R
-                LEFT JOIN {database}..HISPAGOS HP ON R.NUMRAD = HP.NUMRAD
-                LEFT JOIN {database}..CARTERA C ON HP.NUMCOMPAG = C.RECIBO_CAJA
-                WHERE R.NO_RADICACION = '{SafeSql(noRad)}'
-                  AND HP.NUMCOMPAG IS NOT NULL"
+                    SELECT TOP 1 
+                        HP.NUMCOMPAG, 
+                        ISNULL(HP.VALAPR, 0) AS VALAPR, 
+                        ISNULL(HP.NUMDIAREC, 0) AS NUMDIAREC,
+                        C.FECHA_PAGO
+                    FROM {database}..RADICACIONES R
+                    LEFT JOIN {database}..HISPAGOS HP ON R.NUMRAD = HP.NUMRAD
+                    LEFT JOIN {database}..CARTERA C ON HP.NUMCOMPAG = C.RECIBO_CAJA
+                    WHERE R.NO_RADICACION = '{SafeSql(noRad)}'
+                      AND HP.NUMCOMPAG IS NOT NULL"
                     Dim dsPagos As DataSet = cls.CrearDS(sqlPagos)
+
                     If dsPagos.Tables(0).Rows.Count > 0 Then
                         Dim regPago As DataRow = dsPagos.Tables(0).Rows(0)
                         Dim numcompag As String = If(IsDBNull(regPago("NUMCOMPAG")), "", regPago("NUMCOMPAG").ToString())
                         Dim valapr As Decimal = Convert.ToDecimal(regPago("VALAPR"))
                         Dim numdiarec As Integer = Convert.ToInt32(regPago("NUMDIAREC"))
                         Dim fechaPago As String = If(IsDBNull(regPago("FECHA_PAGO")), "", Convert.ToDateTime(regPago("FECHA_PAGO")).ToString("yyyy-MM-dd"))
+
                         ' Actualizar HISTORIAL_HUSI con información de pago
                         cls.Ejecutar($"
-                    UPDATE {database}..HISTORIAL_HUSI
-                    SET 
-                        VALOR_APROBADO = {valapr.ToString().Replace(",", ".")},
-                        DIAS_RECONOCIDOS = {numdiarec},
-                        RC_HUSI = '{SafeSql(numcompag)}',
-                        FECHA_PAGO_CONTABILIZACIÓN = {If(String.IsNullOrEmpty(fechaPago), "NULL", $"'{SafeSql(fechaPago)}'")},
-                        ESTADO_FINAL_PROCESO = 'PAGADA',
-                        VALOR_DIFERENCIA_EPS_CONTABILIDAD = {valapr.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
-                        DIF_VALOR_EPS_HUSI = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
-                        DIFERENCIA_HUSI_CONTABILIDAD = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
-                        ORIGEN = 'NUEVO'
-                    WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}' 
-                      AND NO_IDENTIFICACION = '{SafeSql(cedula)}'")
+                        UPDATE {database}..HISTORIAL_HUSI
+                        SET 
+                            VALOR_APROBADO = {valapr.ToString().Replace(",", ".")},
+                            DIAS_RECONOCIDOS = {numdiarec},
+                            RC_HUSI = '{SafeSql(numcompag)}',
+                            FECHA_PAGO_CONTABILIZACIÓN = {If(String.IsNullOrEmpty(fechaPago), "NULL", $"'{SafeSql(fechaPago)}'")},
+                            ESTADO_FINAL_PROCESO = 'PAGADA',
+                            VALOR_DIFERENCIA_EPS_CONTABILIDAD = {valapr.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                            DIF_VALOR_EPS_HUSI = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                            DIFERENCIA_HUSI_CONTABILIDAD = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                            ORIGEN = 'NUEVO'
+                        WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}' 
+                          AND NO_IDENTIFICACION = '{SafeSql(cedula)}'")
+
+                        cls.Ejecutar($"
+                        DELETE FROM {database}..HISTORIAL_HUSI_NOENCONTRADAS 
+                        WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}' 
+                          AND NO_IDENTIFICACION = '{SafeSql(cedula)}' AND NO_RADICACION='{SafeSql(noRad)}'")
                     Else
                         cls.Ejecutar($"
-                    UPDATE {database}..HISTORIAL_HUSI
-                    SET 
-                        VALOR_DIFERENCIA_EPS_CONTABILIDAD = ISNULL(VALOR_APROBADO, 0) - {valorContabilidad.ToString().Replace(",", ".")},
-                        DIF_VALOR_EPS_HUSI = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
-                        DIFERENCIA_HUSI_CONTABILIDAD = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
-                        ORIGEN = 'NUEVO'
-                    WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}' 
-                      AND NO_IDENTIFICACION = '{SafeSql(cedula)}'")
+                        UPDATE {database}..HISTORIAL_HUSI
+                        SET 
+                            VALOR_DIFERENCIA_EPS_CONTABILIDAD = ISNULL(VALOR_APROBADO, 0) - {valorContabilidad.ToString().Replace(",", ".")},
+                            DIF_VALOR_EPS_HUSI = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                            DIFERENCIA_HUSI_CONTABILIDAD = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                            ORIGEN = 'NUEVO'
+                        WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}' 
+                          AND NO_IDENTIFICACION = '{SafeSql(cedula)}'")
                     End If
                     cls.Ejecutar($"
-                ;WITH HUSI_VALIDO AS (
-                    SELECT 
-                        TRY_CAST(SECUENCIAL_KACTUS AS INT) AS SECUENCIAL,
-                        TRY_CAST(VALOR_APROBADO AS DECIMAL(18)) AS VALOR_APROBADO
-                    FROM {database}..HISTORIAL_HUSI
-                    WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}'
-                      AND TRY_CAST(SECUENCIAL_KACTUS AS INT) IS NOT NULL
-                ),
-                ORDENADO AS (
-                    SELECT 
-                        C.SECUENCIAL_INCAPACIDAD,
-                        C.CONCEPTO,
-                        CAST(C.VALOR AS DECIMAL(18)) AS VALOR,
-                        H.VALOR_APROBADO,
-                        SUM(CAST(C.VALOR AS DECIMAL(18))) OVER (
-                            PARTITION BY C.SECUENCIAL_INCAPACIDAD 
-                            ORDER BY C.CONCEPTO 
-                            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-                        ) AS ACUMULADO
+                    ;WITH HUSI_VALIDO AS (
+                        SELECT 
+                            TRY_CAST(SECUENCIAL_KACTUS AS INT) AS SECUENCIAL,
+                            TRY_CAST(VALOR_APROBADO AS DECIMAL(18)) AS VALOR_APROBADO,
+                            TRY_CAST(DIAS_RECONOCIDOS AS INT) AS DIAS_RECONOCIDOS,
+                            TIPO_INCAPACIDAD
+                        FROM {database}..HISTORIAL_HUSI
+                        WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}'
+                          AND TRY_CAST(SECUENCIAL_KACTUS AS INT) IS NOT NULL
+                    ),
+                    TOTALES_GRUPO AS (
+                        SELECT 
+                            C.SECUENCIAL_INCAPACIDAD,
+                            SUM(CAST(C.VALOR AS DECIMAL(18))) AS TOTAL_CONTABILIDAD_GRUPO,
+                            SUM(TRY_CAST(C.CANTIDAD AS INT)) AS TOTAL_DIAS_GRUPO
+                        FROM {database}..CONTABILIDAD C
+                        WHERE C.SECUENCIAL_INCAPACIDAD = '{SafeSql(numRadicacion)}'
+                        GROUP BY C.SECUENCIAL_INCAPACIDAD
+                    ),
+                    ORDENADO AS (
+                        SELECT 
+                            C.SECUENCIAL_INCAPACIDAD,
+                            C.CONCEPTO,
+                            CAST(C.VALOR AS DECIMAL(18)) AS VALOR,
+                            H.VALOR_APROBADO,
+                            H.DIAS_RECONOCIDOS,
+                            H.TIPO_INCAPACIDAD,
+                            T.TOTAL_CONTABILIDAD_GRUPO,
+                            T.TOTAL_DIAS_GRUPO,
+                            SUM(CAST(C.VALOR AS DECIMAL(18))) OVER (
+                                PARTITION BY C.SECUENCIAL_INCAPACIDAD 
+                                ORDER BY C.CONCEPTO 
+                                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+                            ) AS ACUMULADO
+                        FROM {database}..CONTABILIDAD C
+                        INNER JOIN HUSI_VALIDO H ON H.SECUENCIAL = C.SECUENCIAL_INCAPACIDAD
+                        INNER JOIN TOTALES_GRUPO T ON T.SECUENCIAL_INCAPACIDAD = C.SECUENCIAL_INCAPACIDAD
+                        WHERE C.SECUENCIAL_INCAPACIDAD = '{SafeSql(numRadicacion)}'
+                    ),
+                    CALCULADO AS (
+                        SELECT 
+                            O.SECUENCIAL_INCAPACIDAD,
+                            O.CONCEPTO,
+                            O.VALOR,
+                            O.VALOR_APROBADO,
+                            O.DIAS_RECONOCIDOS,
+                            O.TIPO_INCAPACIDAD,
+                            O.TOTAL_CONTABILIDAD_GRUPO,
+                            O.TOTAL_DIAS_GRUPO,
+                            O.ACUMULADO,
+                            CASE 
+                                WHEN O.VALOR_APROBADO IS NULL OR O.VALOR_APROBADO = 0 THEN 0
+                                WHEN O.VALOR_APROBADO <= LAG(O.ACUMULADO, 1, 0) OVER (
+                                    PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO
+                                ) THEN 0
+                                WHEN O.VALOR_APROBADO >= O.ACUMULADO THEN O.VALOR
+                                ELSE O.VALOR_APROBADO - LAG(O.ACUMULADO, 1, 0) OVER (
+                                    PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO
+                                )
+                            END AS VALOR_APLICADO
+                        FROM ORDENADO O
+                    )
+                    UPDATE C
+                    SET 
+                        C.ESTADO_PROCESO_INICIAL = 
+                            CASE 
+                                WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC'
+                                WHEN X.VALOR_APLICADO >= (X.VALOR * 0.95) THEN 'PAGADA'
+                                WHEN X.VALOR_APLICADO < (X.VALOR * 0.95) THEN 'CXC PARCIAL'
+                                ELSE 'CXC'
+                            END,
+                        C.ANTICIPO = 
+                            CASE 
+                                WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%'
+                                    AND X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS
+                                    AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO
+                                    AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO
+                                THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO)
+                                ELSE 0
+                            END,
+                        C.FALTANTE = 
+                            CASE 
+                                WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 
+                                THEN CAST(X.VALOR AS VARCHAR(50))
+                                WHEN X.VALOR_APROBADO < X.TOTAL_CONTABILIDAD_GRUPO
+                                THEN 
+                                    CASE
+                                        WHEN X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO 
+                                        THEN CAST((X.TOTAL_CONTABILIDAD_GRUPO - X.VALOR_APROBADO) AS VARCHAR(50))
+                                        WHEN X.VALOR_APLICADO < X.VALOR
+                                        THEN CAST((X.VALOR - X.VALOR_APLICADO) AS VARCHAR(50))
+                                        ELSE '0'                    
+                                    END
+                                ELSE '0'
+                            END,
+                        C.MAYOR = 
+                            CASE 
+                                -- Para NO MATERNIDAD: Si EPS pagó más del total contabilizado
+                                WHEN X.TIPO_INCAPACIDAD NOT LIKE '%MATERNIDAD%'
+                                    AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO
+                                    AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO
+                                THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO)
+                                -- Para MATERNIDAD: Solo es MAYOR si días >= reconocidos Y pagó más
+                                WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%'
+                                    AND X.TOTAL_DIAS_GRUPO >= X.DIAS_RECONOCIDOS
+                                    AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO
+                                    AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO
+                                THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO)
+                                ELSE 0
+                            END
                     FROM {database}..CONTABILIDAD C
-                    INNER JOIN HUSI_VALIDO H ON H.SECUENCIAL = C.SECUENCIAL_INCAPACIDAD
-                    WHERE C.SECUENCIAL_INCAPACIDAD = '{SafeSql(numRadicacion)}'
-                ),
-                CALCULADO AS (
-                    SELECT 
-                        O.SECUENCIAL_INCAPACIDAD,
-                        O.CONCEPTO,
-                        O.VALOR,
-                        O.VALOR_APROBADO,
-                        O.ACUMULADO,
-                        CASE 
-                            WHEN O.VALOR_APROBADO IS NULL OR O.VALOR_APROBADO = 0 THEN 0
-                            WHEN O.VALOR_APROBADO <= LAG(O.ACUMULADO, 1, 0) OVER (
-                                PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO
-                            ) THEN 0
-                            WHEN O.VALOR_APROBADO >= O.ACUMULADO THEN O.VALOR
-                            ELSE O.VALOR_APROBADO - LAG(O.ACUMULADO, 1, 0) OVER (
-                                PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO
-                            )
-                        END AS VALOR_APLICADO
-                    FROM ORDENADO O
-                )
-                UPDATE C
-                SET 
-                    C.ESTADO_PROCESO_INICIAL = 
-                        CASE 
-                            WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC'
-                            WHEN X.VALOR_APLICADO >= (X.VALOR * 0.95) THEN 'PAGADA'
-                            WHEN X.VALOR_APLICADO < (X.VALOR * 0.95) THEN 'CXC PARCIAL'
-                            ELSE 'CXC'
-                        END,
-                    C.ANTICIPO = 
-                        CASE 
-                            WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 0
-                            WHEN X.VALOR_APLICADO >= (X.VALOR * 0.95) THEN 
-                                CASE WHEN X.VALOR_APROBADO > X.ACUMULADO 
-                                     THEN X.VALOR_APROBADO - X.ACUMULADO 
-                                     ELSE 0 
-                                END
-                            ELSE 0
-                        END,
-                    C.FALTANTE = 
-                        CASE 
-                            WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN CAST(X.VALOR AS VARCHAR(50))
-                            WHEN X.VALOR_APLICADO < (X.VALOR * 0.95) THEN CAST((X.VALOR - X.VALOR_APLICADO) AS VARCHAR(50))
-                            ELSE '0'
-                        END
-                FROM {database}..CONTABILIDAD C
-                INNER JOIN CALCULADO X 
-                    ON C.SECUENCIAL_INCAPACIDAD = X.SECUENCIAL_INCAPACIDAD 
-                   AND C.CONCEPTO = X.CONCEPTO;")
+                    INNER JOIN CALCULADO X 
+                        ON C.SECUENCIAL_INCAPACIDAD = X.SECUENCIAL_INCAPACIDAD 
+                        AND C.CONCEPTO = X.CONCEPTO;")
+
+
                     Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)
-                VALUES ('Actualización automática de HISTORIAL_HUSI y CONTABILIDAD para SECUENCIAL {SafeSql(numRadicacion)} - ORIGEN: NUEVO', '{SafeSql(fechaActual)}', 'INFO', '{SafeSql(Session("usuario") & "")}', 'Carga Recursos Humanos', '{SafeSql(numRadicacion)}')"
+                    VALUES ('Actualización automática de HISTORIAL_HUSI y CONTABILIDAD para SECUENCIAL {SafeSql(numRadicacion)} - ORIGEN: NUEVO', '{SafeSql(fechaActual)}', 'INFO', '{SafeSql(Session("usuario") & "")}', 'Carga Recursos Humanos', '{SafeSql(numRadicacion)}')"
                     cls.Ejecutar(sqlLog)
                 End If
+
                 cls.Ejecutar($"DELETE FROM {database}..Recursos_Humanos WHERE SECUENCIAL_INCAPACIDAD='{SafeSql(numRadicacion)}' AND NUMERO_IDENTIFICACION='{SafeSql(cedula)}' AND NIT='{SafeSql(nit)}' AND ERROR_CARGA LIKE '%OK%'")
             Next
+
             grdConfi.DataSource = If(dsOriginalRecursos.Tables(0).Rows.Count > 0, dsOriginalRecursos, Nothing)
             grdConfi.DataBind()
             btnCargar.Visible = (dsOriginalRecursos.Tables(0).Rows.Count > 0)

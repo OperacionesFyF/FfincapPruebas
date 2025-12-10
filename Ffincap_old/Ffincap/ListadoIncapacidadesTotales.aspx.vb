@@ -189,57 +189,7 @@ Public Class ListadoIncapacidadesTotales
 #End Region
 
 #Region "Funciones usuario"
-    Private Sub cargarListado()
-        Try
 
-            sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
-            ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count = 0 Then
-                reportarAdvertencia("No se encontró la empresa.")
-                Exit Sub
-            End If
-            Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
-            sql = "SELECT TOP 200 
-                  R.NUMRAD,
-                  R.NIT,
-                  R.NO_RADICACION,
-                  R.NUMERO_IDENTIFICACION,
-                  R.FECHA_INICIO_INCAPACIDAD,
-                  R.FECHA_FIN_INCAPACIDAD,
-                  R.DIAS_INCAPACIDAD,
-                  R.FECRECEMP,
-                  R.FECHA_RECEPCION,
-                  R.DIAGNOSTICO,
-                  R.ESTADO_INCAPACIDAD,
-                  R.VALINC,
-                  R.FECINCEPS,
-                  E.APELLIDOS_NOMBRES,
-                  C.DESCRIPCION_TIPO_CONTINGENCIA,
-                  CASE 
-                      WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EP.NOMBRE_EPS 
-                      WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL 
-                      ELSE NULL 
-                  END AS NOMBRE_ENTIDAD
-              FROM " & database & "..RADICACIONES R
-              INNER JOIN " & database & "..EMPRESAS EM ON EM.NIT = R.NIT
-              LEFT JOIN ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
-              LEFT JOIN EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION
-              LEFT JOIN EPSS EP ON E.CODEPS = EP.EPS
-              LEFT JOIN ARLS ARL ON E.CODARL = ARL.ARL
-              LEFT JOIN TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA
-              WHERE EM.CODEMP = '" & Session("empresa") & "'
-              AND R.NIT = '" & nit & "'
-              ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC;"
-            ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count = 0 Then
-                reportarAdvertencia("No existen radicaciones registradas.")
-            End If
-            grdConfi.DataSource = ds
-            grdConfi.DataBind()
-        Catch ex As Exception
-            reportarError(ex.Message)
-        End Try
-    End Sub
     Protected Sub grdConfi_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
             Try
@@ -264,6 +214,80 @@ Public Class ListadoIncapacidadesTotales
             End Try
         End If
     End Sub
+    ' Agregar en la región "Funciones usuario"
+
+    Private Sub ConfigurarColumnaCondicional(ByRef query As String, ByVal nit As String)
+        ' Agregar el campo condicional en el SELECT
+        If nit = "860015536" Then
+            query = query.Replace("R.NIT,", "R.TXTMEDTELCTO AS VALOR_DINAMICO,")
+        Else
+            query = query.Replace("R.NIT,", "R.NIT AS VALOR_DINAMICO,")
+        End If
+    End Sub
+
+    ' Modificar el método cargarListado()
+    Private Sub cargarListado()
+        Try
+            sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+            ds = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No se encontró la empresa.")
+                Exit Sub
+            End If
+
+            Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
+
+            sql = "SELECT TOP 200 
+              R.NUMRAD,
+              R.NIT,
+              R.NO_RADICACION,
+              R.NUMERO_IDENTIFICACION,
+              R.FECHA_INICIO_INCAPACIDAD,
+              R.FECHA_FIN_INCAPACIDAD,
+              R.DIAS_INCAPACIDAD,
+              R.FECRECEMP,
+              R.FECHA_RECEPCION,
+              R.DIAGNOSTICO,
+              R.ESTADO_INCAPACIDAD,
+              R.VALINC,
+              R.FECINCEPS,
+              E.APELLIDOS_NOMBRES,
+              C.DESCRIPCION_TIPO_CONTINGENCIA,
+              CASE 
+                  WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EP.NOMBRE_EPS 
+                  WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL 
+                  ELSE NULL 
+              END AS NOMBRE_ENTIDAD
+          FROM " & database & "..RADICACIONES R
+          INNER JOIN " & database & "..EMPRESAS EM ON EM.NIT = R.NIT
+          LEFT JOIN ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
+          LEFT JOIN EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION
+          LEFT JOIN EPSS EP ON E.CODEPS = EP.EPS
+          LEFT JOIN ARLS ARL ON E.CODARL = ARL.ARL
+          LEFT JOIN TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA
+          WHERE EM.CODEMP = '" & Session("empresa") & "'
+          AND R.NIT = '" & nit & "'
+          ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC;"
+
+            ' Aplicar configuración condicional
+            ConfigurarColumnaCondicional(sql, nit)
+
+            ds = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No existen radicaciones registradas.")
+            End If
+
+            ' Configurar el encabezado de la columna
+            grdConfi.DataSource = ds
+            grdConfi.DataBind()
+            ConfigurarEncabezadoDinamico(nit)
+
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    ' Modificar el método cargarBusqueda()
     Private Sub cargarBusqueda()
         Try
             Dim nit As String
@@ -271,38 +295,44 @@ Public Class ListadoIncapacidadesTotales
             Dim queryInicio As String
             Dim queryInicioBase As String
             Dim queryFinalBase As String
+
             sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             nit = ds.Tables(0).Rows(0)("NIT").ToString()
+
             queryInicio = "
-                SELECT TOP 200 
-                  R.NUMRAD,
-                  R.NIT,
-                  R.NO_RADICACION,
-                  R.NUMERO_IDENTIFICACION,
-                  R.FECHA_INICIO_INCAPACIDAD,
-                  R.FECHA_FIN_INCAPACIDAD,
-                  R.DIAS_INCAPACIDAD,
-                  R.FECRECEMP,
-                  R.FECHA_RECEPCION,
-                  R.DIAGNOSTICO,
-                  R.ESTADO_INCAPACIDAD,
-                  R.VALINC,
-                R.FECINCEPS,
-                  E.APELLIDOS_NOMBRES,
-                  C.DESCRIPCION_TIPO_CONTINGENCIA,
-                  CASE 
-                    WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EPS.NOMBRE_EPS
-                    WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL
-                    ELSE NULL
-                  END AS NOMBRE_ENTIDAD
-                FROM " & database & "..RADICACIONES R
-                LEFT JOIN " & database & "..EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION
-                LEFT JOIN " & database & "..EPSS EPS ON E.CODEPS = EPS.EPS
-                LEFT JOIN " & database & "..ARLS ARL ON E.CODARL = ARL.ARL
-                LEFT JOIN " & database & "..ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
-                LEFT JOIN " & database & "..TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA 
-                WHERE R.NIT = '" & nit & "' "
+            SELECT TOP 200 
+              R.NUMRAD,
+              R.NIT,
+              R.NO_RADICACION,
+              R.NUMERO_IDENTIFICACION,
+              R.FECHA_INICIO_INCAPACIDAD,
+              R.FECHA_FIN_INCAPACIDAD,
+              R.DIAS_INCAPACIDAD,
+              R.FECRECEMP,
+              R.FECHA_RECEPCION,
+              R.DIAGNOSTICO,
+              R.ESTADO_INCAPACIDAD,
+              R.VALINC,
+            R.FECINCEPS,
+              E.APELLIDOS_NOMBRES,
+              C.DESCRIPCION_TIPO_CONTINGENCIA,
+              CASE 
+                WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EPS.NOMBRE_EPS
+                WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL
+                ELSE NULL
+              END AS NOMBRE_ENTIDAD
+            FROM " & database & "..RADICACIONES R
+            LEFT JOIN " & database & "..EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION
+            LEFT JOIN " & database & "..EPSS EPS ON E.CODEPS = EPS.EPS
+            LEFT JOIN " & database & "..ARLS ARL ON E.CODARL = ARL.ARL
+            LEFT JOIN " & database & "..ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
+            LEFT JOIN " & database & "..TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA 
+            WHERE R.NIT = '" & nit & "' "
+
+            ' Aplicar configuración condicional
+            ConfigurarColumnaCondicional(queryInicio, nit)
+
             queryInicioBase = queryInicio
             queryFinalBase = " ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC"
 
@@ -326,10 +356,10 @@ Public Class ListadoIncapacidadesTotales
                 queryInicio &= palabraAnd & " EPS.NOMBRE_EPS = '" & ddlEPS.SelectedValue & "' "
             End If
             If ddlOrigen.SelectedValue <> "" Then
-
                 queryInicio &= palabraAnd & " C.TIPO_CONTINGENCIA = " & ddlOrigen.SelectedValue & " "
                 queryInicio &= palabraAnd & " R.ORIGEN_ENFERMEDAD = " & ddlOrigen.SelectedValue & " "
             End If
+
             If queryInicio <> queryInicioBase Then
                 ds = cls.CrearDS(queryInicio & queryFinalBase)
             Else
@@ -342,9 +372,24 @@ Public Class ListadoIncapacidadesTotales
 
             Me.grdConfi.DataSource = ds
             Me.grdConfi.DataBind()
+            ConfigurarEncabezadoDinamico(nit)
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
+    End Sub
+
+    Private Sub ConfigurarEncabezadoDinamico(ByVal nit As String)
+        If grdConfi.HeaderRow IsNot Nothing Then
+            Dim lblHeader As Label = CType(grdConfi.HeaderRow.FindControl("lblHeaderDinamico"), Label)
+            If lblHeader IsNot Nothing Then
+                If nit = "860015536" Then
+                    lblHeader.Text = "Secuencial"
+                Else
+                    lblHeader.Text = "Nit"
+                End If
+            End If
+        End If
     End Sub
 
 

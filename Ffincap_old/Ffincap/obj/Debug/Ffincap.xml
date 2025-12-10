@@ -3556,18 +3556,18 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ContabilidadSinAplicar._btnExportar">
+<member name="F:Ffincap.ContabilidadSinAplicar._grdConfi">
 <summary>
-Control btnExportar.
+Control grdConfi.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ContabilidadSinAplicar._grdConfi">
+<member name="F:Ffincap.ContabilidadSinAplicar._btnExportarExcel">
 <summary>
-Control grdConfi.
+Control btnExportarExcel.
 </summary>
 <remarks>
 Campo generado automáticamente.

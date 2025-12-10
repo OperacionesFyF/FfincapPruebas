@@ -294,8 +294,6 @@
                 <asp:Label ID="lblBusFecFF" runat="server" Text="Concepto: " CssClass="SeguFijoLabel" />
                 <asp:TextBox ID="txtBusFecFF" runat="server" CssClass="textBoxDatosIngreso" Width="8%"/>            
                 <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
-                <asp:Button ID="btnExportar" runat="server" Text="Descargar Excel"
-                CssClass="btn btn-success" OnClick="btnExportar_Click" />
             </td>            
         </tr>
     </table>
@@ -399,7 +397,22 @@
                 </asp:GridView>
             </td>
         </tr>
-    
+<tr>
+    <td align="center" style="padding: 20px;">
+        <asp:Button ID="btnExportarExcel" runat="server" Text="📊 Exportar a Excel" 
+            CssClass="myButton" 
+            Style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); 
+                   color: white; 
+                   padding: 12px 30px; 
+                   font-size: 16px; 
+                   font-weight: bold; 
+                   border: none; 
+                   border-radius: 8px; 
+                   cursor: pointer; 
+                   box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4);
+                   transition: all 0.3s ease;" />
+    </td>
+</tr>
         <tr>
             <td>&nbsp;</td>
         </tr>

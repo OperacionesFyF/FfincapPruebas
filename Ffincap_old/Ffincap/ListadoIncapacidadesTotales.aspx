@@ -132,10 +132,17 @@
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
                         <asp:BoundField DataField="NUMRAD" HeaderText="NUMRAD" SortExpression="NUMRAD" Visible="False" />
-                        <asp:BoundField DataField="NIT" HeaderText="Nit">
+
+                        <asp:TemplateField>
+                            <HeaderTemplate>
+                                <asp:Label ID="lblHeaderDinamico" runat="server"></asp:Label>
+                            </HeaderTemplate>
+                            <ItemTemplate>
+                                <asp:Label ID="lblValorDinamico" runat="server" Text='<%# Eval("VALOR_DINAMICO") %>'></asp:Label>
+                            </ItemTemplate>
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
-                        </asp:BoundField>
+                        </asp:TemplateField>
                         <asp:BoundField DataField="NO_RADICACION" HeaderText="Número radicado">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
