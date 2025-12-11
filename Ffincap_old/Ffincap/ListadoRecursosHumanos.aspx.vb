@@ -303,120 +303,138 @@ Public Class ListadoRecursosHumanos
                           AND NO_IDENTIFICACION = '{SafeSql(cedula)}'")
                     End If
                     cls.Ejecutar($"
-                    ;WITH HUSI_VALIDO AS (
-                        SELECT 
-                            TRY_CAST(SECUENCIAL_KACTUS AS INT) AS SECUENCIAL,
-                            TRY_CAST(VALOR_APROBADO AS DECIMAL(18)) AS VALOR_APROBADO,
-                            TRY_CAST(DIAS_RECONOCIDOS AS INT) AS DIAS_RECONOCIDOS,
-                            TIPO_INCAPACIDAD
-                        FROM {database}..HISTORIAL_HUSI
-                        WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}'
-                          AND TRY_CAST(SECUENCIAL_KACTUS AS INT) IS NOT NULL
-                    ),
-                    TOTALES_GRUPO AS (
-                        SELECT 
-                            C.SECUENCIAL_INCAPACIDAD,
-                            SUM(CAST(C.VALOR AS DECIMAL(18))) AS TOTAL_CONTABILIDAD_GRUPO,
-                            SUM(TRY_CAST(C.CANTIDAD AS INT)) AS TOTAL_DIAS_GRUPO
-                        FROM {database}..CONTABILIDAD C
-                        WHERE C.SECUENCIAL_INCAPACIDAD = '{SafeSql(numRadicacion)}'
-                        GROUP BY C.SECUENCIAL_INCAPACIDAD
-                    ),
-                    ORDENADO AS (
-                        SELECT 
-                            C.SECUENCIAL_INCAPACIDAD,
-                            C.CONCEPTO,
-                            CAST(C.VALOR AS DECIMAL(18)) AS VALOR,
-                            H.VALOR_APROBADO,
-                            H.DIAS_RECONOCIDOS,
-                            H.TIPO_INCAPACIDAD,
-                            T.TOTAL_CONTABILIDAD_GRUPO,
-                            T.TOTAL_DIAS_GRUPO,
-                            SUM(CAST(C.VALOR AS DECIMAL(18))) OVER (
-                                PARTITION BY C.SECUENCIAL_INCAPACIDAD 
-                                ORDER BY C.CONCEPTO 
-                                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-                            ) AS ACUMULADO
-                        FROM {database}..CONTABILIDAD C
-                        INNER JOIN HUSI_VALIDO H ON H.SECUENCIAL = C.SECUENCIAL_INCAPACIDAD
-                        INNER JOIN TOTALES_GRUPO T ON T.SECUENCIAL_INCAPACIDAD = C.SECUENCIAL_INCAPACIDAD
-                        WHERE C.SECUENCIAL_INCAPACIDAD = '{SafeSql(numRadicacion)}'
-                    ),
-                    CALCULADO AS (
-                        SELECT 
-                            O.SECUENCIAL_INCAPACIDAD,
-                            O.CONCEPTO,
-                            O.VALOR,
-                            O.VALOR_APROBADO,
-                            O.DIAS_RECONOCIDOS,
-                            O.TIPO_INCAPACIDAD,
-                            O.TOTAL_CONTABILIDAD_GRUPO,
-                            O.TOTAL_DIAS_GRUPO,
-                            O.ACUMULADO,
-                            CASE 
-                                WHEN O.VALOR_APROBADO IS NULL OR O.VALOR_APROBADO = 0 THEN 0
-                                WHEN O.VALOR_APROBADO <= LAG(O.ACUMULADO, 1, 0) OVER (
-                                    PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO
-                                ) THEN 0
-                                WHEN O.VALOR_APROBADO >= O.ACUMULADO THEN O.VALOR
-                                ELSE O.VALOR_APROBADO - LAG(O.ACUMULADO, 1, 0) OVER (
-                                    PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO
-                                )
-                            END AS VALOR_APLICADO
-                        FROM ORDENADO O
-                    )
-                    UPDATE C
-                    SET 
-                        C.ESTADO_PROCESO_INICIAL = 
-                            CASE 
-                                WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC'
-                                WHEN X.VALOR_APLICADO >= (X.VALOR * 0.95) THEN 'PAGADA'
-                                WHEN X.VALOR_APLICADO < (X.VALOR * 0.95) THEN 'CXC PARCIAL'
-                                ELSE 'CXC'
-                            END,
-                        C.ANTICIPO = 
-                            CASE 
-                                WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%'
-                                    AND X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS
-                                    AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO
-                                    AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO
-                                THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO)
-                                ELSE 0
-                            END,
-                        C.FALTANTE = 
-                            CASE 
-                                WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 
-                                THEN CAST(X.VALOR AS VARCHAR(50))
-                                WHEN X.VALOR_APROBADO < X.TOTAL_CONTABILIDAD_GRUPO
-                                THEN 
-                                    CASE
-                                        WHEN X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO 
-                                        THEN CAST((X.TOTAL_CONTABILIDAD_GRUPO - X.VALOR_APROBADO) AS VARCHAR(50))
-                                        WHEN X.VALOR_APLICADO < X.VALOR
-                                        THEN CAST((X.VALOR - X.VALOR_APLICADO) AS VARCHAR(50))
-                                        ELSE '0'                    
-                                    END
-                                ELSE '0'
-                            END,
-                        C.MAYOR = 
-                            CASE 
-                                -- Para NO MATERNIDAD: Si EPS pagó más del total contabilizado
-                                WHEN X.TIPO_INCAPACIDAD NOT LIKE '%MATERNIDAD%'
-                                    AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO
-                                    AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO
-                                THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO)
-                                -- Para MATERNIDAD: Solo es MAYOR si días >= reconocidos Y pagó más
-                                WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%'
-                                    AND X.TOTAL_DIAS_GRUPO >= X.DIAS_RECONOCIDOS
-                                    AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO
-                                    AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO
-                                THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO)
-                                ELSE 0
-                            END
-                    FROM {database}..CONTABILIDAD C
-                    INNER JOIN CALCULADO X 
-                        ON C.SECUENCIAL_INCAPACIDAD = X.SECUENCIAL_INCAPACIDAD 
-                        AND C.CONCEPTO = X.CONCEPTO;")
+  ;WITH HUSI_VALIDO AS (
+      SELECT 
+          TRY_CAST(SECUENCIAL_KACTUS AS INT) AS SECUENCIAL,
+          TRY_CAST(VALOR_APROBADO AS DECIMAL(18)) AS VALOR_APROBADO,
+          TRY_CAST(DIAS_RECONOCIDOS AS INT) AS DIAS_RECONOCIDOS,
+          TIPO_INCAPACIDAD
+      FROM {database}..HISTORIAL_HUSI
+      WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}'
+        AND TRY_CAST(SECUENCIAL_KACTUS AS INT) IS NOT NULL
+  ),
+  TOTALES_GRUPO AS (
+      SELECT 
+          C.SECUENCIAL_INCAPACIDAD,
+          SUM(CAST(C.VALOR AS DECIMAL(18))) AS TOTAL_CONTABILIDAD_GRUPO,
+          SUM(TRY_CAST(C.CANTIDAD AS INT)) AS TOTAL_DIAS_GRUPO
+      FROM {database}..CONTABILIDAD C
+      WHERE C.SECUENCIAL_INCAPACIDAD = '{SafeSql(numRadicacion)}'
+      GROUP BY C.SECUENCIAL_INCAPACIDAD
+  ),
+  ORDENADO AS (
+      SELECT 
+          C.SECUENCIAL_INCAPACIDAD,
+          C.CONCEPTO,
+          CAST(C.VALOR AS DECIMAL(18)) AS VALOR,
+          H.VALOR_APROBADO,
+          H.DIAS_RECONOCIDOS,
+          H.TIPO_INCAPACIDAD,
+          T.TOTAL_CONTABILIDAD_GRUPO,
+          T.TOTAL_DIAS_GRUPO,
+          SUM(CAST(C.VALOR AS DECIMAL(18))) OVER (
+              PARTITION BY C.SECUENCIAL_INCAPACIDAD 
+              ORDER BY C.CONCEPTO 
+              ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+          ) AS ACUMULADO
+      FROM {database}..CONTABILIDAD C
+      INNER JOIN HUSI_VALIDO H ON H.SECUENCIAL = C.SECUENCIAL_INCAPACIDAD
+      INNER JOIN TOTALES_GRUPO T ON T.SECUENCIAL_INCAPACIDAD = C.SECUENCIAL_INCAPACIDAD
+      WHERE C.SECUENCIAL_INCAPACIDAD = '{SafeSql(numRadicacion)}'
+  ),
+  CALCULADO AS (
+      SELECT 
+          O.SECUENCIAL_INCAPACIDAD,
+          O.CONCEPTO,
+          O.VALOR,
+          O.VALOR_APROBADO,
+          O.DIAS_RECONOCIDOS,
+          O.TIPO_INCAPACIDAD,
+          O.TOTAL_CONTABILIDAD_GRUPO,
+          O.TOTAL_DIAS_GRUPO,
+          O.ACUMULADO,
+          CASE 
+              WHEN O.VALOR_APROBADO IS NULL OR O.VALOR_APROBADO = 0 THEN 0
+              WHEN O.VALOR_APROBADO <= LAG(O.ACUMULADO, 1, 0) OVER (
+                  PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO
+              ) THEN 0
+              WHEN O.VALOR_APROBADO >= O.ACUMULADO THEN O.VALOR
+              ELSE O.VALOR_APROBADO - LAG(O.ACUMULADO, 1, 0) OVER (
+                  PARTITION BY O.SECUENCIAL_INCAPACIDAD ORDER BY O.CONCEPTO
+              )
+          END AS VALOR_APLICADO
+      FROM ORDENADO O
+  )
+  UPDATE C
+  SET 
+      C.ESTADO_PROCESO_INICIAL = 
+          CASE 
+              -- Maternidad con días faltantes = PAGADA
+              WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%'
+                  AND X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS
+                  AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO
+                  AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO
+              THEN 'PAGADA'
+              -- Sin valor aprobado = CXC
+              WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC'
+              -- Valor del concepto es 0 = CXC
+              WHEN X.VALOR = 0 THEN 'CXC'
+              -- Diferencia entre -20000 y 0 = PAGADA (tolerancia)
+              WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) >= -20000 
+                  AND (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < 0 
+              THEN 'PAGADA'
+              -- Diferencia menor a -20000 = CXC PARCIAL
+              WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < -20000 
+              THEN 'CXC PARCIAL'
+              -- Por defecto = CXC
+              ELSE 'CXC'
+          END,
+      C.ANTICIPO = 
+          CASE 
+              WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%'
+                  AND X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS
+                  AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO
+                  AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO
+              THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO)
+              ELSE 0
+          END,
+      C.FALTANTE = 
+          CASE 
+              -- Maternidad con anticipo no tiene faltante
+              WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%'
+                  AND X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS
+                  AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO
+              THEN '0'
+              -- Sin valor aprobado = valor completo es faltante
+              WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 
+              THEN CAST(X.VALOR AS VARCHAR(50))
+              -- Dentro del margen de tolerancia = sin faltante
+              WHEN (X.VALOR_APROBADO - X.ACUMULADO) >= -20000 
+              THEN '0'
+              -- Fuera del margen = calcular faltante
+              WHEN (X.VALOR_APROBADO - X.ACUMULADO) < -20000 
+              THEN CAST((X.ACUMULADO - X.VALOR_APROBADO) AS VARCHAR(50))
+              ELSE '0'
+          END,
+      C.MAYOR = 
+          CASE 
+              -- Maternidad: solo MAYOR si días completos Y pagó más
+              WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%'
+                  AND X.TOTAL_DIAS_GRUPO >= X.DIAS_RECONOCIDOS
+                  AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO
+                  AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO
+              THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO)
+              -- No Maternidad: MAYOR si pagó más del total
+              WHEN X.TIPO_INCAPACIDAD NOT LIKE '%MATERNIDAD%'
+                  AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO
+                  AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO
+              THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO)
+              ELSE 0
+          END
+  FROM {database}..CONTABILIDAD C
+  INNER JOIN CALCULADO X 
+      ON C.SECUENCIAL_INCAPACIDAD = X.SECUENCIAL_INCAPACIDAD 
+      AND C.CONCEPTO = X.CONCEPTO;")
 
 
                     Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)

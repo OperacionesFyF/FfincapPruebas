@@ -133,30 +133,30 @@ Public Class ContabilidadSinAplicar
 
             ' Actualizar CONTABILIDAD
             Dim sqlUpdate As String = "UPDATE " & database & "..CONTABILIDAD " &
-                      "SET OBSERVACIONES = @Observaciones, " &
-                      "SECUENCIAL_INCAPACIDAD = @SecuencialNuevo, " &
-                      "NUMERO_INCAPACIDAD = @NumeroIncapacidad " &
-                      "WHERE SECUENCIAL_INCAPACIDAD = @SecuencialOriginal"
+                  "SET OBSERVACIONES = @Observaciones, " &
+                  "SECUENCIAL_INCAPACIDAD = @SecuencialNuevo, " &
+                  "NUMERO_INCAPACIDAD = @NumeroIncapacidad " &
+                  "WHERE SECUENCIAL_INCAPACIDAD = @SecuencialOriginal"
             Dim parametros As New List(Of SqlParameter) From {
-            New SqlParameter("@Observaciones", SqlDbType.VarChar, 500) With {.Value = observaciones},
-            New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-            New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad},
-            New SqlParameter("@SecuencialOriginal", SqlDbType.VarChar, 50) With {.Value = secuencialOriginal}
-        }
+        New SqlParameter("@Observaciones", SqlDbType.VarChar, 500) With {.Value = observaciones},
+        New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+        New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad},
+        New SqlParameter("@SecuencialOriginal", SqlDbType.VarChar, 50) With {.Value = secuencialOriginal}
+    }
 
             Dim resultado As Integer = cls.EjecutarConParametros(sqlUpdate, parametros)
 
             If resultado > 0 Then
                 ' Verificar si existe en HISTORIAL_HUSI
                 Dim sqlCheck As String = "SELECT COUNT(*) AS Existe " &
-                            "FROM " & database & "..HISTORIAL_HUSI " &
-                            "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
-                            "OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
+                        "FROM " & database & "..HISTORIAL_HUSI " &
+                        "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
+                        "OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
 
                 Dim parametrosCheck As New List(Of SqlParameter) From {
-                New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
-            }
+            New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+            New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
+        }
                 Dim dsCheck As DataSet = cls.CrearDSParametros(sqlCheck, parametrosCheck)
                 Dim existeEnHusi As Integer = 0
                 If dsCheck IsNot Nothing AndAlso dsCheck.Tables.Count > 0 AndAlso dsCheck.Tables(0).Rows.Count > 0 Then
@@ -166,16 +166,16 @@ Public Class ContabilidadSinAplicar
                 If existeEnHusi > 0 Then
                     ' Buscar en HISTORIAL_HUSI_NOENCONTRADAS
                     Dim sqlBuscarNoEncontradas As String =
-                    "SELECT TOP 1 VALOR_APROBADO, FECHA_PAGO_CONTABILIZACIÓN, " &
-                    "DIAS_RECONOCIDOS, RC_HUSI, ESTADO_CARGUE_INICIAL " &
-                    "FROM " & database & "..HISTORIAL_HUSI_NOENCONTRADAS " &
-                    "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
-                    "   OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
+                "SELECT TOP 1 VALOR_APROBADO, FECHA_PAGO_CONTABILIZACIÓN, " &
+                "DIAS_RECONOCIDOS, RC_HUSI, ESTADO_CARGUE_INICIAL " &
+                "FROM " & database & "..HISTORIAL_HUSI_NOENCONTRADAS " &
+                "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
+                "   OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
 
                     Dim parametrosNoEncontradas As New List(Of SqlParameter) From {
-                    New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-                    New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
-                }
+                New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
+            }
 
                     Dim dsNoEnc As DataSet = cls.CrearDSParametros(sqlBuscarNoEncontradas, parametrosNoEncontradas)
 
@@ -188,242 +188,249 @@ Public Class ContabilidadSinAplicar
 
                         ' Actualizar HISTORIAL_HUSI con datos de NOENCONTRADAS
                         Dim sqlActualizarDesdeNoEnc As String =
-                        "UPDATE " & database & "..HISTORIAL_HUSI " &
-                        "SET VALOR_APROBADO = @vAprobado, " &
-                        "    FECHA_PAGO_CONTABILIZACIÓN = @fPago, " &
-                        "    DIAS_RECONOCIDOS = @diasRec, " &
-                        "    RC_HUSI = @rcHusi, " &
-                        "    ESTADO_FINAL_PROCESO = @ESTADO " &
-                        "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
-                        "   OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
+                    "UPDATE " & database & "..HISTORIAL_HUSI " &
+                    "SET VALOR_APROBADO = @vAprobado, " &
+                    "    FECHA_PAGO_CONTABILIZACIÓN = @fPago, " &
+                    "    DIAS_RECONOCIDOS = @diasRec, " &
+                    "    RC_HUSI = @rcHusi, " &
+                    "    ESTADO_FINAL_PROCESO = @ESTADO " &
+                    "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
+                    "   OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
 
                         Dim parametrosActualizarNoEnc As New List(Of SqlParameter) From {
-                        New SqlParameter("@vAprobado", SqlDbType.VarChar, 50) With {.Value = valorAprobado_NE},
-                        New SqlParameter("@fPago", SqlDbType.DateTime) With {.Value = Date.Parse(fechaPago_NE.ToString())},
-                        New SqlParameter("@diasRec", SqlDbType.VarChar, 50) With {.Value = diasRecon_NE},
-                        New SqlParameter("@rcHusi", SqlDbType.VarChar, 50) With {.Value = rcHusi_NE},
-                        New SqlParameter("@ESTADO", SqlDbType.VarChar, 50) With {.Value = estado_NE},
-                        New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-                        New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
-                    }
+                    New SqlParameter("@vAprobado", SqlDbType.VarChar, 50) With {.Value = valorAprobado_NE},
+                    New SqlParameter("@fPago", SqlDbType.DateTime) With {.Value = Date.Parse(fechaPago_NE.ToString())},
+                    New SqlParameter("@diasRec", SqlDbType.VarChar, 50) With {.Value = diasRecon_NE},
+                    New SqlParameter("@rcHusi", SqlDbType.VarChar, 50) With {.Value = rcHusi_NE},
+                    New SqlParameter("@ESTADO", SqlDbType.VarChar, 50) With {.Value = estado_NE},
+                    New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                    New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
+                }
 
                         cls.EjecutarConParametros(sqlActualizarDesdeNoEnc, parametrosActualizarNoEnc)
                     End If
 
                     ' Actualizar valores calculados en HISTORIAL_HUSI
                     Dim sqlUpdateHusi As String =
-                    "DECLARE @totalValorCont DECIMAL(18) = 0; " &
-                    "DECLARE @totalValorAjuste DECIMAL(18) = 0; " &
-                    "DECLARE @fechaAjusteMax DATE = NULL; " &
-                    "DECLARE @fechaContabilidadMax DATE = NULL; " &
-                    "DECLARE @tieneOtrosConceptos BIT = 0; " &
-                    "DECLARE @valorAprobado DECIMAL(18); " &
-                    "DECLARE @valorHusi DECIMAL(18); " &
-                    "DECLARE @diferenciaEPSCont DECIMAL(18); " &
-                    "DECLARE @diferenciaHusiCont DECIMAL(18); " &
-                    "DECLARE @numIdentificacion VARCHAR(50); " &
-                    "DECLARE @DiasContabilidad DECIMAL(18) = 0; " &
-                    "" &
-                    "SELECT @numIdentificacion = NUMERO_IDENTIFICACION " &
-                    "FROM " & database & "..CONTABILIDAD " &
-                    "WHERE SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
-                    "OR NUMERO_INCAPACIDAD = @NumeroIncapacidad; " &
-                    "" &
-                    "SELECT " &
-                    "    @DiasContabilidad = ISNULL(MAX(TRY_CAST(CANTIDAD AS DECIMAL(18))), 0), " &
-                    "    @totalValorCont = ISNULL(SUM(TRY_CAST(VALOR AS DECIMAL(18))), 0), " &
-                    "    @totalValorAjuste = ISNULL(SUM(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN TRY_CAST(VALOR AS DECIMAL(18)) ELSE 0 END), 0), " &
-                    "    @fechaAjusteMax = MAX(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
-                    "    @fechaContabilidadMax = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
-                    "    @tieneOtrosConceptos = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN 1 ELSE 0 END) " &
-                    "FROM " & database & "..CONTABILIDAD " &
-                    "WHERE (SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
-                    "OR NUMERO_INCAPACIDAD = @NumeroIncapacidad) " &
-                    "AND NUMERO_IDENTIFICACION = @numIdentificacion; " &
-                    "" &
-                    "IF @tieneOtrosConceptos = 0 AND @fechaAjusteMax IS NOT NULL " &
-                    "    SET @fechaContabilidadMax = @fechaAjusteMax; " &
-                    "" &
-                    "SELECT " &
-                    "    @valorAprobado = ISNULL(TRY_CAST(VALOR_APROBADO AS DECIMAL(18)), 0), " &
-                    "    @valorHusi = ISNULL(TRY_CAST(VALOR_HUSI AS DECIMAL(18)), 0) " &
-                    "FROM " & database & "..HISTORIAL_HUSI " &
-                    "WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
-                    "AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT); " &
-                    "" &
-                    "SET @diferenciaEPSCont = @valorAprobado - @totalValorCont; " &
-                    "SET @diferenciaHusiCont = @valorHusi - @totalValorCont; " &
-                    "" &
-                    "UPDATE " & database & "..HISTORIAL_HUSI " &
-                    "SET " &
-                    "    VALOR_CONTABILIDAD = CAST(FLOOR(@totalValorCont) AS BIGINT), " &
-                    "    VALOR_AJUSTE = CAST(@totalValorAjuste AS VARCHAR(50)), " &
-                    "    DIAS_CONTABILIDAD = CAST(@DiasContabilidad AS VARCHAR(50)), " &
-                    "    FECHA_AJUSTE_CONTABILIDAD = CASE WHEN @fechaAjusteMax IS NOT NULL THEN @fechaAjusteMax ELSE FECHA_AJUSTE_CONTABILIDAD END, " &
-                    "    FECHA_ACUMULA = CASE WHEN @fechaContabilidadMax IS NOT NULL THEN @fechaContabilidadMax ELSE FECHA_ACUMULA END, " &
-                    "    VALOR_DIFERENCIA_EPS_CONTABILIDAD = CAST(FLOOR(@diferenciaEPSCont) AS BIGINT), " &
-                    "    DIF_VALOR_EPS_HUSI = CAST(@diferenciaHusiCont AS VARCHAR(50)), " &
-                    "    DIFERENCIA_HUSI_CONTABILIDAD = CAST(FLOOR(@diferenciaHusiCont) AS BIGINT) " &
-                    "WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
-                    "AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT);"
+                "DECLARE @totalValorCont DECIMAL(18) = 0; " &
+                "DECLARE @totalValorAjuste DECIMAL(18) = 0; " &
+                "DECLARE @fechaAjusteMax DATE = NULL; " &
+                "DECLARE @fechaContabilidadMax DATE = NULL; " &
+                "DECLARE @tieneOtrosConceptos BIT = 0; " &
+                "DECLARE @valorAprobado DECIMAL(18); " &
+                "DECLARE @valorHusi DECIMAL(18); " &
+                "DECLARE @diferenciaEPSCont DECIMAL(18); " &
+                "DECLARE @diferenciaHusiCont DECIMAL(18); " &
+                "DECLARE @numIdentificacion VARCHAR(50); " &
+                "DECLARE @DiasContabilidad DECIMAL(18) = 0; " &
+                "" &
+                "SELECT @numIdentificacion = NUMERO_IDENTIFICACION " &
+                "FROM " & database & "..CONTABILIDAD " &
+                "WHERE SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
+                "OR NUMERO_INCAPACIDAD = @NumeroIncapacidad; " &
+                "" &
+                "SELECT " &
+                "    @DiasContabilidad = ISNULL(MAX(TRY_CAST(CANTIDAD AS DECIMAL(18))), 0), " &
+                "    @totalValorCont = ISNULL(SUM(TRY_CAST(VALOR AS DECIMAL(18))), 0), " &
+                "    @totalValorAjuste = ISNULL(SUM(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN TRY_CAST(VALOR AS DECIMAL(18)) ELSE 0 END), 0), " &
+                "    @fechaAjusteMax = MAX(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
+                "    @fechaContabilidadMax = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
+                "    @tieneOtrosConceptos = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN 1 ELSE 0 END) " &
+                "FROM " & database & "..CONTABILIDAD " &
+                "WHERE (SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
+                "OR NUMERO_INCAPACIDAD = @NumeroIncapacidad) " &
+                "AND NUMERO_IDENTIFICACION = @numIdentificacion; " &
+                "" &
+                "IF @tieneOtrosConceptos = 0 AND @fechaAjusteMax IS NOT NULL " &
+                "    SET @fechaContabilidadMax = @fechaAjusteMax; " &
+                "" &
+                "SELECT " &
+                "    @valorAprobado = ISNULL(TRY_CAST(VALOR_APROBADO AS DECIMAL(18)), 0), " &
+                "    @valorHusi = ISNULL(TRY_CAST(VALOR_HUSI AS DECIMAL(18)), 0) " &
+                "FROM " & database & "..HISTORIAL_HUSI " &
+                "WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
+                "AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT); " &
+                "" &
+                "SET @diferenciaEPSCont = @valorAprobado - @totalValorCont; " &
+                "SET @diferenciaHusiCont = @valorHusi - @totalValorCont; " &
+                "" &
+                "UPDATE " & database & "..HISTORIAL_HUSI " &
+                "SET " &
+                "    VALOR_CONTABILIDAD = CAST(FLOOR(@totalValorCont) AS BIGINT), " &
+                "    VALOR_AJUSTE = CAST(@totalValorAjuste AS VARCHAR(50)), " &
+                "    DIAS_CONTABILIDAD = CAST(@DiasContabilidad AS VARCHAR(50)), " &
+                "    FECHA_AJUSTE_CONTABILIDAD = CASE WHEN @fechaAjusteMax IS NOT NULL THEN @fechaAjusteMax ELSE FECHA_AJUSTE_CONTABILIDAD END, " &
+                "    FECHA_ACUMULA = CASE WHEN @fechaContabilidadMax IS NOT NULL THEN @fechaContabilidadMax ELSE FECHA_ACUMULA END, " &
+                "    VALOR_DIFERENCIA_EPS_CONTABILIDAD = CAST(FLOOR(@diferenciaEPSCont) AS BIGINT), " &
+                "    DIF_VALOR_EPS_HUSI = CAST(@diferenciaHusiCont AS VARCHAR(50)), " &
+                "    DIFERENCIA_HUSI_CONTABILIDAD = CAST(FLOOR(@diferenciaHusiCont) AS BIGINT) " &
+                "WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
+                "AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT);"
 
                     Dim parametrosHusi As New List(Of SqlParameter) From {
-                    New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-                    New SqlParameter("@SecuencialNuevoStr", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-                    New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
-                }
+                New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                New SqlParameter("@SecuencialNuevoStr", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
+            }
                     Dim resultadoHusi As Integer = cls.EjecutarConParametros(sqlUpdateHusi, parametrosHusi)
 
                     ' Actualizar estados de CONTABILIDAD (CON JOIN CORREGIDO)
                     Dim sqlUpdateEstados As String =
-                    ";WITH HUSI_VALIDO AS ( " &
-                    "    SELECT " &
-                    "        SECUENCIAL_KACTUS AS SECUENCIAL, " &
-                    "        VALOR_APROBADO, " &
-                    "        NO_INCAPACIDAD, " &
-                    "        TIPO_INCAPACIDAD, " &
-                    "        DIAS_RECONOCIDOS " &
-                    "    FROM " & database & "..HISTORIAL_HUSI " &
-                    "    WHERE (SECUENCIAL_KACTUS = @SecuencialNuevo " &
-                    "           OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
-                    "), " &
-                    "TOTALES_GRUPO AS ( " &
-                    "    SELECT " &
-                    "        SUM(CAST(ISNULL(C.CANTIDAD, 0) AS DECIMAL(18))) AS TOTAL_DIAS_GRUPO, " &
-                    "        SUM(CAST(ISNULL(C.VALOR, 0) AS DECIMAL(18))) AS TOTAL_CONTABILIDAD_GRUPO " &
-                    "    FROM " & database & "..CONTABILIDAD C " &
-                    "    WHERE C.SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
-                    "       OR C.NUMERO_INCAPACIDAD = @NumeroIncapacidad " &
-                    "), " &
-                    "ORDENADO AS ( " &
-                    "    SELECT " &
-                    "        C.SECUENCIAL_INCAPACIDAD, " &
-                    "        C.CONCEPTO, " &
-                    "        TRY_CAST(C.VALOR AS INT) AS VALOR, " &
-                    "        H.VALOR_APROBADO, " &
-                    "        H.TIPO_INCAPACIDAD, " &
-                    "        H.DIAS_RECONOCIDOS, " &
-                    "        TG.TOTAL_DIAS_GRUPO, " &
-                    "        TG.TOTAL_CONTABILIDAD_GRUPO, " &
-                    "        ROW_NUMBER() OVER (PARTITION BY C.SECUENCIAL_INCAPACIDAD " &
-                    "                           ORDER BY C.CONCEPTO) AS POSICION, " &
-                    "        SUM(TRY_CAST(C.VALOR AS INT)) OVER ( " &
-                    "            PARTITION BY C.SECUENCIAL_INCAPACIDAD " &
-                    "            ORDER BY C.CONCEPTO " &
-                    "            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW " &
-                    "        ) AS ACUMULADO, " &
-                    "        SUM(TRY_CAST(C.VALOR AS INT)) OVER ( " &
-                    "            PARTITION BY C.SECUENCIAL_INCAPACIDAD " &
-                    "        ) AS TOTAL_CONTABILIDAD " &
-                    "    FROM " & database & "..CONTABILIDAD C " &
-                    "    LEFT JOIN HUSI_VALIDO H " &
-                    "           ON (LTRIM(RTRIM(H.SECUENCIAL)) = LTRIM(RTRIM(CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR(50)))) " &
-                    "           OR LTRIM(RTRIM(H.SECUENCIAL)) = LTRIM(RTRIM(CAST(C.NUMERO_INCAPACIDAD AS VARCHAR(50)))) " &
-                    "           OR LTRIM(RTRIM(H.NO_INCAPACIDAD)) = LTRIM(RTRIM(CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR(50)))) " &
-                    "           OR LTRIM(RTRIM(H.NO_INCAPACIDAD)) = LTRIM(RTRIM(CAST(C.NUMERO_INCAPACIDAD AS VARCHAR(50))))) " &
-                    "    CROSS JOIN TOTALES_GRUPO TG " &
-                    "    WHERE C.SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
-                    "       OR C.NUMERO_INCAPACIDAD = @NumeroIncapacidad " &
-                    "), " &
-                    "CALCULADO AS ( " &
-                    "    SELECT " &
-                    "        O.SECUENCIAL_INCAPACIDAD, " &
-                    "        O.CONCEPTO, " &
-                    "        O.VALOR, " &
-                    "        O.VALOR_APROBADO, " &
-                    "        O.TOTAL_CONTABILIDAD, " &
-                    "        O.TOTAL_CONTABILIDAD_GRUPO, " &
-                    "        O.ACUMULADO, " &
-                    "        O.TIPO_INCAPACIDAD, " &
-                    "        O.DIAS_RECONOCIDOS, " &
-                    "        O.TOTAL_DIAS_GRUPO, " &
-                    "        LAG(O.ACUMULADO, 1, 0) OVER ( " &
-                    "            PARTITION BY O.SECUENCIAL_INCAPACIDAD " &
-                    "            ORDER BY O.CONCEPTO " &
-                    "        ) AS ACUMULADO_ANTERIOR, " &
-                    "        CASE " &
-                    "            WHEN O.VALOR_APROBADO IS NULL OR O.VALOR_APROBADO = 0 THEN 0 " &
-                    "            WHEN O.VALOR_APROBADO <= LAG(O.ACUMULADO, 1, 0) OVER ( " &
-                    "                    PARTITION BY O.SECUENCIAL_INCAPACIDAD " &
-                    "                    ORDER BY O.CONCEPTO " &
-                    "                ) THEN 0 " &
-                    "            WHEN O.VALOR_APROBADO >= O.ACUMULADO THEN O.VALOR " &
-                    "            ELSE O.VALOR_APROBADO - LAG(O.ACUMULADO, 1, 0) OVER ( " &
-                    "                    PARTITION BY O.SECUENCIAL_INCAPACIDAD " &
-                    "                    ORDER BY O.CONCEPTO " &
-                    "                ) " &
-                    "        END AS VALOR_APLICADO " &
-                    "    FROM ORDENADO O " &
-                    ") " &
-                    "UPDATE C " &
-                    "SET " &
-                    "   C.ESTADO_PROCESO_INICIAL = " &
-                    "    CASE " &
-                    "        WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
-                    "             AND X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS " &
-                    "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "        THEN 'PAGADA' " &
-                    "        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC' " &
-                    "        WHEN X.VALOR = 0 THEN 'CXC' " &
-                    "        WHEN X.VALOR_APROBADO >= (X.TOTAL_CONTABILIDAD_GRUPO * 0.95) THEN 'PAGADA' " &
-                    "        WHEN X.VALOR_APROBADO < (X.TOTAL_CONTABILIDAD_GRUPO * 0.95) THEN 'CXC PARCIAL' " &
-                    "        ELSE 'CXC' " &
-                    "    END, " &
-                    "C.ANTICIPO = " &
-                    "    CASE " &
-                    "        WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
-                    "             AND X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS " &
-                    "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "        THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) " &
-                    "        ELSE 0 " &
-                    "    END, " &
-                    "C.FALTANTE = " &
-                    "    CASE " &
-                    "        WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
-                    "             AND X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS " &
-                    "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "        THEN '0' " &
-                    "        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 " &
-                    "        THEN CAST(X.VALOR AS VARCHAR(50)) " &
-                    "        WHEN X.VALOR_APROBADO < X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "        THEN " &
-                    "            CASE " &
-                    "                WHEN X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "                THEN CAST((X.TOTAL_CONTABILIDAD_GRUPO - X.VALOR_APROBADO) AS VARCHAR(50)) " &
-                    "                WHEN X.VALOR_APLICADO < X.VALOR " &
-                    "                THEN CAST((X.VALOR - X.VALOR_APLICADO) AS VARCHAR(50)) " &
-                    "                ELSE '0' " &
-                    "            END " &
-                    "        ELSE '0' " &
-                    "    END, " &
-                    "C.MAYOR = " &
-                    "    CASE " &
-                    "        WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
-                    "             AND X.TOTAL_DIAS_GRUPO >= X.DIAS_RECONOCIDOS " &
-                    "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "        THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) " &
-                    "        WHEN X.TIPO_INCAPACIDAD NOT LIKE '%MATERNIDAD%' " &
-                    "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "        THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) " &
-                    "        ELSE 0 " &
-                    "    END " &
-                    "FROM " & database & "..CONTABILIDAD C " &
-                    "INNER JOIN CALCULADO X " &
-                    "    ON C.SECUENCIAL_INCAPACIDAD = X.SECUENCIAL_INCAPACIDAD " &
-                    "   AND C.CONCEPTO = X.CONCEPTO " &
-                    "WHERE " &
-                    "    C.SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
-                    "    OR C.NUMERO_INCAPACIDAD = @NumeroIncapacidad;"
+                ";WITH HUSI_VALIDO AS ( " &
+                "    SELECT " &
+                "        SECUENCIAL_KACTUS AS SECUENCIAL, " &
+                "        VALOR_APROBADO, " &
+                "        NO_INCAPACIDAD, " &
+                "        TIPO_INCAPACIDAD, " &
+                "        DIAS_RECONOCIDOS " &
+                "    FROM " & database & "..HISTORIAL_HUSI " &
+                "    WHERE (SECUENCIAL_KACTUS = @SecuencialNuevo " &
+                "           OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
+                "), " &
+                "TOTALES_GRUPO AS ( " &
+                "    SELECT " &
+                "        SUM(CAST(ISNULL(C.CANTIDAD, 0) AS DECIMAL(18))) AS TOTAL_DIAS_GRUPO, " &
+                "        SUM(CAST(ISNULL(C.VALOR, 0) AS DECIMAL(18))) AS TOTAL_CONTABILIDAD_GRUPO " &
+                "    FROM " & database & "..CONTABILIDAD C " &
+                "    WHERE C.SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
+                "       OR C.NUMERO_INCAPACIDAD = @NumeroIncapacidad " &
+                "), " &
+                "ORDENADO AS ( " &
+                "    SELECT " &
+                "        C.SECUENCIAL_INCAPACIDAD, " &
+                "        C.CONCEPTO, " &
+                "        TRY_CAST(C.VALOR AS INT) AS VALOR, " &
+                "        H.VALOR_APROBADO, " &
+                "        H.TIPO_INCAPACIDAD, " &
+                "        H.DIAS_RECONOCIDOS, " &
+                "        TG.TOTAL_DIAS_GRUPO, " &
+                "        TG.TOTAL_CONTABILIDAD_GRUPO, " &
+                "        ROW_NUMBER() OVER (PARTITION BY C.SECUENCIAL_INCAPACIDAD " &
+                "                           ORDER BY C.CONCEPTO) AS POSICION, " &
+                "        SUM(TRY_CAST(C.VALOR AS INT)) OVER ( " &
+                "            PARTITION BY C.SECUENCIAL_INCAPACIDAD " &
+                "            ORDER BY C.CONCEPTO " &
+                "            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW " &
+                "        ) AS ACUMULADO, " &
+                "        SUM(TRY_CAST(C.VALOR AS INT)) OVER ( " &
+                "            PARTITION BY C.SECUENCIAL_INCAPACIDAD " &
+                "        ) AS TOTAL_CONTABILIDAD " &
+                "    FROM " & database & "..CONTABILIDAD C " &
+                "    LEFT JOIN HUSI_VALIDO H " &
+                "           ON (LTRIM(RTRIM(H.SECUENCIAL)) = LTRIM(RTRIM(CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR(50)))) " &
+                "           OR LTRIM(RTRIM(H.SECUENCIAL)) = LTRIM(RTRIM(CAST(C.NUMERO_INCAPACIDAD AS VARCHAR(50)))) " &
+                "           OR LTRIM(RTRIM(H.NO_INCAPACIDAD)) = LTRIM(RTRIM(CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR(50)))) " &
+                "           OR LTRIM(RTRIM(H.NO_INCAPACIDAD)) = LTRIM(RTRIM(CAST(C.NUMERO_INCAPACIDAD AS VARCHAR(50))))) " &
+                "    CROSS JOIN TOTALES_GRUPO TG " &
+                "    WHERE C.SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
+                "       OR C.NUMERO_INCAPACIDAD = @NumeroIncapacidad " &
+                "), " &
+                "CALCULADO AS ( " &
+                "    SELECT " &
+                "        O.SECUENCIAL_INCAPACIDAD, " &
+                "        O.CONCEPTO, " &
+                "        O.VALOR, " &
+                "        O.VALOR_APROBADO, " &
+                "        O.TOTAL_CONTABILIDAD, " &
+                "        O.TOTAL_CONTABILIDAD_GRUPO, " &
+                "        O.ACUMULADO, " &
+                "        O.TIPO_INCAPACIDAD, " &
+                "        O.DIAS_RECONOCIDOS, " &
+                "        O.TOTAL_DIAS_GRUPO, " &
+                "        LAG(O.ACUMULADO, 1, 0) OVER ( " &
+                "            PARTITION BY O.SECUENCIAL_INCAPACIDAD " &
+                "            ORDER BY O.CONCEPTO " &
+                "        ) AS ACUMULADO_ANTERIOR, " &
+                "        CASE " &
+                "            WHEN O.VALOR_APROBADO IS NULL OR O.VALOR_APROBADO = 0 THEN 0 " &
+                "            WHEN O.VALOR_APROBADO <= LAG(O.ACUMULADO, 1, 0) OVER ( " &
+                "                    PARTITION BY O.SECUENCIAL_INCAPACIDAD " &
+                "                    ORDER BY O.CONCEPTO " &
+                "                ) THEN 0 " &
+                "            WHEN O.VALOR_APROBADO >= O.ACUMULADO THEN O.VALOR " &
+                "            ELSE O.VALOR_APROBADO - LAG(O.ACUMULADO, 1, 0) OVER ( " &
+                "                    PARTITION BY O.SECUENCIAL_INCAPACIDAD " &
+                "                    ORDER BY O.CONCEPTO " &
+                "                ) " &
+                "        END AS VALOR_APLICADO " &
+                "    FROM ORDENADO O " &
+                ") " &
+                "UPDATE C " &
+                "SET " &
+                "   C.ESTADO_PROCESO_INICIAL = " &
+                "    CASE " &
+                "        WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
+                "             AND X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS " &
+                "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
+                "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
+                "        THEN 'PAGADA' " &
+                "        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC' " &
+                "        WHEN X.VALOR = 0 THEN 'CXC' " &
+                "        WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) >= -20000 AND (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < 0 THEN 'PAGADA' " &
+                "        WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < -20000 THEN 'CXC PARCIAL' " &
+                "        ELSE 'CXC' " &
+                "    END, " &
+                "C.ANTICIPO = " &
+                "    CASE " &
+                "               WHEN X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS   " &
+                "              AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
+                "             AND X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
+                "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
+                "        HEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) " &
+                "        ELSE 0 " &
+                "    END, " &
+               "C.FALTANTE = " &
+                "    CASE " &
+                "        WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
+                "             AND X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS " &
+                "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
+                "        THEN '0' " &
+                "        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 " &
+                "        THEN CAST(X.VALOR AS VARCHAR(50)) " &
+                "        WHEN (X.VALOR_APROBADO - X.ACUMULADO) >= -20000 " &
+                "        THEN '0' " &
+                "        WHEN (X.VALOR_APROBADO - X.ACUMULADO) < -20000 " &
+                "        THEN CAST((X.ACUMULADO - X.VALOR_APROBADO) AS VARCHAR(50)) " &
+                "        ELSE '0' " &
+                "    END, " &
+                "C.MAYOR = " &
+                "    CASE " &
+                "        WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
+                "             AND X.TOTAL_DIAS_GRUPO >= X.DIAS_RECONOCIDOS " &
+                "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
+                "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
+                "        THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) " &
+                "        WHEN X.TIPO_INCAPACIDAD NOT LIKE '%MATERNIDAD%' " &
+                "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
+                "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
+                "        THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) " &
+                "        ELSE 0 " &
+                "    END " &
+                "FROM " & database & "..CONTABILIDAD C " &
+                "INNER JOIN CALCULADO X " &
+                "    ON C.SECUENCIAL_INCAPACIDAD = X.SECUENCIAL_INCAPACIDAD " &
+                "   AND C.CONCEPTO = X.CONCEPTO " &
+                "WHERE " &
+                "    C.SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
+                "    OR C.NUMERO_INCAPACIDAD = @NumeroIncapacidad;"
 
                     Dim parametrosEstados As New List(Of SqlParameter) From {
-                    New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-                    New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
-                }
+                New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
+            }
                     Dim resultadoEstados As Integer = cls.EjecutarConParametros(sqlUpdateEstados, parametrosEstados)
+
+                    ' ELIMINAR REGISTRO EN HISTORIAL_HUSI_NOENCONTRADAS
+                    Dim sqlDeleteNoEncontradas As String =
+                "DELETE FROM " & database & "..HISTORIAL_HUSI_NOENCONTRADAS " &
+                "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
+                "   OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
+
+                    Dim parametrosDelete As New List(Of SqlParameter) From {
+                New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
+            }
+                    Dim resultadoDelete As Integer = cls.EjecutarConParametros(sqlDeleteNoEncontradas, parametrosDelete)
 
                     If resultadoHusi >= 0 AndAlso resultadoEstados >= 0 Then
                         reportarExito("Registro actualizado correctamente. HISTORIAL_HUSI y estados recalculados.")
