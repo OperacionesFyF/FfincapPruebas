@@ -399,7 +399,7 @@
         </tr>
 <tr>
     <td align="center" style="padding: 20px;">
-        <asp:Button ID="btnExportarExcel" runat="server" Text="📊 Exportar a Excel" 
+        <asp:Button ID="btnExportarExcel" runat="server" Text="Excel" 
             CssClass="myButton" 
             Style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); 
                    color: white; 

@@ -82,7 +82,7 @@ Public Class CierreContable
             Dim sqlCXC_Contabilidad As String = $"
     SELECT SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS TOTAL_FALTANTE
     FROM {database}..CONTABILIDAD
-    WHERE FECHA_ACUMULA BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
+    WHERE FECHA_ACUMULA > '2024-12-31'
       AND ESTADO_PROCESO_INICIAL = 'cxc parcial'"
 
             Dim dsCXC_Contabilidad = cls.CrearDS(sqlCXC_Contabilidad)
@@ -101,6 +101,7 @@ Public Class CierreContable
         Dim SRK As Decimal = 0D
         Dim TROg As Decimal = 0D
         Dim sINCO As Decimal = 0D
+        Dim RCIM As Decimal = 0D
 
         If fechaFinPagadas.Year <= 2024 Then
             ' ================= CONSULTAS PARA AÑO 2024 O MENOR =================
@@ -184,6 +185,16 @@ AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'
                                AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
             Dim dsDP = cls.CrearDS(sqlDP)
             totalDP = If(IsDBNull(dsDP.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDP.Tables(0).Rows(0)(0)))
+
+
+            Dim rc As String = $"SELECT SUM(CAST(VALOR_APROBADO AS FLOAT)) AS TOTAL_DP
+                               FROM {database}..HISTORIAL_HUSI_NOENCONTRADAS 
+                               WHERE FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+            Dim iRC = cls.CrearDS(rc)
+            RCIM = If(IsDBNull(iRC.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(iRC.Tables(0).Rows(0)(0)))
+
+
+
             Dim sqlAnticipo As String = $"SELECT SUM(TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))) AS total_valor_aprobado 
                               FROM {database}..HISTORIAL_HUSI  WHERE FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'
                             AND ESTADO_FINAL_PROCESO = 'PAGADA' AND CONTINGENCIA  LIKE '%maternidad%'"
@@ -247,6 +258,7 @@ AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'
             Dim tablaResumen = CrearTablaGerencial(2, {"Concepto", "Valor"})
             AgregarFila(tablaResumen, {"CXC", totalCXC.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Total pagado", totalPagado.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
+            AgregarFila(tablaResumen, {"Recibos de caja incompletos ", RCIM.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Mayores Valores", mayoresValores.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Menores Valores", menoresValores.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Dobles pagos", totalDP.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
@@ -669,10 +681,22 @@ AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'
                 AgregarDatosAHoja(wsGASTOS, dtGASTOS)
             End If
 
+
+            ' ====================== HOJA 3: RECIBOS INCOMPLETOS======================
+
+            Dim sqlRC As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,FECHA_ACUMULA, FECHA_AJUSTE_CONTABILIDAD FROM {database}..HISTORIAL_HUSI 
+                           WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA' "
+            Dim dtRCS As DataTable = cls.CrearDS(sqlRC).Tables(0)
+            If dtRCS.Rows.Count > 0 Then
+                Dim wsRC = wb.Worksheets.Add("RC INCOMPLETOS")
+                AgregarDatosAHoja(wsRC, dtRCS)
+            End If
             ' ====================== HOJA 5: PAGADA SIN CONTABILIZACION======================
 
-            Dim sqlsINcON As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,FECHA_ACUMULA, FECHA_AJUSTE_CONTABILIDAD FROM {database}..HISTORIAL_HUSI 
-                           WHERE OBSERVACIONES='SIN CONTABILIZACION' AND ESTADO_FINAL_PROCESO='PAGADA' "
+            Dim sqlsINcON As String = $"SELECT SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,OBSERVACIONES,DIAS_RECONOCIDOS,RC_HUSI,FECHA_PAGO_CONTABILIZACIÓN  FROM {database}..HISTORIAL_HUSI 
+                   WHERE OBSERVACIONES='SIN CONTABILIZACION' 
+                   AND ESTADO_FINAL_PROCESO='PAGADA'
+                   AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
             Dim dtsqlsINcON As DataTable = cls.CrearDS(sqlsINcON).Tables(0)
             If dtsqlsINcON.Rows.Count > 0 Then
                 Dim wssqlsINcON = wb.Worksheets.Add("SIN CONTABILIZACION")
@@ -964,10 +988,11 @@ AND H.ESTADO_FINAL_PROCESO = 'PAGADA' AND H.CONTINGENCIA NOT LIKE '%maternidad%'
             Dim dsEmp = cls.CrearDS(sql)
             Dim empresa = dsEmp.Tables(0).Rows(0)("EMPRESA").ToString()
             Dim nit = dsEmp.Tables(0).Rows(0)("NIT").ToString()
-            ' Validar si ya existe un cierre
-            Dim sqlValidacion As String = $"SELECT COUNT(*) FROM {database}..CIERRES_CONTABLES " &
-                                     $"WHERE NIT = '{nit}' AND " &
-                                     $"(FECHA_CIERRE = '{fechaCierre:yyyy-MM-dd}' OR CAST(FECHA_REGISTRO AS DATE) = CAST(GETDATE() AS DATE))"
+            Dim sqlValidacion As String = $"SELECT COUNT(*) 
+            FROM {database}..CIERRES_CONTABLES 
+            WHERE NIT = '{nit}' 
+              AND FECHA_CIERRE = '{fechaCierre:yyyy-MM-dd}'"
+
             Dim existe As Integer = Convert.ToInt32(cls.CrearDS(sqlValidacion).Tables(0).Rows(0)(0))
             If existe > 0 Then
                 reportarAdvertencia("Ya existe un registro con la misma fecha de cierre contable o se hizo el d?a de hoy.")
