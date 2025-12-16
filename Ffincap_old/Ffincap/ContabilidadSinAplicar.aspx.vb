@@ -370,15 +370,15 @@ Public Class ContabilidadSinAplicar
                 "        WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < -20000 THEN 'CXC PARCIAL' " &
                 "        ELSE 'CXC' " &
                 "    END, " &
-                "C.ANTICIPO = " &
-                "    CASE " &
-                "               WHEN X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS   " &
-                "              AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
-                "             AND X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
-                "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
-                "        HEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) " &
-                "        ELSE 0 " &
-                "    END, " &
+                    "C.ANTICIPO = " &
+                    "    CASE " &
+                    "        WHEN X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS " &
+                    "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
+                    "             AND X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
+                    "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
+                    "        THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) " &
+                    "        ELSE 0 " &
+                    "    END, " &
                "C.FALTANTE = " &
                 "    CASE " &
                 "        WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &

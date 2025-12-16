@@ -203,11 +203,9 @@ Public Class DescuadreCaja
                     cmdExiste.Parameters.Add("@NO_RADICACION", SqlDbType.VarChar).Value = noRadicacion
                     existe = Convert.ToInt32(cmdExiste.ExecuteScalar()) > 0
                 End Using
-                ' --- Si ya existe y requiere confirmación, verificar si ya se confirmó ---
                 If existe AndAlso (esGasto OrElse esSinContabilizacion) Then
                     Dim hiddenConfirm As HiddenField = CType(row.FindControl("hfConfirm"), HiddenField)
                     If hiddenConfirm Is Nothing OrElse hiddenConfirm.Value <> "confirmed" Then
-                        ' Primera ejecución: mostrar confirmación
                         Dim mensajeConfirmacion As String = ""
                         If esGasto Then
                             mensajeConfirmacion = "¿Está seguro de actualizar este registro como GASTO?"
@@ -221,8 +219,7 @@ Public Class DescuadreCaja
                         "} else { alert('Operación cancelada'); }", True)
                         Return
                     End If
-                    ' Si llegamos aquí, el usuario ya confirmó
-                    hiddenConfirm.Value = "" ' Resetear para próxima vez
+                    hiddenConfirm.Value = ""
                 End If
                 If (estadoCargue = "NO ESTA REPORTADA EN HISTORIAL" OrElse estadoCargue = "INCAPACIDAD POSIBLE GASTO") AndAlso observaciones.Contains("SIN REGISTRO CLIENTE") Then
                     fechaAcumula = If(IsDBNull(dr("FECHA_PAGO_CONTABILIZACIÓN")), DBNull.Value, dr("FECHA_PAGO_CONTABILIZACIÓN"))
