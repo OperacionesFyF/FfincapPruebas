@@ -379,11 +379,11 @@ Public Class ListadoRecursosHumanos
                                   WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC'
                                   -- Valor del concepto es 0 = CXC
                                   WHEN X.VALOR = 0 THEN 'CXC'
-                                  -- Diferencia entre -50000 y 0 = PAGADA (tolerancia)
+                                  -- Diferencia entre -100000 y 0 = PAGADA (tolerancia)
                                   WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) >= -100000 
                                       AND (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < 0 
                                   THEN 'PAGADA'
-                                  -- Diferencia menor a -50000 = CXC PARCIAL
+                                  -- Diferencia menor a -100000 = CXC PARCIAL
                                   WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < -100000 
                                   THEN 'CXC PARCIAL'
                                   -- Por defecto = CXC
