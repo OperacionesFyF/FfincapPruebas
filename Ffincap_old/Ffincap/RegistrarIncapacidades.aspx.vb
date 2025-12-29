@@ -1091,7 +1091,8 @@ Public Class RegistrarIncapacidades
             sql = "UPDATE " & database & "..RADICACIONES SET " &
               "FECINCEPS = '" & Me.txtFecRadEps.Text & "', " &
               "TXTNUMINCEPS = '" & Me.txtNumIncEps.Text.ToUpper & "', " &
-              "OBSERV = '" & Me.txtOservacionesDos.Text.Replace("'", "''").Trim() & "' " &
+              "OBSERV = '" & Me.txtOservacionesDos.Text.Replace("'", "''").Trim() & "', " &
+              "ESTADO_INCAPACIDAD = '2' " &
               "WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
               "NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
               "NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &

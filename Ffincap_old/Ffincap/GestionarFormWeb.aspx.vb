@@ -46,6 +46,8 @@ Public Class GestionarFormWeb
         GridView1.DataBind()
     End Sub
 #Region "Acciones objetos"
+
+
     Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         Try
             If String.IsNullOrWhiteSpace(Me.txtFecDesde.Text) Or String.IsNullOrWhiteSpace(Me.txtFecHasta.Text) Then
@@ -69,13 +71,13 @@ Public Class GestionarFormWeb
             End Using
             Dim dtFormularios As New DataTable()
             Dim selectQuery As String = "
-            SELECT f.*
-            FROM RADICACIONES_FORMULARIOS f
-            LEFT JOIN RADICACIONES_RESULTADO_CARGA r
-                ON f.NUM_RADICACION_WEB = r.NO_RADICACION
-                AND f.NIT = r.NIT
-            WHERE CONVERT(DATE, f.FEC_RADICACION_SIST) BETWEEN @FechaIni AND @FechaFin
-              AND f.NIT = @NIT"
+        SELECT f.*
+        FROM RADICACIONES_FORMULARIOS f
+        LEFT JOIN RADICACIONES_RESULTADO_CARGA r
+            ON f.NUM_RADICACION_WEB = r.NO_RADICACION
+            AND f.NIT = r.NIT
+        WHERE CONVERT(DATE, f.FEC_RADICACION_SIST) BETWEEN @FechaIni AND @FechaFin
+          AND f.NIT = @NIT"
             Using cn As New SqlConnection(connectionString)
                 Using cmd As New SqlCommand(selectQuery, cn)
                     cmd.Parameters.AddWithValue("@FechaIni", fechaIniSelec)
@@ -86,20 +88,42 @@ Public Class GestionarFormWeb
                     End Using
                 End Using
             End Using
+
+            Dim registrosInsertados As Integer = 0
+            Dim registrosOmitidos As Integer = 0
+
             If dtFormularios.Rows.Count > 0 Then
                 Using cn As New SqlConnection(connectionString)
                     cn.Open()
                     For Each row As DataRow In dtFormularios.Rows
+                        Dim existeEnResultadoCarga As Boolean = False
+                        Using cmdCheckResultado As New SqlCommand("
+                    SELECT 1 
+                    FROM RADICACIONES_RESULTADO_CARGA 
+                    WHERE NO_RADICACION = @NO_RADICACION
+                      AND NIT = @NIT", cn)
+                            cmdCheckResultado.Parameters.AddWithValue("@NO_RADICACION", row("NUM_RADICACION_WEB"))
+                            cmdCheckResultado.Parameters.AddWithValue("@NIT", row("NIT"))
+                            Dim resultCheck As Object = cmdCheckResultado.ExecuteScalar()
+                            If resultCheck IsNot Nothing Then
+                                existeEnResultadoCarga = True
+                            End If
+                        End Using
+
+                        If existeEnResultadoCarga Then
+                            registrosOmitidos += 1
+                            Continue For
+                        End If
                         Dim estadoCarga As String = "OK"
                         Dim existeDuplicado As Boolean = False
                         Using cmdValida As New SqlCommand("
-                        SELECT 1 
-                        FROM RADICACIONES 
-                        WHERE NUMERO_IDENTIFICACION = @NUMERO_IDENTIFICACION
-                          AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO_INCAPACIDAD
-                          AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN_INCAPACIDAD
-                          AND NO_RADICACION = @NO_RADICACION
-                          AND NIT = @NIT", cn)
+                    SELECT 1 
+                    FROM RADICACIONES 
+                    WHERE NUMERO_IDENTIFICACION = @NUMERO_IDENTIFICACION
+                      AND FECHA_INICIO_INCAPACIDAD = @FECHA_INICIO_INCAPACIDAD
+                      AND FECHA_FIN_INCAPACIDAD = @FECHA_FIN_INCAPACIDAD
+                      AND NO_RADICACION = @NO_RADICACION
+                      AND NIT = @NIT", cn)
                             cmdValida.Parameters.AddWithValue("@NUMERO_IDENTIFICACION", row("NUMERO_IDENTIFICACION"))
                             cmdValida.Parameters.AddWithValue("@FECHA_INICIO_INCAPACIDAD", row("FECHA_INICIA_INCAP"))
                             cmdValida.Parameters.AddWithValue("@FECHA_FIN_INCAPACIDAD", row("FECHA_FINAL_INCAP"))
@@ -110,15 +134,16 @@ Public Class GestionarFormWeb
                                 existeDuplicado = True
                             End If
                         End Using
+
                         If existeDuplicado Then
                             estadoCarga = "DUPLICADA"
                         Else
                             Dim existeEmpleado As Boolean = False
                             Using cmdEmp As New SqlCommand("
-                            SELECT 1 
-                            FROM EMPLEADO 
-                            WHERE NUMERO_IDENTIFICACION = @NUMERO_IDENTIFICACION
-                              AND NIT_EMPRESA = @NIT", cn)
+                        SELECT 1 
+                        FROM EMPLEADO 
+                        WHERE NUMERO_IDENTIFICACION = @NUMERO_IDENTIFICACION
+                          AND NIT_EMPRESA = @NIT", cn)
                                 cmdEmp.Parameters.AddWithValue("@NUMERO_IDENTIFICACION", row("NUMERO_IDENTIFICACION"))
                                 cmdEmp.Parameters.AddWithValue("@NIT", row("NIT"))
                                 Dim resultEmp As Object = cmdEmp.ExecuteScalar()
@@ -132,20 +157,20 @@ Public Class GestionarFormWeb
                             End If
                         End If
                         Dim insertQuery As String = "
-                        INSERT INTO RADICACIONES_RESULTADO_CARGA
-                        (NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION,
-                         FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO,
-                         ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE,
-                         DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, PRORGA, OBSERV,
-                         TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS,
-                         FLGREL, FECCAU, VALINC, ESTADO_CARGA, USUARIO_CARGA)
-                        VALUES
-                        (@NO_RADICACION, @NIT, @NUMERO_IDENTIFICACION, @FECRECEMP, @FECHA_RECEPCION,
-                         @FECHA_INICIO_INCAPACIDAD, @FECHA_FIN_INCAPACIDAD, @DIAS_INCAPACIDAD, @DIAGNOSTICO,
-                         @ORIGEN_ENFERMEDAD, @TIPO_CONTINGENCIA, @TIPO_ATENCION, @TRAMITE,
-                         @DOCUMENTO_ANEXO, @TOTAL_DOCUMENTOS_ENTREGADOS, @PRORGA, @OBSERV,
-                         @TXTMEDNUMIDE, @TXTMEDNOM, @TXTMEDRM, @TXTMEDTELCTO, @TXTNUMINCEPS,
-                         @FLGREL, @FECCAU, @VALINC, @ESTADO_CARGA, @USUARIO_CARGA)"
+                    INSERT INTO RADICACIONES_RESULTADO_CARGA
+                    (NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION,
+                     FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO,
+                     ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE,
+                     DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, PRORGA, OBSERV,
+                     TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS,
+                     FLGREL, FECCAU, VALINC, ESTADO_CARGA, USUARIO_CARGA)
+                    VALUES
+                    (@NO_RADICACION, @NIT, @NUMERO_IDENTIFICACION, @FECRECEMP, @FECHA_RECEPCION,
+                     @FECHA_INICIO_INCAPACIDAD, @FECHA_FIN_INCAPACIDAD, @DIAS_INCAPACIDAD, @DIAGNOSTICO,
+                     @ORIGEN_ENFERMEDAD, @TIPO_CONTINGENCIA, @TIPO_ATENCION, @TRAMITE,
+                     @DOCUMENTO_ANEXO, @TOTAL_DOCUMENTOS_ENTREGADOS, @PRORGA, @OBSERV,
+                     @TXTMEDNUMIDE, @TXTMEDNOM, @TXTMEDRM, @TXTMEDTELCTO, @TXTNUMINCEPS,
+                     @FLGREL, @FECCAU, @VALINC, @ESTADO_CARGA, @USUARIO_CARGA)"
                         Using cmd As New SqlCommand(insertQuery, cn)
                             cmd.Parameters.AddWithValue("@NO_RADICACION", row("NUM_RADICACION_WEB"))
                             cmd.Parameters.AddWithValue("@NIT", row("NIT"))
@@ -175,35 +200,40 @@ Public Class GestionarFormWeb
                             cmd.Parameters.AddWithValue("@ESTADO_CARGA", estadoCarga)
                             cmd.Parameters.AddWithValue("@USUARIO_CARGA", Session("usuario"))
                             cmd.ExecuteNonQuery()
+                            registrosInsertados += 1
                         End Using
                     Next
                 End Using
-                reportarExito($"{dtFormularios.Rows.Count} registros insertados correctamente.")
+                Dim mensaje As String = $"{registrosInsertados} registro(s) insertado(s) correctamente."
+                If registrosOmitidos > 0 Then
+                    mensaje &= $" {registrosOmitidos} registro(s) ya existían y fueron omitidos."
+                End If
+                reportarExito(mensaje)
             End If
             Dim dtResultado As New DataTable()
             Using cn As New SqlConnection(connectionString)
                 Dim selectResultado As String = "
-                SELECT 
-                    E.*,
-                    R.CODEPS,
-                    R.FECHA_CAUSACION,
-                    R.OBSERVACIONES_DOCS,
-                    R.DOC_INCAP_MEDICA,
-                    R.DOC_RESUMEN_ATENCION,
-                    R.DOC_FOTO_CEDULA,
-                    R.DOC_REG_CIV_NACIMIENTO,
-                    R.DOC_FURIPS,
-                    R.TOTAL_DOC_ENTREGADOS,
-                    R.DOC_INCAP_MEDICA_MADRE,
-                    R.FEC_RADICACION_SIST
-                FROM RADICACIONES_RESULTADO_CARGA E
-                LEFT JOIN RADICACIONES_FORMULARIOS R
-                   ON E.NO_RADICACION = R.NUM_RADICACION_WEB
-                   AND E.NIT = R.NIT
-                WHERE CONVERT(DATE, R.FEC_RADICACION_SIST) BETWEEN @FechaIni AND @FechaFin
-                  AND R.NIT = @NIT
-                  AND E.USUARIO_CARGA = @Usuario
-                ORDER BY E.FECHA_INICIO_INCAPACIDAD"
+            SELECT 
+                E.*,
+                R.CODEPS,
+                R.FECHA_CAUSACION,
+                R.OBSERVACIONES_DOCS,
+                R.DOC_INCAP_MEDICA,
+                R.DOC_RESUMEN_ATENCION,
+                R.DOC_FOTO_CEDULA,
+                R.DOC_REG_CIV_NACIMIENTO,
+                R.DOC_FURIPS,
+                R.TOTAL_DOC_ENTREGADOS,
+                R.DOC_INCAP_MEDICA_MADRE,
+                R.FEC_RADICACION_SIST
+            FROM RADICACIONES_RESULTADO_CARGA E
+            LEFT JOIN RADICACIONES_FORMULARIOS R
+               ON E.NO_RADICACION = R.NUM_RADICACION_WEB
+               AND E.NIT = R.NIT
+            WHERE CONVERT(DATE, R.FEC_RADICACION_SIST) BETWEEN @FechaIni AND @FechaFin
+              AND R.NIT = @NIT
+              AND E.USUARIO_CARGA = @Usuario
+            ORDER BY E.FECHA_INICIO_INCAPACIDAD"
                 Using cmd As New SqlCommand(selectResultado, cn)
                     cmd.Parameters.AddWithValue("@FechaIni", fechaIniSelec)
                     cmd.Parameters.AddWithValue("@FechaFin", fechaFinSelec)
@@ -227,6 +257,8 @@ Public Class GestionarFormWeb
             reportarError("Error al descargar e insertar la base de datos: " & ex.Message)
         End Try
     End Sub
+
+
     Private Sub CargarGridFormularios(ByVal fechaIni As Date, ByVal fechaFin As Date, ByVal nit As String)
         Try
             Dim connectionString As String = System.Configuration.ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString

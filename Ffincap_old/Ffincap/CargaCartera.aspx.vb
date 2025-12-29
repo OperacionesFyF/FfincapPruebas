@@ -431,12 +431,12 @@ Public Class CargaCartera
                 </head>
                 <body>
                     <div class='container'>
-                        <h2>?? Resumen de Carga de Cartera</h2>
+                        <h2>Resumen de Carga de Cartera</h2>
                         <p><strong>Total registros leídos:</strong> {total}</p>
                         <p class='success'><strong>Registros cargados exitosamente:</strong> {exitosos}</p>
                         <p class='error'><strong>Registros con error:</strong> {errores}</p>
                         <p><strong>Recibos no cargados:</strong> {If(String.IsNullOrWhiteSpace(radicacionesError), "Ninguno", radicacionesError)}</p>
-                        <h3>?? Diferencias de Valores</h3>
+                        <h3>Diferencias de Valores</h3>
                         <table>
                             <tr>
                                 <th>Recibo Caja</th>
@@ -448,7 +448,7 @@ Public Class CargaCartera
                             {diferenciasHtml}
                         </table>
                         <p style='margin-top: 20px; font-size: 0.9em; color: #777;'>
-                            ?? Fecha: {DateTime.Now:dd/MM/yyyy HH:mm:ss}
+                            Fecha: {DateTime.Now:dd/MM/yyyy HH:mm:ss}
                         </p>
                     </div>
                 </body>

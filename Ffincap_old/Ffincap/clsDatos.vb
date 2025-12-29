@@ -139,6 +139,7 @@ Public Class clsDatos
             End Using
         End Using
     End Sub
+
     Public Function CargarDT(ByVal query As String) As DataTable
         Try
             Dim Conn As New SqlConnection(System.Configuration.ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)

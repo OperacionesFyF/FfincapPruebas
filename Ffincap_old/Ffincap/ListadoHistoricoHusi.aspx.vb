@@ -371,55 +371,58 @@ Public Class ListadoHistoricoHusi
                     ElseIf Me.txtBusFecFin.Text.Trim() <> "" Then
                         filtroFechaRecepcion = "R.FECHA_RECEPCION <= '" & Me.txtBusFecFin.Text.Trim() & "'"
                     End If
+
                     Dim condiciones As New List(Of String)(filtrosComunes)
                     If filtroFechaRecepcion <> "" Then condiciones.Add(filtroFechaRecepcion)
+
                     sqlFinal = "
-                    WITH H AS (
-                        SELECT *,
-                            CASE 
-                                WHEN CHARINDEX('-', SECUENCIAL_KACTUS) > 0 
-                                    THEN LTRIM(RTRIM(SUBSTRING(SECUENCIAL_KACTUS, 1, CHARINDEX('-', SECUENCIAL_KACTUS) - 1)))
-                                ELSE LTRIM(RTRIM(SECUENCIAL_KACTUS))
-                            END AS SECUENCIAL_BASE
-                        FROM " & database & "..HISTORIAL_HUSI
-                    ),
-                    R_UNICA AS (
-                        SELECT 
-                            NO_RADICACION,
-                            MAX(FECHA_RECEPCION) AS FECHA_RECEPCION
-                        FROM " & database & "..RADICACIONES
-                        WHERE ISNULL(ESTADO_INCAPACIDAD, 0) NOT IN (6, 8)
-                        " & If(filtroFechaRecepcion <> "", " AND " & filtroFechaRecepcion, "") & "
-                        GROUP BY NO_RADICACION
-                    ),
-                    C_AGRUPADO AS (
-                        SELECT 
-                            CASE 
-                                WHEN CHARINDEX('-', CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))) > 0 
-                                    THEN LTRIM(RTRIM(SUBSTRING(CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50)), 1, CHARINDEX('-', CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))) - 1)))
-                                ELSE LTRIM(RTRIM(CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))))
-                            END AS SECUENCIAL_BASE,
-                            SUM(ISNULL(CAST(CANTIDAD AS INT), 0)) AS CANTIDAD_TOTAL
-                        FROM " & database & "..CONTABILIDAD
-                        GROUP BY 
-                            CASE 
-                                WHEN CHARINDEX('-', CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))) > 0 
-                                    THEN LTRIM(RTRIM(SUBSTRING(CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50)), 1, CHARINDEX('-', CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))) - 1)))
-                                ELSE LTRIM(RTRIM(CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))))
-                            END
-                    )
-                    SELECT 
-                        H.*,
-                        ISNULL(C_AGRUPADO.CANTIDAD_TOTAL, 0) AS CANTIDAD
-                    FROM H
-                    INNER JOIN R_UNICA R 
-                        ON LTRIM(RTRIM(CAST(H.NO_RADICACION AS VARCHAR(50)))) = LTRIM(RTRIM(CAST(R.NO_RADICACION AS VARCHAR(50))))
-                    LEFT JOIN C_AGRUPADO 
-                        ON LTRIM(RTRIM(CAST(H.SECUENCIAL_BASE AS VARCHAR(50)))) = LTRIM(RTRIM(CAST(C_AGRUPADO.SECUENCIAL_BASE AS VARCHAR(50))))
-                    " & If(condiciones.Count > 0 AndAlso condiciones.Any(Function(c) c <> filtroFechaRecepcion),
-                        "WHERE " & String.Join(" AND ", condiciones.Where(Function(c) c <> filtroFechaRecepcion)),
-                        "") & "
-                    ORDER BY R.FECHA_RECEPCION DESC, H.ANO_RECEPCION DESC"
+    WITH H AS (
+        SELECT *,
+            CASE 
+                WHEN CHARINDEX('-', SECUENCIAL_KACTUS) > 0 
+                    THEN LTRIM(RTRIM(SUBSTRING(SECUENCIAL_KACTUS, 1, CHARINDEX('-', SECUENCIAL_KACTUS) - 1)))
+                ELSE LTRIM(RTRIM(SECUENCIAL_KACTUS))
+            END AS SECUENCIAL_BASE
+        FROM " & database & "..HISTORIAL_HUSI
+    ),
+    R_UNICA AS (
+        SELECT 
+            NO_RADICACION,
+            MAX(FECHA_RECEPCION) AS FECHA_RECEPCION
+        FROM " & database & "..RADICACIONES
+        WHERE ISNULL(ESTADO_INCAPACIDAD, 0) NOT IN (6, 8)
+        " & If(filtroFechaRecepcion <> "", " AND " & filtroFechaRecepcion, "") & "
+        GROUP BY NO_RADICACION
+    ),
+    C_AGRUPADO AS (
+        SELECT 
+            CASE 
+                WHEN CHARINDEX('-', CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))) > 0 
+                    THEN LTRIM(RTRIM(SUBSTRING(CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50)), 1, CHARINDEX('-', CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))) - 1)))
+                ELSE LTRIM(RTRIM(CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))))
+            END AS SECUENCIAL_BASE,
+            SUM(ISNULL(CAST(CANTIDAD AS INT), 0)) AS CANTIDAD_TOTAL
+        FROM " & database & "..CONTABILIDAD
+        GROUP BY 
+            CASE 
+                WHEN CHARINDEX('-', CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))) > 0 
+                    THEN LTRIM(RTRIM(SUBSTRING(CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50)), 1, CHARINDEX('-', CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))) - 1)))
+                ELSE LTRIM(RTRIM(CAST(SECUENCIAL_INCAPACIDAD AS VARCHAR(50))))
+            END
+    )
+    SELECT 
+        H.*,
+        ISNULL(C_AGRUPADO.CANTIDAD_TOTAL, 0) AS CANTIDAD,
+        R.FECHA_RECEPCION  -- Agregar la fecha de recepción al resultado
+    FROM H
+    LEFT JOIN R_UNICA R  -- Cambiado de INNER JOIN a LEFT JOIN
+        ON LTRIM(RTRIM(CAST(H.NO_RADICACION AS VARCHAR(50)))) = LTRIM(RTRIM(CAST(R.NO_RADICACION AS VARCHAR(50))))
+    LEFT JOIN C_AGRUPADO 
+        ON LTRIM(RTRIM(CAST(H.SECUENCIAL_BASE AS VARCHAR(50)))) = LTRIM(RTRIM(CAST(C_AGRUPADO.SECUENCIAL_BASE AS VARCHAR(50))))
+    " & If(condiciones.Count > 0, "WHERE " & String.Join(" AND ", condiciones), "") & "
+    ORDER BY 
+        ISNULL(R.FECHA_RECEPCION, '1900-01-01') DESC, 
+        H.ANO_RECEPCION DESC"
                 Case "estados"
                     Dim condicionesEstados As New List(Of String)
                     condicionesEstados.Add("H.NIT = '" & nit & "'")
@@ -666,8 +669,7 @@ ORDER BY CA.ReciboCaja"
                                 OR CAST(C.NUMERO_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
                             )
                         " & If(filtrosCompletos.Count > 0, "WHERE " & String.Join(" AND ", filtrosCompletos), "") & "
-                        ORDER BY C.FECHA_ACUMULA DESC
-                        "
+                        ORDER BY C.FECHA_ACUMULA DESC "
             End Select
             If String.IsNullOrWhiteSpace(sqlFinal) Then
                 reportarError("No se pudo determinar el tab activo o la consulta está vacía.")
@@ -715,34 +717,30 @@ ORDER BY CA.ReciboCaja"
                             lblValPagaDD.Visible = False
 
                             sqlSum = "
-        SELECT 
-            SUM(total_valor) AS TOTAL,
-            SUM(total_registros) AS TotalRegistros
-        FROM (
-            -- Suma de HISTORIAL_HUSI con estado CXC
-            SELECT 
-                SUM(TRY_CAST(VALOR_CONTABILIDAD AS DECIMAL(18,2))) AS total_valor,
-                COUNT(*) AS total_registros
-            FROM " & database & "..HISTORIAL_HUSI
-            WHERE ESTADO_FINAL_PROCESO = 'CXC'
-              AND NIT = '" & nit & "'
-            "
+                            SELECT 
+                                SUM(total_valor) AS TOTAL,
+                                SUM(total_registros) AS TotalRegistros
+                            FROM (
+                                SELECT 
+                                    SUM(TRY_CAST(VALOR_CONTABILIDAD AS DECIMAL(18,2))) AS total_valor,
+                                    COUNT(*) AS total_registros
+                                FROM " & database & "..HISTORIAL_HUSI
+                                WHERE ESTADO_FINAL_PROCESO = 'CXC'
+                                  AND NIT = '" & nit & "'
+                                "
 
                             If fecI <> "" AndAlso fecF <> "" Then
                                 sqlSum &= $" AND FECHA_ACUMULA BETWEEN '{fecI}' AND '{fecF}'"
                             End If
 
                             sqlSum &= "
-            UNION ALL
-            
-            -- Suma de CONTABILIDAD con estado CXC PARCIAL
-            SELECT 
-                SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS total_valor,
-                COUNT(*) AS total_registros
-            FROM " & database & "..CONTABILIDAD
-            WHERE FECHA_ACUMULA > '2024-12-31'
-              AND ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'
-            "
+                            UNION ALL
+                                        SELECT 
+                                SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS total_valor,
+                                COUNT(*) AS total_registros
+                            FROM " & database & "..CONTABILIDAD
+                            WHERE  ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'
+                            "
 
                             If subestadoSel <> "" Then
                                 sqlSum &= " AND ESTADO_PROCESO_INICIAL = '" & subestadoSel.Replace("'", "''") & "'"
@@ -752,9 +750,7 @@ ORDER BY CA.ReciboCaja"
                                 sqlSum &= $" AND FECHA_ACUMULA BETWEEN '{fecI}' AND '{fecF}'"
                             End If
 
-                            sqlSum &= "
-        ) AS combined_totals
-    "
+                            sqlSum &= " ) AS combined_totals "
                         '====================== PAGADA ======================
                         Case "1" ' PAGADA
                             divCXC.Visible = True
@@ -769,7 +765,6 @@ ORDER BY CA.ReciboCaja"
                                     COUNT(*) AS TotalRegistros
                                 FROM " & database & "..HISTORIAL_HUSI H
                                "
-                            ' Si hay filtro de anticipo O subestado, necesitamos el JOIN
                             If conAnticipo OrElse subestadoSel <> "" Then
                                 sqlSum &= "
                                 LEFT JOIN " & database & "..CONTABILIDAD C 
@@ -781,7 +776,6 @@ ORDER BY CA.ReciboCaja"
                                 WHERE H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'CXC PARCIAL')
                                   AND H.NIT = '" & nit & "'
                                "
-                            ' Filtro de anticipo
                             If conAnticipo Then
                                 sqlSum &= "
                                         AND H.CONTINGENCIA LIKE '%maternidad%'
@@ -790,7 +784,6 @@ ORDER BY CA.ReciboCaja"
                                         AND ISNULL(H.DIAS_CONTABILIDAD, 0) < TRY_CAST(H.DIAS_RECONOCIDOS AS BIGINT)
                                     "
                             End If
-                            ' Filtro de subestado
                             If subestadoSel <> "" Then
                                 sqlSum &= " AND C.ESTADO_PROCESO_INICIAL = '" & subestadoSel.Replace("'", "''") & "'"
                             End If
@@ -863,13 +856,11 @@ ORDER BY CA.ReciboCaja"
                     Dim fechaFin As String = Me.txtBusFecFFRango.Text.Trim()
                     Dim filtrosCartera As New List(Of String)()
                     Dim filtrosHistorial As New List(Of String)()
-
                     ' Filtro RC
                     If rcFiltro <> "" Then
                         filtrosCartera.Add("CAST(RECIBO_CAJA AS VARCHAR(50)) = '" & rcFiltro & "'")
                         filtrosHistorial.Add("RCP.NUMCOMPAG = '" & rcFiltro & "'")
                     End If
-
                     ' Filtro fecha
                     If fechaIni <> "" AndAlso fechaFin <> "" Then
                         filtrosCartera.Add("FECHA_PAGO BETWEEN '" & fechaIni & "' AND '" & fechaFin & "'")
@@ -881,7 +872,6 @@ ORDER BY CA.ReciboCaja"
                         filtrosCartera.Add("FECHA_PAGO <= '" & fechaFin & "'")
                         filtrosHistorial.Add("RCP.FECPAG <= '" & fechaFin & "'")
                     End If
-
                     'filtro por numero de identificacion'
                     If Me.txtidenti.Text.Trim() <> "" Then
                         filtrosHistorial.Add("H.NO_IDENTIFICACION = '" & Me.txtidenti.Text.Trim() & "'")
@@ -891,73 +881,76 @@ ORDER BY CA.ReciboCaja"
                     If Me.txtSecua.Text.Trim() <> "" Then
                         filtrosHistorial.Add("H.SECUENCIAL_KACTUS = '" & Me.txtSecua.Text.Trim() & "'")
                     End If
-
+                    If fechaIni <> "" AndAlso fechaFin <> "" Then
+                        filtrosHistorial.Add("H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '" & fechaIni & "' AND '" & fechaFin & "'")
+                    ElseIf fechaIni <> "" Then
+                        filtrosHistorial.Add("H.FECHA_PAGO_CONTABILIZACIÓN >= '" & fechaIni & "'")
+                    ElseIf fechaFin <> "" Then
+                        filtrosHistorial.Add("H.FECHA_PAGO_CONTABILIZACIÓN <= '" & fechaFin & "'")
+                    End If
                     Dim whereCartera As String = If(filtrosCartera.Count > 0, "WHERE " & String.Join(" AND ", filtrosCartera), "")
                     Dim whereHistorial As String = If(filtrosHistorial.Count > 0, "WHERE " & String.Join(" AND ", filtrosHistorial), "")
-
-                    ' Agregar filtro adicional de estado a whereHistorial
                     If whereHistorial = "" Then
                         whereHistorial = "WHERE (H.ESTADO_FINAL_PROCESO = 'PAGADA' OR H.ESTADO_FINAL_PROCESO = 'DP')"
                     Else
                         whereHistorial &= " AND (H.ESTADO_FINAL_PROCESO = 'PAGADA' OR H.ESTADO_FINAL_PROCESO = 'DP')"
                     End If
-
-                    ' SQL con la misma lógica del caso de detalle
                     sql = "
-WITH CarteraFiltrada AS (
-    SELECT 
-        CAST(RECIBO_CAJA AS VARCHAR(50)) AS ReciboCaja,
-        TRY_CAST(VALOR_PAGADO AS FLOAT) AS ValorPagado
-    FROM " & database & "..CARTERA
-    " & whereCartera & "
-),
-RadicacionConPrioridad AS (
-    SELECT 
-        HI.NUMCOMPAG,
-        HI.NUMRAD,
-        TRY_CAST(HI.VALAPR AS FLOAT) AS VALAPR,
-        HI.FECPAG,
-        R.NO_RADICACION,
-        R.TXTMEDTELCTO,
-        ROW_NUMBER() OVER (
-            PARTITION BY HI.NUMCOMPAG, HI.NUMRAD 
-            ORDER BY R.NUMRAD
-        ) AS rn
-    FROM " & database & "..HISPAGOS HI
-    INNER JOIN CarteraFiltrada C
-        ON C.ReciboCaja = HI.NUMCOMPAG
-    LEFT JOIN " & database & "..RADICACIONES R
-        ON R.NUMRAD = HI.NUMRAD
-),
-HistorialFinal AS (
-    SELECT 
-        RCP.NUMCOMPAG,
-        RCP.VALAPR,
-        CA.ValorPagado
-    FROM RadicacionConPrioridad RCP
-    INNER JOIN CarteraFiltrada CA
-        ON CA.ReciboCaja = RCP.NUMCOMPAG
-    LEFT JOIN " & database & "..HISTORIAL_HUSI H
-        ON (
-            -- Si H.NO_RADICACION está diligenciado, DEBE hacer match por NO_RADICACION
-            (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
-             AND RCP.NO_RADICACION = H.NO_RADICACION)
-            OR
-            -- Si H.NO_RADICACION está vacío, busca por SECUENCIAL_KACTUS/TXTMEDTELCTO
-            ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
-             AND RCP.TXTMEDTELCTO IS NOT NULL AND RCP.TXTMEDTELCTO <> ''
-             AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
-             AND RCP.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
-        )
-    " & whereHistorial & "
-        AND RCP.rn = 1
-)
-SELECT
-    SUM(HF.VALAPR) AS ValorAprobado,
-    (SELECT SUM(ValorPagado) FROM CarteraFiltrada) AS ValorCartera,
-    (SELECT SUM(ValorPagado) FROM CarteraFiltrada) - SUM(HF.VALAPR) AS Diferencia
-FROM HistorialFinal HF;
-"
+                    WITH CarteraFiltrada AS (
+                        SELECT 
+                            CAST(RECIBO_CAJA AS VARCHAR(50)) AS ReciboCaja,
+                            TRY_CAST(VALOR_PAGADO AS FLOAT) AS ValorPagado
+                        FROM " & database & "..CARTERA
+                        " & whereCartera & "
+                    ),
+                    RadicacionConPrioridad AS (
+                        SELECT 
+                            HI.NUMCOMPAG,
+                            HI.NUMRAD,
+                            TRY_CAST(HI.VALAPR AS FLOAT) AS VALAPR,
+                            HI.FECPAG,
+                            R.NO_RADICACION,
+                            R.TXTMEDTELCTO,
+                            ROW_NUMBER() OVER (
+                                PARTITION BY HI.NUMCOMPAG, HI.NUMRAD 
+                                ORDER BY R.NUMRAD
+                            ) AS rn
+                        FROM " & database & "..HISPAGOS HI
+                        INNER JOIN CarteraFiltrada C
+                            ON C.ReciboCaja = HI.NUMCOMPAG
+                        LEFT JOIN " & database & "..RADICACIONES R
+                            ON R.NUMRAD = HI.NUMRAD
+                    ),
+                    HistorialFinal AS (
+                        SELECT 
+                            RCP.NUMCOMPAG,
+                            RCP.VALAPR,
+                            CA.ValorPagado
+                        FROM RadicacionConPrioridad RCP
+                        INNER JOIN CarteraFiltrada CA
+                            ON CA.ReciboCaja = RCP.NUMCOMPAG
+                        LEFT JOIN " & database & "..HISTORIAL_HUSI H
+                            ON (
+                                -- Si H.NO_RADICACION está diligenciado, DEBE hacer match por NO_RADICACION
+                                (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
+                                 AND RCP.NO_RADICACION = H.NO_RADICACION)
+                                OR
+                                -- Si H.NO_RADICACION está vacío, busca por SECUENCIAL_KACTUS/TXTMEDTELCTO
+                                ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
+                                 AND RCP.TXTMEDTELCTO IS NOT NULL AND RCP.TXTMEDTELCTO <> ''
+                                 AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
+                                 AND RCP.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
+                                 and  H.SECUENCIAL_KACTUS not like '%-%'
+                            )
+                        " & whereHistorial & "
+                            AND RCP.rn = 1
+                    )
+                    SELECT
+                        SUM(HF.VALAPR) AS ValorAprobado,
+                        (SELECT SUM(ValorPagado) FROM CarteraFiltrada) AS ValorCartera,
+                        (SELECT SUM(ValorPagado) FROM CarteraFiltrada) - SUM(HF.VALAPR) AS Diferencia
+                    FROM HistorialFinal HF;
+                    "
                     ds = cls.CrearDS(sql)
                     If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                         Dim row = ds.Tables(0).Rows(0)
@@ -1147,48 +1140,48 @@ FROM HistorialFinal HF;
                     Dim whereC As String = If(filtrosContabC.Count > 0, " AND " & String.Join(" AND ", filtrosContabC), "")
                     ' --- Consulta SQL ---
                     sql = "
-    WITH ValoresConRelacion AS (
-        SELECT 
-            SUM(TRY_CAST(C.VALOR AS FLOAT)) AS ValorContable,
-            COUNT(*) AS RegistrosRelacionados
-        FROM " & database & "..CONTABILIDAD C
-        WHERE EXISTS (
-            SELECT 1 
-            FROM " & database & "..HISTORIAL_HUSI H
-            WHERE 
-                (
-                    CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
-                    OR CAST(C.NUMERO_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
-                )
-                " & whereHExist & "
-        )
-        " & whereC & "
-    ),
-    ValoresSinRelacion AS (
-        SELECT 
-            SUM(TRY_CAST(C.VALOR AS FLOAT)) AS ValorContabilidad,
-            COUNT(*) AS RegistrosNoRelacionados
-        FROM " & database & "..CONTABILIDAD C
-        WHERE NOT EXISTS (
-            SELECT 1 
-            FROM " & database & "..HISTORIAL_HUSI H
-            WHERE 
-                (
-                    CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
-                    OR CAST(C.NUMERO_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
-                )
-        )
-        AND ISNULL(C.ORIGEN, '') <> 'EXCEL'
-        " & whereC & "
-    )
-    SELECT 
-        ISNULL(VR.ValorContable,0) AS ValorConRelacion,
-        ISNULL(VR.RegistrosRelacionados,0) AS TotalConRelacion,
-        ISNULL(VS.ValorContabilidad,0) AS ValorSinRelacion,
-        ISNULL(VS.RegistrosNoRelacionados,0) AS TotalSinRelacion
-    FROM ValoresConRelacion VR
-    CROSS JOIN ValoresSinRelacion VS;
-"
+                        WITH ValoresConRelacion AS (
+                            SELECT 
+                                SUM(TRY_CAST(C.VALOR AS FLOAT)) AS ValorContable,
+                                COUNT(*) AS RegistrosRelacionados
+                            FROM " & database & "..CONTABILIDAD C
+                            WHERE EXISTS (
+                                SELECT 1 
+                                FROM " & database & "..HISTORIAL_HUSI H
+                                WHERE 
+                                    (
+                                        CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
+                                        OR CAST(C.NUMERO_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
+                                    )
+                                    " & whereHExist & "
+                            )
+                            " & whereC & "
+                        ),
+                        ValoresSinRelacion AS (
+                            SELECT 
+                                SUM(TRY_CAST(C.VALOR AS FLOAT)) AS ValorContabilidad,
+                                COUNT(*) AS RegistrosNoRelacionados
+                            FROM " & database & "..CONTABILIDAD C
+                            WHERE NOT EXISTS (
+                                SELECT 1 
+                                FROM " & database & "..HISTORIAL_HUSI H
+                                WHERE 
+                                    (
+                                        CAST(C.SECUENCIAL_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
+                                        OR CAST(C.NUMERO_INCAPACIDAD AS VARCHAR) = H.SECUENCIAL_KACTUS
+                                    )
+                            )
+                            AND ISNULL(C.ORIGEN, '') <> 'EXCEL'
+                            " & whereC & "
+                        )
+                        SELECT 
+                            ISNULL(VR.ValorContable,0) AS ValorConRelacion,
+                            ISNULL(VR.RegistrosRelacionados,0) AS TotalConRelacion,
+                            ISNULL(VS.ValorContabilidad,0) AS ValorSinRelacion,
+                            ISNULL(VS.RegistrosNoRelacionados,0) AS TotalSinRelacion
+                        FROM ValoresConRelacion VR
+                        CROSS JOIN ValoresSinRelacion VS;
+                                "
 
                     ds = cls.CrearDS(sql)
                     If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
@@ -1358,7 +1351,6 @@ FROM HistorialFinal HF;
                             If Not IsDBNull(row(col)) Then
                                 Dim tipo As Type = col.DataType
                                 If tipo Is GetType(DateTime) Then
-                                    ' Mostrar solo la fecha, sin hora
                                     Dim fecha As DateTime = Convert.ToDateTime(row(col))
                                     valor = fecha.ToString("dd/MM/yyyy")
                                 Else
@@ -1518,41 +1510,45 @@ FROM HistorialFinal HF;
                 " & whereClause & "
                 ORDER BY " & campoFecha & " DESC, H.ANO_RECEPCION DESC"
                 Case "pagos"
-                    Dim filtrosH As New List(Of String)()
-                    filtrosH.Add("H.NIT = '" & nit & "'")
-                    filtrosH.Add("H.FECHA_ACUMULA IS NOT NULL")
-                    filtrosH.Add("(H.ESTADO_FINAL_PROCESO = 'PAGADA' OR H.ESTADO_FINAL_PROCESO = 'DP')")
-
-                    If Me.txtidenti.Text.Trim() <> "" Then
-                        filtrosH.Add("H.NO_IDENTIFICACION = '" & Me.txtidenti.Text.Trim() & "'")
-                    End If
-                    If Me.txtSecua.Text.Trim() <> "" Then
-                        filtrosH.Add("H.SECUENCIAL_KACTUS = '" & Me.txtSecua.Text.Trim() & "'")
-                    End If
-                    If Me.txtRchusi.Text.Trim() <> "" Then
-                        filtrosH.Add("RCP.NUMCOMPAG = '" & Me.txtRchusi.Text.Trim() & "'")
-                    End If
-
-                    If Me.txtBusFecIniRango.Text.Trim() <> "" AndAlso Me.txtBusFecFFRango.Text.Trim() <> "" Then
-                        filtrosH.Add("RCP.FECPAG BETWEEN '" & Me.txtBusFecIniRango.Text.Trim() & "' AND '" & Me.txtBusFecFFRango.Text.Trim() & "'")
-                    ElseIf Me.txtBusFecIniRango.Text.Trim() <> "" Then
-                        filtrosH.Add("RCP.FECPAG >= '" & Me.txtBusFecIniRango.Text.Trim() & "'")
-                    ElseIf Me.txtBusFecFFRango.Text.Trim() <> "" Then
-                        filtrosH.Add("RCP.FECPAG <= '" & Me.txtBusFecFFRango.Text.Trim() & "'")
-                    End If
-
                     Dim filtrosCartera As String = ""
+                    Dim filtrosWhere As New List(Of String)()
+
+                    ' Filtro de fechas para CARTERA
                     If Me.txtBusFecIniRango.Text.Trim() <> "" AndAlso Me.txtBusFecFFRango.Text.Trim() <> "" Then
                         filtrosCartera = "WHERE FECHA_PAGO BETWEEN '" & Me.txtBusFecIniRango.Text.Trim() & "' AND '" & Me.txtBusFecFFRango.Text.Trim() & "'"
                     End If
 
-                    Dim condicionesAdicionales As String = If(filtrosH.Count > 0, " AND " & String.Join(" AND ", filtrosH), "")
+                    ' Filtros obligatorios en WHERE
+                    filtrosWhere.Add("RCP.rn = 1")
+                    filtrosWhere.Add("H.NIT = '" & nit & "'")
+                    filtrosWhere.Add("H.FECHA_ACUMULA IS NOT NULL")
+                    filtrosWhere.Add("H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'DP')")
+
+                    ' Filtro de fechas para HISTORIAL_HUSI (FECHA_PAGO_CONTABILIZACIÓN)
+                    If Me.txtBusFecIniRango.Text.Trim() <> "" AndAlso Me.txtBusFecFFRango.Text.Trim() <> "" Then
+                        filtrosWhere.Add("H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '" & Me.txtBusFecIniRango.Text.Trim() & "' AND '" & Me.txtBusFecFFRango.Text.Trim() & "'")
+                    End If
+
+                    ' Filtros opcionales (solo si tienen valor)
+                    If Me.txtidenti.Text.Trim() <> "" Then
+                        filtrosWhere.Add("H.NO_IDENTIFICACION = '" & Me.txtidenti.Text.Trim() & "'")
+                    End If
+
+                    If Me.txtSecua.Text.Trim() <> "" Then
+                        filtrosWhere.Add("H.SECUENCIAL_KACTUS = '" & Me.txtSecua.Text.Trim() & "'")
+                    End If
+
+                    If Me.txtRchusi.Text.Trim() <> "" Then
+                        filtrosWhere.Add("RCP.NUMCOMPAG = '" & Me.txtRchusi.Text.Trim() & "'")
+                    End If
+
+                    Dim whereClause As String = "WHERE " & String.Join(" AND ", filtrosWhere)
 
                     sqlFinal = "
 WITH CarteraFiltrada AS (
     SELECT 
         CAST(RECIBO_CAJA AS VARCHAR(50)) AS ReciboCaja,
-        VALOR_PAGADO
+        TRY_CAST(VALOR_PAGADO AS FLOAT) AS ValorPagado
     FROM " & database & "..CARTERA
     " & filtrosCartera & "
 ),
@@ -1560,7 +1556,7 @@ RadicacionConPrioridad AS (
     SELECT 
         HI.NUMCOMPAG,
         HI.NUMRAD,
-        HI.VALAPR,
+        TRY_CAST(HI.VALAPR AS FLOAT) AS VALAPR,
         HI.NUMDIAREC,
         HI.FECPAG,
         R.NO_RADICACION,
@@ -1570,10 +1566,8 @@ RadicacionConPrioridad AS (
             ORDER BY R.NUMRAD
         ) AS rn
     FROM " & database & "..HISPAGOS HI
-    INNER JOIN CarteraFiltrada CA
-        ON CA.ReciboCaja = HI.NUMCOMPAG
-    LEFT JOIN " & database & "..RADICACIONES R
-        ON R.NUMRAD = HI.NUMRAD
+    INNER JOIN CarteraFiltrada C ON C.ReciboCaja = HI.NUMCOMPAG
+    LEFT JOIN " & database & "..RADICACIONES R ON R.NUMRAD = HI.NUMRAD
 )
 SELECT 
     CA.ReciboCaja AS RECIBO_CAJA,
@@ -1587,9 +1581,9 @@ SELECT
     H.FECHA_FIN_INCAPACIDAD,
     H.DIAS_INCAPACIDAD,
     H.ESTADO_FINAL_PROCESO,
-    TRY_CAST(CA.VALOR_PAGADO AS FLOAT) AS VALOR_PAGADO,
-    TRY_CAST(RCP.VALAPR AS FLOAT) AS VALOR_APROBADO,
-    (TRY_CAST(CA.VALOR_PAGADO AS FLOAT) - TRY_CAST(RCP.VALAPR AS FLOAT)) AS DIFERENCIA,
+    CA.ValorPagado AS VALOR_PAGADO,
+    RCP.VALAPR AS VALOR_APROBADO,
+    (CA.ValorPagado - RCP.VALAPR) AS DIFERENCIA,
     RCP.NUMDIAREC AS CANTIDAD,
     RCP.FECPAG AS FECHA_PAGO,
     H.FECHA_PAGO_CONTABILIZACIÓN,
@@ -1597,21 +1591,21 @@ SELECT
     H.FECHA_ACUMULA,
     H.ESTADO_CARGUE_INICIAL
 FROM RadicacionConPrioridad RCP
-INNER JOIN CarteraFiltrada CA
-    ON CA.ReciboCaja = RCP.NUMCOMPAG
-LEFT JOIN " & database & "..HISTORIAL_HUSI H
-    ON (
-        -- Si H.NO_RADICACION está diligenciado, DEBE hacer match por NO_RADICACION
-        (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
-         AND RCP.NO_RADICACION = H.NO_RADICACION)
-        OR
-        -- Si H.NO_RADICACION está vacío, busca por SECUENCIAL_KACTUS/TXTMEDTELCTO
-        ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
-         AND RCP.TXTMEDTELCTO IS NOT NULL AND RCP.TXTMEDTELCTO <> ''
-         AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
-         AND RCP.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
+INNER JOIN CarteraFiltrada CA ON CA.ReciboCaja = RCP.NUMCOMPAG
+LEFT JOIN " & database & "..HISTORIAL_HUSI H ON (
+    -- CONDICIÓN 1: Match por NO_RADICACION cuando ambos tienen valor
+    (H.NO_RADICACION <> '' AND RCP.NO_RADICACION = H.NO_RADICACION)
+    OR 
+    -- CONDICIÓN 2: Match por SECUENCIAL_KACTUS cuando NO_RADICACION está vacío
+    (
+        (H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
+        AND RCP.TXTMEDTELCTO <> ''
+        AND H.SECUENCIAL_KACTUS <> ''
+        AND RCP.TXTMEDTELCTO = H.SECUENCIAL_KACTUS
+        AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
     )
-WHERE RCP.rn = 1" & condicionesAdicionales & "
+)
+" & whereClause & "
 ORDER BY CA.ReciboCaja"
 
                 Case "historia"

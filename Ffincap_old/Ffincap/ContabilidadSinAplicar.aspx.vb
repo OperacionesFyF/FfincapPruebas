@@ -366,8 +366,8 @@ Public Class ContabilidadSinAplicar
                 "        THEN 'PAGADA' " &
                 "        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 THEN 'CXC' " &
                 "        WHEN X.VALOR = 0 THEN 'CXC' " &
-                "        WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) >= -20000 AND (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < 0 THEN 'PAGADA' " &
-                "        WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < -20000 THEN 'CXC PARCIAL' " &
+                "        WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) >= -50000 AND (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < 0 THEN 'PAGADA' " &
+                "        WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < -50000 THEN 'CXC PARCIAL' " &
                 "        ELSE 'CXC' " &
                 "    END, " &
                     "C.ANTICIPO = " &
@@ -387,9 +387,9 @@ Public Class ContabilidadSinAplicar
                 "        THEN '0' " &
                 "        WHEN X.VALOR_APROBADO IS NULL OR X.VALOR_APROBADO = 0 " &
                 "        THEN CAST(X.VALOR AS VARCHAR(50)) " &
-                "        WHEN (X.VALOR_APROBADO - X.ACUMULADO) >= -20000 " &
+                "        WHEN (X.VALOR_APROBADO - X.ACUMULADO) >= -100000 " &
                 "        THEN '0' " &
-                "        WHEN (X.VALOR_APROBADO - X.ACUMULADO) < -20000 " &
+                "        WHEN (X.VALOR_APROBADO - X.ACUMULADO) < -100000 " &
                 "        THEN CAST((X.ACUMULADO - X.VALOR_APROBADO) AS VARCHAR(50)) " &
                 "        ELSE '0' " &
                 "    END, " &

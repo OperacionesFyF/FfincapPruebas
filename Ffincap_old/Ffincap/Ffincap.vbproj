@@ -454,6 +454,7 @@
     <Content Include="App_Themes\Tema1\reporte.css" />
     <Content Include="Azure.aspx" />
     <Content Include="CargaCastigada.aspx" />
+    <Content Include="CargaCastigadaFaltante.aspx" />
     <Content Include="CargaContabilidad.aspx" />
     <Content Include="CargaFormulario.aspx" />
     <Content Include="CargaRecursosHumanos.aspx" />
@@ -658,6 +659,13 @@
     </Compile>
     <Compile Include="CargaCastigada.aspx.vb">
       <DependentUpon>CargaCastigada.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CargaCastigadaFaltante.aspx.designer.vb">
+      <DependentUpon>CargaCastigadaFaltante.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CargaCastigadaFaltante.aspx.vb">
+      <DependentUpon>CargaCastigadaFaltante.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="CargaContabilidad.aspx.designer.vb">

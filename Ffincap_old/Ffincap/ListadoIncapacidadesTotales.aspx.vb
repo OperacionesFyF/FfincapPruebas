@@ -153,8 +153,15 @@ Public Class ListadoIncapacidadesTotales
             If fila.RowIndex < 0 OrElse grdConfi.DataKeys Is Nothing OrElse grdConfi.DataKeys.Count <= fila.RowIndex Then
                 Throw New Exception("No se pudo obtener la fila seleccionada o los DataKeys.")
             End If
+            sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+            ds = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No se encontró la empresa.")
+                Exit Sub
+            End If
 
-            Dim nit As String = fila.Cells(1).Text.Trim()
+            Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
+
             Dim numeroRadicacion As String = fila.Cells(2).Text.Trim()
             Dim numeroIdent As String = fila.Cells(3).Text.Trim()
 
@@ -193,7 +200,15 @@ Public Class ListadoIncapacidadesTotales
     Protected Sub grdConfi_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
             Try
-                Dim nit = DataBinder.Eval(e.Row.DataItem, "NIT").ToString()
+                sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+                ds = cls.CrearDS(sql)
+                If ds.Tables(0).Rows.Count = 0 Then
+                    reportarAdvertencia("No se encontró la empresa.")
+                    Exit Sub
+                End If
+
+                Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
+
                 Dim numeroIdent = DataBinder.Eval(e.Row.DataItem, "NUMERO_IDENTIFICACION").ToString()
                 Dim numeroRadicacion = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
                 Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
@@ -291,94 +306,106 @@ Public Class ListadoIncapacidadesTotales
     Private Sub cargarBusqueda()
         Try
             Dim nit As String
-            Dim palabraAnd As String = " AND "
-            Dim queryInicio As String
-            Dim queryInicioBase As String
-            Dim queryFinalBase As String
+            Dim queryBase As String
+            Dim queryFinal As String
+            Dim queryOrderBy As String
 
+            ' Obtener NIT
             sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             nit = ds.Tables(0).Rows(0)("NIT").ToString()
 
-            queryInicio = "
-            SELECT TOP 200 
-              R.NUMRAD,
-              R.NIT,
-              R.NO_RADICACION,
-              R.NUMERO_IDENTIFICACION,
-              R.FECHA_INICIO_INCAPACIDAD,
-              R.FECHA_FIN_INCAPACIDAD,
-              R.DIAS_INCAPACIDAD,
-              R.FECRECEMP,
-              R.FECHA_RECEPCION,
-              R.DIAGNOSTICO,
-              R.ESTADO_INCAPACIDAD,
-              R.VALINC,
-            R.FECINCEPS,
-              E.APELLIDOS_NOMBRES,
-              C.DESCRIPCION_TIPO_CONTINGENCIA,
-              CASE 
-                WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EPS.NOMBRE_EPS
-                WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL
-                ELSE NULL
-              END AS NOMBRE_ENTIDAD
-            FROM " & database & "..RADICACIONES R
-            LEFT JOIN " & database & "..EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION
-            LEFT JOIN " & database & "..EPSS EPS ON E.CODEPS = EPS.EPS
-            LEFT JOIN " & database & "..ARLS ARL ON E.CODARL = ARL.ARL
-            LEFT JOIN " & database & "..ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
-            LEFT JOIN " & database & "..TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA 
-            WHERE R.NIT = '" & nit & "' "
+            ' Query base SIN configuración dinámica aún
+            queryBase = "
+        SELECT TOP 200 
+          R.NUMRAD,
+          R.NIT,
+          R.NO_RADICACION,
+          R.NUMERO_IDENTIFICACION,
+          R.FECHA_INICIO_INCAPACIDAD,
+          R.FECHA_FIN_INCAPACIDAD,
+          R.DIAS_INCAPACIDAD,
+          R.FECRECEMP,
+          R.FECHA_RECEPCION,
+          R.DIAGNOSTICO,
+          R.ESTADO_INCAPACIDAD,
+          R.VALINC,
+          R.FECINCEPS,
+          E.APELLIDOS_NOMBRES,
+          C.DESCRIPCION_TIPO_CONTINGENCIA,
+          CASE 
+            WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EPS.NOMBRE_EPS
+            WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL
+            ELSE NULL
+          END AS NOMBRE_ENTIDAD
+        FROM " & database & "..RADICACIONES R
+        LEFT JOIN " & database & "..EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION
+        LEFT JOIN " & database & "..EPSS EPS ON E.CODEPS = EPS.EPS
+        LEFT JOIN " & database & "..ARLS ARL ON E.CODARL = ARL.ARL
+        LEFT JOIN " & database & "..ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
+        LEFT JOIN " & database & "..TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA 
+        WHERE R.NIT = '" & nit & "' "
 
-            ' Aplicar configuración condicional
-            ConfigurarColumnaCondicional(queryInicio, nit)
+            queryOrderBy = " ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC"
 
-            queryInicioBase = queryInicio
-            queryFinalBase = " ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC"
+            ' Lista para almacenar las condiciones adicionales
+            Dim condicionesAdicionales As New List(Of String)
 
+            ' Agregar condiciones según los filtros
             If Me.txtBusNumRad.Text.Trim() <> "" Then
-                queryInicio &= palabraAnd & " R.NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "
-            End If
-            If Me.txtBusNumIdent.Text.Trim() <> "" Then
-                queryInicio &= palabraAnd & " R.NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
-            End If
-            If Me.txtBusFecIni.Text.Trim() <> "" Then
-                queryInicio &= palabraAnd & " R.FECHA_INICIO_INCAPACIDAD = '" & Me.txtBusFecIni.Text.Trim() & "' "
-            End If
-            If Me.txtBusFecFF.Text.Trim() <> "" Then
-                queryInicio &= palabraAnd & " R.FECINCEPS = '" & Me.txtBusFecFF.Text.Trim() & "' "
-                queryInicio &= palabraAnd & " R.FECHA_RECEPCION = '" & Me.txtBusFecFF.Text.Trim() & "' "
-            End If
-            If ddlEstados.SelectedValue <> "" Then
-                queryInicio &= palabraAnd & " R.ESTADO_INCAPACIDAD = " & ddlEstados.SelectedValue & " "
-            End If
-            If ddlEPS.SelectedValue <> "" Then
-                queryInicio &= palabraAnd & " EPS.NOMBRE_EPS = '" & ddlEPS.SelectedValue & "' "
-            End If
-            If ddlOrigen.SelectedValue <> "" Then
-                queryInicio &= palabraAnd & " C.TIPO_CONTINGENCIA = " & ddlOrigen.SelectedValue & " "
-                queryInicio &= palabraAnd & " R.ORIGEN_ENFERMEDAD = " & ddlOrigen.SelectedValue & " "
+                condicionesAdicionales.Add(" R.NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim().Replace("'", "''") & "' ")
             End If
 
-            If queryInicio <> queryInicioBase Then
-                ds = cls.CrearDS(queryInicio & queryFinalBase)
-            Else
-                ds = cls.CrearDS(queryInicioBase & queryFinalBase)
+            If Me.txtBusNumIdent.Text.Trim() <> "" Then
+                condicionesAdicionales.Add(" R.NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim().Replace("'", "''") & "' ")
             End If
+
+            If Me.txtBusFecIni.Text.Trim() <> "" Then
+                Dim fechaInicio As String = Convert.ToDateTime(Me.txtBusFecIni.Text.Trim()).ToString("yyyy-MM-dd")
+                condicionesAdicionales.Add(" CONVERT(DATE, R.FECHA_INICIO_INCAPACIDAD) = '" & fechaInicio & "' ")
+            End If
+
+            If Me.txtBusFecFF.Text.Trim() <> "" Then
+                Dim fechaRecepcion As String = Convert.ToDateTime(Me.txtBusFecFF.Text.Trim()).ToString("yyyy-MM-dd")
+                condicionesAdicionales.Add(" CONVERT(DATE, R.FECHA_RECEPCION) = '" & fechaRecepcion & "' ")
+            End If
+
+            If ddlEstados.SelectedValue <> "" Then
+                condicionesAdicionales.Add(" R.ESTADO_INCAPACIDAD = " & ddlEstados.SelectedValue & " ")
+            End If
+
+            If ddlEPS.SelectedValue <> "" Then
+                condicionesAdicionales.Add(" EPS.NOMBRE_EPS = '" & ddlEPS.SelectedValue.Replace("'", "''") & "' ")
+            End If
+
+            If ddlOrigen.SelectedValue <> "" Then
+                condicionesAdicionales.Add(" C.TIPO_CONTINGENCIA = " & ddlOrigen.SelectedValue & " ")
+                condicionesAdicionales.Add(" R.ORIGEN_ENFERMEDAD = " & ddlOrigen.SelectedValue & " ")
+            End If
+
+            queryFinal = queryBase
+            If condicionesAdicionales.Count > 0 Then
+                queryFinal &= " AND " & String.Join(" AND ", condicionesAdicionales)
+            End If
+
+            ConfigurarColumnaCondicional(queryFinal, nit)
+
+            queryFinal &= queryOrderBy
+
+            ds = cls.CrearDS(queryFinal)
 
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
             End If
-
             Me.grdConfi.DataSource = ds
             Me.grdConfi.DataBind()
+
             ConfigurarEncabezadoDinamico(nit)
 
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub ConfigurarEncabezadoDinamico(ByVal nit As String)
         If grdConfi.HeaderRow IsNot Nothing Then
             Dim lblHeader As Label = CType(grdConfi.HeaderRow.FindControl("lblHeaderDinamico"), Label)
