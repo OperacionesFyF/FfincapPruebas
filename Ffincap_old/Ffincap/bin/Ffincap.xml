@@ -2998,24 +2998,6 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CargarPagos._Label1">
-<summary>
-Control Label1.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarPagos._ddlEPS">
-<summary>
-Control ddlEPS.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
 <member name="F:Ffincap.CargarPagos._lblAfp">
 <summary>
 Control lblAfp.
@@ -9589,6 +9571,15 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.ListadoIncapacidadesTotales._txtBusFecFF">
 <summary>
 Control txtBusFecFF.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoIncapacidadesTotales._trFiltrosAdicionales">
+<summary>
+Control trFiltrosAdicionales.
 </summary>
 <remarks>
 Campo generado automáticamente.

@@ -54,7 +54,7 @@ Public Class ListadoIncapacidadesTotales
             ddlEstados.DataValueField = "ESTADO_INCAPACIDAD"
             ddlEstados.DataBind()
         End Using
-        ddlEstados.Items.Insert(0, New ListItem("-- Seleccione Estado --", ""))
+        ddlEstados.Items.Insert(0, New ListItem("Estado", ""))
     End Sub
 
 
@@ -69,7 +69,7 @@ Public Class ListadoIncapacidadesTotales
             ddlEPS.DataValueField = "NOMBRE_EPS"
             ddlEPS.DataBind()
         End Using
-        ddlEPS.Items.Insert(0, New ListItem("-- Seleccione EPS --", ""))
+        ddlEPS.Items.Insert(0, New ListItem("EPS", ""))
     End Sub
 
     Private Sub CargarOrigen()
@@ -86,7 +86,7 @@ Public Class ListadoIncapacidadesTotales
             ddlOrigen.DataValueField = "ORIGEN_ENFERMEDAD"
             ddlOrigen.DataBind()
         End Using
-        ddlOrigen.Items.Insert(0, New ListItem("-- Seleccione Origen --", ""))
+        ddlOrigen.Items.Insert(0, New ListItem("Origen", ""))
     End Sub
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try

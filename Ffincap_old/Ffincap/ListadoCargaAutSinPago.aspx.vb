@@ -79,7 +79,7 @@
                 cls.Ejecutar(sql)
                 Dim logMessage As String = $"Se actualizó la incapacidad a estado 9 para el número de radicación: '{numRadicacion}', " &
                                        $"empresa con NIT: '{nit}', empleado con identificación: '{identificacion}', " &
-                                       $"desde '{fechaInicio:yyyy-MM-dd}' hasta '{fechaFin:yyyy-MM-dd}'"
+                                       $"para la incapacidadad con fechas desde '{fechaInicio:yyyy-MM-dd}' hasta '{fechaFin:yyyy-MM-dd}'"
                 sql = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) 
                    VALUES ('{logMessage}', SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time', 
                            'INFO', '{Session("usuario")}', 'ActualizarRadicaciones', '{numRadicacion}')"
@@ -140,7 +140,7 @@
                 AND NUMERO_IDENTIFICACION = '{identificacion}' 
                 AND NO_RADICACION = '{numRadicacion}' 
                 AND NIT = '{nit}' 
-                AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio}' 
+                AND FECHA_INICIO_INCAPACIDAD = '{fechaInicioSql}' 
                 AND USUARIO_CARGA = '{usuario}'"
             Debug.WriteLine("SQL: " & sql)
             cls.CrearDS(sql)
@@ -251,9 +251,9 @@
                   "FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
                   "FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "'"
                 cls.Ejecutar(sql)
-                Dim logMsg As String = $"Actualización: NO_RADICACION={numRadicacion}, NIT={nit}, CÉDULA={cedula}, INICIO={fechaInicio:yyyy-MM-dd}, FIN={fechaFin:yyyy-MM-dd}"
+                Dim logMsg As String = $"Se actualizo el estado de la incapacidad con numero de incapacidad {numRadicacion} de la empresa con nit {nit}, para el empleado con numero de indentificacion {cedula}, de la incapacidad que inicia el {fechaInicio:yyyy-MM-dd} y termna el {fechaFin:yyyy-MM-dd}"
                 sql = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                  $"('{logMsg}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '{Session("usuario")}', 'ActualizarRtaEps', '{numRadicacion}')"
+                  $"('{logMsg}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '{Session("usuario")}', 'CARGA AUT SIN PAGO', '{numRadicacion}')"
                 cls.Ejecutar(sql)
                 Dim observacion As String = reg("OBSERV").ToString().Trim()
                 Dim numRad As String = reg("NUMRAD").ToString()
@@ -263,17 +263,13 @@
                   $"WHERE NUMRAD = '{numRad}'"
                 cls.Ejecutar(sql)
                 mdIncap.ActualizarFecRtaeps(numRad)
-                logMsg = $"Autorizado para pago RTAEPS - NUMRAD={numRad}, OBSERV={observacion}"
-                sql = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) VALUES " &
-                  $"('{logMsg}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '{Session("usuario")}', 'ActualizarRtaEps')"
-                cls.Ejecutar(sql)
                 sql = "DELETE FROM " & database & "..AUT_SIN_PAGO_RES_CARGA " &
                   $"WHERE NO_RADICACION = '{numRadicacion}' AND NUMRAD = '{numRad}' AND NUMERO_IDENTIFICACION = '{cedula}' AND " &
                   $"FECHA_INICIO_INCAPACIDAD = '{fechaInicio:yyyy-MM-dd}' AND FECHA_FIN_INCAPACIDAD = '{fechaFin:yyyy-MM-dd}' AND ESTADO_CARGA = 'Ok'"
                 cls.Ejecutar(sql)
-                logMsg = $"Eliminado de AUT_SIN_PAGO_RES_CARGA - NO_RADICACION={numRadicacion}, NUMRAD={numRad}, CÉDULA={cedula}, INICIO={fechaInicio:yyyy-MM-dd}, FIN={fechaFin:yyyy-MM-dd}"
+                logMsg = $"Se elimino de carga de autoriza para pago la incapacidad con numero de radicacion {numRadicacion}"
                 sql = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) VALUES " &
-                  $"('{logMsg}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '{Session("usuario")}', 'EliminarAutSinPago')"
+                  $"('{logMsg}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '{Session("usuario")}', 'CARGA AUT SIN PAGO')"
                 cls.Ejecutar(sql)
                 resultadoCarg = True
             Next

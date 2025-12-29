@@ -21,7 +21,7 @@
                 valido = false;
             } else {
                 var extension = archivo.name.split('.').pop().toLowerCase();
-                if (extension !== "xls" && extension !== "xlsx") {
+                if (extension !== "xls" && extension !== "xlsx" && extension !== "csv") {
                     document.getElementById("errorArchIncor").style.display = "block";
                     fileUploader.value = "";
                     valido = false;
@@ -46,14 +46,7 @@
             </tr>
 
               <tr>
-                <td class="primeraColumna">
-                            <asp:Label ID="Label1" runat="server" Text="EPS *" CssClass="fijoLabel"/>
-                        </td>
-                        <td>
-                            <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso" Width="98%"></asp:DropDownList>
-                        </td>
-                    </tr>
-            <tr>
+        
                 <td class="primeraColumna">
                     <asp:Label ID="lblAfp" runat="server" Text="Archivo a cargar: *" CssClass="fijoLabel"/>
                 </td>

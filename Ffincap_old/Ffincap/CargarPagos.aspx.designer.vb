@@ -23,24 +23,6 @@ Partial Public Class CargarPagos
     Protected WithEvents tblExcepcion As Global.System.Web.UI.HtmlControls.HtmlTable
 
     '''<summary>
-    '''Control Label1.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents Label1 As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control ddlEPS.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents ddlEPS As Global.System.Web.UI.WebControls.DropDownList
-
-    '''<summary>
     '''Control lblAfp.
     '''</summary>
     '''<remarks>

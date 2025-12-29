@@ -118,9 +118,9 @@ Public Class CargarAutSinPago
                         logMsg.Append($"Se hizo una carga de autorizacion sin pago para la incapacidad con numero de radicado: {noRadicadoIncap}, ")
                         logMsg.Append($"para la empresa con Nit: {nit}, del empleado con numero de identificacion: {cedula}, ")
                         logMsg.Append($"de la incapacidad que inicia el: {fechaInicio:yyyy-MM-dd}, y finaliza: {fechaFinal:yyyy-MM-dd}, ")
-                        logMsg.Append($"con las observaciones {observacion}, el estado de carga es {estadoIncapacidad}")
+                        logMsg.Append($"con las observaciones {observacion}, el estado de carga es :{estadoIncapacidad}")
                         sql = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-                          $"VALUES ('{logMsg}', GETDATE(), 'INFO', '{usuario}', 'Carga AutSinPago', '{noRadicadoIncap}')"
+                          $"VALUES ('{logMsg}', GETDATE(), 'INFO', '{usuario}', 'CARGA AUT SIN PAGO', '{noRadicadoIncap}')"
                         cls.Ejecutar(sql)
                         incapCargaExitosas += 1
                         existioDato = True

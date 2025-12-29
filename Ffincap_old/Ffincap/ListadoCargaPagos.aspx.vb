@@ -207,17 +207,16 @@
                                                                         " WHERE NUMRAD = '" & numRad & "'"
                             cls.Ejecutar(sql)
                             Dim logMessage As String = "Se insertó un nuevo pago para la incapacidad . " &
-                               "con numero de lote=" & numRad & ", " &
-                               "numero de radicacion web=" & numRad & ", " &
-                               "por =" & filaSeleccionar.Cells(6).Text.ToString().Trim() & ", " &
-                               "dias reconocidos por un valor de =" & filaSeleccionar.Cells(9).Text.ToString().Trim() & ", " &
+                               "numero el numero de radicacion " & numeroRadicacion & ", " &
+                               "con  " & filaSeleccionar.Cells(9).Text.ToString().Trim() & ", " &
+                               "dias reconocidos por un valor de  " & valaprRtaeps & ", " &
                                "con un numero de autorizacion de pago=" & filaSeleccionar.Cells(7).Text.ToString().Trim() & ", " &
                                "una fecha de cobro=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
                                "unas observaciones=" & filaSeleccionar.Cells(11).Text.ToString().Trim() & ", " &
                                "un comprobante de pago =" & filaSeleccionar.Cells(12).Text.ToString().Trim() & ", " &
                                "y una fecha de pago=" & fechaPago.ToString("yyyy-MM-dd")
-                            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           "VALUES ('" & logMessage & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', '" & numeroRadicacion & "')"
+                            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO,IDENTICADOR) " &
+                           "VALUES ('" & logMessage & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'CARGA PAGOS','" & numeroRadicacion & "')"
                             cls.Ejecutar(logSql)
                             Dim estado As String = ""
                             If valorReconocidoEps >= (valorEsperado - variacionCincoPorc) Then
@@ -235,15 +234,14 @@
                             Debug.WriteLine("estado: " & estado & "sql:" & sql)
                             cls.Ejecutar(sql)
 
-                            Dim logMessages As String = "Actualización en RADICACIONES. " &
+                            Dim logMessages As String = "Se realizo una actualizacion " &
                                "para la incapacidad con numero de radicacion=" & numeroRadicacion & ", " &
-                               "numero de radicacion web=" & numRad & ", " &
                                "para el empleado con numero de identificacion=" & identificacion.ToString().Trim() & ", " &
                                "con una incapacidad que incia el =" & CDate(fechaInicio).ToString("yyyy-MM-dd") & ", " &
                                "y el termina el =" & CDate(fechaFin).ToString("yyyy-MM-dd") & ", " &
                                "y su nuevo estado es =" & estado
                             Dim logSqls As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-                           "VALUES ('" & logMessages & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "'CargaPagoa' ,'" & numeroRadicacion & "')"
+                           "VALUES ('" & logMessages & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "'CARGA PAGOS' ,'" & numeroRadicacion & "')"
                             cls.Ejecutar(logSqls)
                             If valorEsperado = 0 Or valorEsperado = 1 Then
                                 sql = " UPDATE " & database & "..RADICACIONES SET " &
@@ -268,19 +266,8 @@
                                 " FECHA_PAGO = '" & fechaPago.ToString("yyyy-MM-dd") & "'"
                             Debug.WriteLine(sql)
                             ds = cls.CrearDS(sql)
-                            Dim Message As String = "Eliminación en PAGOS_RESULTADO_CARGA. " &
-                               "ID=" & id.ToString().Trim() & ", " &
-                               "NIT=" & filaSeleccionar.Cells(1).Text.ToString().Trim() & ", " &
-                               "NUMERO_IDENTIFICACION=" & identificacion.ToString().Trim() & ", " &
-                               "FECHA_INICIO=" & fechaInicio.ToString("yyyy-MM-dd") & ", " &
-                               "FECHA_FIN=" & fechaFin.ToString("yyyy-MM-dd") & ", " &
-                               "NO_AUTORIZADOR=" & filaSeleccionar.Cells(7).Text.ToString().Trim() & ", " &
-                               "FECHA_COBRO=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
-                               "VALOR_PAGADO=" & filaSeleccionar.Cells(9).Text.ToString().Trim() & ", " &
-                               "FECHA_PAGO=" & fechaPago.ToString("yyyy-MM-dd")
-                            Dim logS As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO,IDENTIFICADOR) " &
-                           "VALUES ('" & Message & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'EliminarPAGOS_RESULTADO_CARGA' ,'" & numeroRadicacion & "')"
-                            cls.Ejecutar(logS)
+
+
                             vertificarCorrecciones()
                             cargarListado()
                             reportarExito("Se cargaron correctamente loas pagos.")
@@ -303,7 +290,7 @@
                                                                             filaSeleccionar.Cells(7).Text.ToString().Trim() & "', '" & fechaCobro.ToString("yyyy-MM-dd") & "', '" & filaSeleccionar.Cells(11).Text.ToString().Trim() & "', '" &
                                                                             filaSeleccionar.Cells(12).Text.ToString().Trim() & "', '" & fechaPago.ToString("yyyy-MM-dd") & "')"
                             cls.Ejecutar(sql)
-                            Dim logMess As String = "Se registro un pago para la incapacidad con numero de radicacion web " & numRad & ", " &
+                            Dim logMess As String = "Se registro un pago para la incapacidad con numero de radicacion" & numeroRadicacion & ", " &
                                "para =" & filaSeleccionar.Cells(6).Text.ToString().Trim() & ", " &
                                "dias reconocidos con un valor de =" & filaSeleccionar.Cells(9).Text.ToString().Trim() & ", " &
                                "con numero de autorizacion de pago=" & filaSeleccionar.Cells(7).Text.ToString().Trim() & ", " &
@@ -527,15 +514,15 @@
                                                                         " FECPAG = '" & fechaPago.ToString("yyyy-MM-dd") & "' " &
                                                                         " WHERE NUMRAD = '" & numRad & "'"
                             cls.Ejecutar(sql)
-                            Dim logMessage As String = "Actualización en RTAEPS. " &
-                               "NUMRAD=" & numRad & ", " &
-                               "NUMDIAREC=" & row("DIAS_RECONOCIDOS").ToString().Trim() & ", " &
-                               "VALAPR=" & row("VALOR_PAGADO").ToString() & ", " &
-                               "NUMAUTPAG=" & row("NO_AUTORIZADOR").ToString().Trim() & ", " &
-                               "FECCOB=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
-                               "OBSERV=" & row("OBSERVACION_EPS_ARL").ToString().Trim() & ", " &
-                               "NUMCOMPAG=" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & ", " &
-                               "FECPAG=" & fechaPago.ToString("yyyy-MM-dd")
+                            Dim logMessage As String = "Se agrega un nuevo pago para el  " &
+                               "numero de incapacidad " & numeroRadicacion & ", " &
+                               "con " & row("DIAS_RECONOCIDOS").ToString().Trim() & ", " &
+                               "dias reconocidos  con un valor pagado de " & row("VALOR_PAGADO").ToString() & ", " &
+                               "bajo un numero autizador" & row("NO_AUTORIZADOR").ToString().Trim() & ", " &
+                               ",una fecha de cobro" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
+                               "con la observacion " & row("OBSERVACION_EPS_ARL").ToString().Trim() & ", " &
+                               ".El recibo de caja es " & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & ", " &
+                               "y su fecha de pago es " & fechaPago.ToString("yyyy-MM-dd")
                             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
                            "VALUES ('" & logMessage & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarRTAEPS')"
                             cls.Ejecutar(logSql)
