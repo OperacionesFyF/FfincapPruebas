@@ -46,14 +46,11 @@ Public Class CargarIncapacidad
 #Region "Funciones usuario"
     Private Sub CargarArchivo()
         Try
-            Dim DefaultFileName As String = "Upload/"
-            Dim dttable As DataTable = New DataTable()
             Dim estadoIncapacidad As String
             Dim cantiEmpleConsul As Integer
             Dim cantiDiagConsul As Integer
             Dim cantiEmpresaConsul As Integer
             Dim fechaActual As Date
-            Dim nit As String = "0"
             Dim totalIncapLeidas As Integer = 0
             Dim incapCargaExitosas As Integer = 0
             Dim incapNoCargas As Integer = 0
@@ -67,192 +64,164 @@ Public Class CargarIncapacidad
             Dim fechaCausacion As DateTime
             Dim formatoFecha As String = "yyyyMMdd"
             Dim existioDato As Boolean = False
-            sql = " DELETE FROM " & database & "..RADICACIONES_RESULTADO_CARGA WHERE USUARIO_CARGA = '" & Session("usuario") & "'"
-            ds = cls.CrearDS(sql)
-            If Me.FileUploader.HasFile Then
-                Try
-                    Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
-                    If Not Directory.Exists(uploadFolderPath) Then
-                        Directory.CreateDirectory(uploadFolderPath)
-                    End If
-                    Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
-                    Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
-                    FileUploader.SaveAs(csvFilePath)
-                    Using reader As New StreamReader(csvFilePath)
-                        Dim leeCsvEncabezado As Boolean = False
-                        Do While Not reader.EndOfStream
-                            Dim line As String = reader.ReadLine()
-                            If String.IsNullOrEmpty(line) Then
-                                Exit Do
-                            End If
-                            If leeCsvEncabezado = False Then
-                                leeCsvEncabezado = True
-                            Else
-                                Dim dataParts As String() = line.Split(";"c)
-                                fechaActual = Date.Now
-                                totalIncapLeidas = totalIncapLeidas + 1
-                                estadoIncapacidad = ""
-                                sql = " SELECT COUNT(*) AS CANTIDAD FROM " & database & "..EMPRESAS " &
-                                    " WHERE NIT = '" & dataParts(1).ToString().Trim() & "'"
-                                ds = cls.CrearDS(sql)
-                                cantiEmpresaConsul = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
-                                sql = " SELECT COUNT(*) AS CANTIDAD FROM " & database & "..DIAGNOSTICOS " &
-                                    " WHERE DIAGNOSTICO = '" & dataParts(8).ToString().Trim() & "'"
-                                ds = cls.CrearDS(sql)
-                                cantiDiagConsul = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
-                                sql = " SELECT COUNT(*) AS CANTIDAD FROM " & database & "..EMPLEADO " &
-                                " WHERE NUMERO_IDENTIFICACION = '" & dataParts(2).ToString().Trim() & "' AND " &
-                                " NIT_EMPRESA = '" & dataParts(1).ToString().Trim() & "'"
-                                ds = cls.CrearDS(sql)
-                                cantiEmpleConsul = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
-                                If DateTime.TryParseExact(dataParts(5).ToString().Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaInicio) Then
-                                Else
-                                    reportarError("No se logró convertir la fecha inicio: " & fechaInicio)
-                                End If
-                                If DateTime.TryParseExact(dataParts(6).ToString().Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaFinal) Then
-                                Else
-                                    reportarError("No se logró convertir la fecha fin: " & fechaFinal)
-                                End If
-                                If DateTime.TryParseExact(dataParts(4).ToString().Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaEmpresa) Then
-                                Else
-                                    reportarError("No se logró convertir la fecha FECRECEMP: " & fechaEmpresa)
-                                End If
-                                If DateTime.TryParseExact(dataParts(3).ToString().Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaFF) Then
-                                Else
-                                    reportarError("No se logró convertir la fecha FECHA_RECEPCION: " & fechaFF)
-                                End If
-                                If DateTime.TryParseExact(dataParts(22).ToString().Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaCausacion) Then
-                                Else
-                                    reportarError("No se logró convertir la fecha causacion: " & fechaCausacion)
-                                End If
-                                sql = "SELECT COUNT(*) AS CANTIDAD FROM " & database & "..RADICACIONES " &
-                                          "WHERE NIT = '" & dataParts(1).ToString().Trim() & "' " &
-                                          "AND NUMERO_IDENTIFICACION = '" & dataParts(2).ToString().Trim() & "' " &
-                                          "AND ( " &
-                                          "   (FECHA_INICIO_INCAPACIDAD <> '" & fechaInicio.ToString("yyyy-MM-dd") & "' " &
-                                          "   AND DateAdd(day,1,FECHA_INICIO_INCAPACIDAD) = '" & fechaInicio.ToString("yyyy-MM-dd") & "' " &
-                                          "   AND DIAS_INCAPACIDAD = '" & dataParts(7).ToString().Trim() & "' " &
-                                          "   AND DIAGNOSTICO = '" & dataParts(8).ToString().Trim() & "') " &
-                                          "   OR " &
-                                          "   (FECHA_INICIO_INCAPACIDAD <> '" & fechaInicio.ToString("yyyy-MM-dd") & "' " &
-                                          "   AND DateAdd(day,-1,FECHA_INICIO_INCAPACIDAD) = '" & fechaInicio.ToString("yyyy-MM-dd") & "' " &
-                                          "   AND DIAS_INCAPACIDAD = '" & dataParts(7).ToString().Trim() & "' " &
-                                          "   AND DIAGNOSTICO = '" & dataParts(8).ToString().Trim() & "') " &
-                                          "   OR " &
-                                          "   (FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "') " &
-                                          ")"
-                                Debug.WriteLine("CONSULTA DE POSIBLE EXISTE: " & sql)
-                                ds = cls.CrearDS(sql)
-                                cantiRadiConsul = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
-                                Dim tipoTramite As String = ""
-                                tipoTramite = DeterminarTipoTramite(dataParts)
-                                sql = " SELECT NO_RADICACION, NUMERO_IDENTIFICACION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD FROM " & database & "..RADICACIONES " &
-                                        " WHERE NO_RADICACION = '" & dataParts(0).ToString().Trim() & "' AND NUMERO_IDENTIFICACION = '" & dataParts(2).ToString().Trim() & "' AND FECHA_INICIO_INCAPACIDAD = '" &
-                                        fechaInicio.ToString("yyyy-MM-dd") & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal.ToString("yyyy-MM-dd") & "' AND " &
-                                        " NIT = '" & dataParts(1).ToString().Trim() & "' GROUP BY NO_RADICACION, NUMERO_IDENTIFICACION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD"
-                                ds = cls.CrearDS(sql)
-                                If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                                    estadoIncapacidad = "Ya fue ingresada"
-                                Else
-                                    Dim diferencia As TimeSpan = fechaFinal - fechaInicio
-                                    Dim diferenciaEnDias As Integer = diferencia.Days + 1
-                                    sql = " SELECT COUNT(*) AS CANTIDAD FROM " & database & "..RADICACIONES " &
-                                                " WHERE NO_RADICACION = '" & dataParts(0).ToString().Trim() & "' AND NUMERO_IDENTIFICACION = '" & dataParts(2).ToString().Trim() & "' AND FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal.ToString("yyyy-MM-dd") & "'"
-                                    ds = cls.CrearDS(sql)
-                                    cantiRadiTempConsul = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
-                                    If cantiRadiConsul > 0 Then
-                                        If estadoIncapacidad = "Ya fue ingresada" Then
-                                        Else
-                                            estadoIncapacidad = "Posible existe"
-                                        End If
-                                    ElseIf cantiRadiTempConsul > 0 Then
-                                        estadoIncapacidad = "Existe en tabla"
-                                    ElseIf cantiDiagConsul < 1 Then
-                                        estadoIncapacidad = "Diagnostico no existe"
-                                    ElseIf cantiEmpleConsul <= 0 Then
-                                        estadoIncapacidad = "Empleado no existe"
-                                    ElseIf tipoTramite <> "" And tipoTramite <> "ok" Then
-                                        estadoIncapacidad = tipoTramite
-                                    ElseIf diferenciaEnDias <> dataParts(7).ToString().Trim() Then
-                                        estadoIncapacidad = "Dias incorrectos"
-                                    Else
-                                        estadoIncapacidad = "Ok"
-                                    End If
-                                End If
-                                Try
-                                    If cantiEmpresaConsul <= 0 Then
-                                        incapNoCargas = incapNoCargas + 1
-                                        If numRadIncapNoCargas = "" Then
-                                            numRadIncapNoCargas = dataParts(0).ToString().Trim() & " - Nit no existe "
-                                        Else
-                                            numRadIncapNoCargas = numRadIncapNoCargas & " | " & dataParts(0).ToString().Trim() & " - Nit no existe "
-                                        End If
-                                    Else
-                                        sql = "INSERT INTO RADICACIONES_RESULTADO_CARGA (NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE, DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, PRORGA, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS, FLGREL, FECCAU, VALINC, ESTADO_CARGA, FECUSUARIOCARGA, USUARIO_CARGA)" &
-                                            " VALUES ('" & dataParts(0).ToString().Trim() & "','" & dataParts(1).ToString().Trim() & "','" &
-                                            dataParts(2).ToString().Trim() & "','" & fechaEmpresa.ToString("yyyy-MM-dd") & "','" &
-                                            fechaFF.ToString("yyyy-MM-dd") & "','" & fechaInicio.ToString("yyyy-MM-dd") & "','" &
-                                            fechaFinal.ToString("yyyy-MM-dd") & "','" & dataParts(7).ToString().Trim() & "','" &
-                                            dataParts(8).ToString().Trim() & "'," & dataParts(9).ToString().Trim() & "," &
-                                            dataParts(10).ToString().Trim() & "," & dataParts(11).ToString().Trim() & "," &
-                                            dataParts(12).ToString().Trim() & ",'" & dataParts(13).ToString().Trim() & "'," &
-                                            dataParts(14).ToString().Trim() & ",'N','" & dataParts(15).ToString().Trim() & "','" &
-                                            dataParts(16).ToString().Trim() & "','" & dataParts(17).ToString().Trim() & "','" &
-                                            dataParts(18).ToString().Trim() & "','" & dataParts(19).ToString().Trim() & "','" &
-                                            dataParts(20).ToString().Trim() & "','" & dataParts(21).ToString().Trim() & "','" & fechaCausacion.ToString("yyyy-MM-dd") & "'," &
-                                            dataParts(23).ToString().Trim() & ",'" & estadoIncapacidad & "','" &
-                                            fechaActual.ToString("yyyy-MM-dd") & "','" & Session("usuario") & "')"
-                                        cls.Ejecutar(sql)
-                                        Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES (" &
-                                            "'Se cargo  una incapacidad con no radicacion " & dataParts(0).ToString().Trim() &
-                                            " para el empleado con numero de identificacion " & dataParts(2).ToString().Trim() &
-                                            " para la empresa con Nit " & dataParts(1).ToString().Trim() &
-                                            " el dia " & fechaActual.ToString("yyyy-MM-dd HH:mm:ss") &
-                                            " con la fecha inicio " & fechaInicio.ToString("yyyy-MM-dd") &
-                                            " y fin de la incapacidad " & fechaFinal.ToString("yyyy-MM-dd") & "', " &
-                                            "'INFO', '" & Session("usuario") & "', 'CargaRadicacion', '" & dataParts(0).ToString().Trim() & "')"
-                                        cls.Ejecutar(logSql)
-                                        Debug.WriteLine("Insert en logs: " & logSql)
-                                        incapCargaExitosas = incapCargaExitosas + 1
-                                    End If
-                                    existioDato = True
-                                Catch ex As Exception
-                                    incapNoCargas = incapNoCargas + 1
-                                    If numRadIncapNoCargas = "" Then
-                                        numRadIncapNoCargas = dataParts(0).ToString().Trim() & " - error inserción "
-                                    Else
-                                        numRadIncapNoCargas = numRadIncapNoCargas & " | " & dataParts(0).ToString().Trim() & " - error inserción "
-                                    End If
-                                End Try
-                            End If
-                        Loop
-                        If existioDato = False Then
-                            reportarAdvertencia("Deben existir datos en el archivo a cargar.")
-                        Else
-                            ocultarProcesamientoOk()
-                            reportarExito("Archivo: " & FileUploader.FileName & " fue cargado exitosamente.")
-                            Me.txtTotalLeidas.Text = totalIncapLeidas
-                            Me.txtNumCargaExitosa.Text = incapCargaExitosas
-                            Me.txtNumCargaError.Text = incapNoCargas
-                            Me.txtNumRadCargaError.Text = numRadIncapNoCargas
-                            Me.lblTotalLeidas.Visible = True
-                            Me.lblNumCargaExitosa.Visible = True
-                            Me.lblNumCargaError.Visible = True
-                            Me.lblNumRadCargaError.Visible = True
-                            Me.txtTotalLeidas.Visible = True
-                            Me.txtNumCargaExitosa.Visible = True
-                            Me.txtNumCargaError.Visible = True
-                            Me.txtNumRadCargaError.Visible = True
-                            Me.btnResultado.Visible = True
-                        End If
-                    End Using
-                    File.Delete(csvFilePath)
-                Catch ex As Exception
-                    reportarError(ex.Message)
-                End Try
-            Else
+
+            sql = "DELETE FROM " & database & "..RADICACIONES_RESULTADO_CARGA WHERE USUARIO_CARGA = '" & Session("usuario") & "'"
+            cls.Ejecutar(sql)
+
+            If Not FileUploader.HasFile Then
                 reportarError("El archivo especificado no existe. Favor validar.")
+                Exit Sub
             End If
+
+            Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
+            If Not Directory.Exists(uploadFolderPath) Then
+                Directory.CreateDirectory(uploadFolderPath)
+            End If
+
+            Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
+            Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
+            FileUploader.SaveAs(csvFilePath)
+
+            Using parser As New Microsoft.VisualBasic.FileIO.TextFieldParser(csvFilePath)
+                parser.TextFieldType = FileIO.FieldType.Delimited
+                parser.SetDelimiters(";", ",")
+                parser.HasFieldsEnclosedInQuotes = True
+
+                Dim leeCsvEncabezado As Boolean = False
+
+                While Not parser.EndOfData
+                    Dim dataParts As String() = parser.ReadFields()
+
+                    ' Saltar encabezado
+                    If Not leeCsvEncabezado Then
+                        leeCsvEncabezado = True
+                        Continue While
+                    End If
+
+                    ' Validar columnas
+                    If dataParts Is Nothing OrElse dataParts.Length < 24 Then
+                        cls.Ejecutar(
+                        "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES (" &
+                        "'Línea CSV con columnas incompletas. Columnas: " & If(dataParts Is Nothing, 0, dataParts.Length) & "'," &
+                        "'" & Date.Now.ToString("yyyy-MM-dd HH:mm:ss") & "','ERROR','" & Session("usuario") &
+                        "','CargaRadicacion','CSV')"
+                    )
+                        Continue While
+                    End If
+
+                    Try
+                        fechaActual = Date.Now
+                        totalIncapLeidas += 1
+                        estadoIncapacidad = ""
+
+                        ' ===== VALIDACIONES BASE =====
+                        sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..EMPRESAS WHERE NIT = '" & dataParts(1).Trim() & "'"
+                        cantiEmpresaConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
+
+                        sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..DIAGNOSTICOS WHERE DIAGNOSTICO = '" & dataParts(8).Trim() & "'"
+                        cantiDiagConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
+
+                        sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..EMPLEADO WHERE NUMERO_IDENTIFICACION = '" &
+                          dataParts(2).Trim() & "' AND NIT_EMPRESA = '" & dataParts(1).Trim() & "'"
+                        cantiEmpleConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
+
+                        If Not DateTime.TryParseExact(dataParts(5).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaInicio) _
+                    OrElse Not DateTime.TryParseExact(dataParts(6).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaFinal) _
+                    OrElse Not DateTime.TryParseExact(dataParts(4).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaEmpresa) _
+                    OrElse Not DateTime.TryParseExact(dataParts(3).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaFF) _
+                    OrElse Not DateTime.TryParseExact(dataParts(22).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaCausacion) Then
+
+                            Throw New Exception("Error convirtiendo fechas")
+                        End If
+
+                        ' ===== VALIDAR EXISTENCIA =====
+                        sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..RADICACIONES WHERE NIT='" & dataParts(1).Trim() &
+                          "' AND NUMERO_IDENTIFICACION='" & dataParts(2).Trim() & "' AND FECHA_INICIO_INCAPACIDAD='" &
+                          fechaInicio.ToString("yyyy-MM-dd") & "'"
+                        cantiRadiConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
+
+                        Dim diferenciaEnDias As Integer = (fechaFinal - fechaInicio).Days + 1
+                        Dim tipoTramite As String = DeterminarTipoTramite(dataParts)
+
+                        If cantiRadiConsul > 0 Then
+                            estadoIncapacidad = "Existe en tabla"
+                        ElseIf cantiDiagConsul < 1 Then
+                            estadoIncapacidad = "Diagnostico no existe"
+                        ElseIf cantiEmpleConsul <= 0 Then
+                            estadoIncapacidad = "Empleado no existe"
+                        ElseIf tipoTramite <> "ok" Then
+                            estadoIncapacidad = tipoTramite
+                        ElseIf diferenciaEnDias <> Integer.Parse(dataParts(7)) Then
+                            estadoIncapacidad = "Dias incorrectos"
+                        Else
+                            estadoIncapacidad = "Ok"
+                        End If
+
+                        ' ===== INSERT RESULTADO =====
+                        sql =
+                        "INSERT INTO RADICACIONES_RESULTADO_CARGA " &
+                        "(NO_RADICACION,NIT,NUMERO_IDENTIFICACION,FECRECEMP,FECHA_RECEPCION,FECHA_INICIO_INCAPACIDAD," &
+                        "FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,DIAGNOSTICO,ORIGEN_ENFERMEDAD,TIPO_CONTINGENCIA," &
+                        "TIPO_ATENCION,TRAMITE,DOCUMENTO_ANEXO,TOTAL_DOCUMENTOS_ENTREGADOS,PRORGA,OBSERV," &
+                        "TXTMEDNUMIDE,TXTMEDNOM,TXTMEDRM,TXTMEDTELCTO,TXTNUMINCEPS,FLGREL,FECCAU,VALINC,ESTADO_CARGA," &
+                        "FECUSUARIOCARGA,USUARIO_CARGA) VALUES (" &
+                        "'" & dataParts(0).Trim() & "','" & dataParts(1).Trim() & "','" & dataParts(2).Trim() & "','" &
+                        fechaEmpresa.ToString("yyyy-MM-dd") & "','" & fechaFF.ToString("yyyy-MM-dd") & "','" &
+                        fechaInicio.ToString("yyyy-MM-dd") & "','" & fechaFinal.ToString("yyyy-MM-dd") & "'," &
+                        dataParts(7).Trim() & ",'" & dataParts(8).Trim() & "'," & dataParts(9).Trim() & "," &
+                        dataParts(10).Trim() & "," & dataParts(11).Trim() & "," & dataParts(12).Trim() & ",'" &
+                        dataParts(13).Trim() & "'," & dataParts(14).Trim() & ",'N','" & dataParts(15).Trim() & "','" &
+                        dataParts(16).Trim() & "','" & dataParts(17).Trim() & "','" & dataParts(18).Trim() & "','" &
+                        dataParts(19).Trim() & "','" & dataParts(20).Trim() & "','" & dataParts(21).Trim() & "','" &
+                        fechaCausacion.ToString("yyyy-MM-dd") & "'," & dataParts(23).Trim() & ",'" &
+                        estadoIncapacidad & "','" & fechaActual.ToString("yyyy-MM-dd") & "','" &
+                        Session("usuario") & "')"
+
+                        cls.Ejecutar(sql)
+
+                        incapCargaExitosas += 1
+                        existioDato = True
+
+                    Catch exLinea As Exception
+                        incapNoCargas += 1
+                        cls.Ejecutar(
+                        "INSERT INTO logs (log_message,Fecha,Nivel,USUARIO,PROCESO,IDENTIFICADOR) VALUES (" &
+                        "'Error NO_RADICACION " & dataParts(0).Trim() & ": " & exLinea.Message.Replace("'", "") & "'," &
+                        "'" & Date.Now.ToString("yyyy-MM-dd HH:mm:ss") & "','ERROR','" & Session("usuario") &
+                        "','CargaRadicacion','" & dataParts(0).Trim() & "')"
+                    )
+                    End Try
+                End While
+            End Using
+
+            File.Delete(csvFilePath)
+
+            If Not existioDato Then
+                cls.Ejecutar(
+                "INSERT INTO logs (log_message,Fecha,Nivel,USUARIO,PROCESO,IDENTIFICADOR) VALUES (" &
+                "'Archivo CSV sin registros válidos'," &
+                "'" & Date.Now.ToString("yyyy-MM-dd HH:mm:ss") & "','WARN','" & Session("usuario") &
+                "','CargaRadicacion','CSV')"
+            )
+                reportarAdvertencia("Deben existir datos en el archivo a cargar.")
+            Else
+                reportarExito("Archivo cargado correctamente.")
+            End If
+            ocultarProcesamientoOk()
+            reportarExito("Archivo: " & FileUploader.FileName & " fue cargado exitosamente.")
+            Me.txtTotalLeidas.Text = totalIncapLeidas
+            Me.txtNumCargaExitosa.Text = incapCargaExitosas
+            Me.txtNumCargaError.Text = incapNoCargas
+            Me.txtNumRadCargaError.Text = numRadIncapNoCargas
+            Me.lblTotalLeidas.Visible = True
+            Me.lblNumCargaExitosa.Visible = True
+            Me.lblNumCargaError.Visible = True
+            Me.lblNumRadCargaError.Visible = True
+            Me.txtTotalLeidas.Visible = True
+            Me.txtNumCargaExitosa.Visible = True
+            Me.txtNumCargaError.Visible = True
+            Me.txtNumRadCargaError.Visible = True
+            Me.btnResultado.Visible = True
         Catch ex As Exception
             reportarError(ex.Message)
             gestionarError.GuardarErrorBD("Error", ex.Message, Session("usuario"))
