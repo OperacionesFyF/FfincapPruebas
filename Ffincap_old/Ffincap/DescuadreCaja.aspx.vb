@@ -362,7 +362,6 @@ Public Class DescuadreCaja
                         DIAS_RECONOCIDOS = @DIAS_RECONOCIDOS,
                         VALOR_APROBADO = @VALOR_APROBADO,
                         FECHA_PAGO_CONTABILIZACIÓN = @FECHA_PAGO_CONTABILIZACIÓN,
-                        VALOR_CONTABILIDAD = @VALOR_CONTABILIDAD,
                         FECHA_ACUMULA = @FECHA_ACUMULA,
                         ESTADO_FINAL_PROCESO = @ESTADO_FINAL_PROCESO,
                         ESTADO_CARGUE_INICIAL = @ESTADO_CARGUE_INICIAL,
@@ -376,7 +375,6 @@ Public Class DescuadreCaja
                             cmdUpdate.Parameters.AddWithValue("@DIAS_RECONOCIDOS", dr("DIAS_RECONOCIDOS"))
                             cmdUpdate.Parameters.AddWithValue("@VALOR_APROBADO", dr("VALOR_APROBADO"))
                             cmdUpdate.Parameters.AddWithValue("@FECHA_PAGO_CONTABILIZACIÓN", dr("FECHA_PAGO_CONTABILIZACIÓN"))
-                            cmdUpdate.Parameters.AddWithValue("@VALOR_CONTABILIDAD", valorContabilidad)
                             cmdUpdate.Parameters.AddWithValue("@FECHA_ACUMULA", fechaAcumula)
                             cmdUpdate.Parameters.AddWithValue("@ESTADO_FINAL_PROCESO", estadoFinal)
                             cmdUpdate.Parameters.AddWithValue("@ESTADO_CARGUE_INICIAL", estadoCargueInicial)

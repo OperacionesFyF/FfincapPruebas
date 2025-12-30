@@ -890,67 +890,73 @@ ORDER BY CA.ReciboCaja"
                     End If
                     Dim whereCartera As String = If(filtrosCartera.Count > 0, "WHERE " & String.Join(" AND ", filtrosCartera), "")
                     Dim whereHistorial As String = If(filtrosHistorial.Count > 0, "WHERE " & String.Join(" AND ", filtrosHistorial), "")
-                    If whereHistorial = "" Then
-                        whereHistorial = "WHERE (H.ESTADO_FINAL_PROCESO = 'PAGADA' OR H.ESTADO_FINAL_PROCESO = 'DP')"
-                    Else
-                        whereHistorial &= " AND (H.ESTADO_FINAL_PROCESO = 'PAGADA' OR H.ESTADO_FINAL_PROCESO = 'DP')"
-                    End If
+
+
+
                     sql = "
-                    WITH CarteraFiltrada AS (
-                        SELECT 
-                            CAST(RECIBO_CAJA AS VARCHAR(50)) AS ReciboCaja,
-                            TRY_CAST(VALOR_PAGADO AS FLOAT) AS ValorPagado
-                        FROM " & database & "..CARTERA
-                        " & whereCartera & "
-                    ),
-                    RadicacionConPrioridad AS (
-                        SELECT 
-                            HI.NUMCOMPAG,
-                            HI.NUMRAD,
-                            TRY_CAST(HI.VALAPR AS FLOAT) AS VALAPR,
-                            HI.FECPAG,
-                            R.NO_RADICACION,
-                            R.TXTMEDTELCTO,
-                            ROW_NUMBER() OVER (
-                                PARTITION BY HI.NUMCOMPAG, HI.NUMRAD 
-                                ORDER BY R.NUMRAD
-                            ) AS rn
-                        FROM " & database & "..HISPAGOS HI
-                        INNER JOIN CarteraFiltrada C
-                            ON C.ReciboCaja = HI.NUMCOMPAG
-                        LEFT JOIN " & database & "..RADICACIONES R
-                            ON R.NUMRAD = HI.NUMRAD
-                    ),
-                    HistorialFinal AS (
-                        SELECT 
-                            RCP.NUMCOMPAG,
-                            RCP.VALAPR,
-                            CA.ValorPagado
-                        FROM RadicacionConPrioridad RCP
-                        INNER JOIN CarteraFiltrada CA
-                            ON CA.ReciboCaja = RCP.NUMCOMPAG
-                        LEFT JOIN " & database & "..HISTORIAL_HUSI H
-                            ON (
-                                -- Si H.NO_RADICACION está diligenciado, DEBE hacer match por NO_RADICACION
-                                (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
-                                 AND RCP.NO_RADICACION = H.NO_RADICACION)
-                                OR
-                                -- Si H.NO_RADICACION está vacío, busca por SECUENCIAL_KACTUS/TXTMEDTELCTO
-                                ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
-                                 AND RCP.TXTMEDTELCTO IS NOT NULL AND RCP.TXTMEDTELCTO <> ''
-                                 AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
-                                 AND RCP.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
-                                 and  H.SECUENCIAL_KACTUS not like '%-%'
-                            )
-                        " & whereHistorial & "
-                            AND RCP.rn = 1
-                    )
-                    SELECT
-                        SUM(HF.VALAPR) AS ValorAprobado,
-                        (SELECT SUM(ValorPagado) FROM CarteraFiltrada) AS ValorCartera,
-                        (SELECT SUM(ValorPagado) FROM CarteraFiltrada) - SUM(HF.VALAPR) AS Diferencia
-                    FROM HistorialFinal HF;
-                    "
+      WITH CarteraFiltrada AS (
+          SELECT 
+              CAST(RECIBO_CAJA AS VARCHAR(50)) AS ReciboCaja,
+              TRY_CAST(VALOR_PAGADO AS FLOAT) AS ValorPagado
+          FROM " & database & "..CARTERA
+          " & whereCartera & "
+      ),
+      RadicacionConPrioridad AS (
+          SELECT 
+              HI.NUMCOMPAG,
+              HI.NUMRAD,
+              TRY_CAST(HI.VALAPR AS FLOAT) AS VALAPR,
+              HI.FECPAG,
+              R.NO_RADICACION,
+              R.TXTMEDTELCTO,
+              ROW_NUMBER() OVER (
+                  PARTITION BY HI.NUMCOMPAG, HI.NUMRAD 
+                  ORDER BY R.NUMRAD
+              ) AS rn
+          FROM " & database & "..HISPAGOS HI
+          INNER JOIN CarteraFiltrada C
+              ON C.ReciboCaja = HI.NUMCOMPAG
+          LEFT JOIN " & database & "..RADICACIONES R
+              ON R.NUMRAD = HI.NUMRAD
+      ),
+      HistorialFinal AS (
+          SELECT 
+              RCP.NUMCOMPAG,
+              RCP.VALAPR,
+              CA.ValorPagado
+          FROM RadicacionConPrioridad RCP
+          INNER JOIN CarteraFiltrada CA
+              ON CA.ReciboCaja = RCP.NUMCOMPAG
+          LEFT JOIN " & database & "..HISTORIAL_HUSI H
+              ON (
+                  -- Si H.NO_RADICACION está diligenciado, DEBE hacer match por NO_RADICACION
+                  (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
+                   AND RCP.NO_RADICACION = H.NO_RADICACION)
+                  OR
+                  -- Si H.NO_RADICACION está vacío, busca por SECUENCIAL_KACTUS/TXTMEDTELCTO
+                  ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
+                   AND RCP.TXTMEDTELCTO IS NOT NULL AND RCP.TXTMEDTELCTO <> ''
+                   AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
+                   AND RCP.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
+              )
+          WHERE
+              RCP.rn = 1
+              AND H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'DP')
+              AND (
+                  -- PAGADA: excluir guiones
+                  (H.ESTADO_FINAL_PROCESO = 'PAGADA'
+                   AND H.SECUENCIAL_KACTUS NOT LIKE '%-%')
+                  -- DP: incluir todo (con o sin guiones)
+                  OR
+                  (H.ESTADO_FINAL_PROCESO = 'DP')
+              )
+      )
+      SELECT
+          SUM(HF.VALAPR) AS ValorAprobado,
+          (SELECT SUM(ValorPagado) FROM CarteraFiltrada) AS ValorCartera,
+          (SELECT SUM(ValorPagado) FROM CarteraFiltrada) - SUM(HF.VALAPR) AS Diferencia
+      FROM HistorialFinal HF;
+      "
                     ds = cls.CrearDS(sql)
                     If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                         Dim row = ds.Tables(0).Rows(0)

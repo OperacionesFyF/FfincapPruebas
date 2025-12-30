@@ -145,28 +145,35 @@ Public Class CierreContable
 
 
         Else
+
             ' ================= CONSULTAS PARA AÑOS POSTERIORES A 2024 =================
-            Dim sqlPagadas As String = $"
+            Dim sqlPagadas As String = "
 SELECT 
-    ISNULL(SUM(TRY_CAST(HI.VALAPR AS FLOAT)), 0) AS ValorAprobado
-FROM {database}..HISPAGOS HI
-INNER JOIN {database}..CARTERA CA 
+    ISNULL(SUM(CASE 
+        WHEN H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'DP') 
+             AND (H.ESTADO_FINAL_PROCESO <> 'PAGADA' OR H.SECUENCIAL_KACTUS NOT LIKE '%-%')
+        THEN CAST(HI.VALAPR AS DECIMAL(18,2))
+        ELSE 0 
+    END), 0) AS ValorAprobado
+FROM " & database & "..HISPAGOS HI
+INNER JOIN " & database & "..CARTERA CA 
     ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
-INNER JOIN {database}..RADICACIONES R 
+    AND CA.FECHA_PAGO BETWEEN '" & fechaInicioPagadas.ToString("yyyy-MM-dd") & "' 
+                         AND '" & fechaFinPagadas.ToString("yyyy-MM-dd") & "'
+LEFT JOIN " & database & "..RADICACIONES R 
     ON R.NUMRAD = HI.NUMRAD
-INNER JOIN {database}..HISTORIAL_HUSI H  
+LEFT JOIN " & database & "..HISTORIAL_HUSI H 
     ON (
-        -- Cuando NO_RADICACION TIENE valor
-        (NULLIF(H.NO_RADICACION, '') IS NOT NULL 
-             AND H.NO_RADICACION = R.NO_RADICACION)
+        (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
+         AND R.NO_RADICACION = H.NO_RADICACION)
         OR
-        -- Cuando NO_RADICACION está vacío o NULL
-        (NULLIF(H.NO_RADICACION, '') IS NULL 
-             AND H.SECUENCIAL_KACTUS = R.TXTMEDTELCTO)
+        (H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
+        AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
+        AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS
     )
-WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-  AND H.ESTADO_FINAL_PROCESO IN ('PAGADA','DP')
-  AND H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+WHERE HI.FECPAG BETWEEN '" & fechaInicioPagadas.ToString("yyyy-MM-dd") & "' 
+                    AND '" & fechaFinPagadas.ToString("yyyy-MM-dd") & "'
+  AND H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'DP')"
 
             Dim dsPagadas = cls.CrearDS(sqlPagadas)
             totalPagado = If(IsDBNull(dsPagadas.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsPagadas.Tables(0).Rows(0)(0)))
@@ -458,28 +465,33 @@ WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:
                 dsPagadasPorEPS = cls.CrearDS(sqlPagadasPorEPS)
             Else
                 Dim sqlPagadasPorEPS As String = $"
-        SELECT 
-            ISNULL(H.EPS, 'SIN EPS') AS EPS,
-            COUNT(DISTINCT H.NO_RADICACION) AS Cantidad,
-            SUM(TRY_CAST(HI.VALAPR AS FLOAT)) AS Total
-        FROM {database}..HISPAGOS HI
-        INNER JOIN {database}..CARTERA CA ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
-        INNER JOIN {database}..RADICACIONES R ON R.NUMRAD = HI.NUMRAD
-        INNER JOIN {database}..HISTORIAL_HUSI H  ON (
-                                    -- Cuando NO_RADICACION TIENE valor
-                                    (NULLIF(H.NO_RADICACION, '') IS NOT NULL 
-                                         AND H.NO_RADICACION = R.NO_RADICACION)
-            
-                                    OR
-            
-                                    -- Cuando NO_RADICACION está vacío o NULL
-                                    (NULLIF(H.NO_RADICACION, '') IS NULL 
-                                         AND H.SECUENCIAL_KACTUS = R.TXTMEDTELCTO)
-                                )
-        WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-        AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
-        GROUP BY H.EPS
-        ORDER BY Total DESC"
+SELECT 
+    ISNULL(H.EPS, 'SIN EPS') AS EPS,
+    COUNT(DISTINCT H.SECUENCIAL_KACTUS) AS Cantidad,
+    SUM(TRY_CAST(HI.VALAPR AS FLOAT)) AS Total
+FROM {database}..HISPAGOS HI
+INNER JOIN {database}..CARTERA CA 
+    ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
+    AND CA.FECHA_PAGO BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                         AND '{fechaFinPagadas:yyyy-MM-dd}'
+LEFT JOIN {database}..RADICACIONES R 
+    ON R.NUMRAD = HI.NUMRAD
+LEFT JOIN {database}..HISTORIAL_HUSI H 
+    ON (
+        (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
+         AND R.NO_RADICACION = H.NO_RADICACION)
+        OR
+        ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
+         AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
+         AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
+    )
+WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                    AND '{fechaFinPagadas:yyyy-MM-dd}'
+  AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
+  AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
+GROUP BY H.EPS
+ORDER BY Total DESC"
+
                 dsPagadasPorEPS = cls.CrearDS(sqlPagadasPorEPS)
             End If
 
@@ -511,37 +523,48 @@ WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:
                 dsPagadasPorAnio = cls.CrearDS(sqlPagadasPorAnio)
             Else
                 Dim sqlPagadasPorAnio As String = $"
-    SELECT 
+SELECT 
+    CASE 
+        WHEN H.ANO_RECEPCION = 2024 AND UPPER(H.ORIGEN) = 'EXCEL' THEN 2024
+        WHEN H.ANO_RECEPCION = 2024 AND (H.ORIGEN IS NULL OR UPPER(H.ORIGEN) <> 'EXCEL') THEN 2025
+        ELSE H.ANO_RECEPCION
+    END AS Anio,
+    COUNT(DISTINCT 
         CASE 
-            WHEN H.ANO_RECEPCION = 2024 AND UPPER(H.ORIGEN) = 'EXCEL' THEN 2024
-            WHEN H.ANO_RECEPCION = 2024 AND (H.ORIGEN IS NULL OR UPPER(H.ORIGEN) <> 'EXCEL') THEN 2025
-            ELSE H.ANO_RECEPCION
-        END AS Anio,
-        COUNT(DISTINCT H.NO_RADICACION) AS Cantidad,
-        SUM(TRY_CAST(HI.VALAPR AS FLOAT)) AS Total
-    FROM {database}..HISPAGOS HI
-    INNER JOIN {database}..CARTERA CA ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
-    INNER JOIN {database}..RADICACIONES R ON R.NUMRAD = HI.NUMRAD
-    INNER JOIN {database}..HISTORIAL_HUSI H  ON (
-                                    -- Cuando NO_RADICACION TIENE valor
-                                    (NULLIF(H.NO_RADICACION, '') IS NOT NULL 
-                                         AND H.NO_RADICACION = R.NO_RADICACION)
-            
-                                    OR
-            
-                                    -- Cuando NO_RADICACION está vacío o NULL
-                                    (NULLIF(H.NO_RADICACION, '') IS NULL 
-                                         AND H.SECUENCIAL_KACTUS = R.TXTMEDTELCTO)
-                                )
-    WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-    AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
-    GROUP BY 
-        CASE 
-            WHEN H.ANO_RECEPCION = 2024 AND UPPER(H.ORIGEN) = 'EXCEL' THEN 2024
-            WHEN H.ANO_RECEPCION = 2024 AND (H.ORIGEN IS NULL OR UPPER(H.ORIGEN) <> 'EXCEL') THEN 2025
-            ELSE H.ANO_RECEPCION
+            WHEN H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
+            THEN H.NO_RADICACION
+            ELSE H.SECUENCIAL_KACTUS
         END
-    ORDER BY Anio DESC"
+    ) AS Cantidad,
+    SUM(TRY_CAST(HI.VALAPR AS FLOAT)) AS Total
+FROM {database}..HISPAGOS HI
+INNER JOIN {database}..CARTERA CA 
+    ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
+    AND CA.FECHA_PAGO BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                         AND '{fechaFinPagadas:yyyy-MM-dd}'
+LEFT JOIN {database}..RADICACIONES R 
+    ON R.NUMRAD = HI.NUMRAD
+LEFT JOIN {database}..HISTORIAL_HUSI H 
+    ON (
+        (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
+         AND R.NO_RADICACION = H.NO_RADICACION)
+        OR
+        ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
+         AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
+         AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
+    )
+WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                    AND '{fechaFinPagadas:yyyy-MM-dd}'
+  AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
+  AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
+GROUP BY 
+    CASE 
+        WHEN H.ANO_RECEPCION = 2024 AND UPPER(H.ORIGEN) = 'EXCEL' THEN 2024
+        WHEN H.ANO_RECEPCION = 2024 AND (H.ORIGEN IS NULL OR UPPER(H.ORIGEN) <> 'EXCEL') THEN 2025
+        ELSE H.ANO_RECEPCION
+    END
+ORDER BY Anio DESC"
+
                 dsPagadasPorAnio = cls.CrearDS(sqlPagadasPorAnio)
             End If
 
@@ -809,14 +832,13 @@ ORDER BY EPS, C.NUMERO_IDENTIFICACION
             End If
             ' ====================== HOJA 2: OTROS GASTOS ======================
 
-            Dim sqlgastos As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,FECHA_ACUMULA, FECHA_AJUSTE_CONTABILIDAD FROM {database}..HISTORIAL_HUSI 
+            Dim sqlgastos As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,VALOR_APROBADO,DIAS_CONTABILIDAD,FECHA_ACUMULA, FECHA_AJUSTE_CONTABILIDAD FROM {database}..HISTORIAL_HUSI 
                            WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA' AND FECHA_ACUMULA  BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
             Dim dtGASTOS As DataTable = cls.CrearDS(sqlgastos).Tables(0)
             If dtGASTOS.Rows.Count > 0 Then
                 Dim wsGASTOS = wb.Worksheets.Add("OTROS INGRESOS")
                 AgregarDatosAHoja(wsGASTOS, dtGASTOS)
             End If
-
 
             ' ====================== HOJA 3: RECIBOS INCOMPLETOS======================
 
@@ -908,141 +930,85 @@ ORDER BY EPS, C.NUMERO_IDENTIFICACION
                 dtPagadas = cls.CrearDS(sqlPagadas).Tables(0)
             Else
                 Dim sqlPagadas As String = $"
-WITH RadicacionConPrioridad AS (
-    SELECT 
-        HI.NUMCOMPAG,
-        HI.NUMRAD,
-        HI.VALAPR,
-        HI.NUMDIAREC,
-        HI.FECPAG,
-        R.NO_RADICACION,
-        R.TXTMEDTELCTO,
-        ROW_NUMBER() OVER (
-            PARTITION BY HI.NUMCOMPAG, HI.NUMRAD 
-            ORDER BY R.NUMRAD
-        ) AS rn
-    FROM {database}..HISPAGOS HI
-    INNER JOIN {database}..CARTERA CA
-        ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
-    LEFT JOIN {database}..RADICACIONES R
-        ON R.NUMRAD = HI.NUMRAD
-    -- ? FILTRO CRÍTICO: Solo pagos en el periodo solicitado
-    WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-),
-PagosAgrupados AS (
-    SELECT 
-        H.EPS,
-        H.SECUENCIAL_KACTUS,
-        H.NO_IDENTIFICACION,
-        H.APELLIDOS_NOMBRES,
-        H.FECHA_INICIO_INCAPACIDAD,
-        H.FECHA_FIN_INCAPACIDAD,
-        H.DIAS_INCAPACIDAD,
-        H.CONTINGENCIA,
-        H.DIAS_RECONOCIDOS,
-        H.VALOR_APROBADO,
-        H.FECHA_PAGO_CONTABILIZACIÓN,
-        H.RC_HUSI,
-        H.DIF_VALOR_EPS_HUSI,
-        H.VALOR_DIFERENCIA_EPS_CONTABILIDAD,
-        H.VALOR_CONTABILIDAD,
-        H.DIAS_CONTABILIDAD,
-        H.DIFERENCIA_HUSI_CONTABILIDAD,
-        H.FECHA_ACUMULA,
-        H.FECHA_AJUSTE_CONTABILIDAD,
-        RCP.VALAPR AS VALOR_PAGO_INDIVIDUAL,
-        RCP.FECPAG,
-        ROW_NUMBER() OVER (
-            PARTITION BY H.SECUENCIAL_KACTUS, H.NO_IDENTIFICACION 
-            ORDER BY RCP.FECPAG DESC, RCP.NUMCOMPAG DESC
-        ) AS rn_pago
-    FROM RadicacionConPrioridad RCP
-    INNER JOIN {database}..HISTORIAL_HUSI H
-        ON (
-            -- Opción 1: Join por NO_RADICACION
-            (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
-             AND RCP.NO_RADICACION = H.NO_RADICACION)
-            OR
-            -- Opción 2: Join por SECUENCIAL_KACTUS
-            ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
-             AND RCP.TXTMEDTELCTO IS NOT NULL AND RCP.TXTMEDTELCTO <> ''
-             AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
-             AND RCP.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
-        )
-    WHERE RCP.rn = 1
-      AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
-      -- ? VALIDACIÓN ADICIONAL: Solo registros con pagos en el periodo
-      AND H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
-)
 SELECT 
-    EPS,
-    SECUENCIAL_KACTUS,
-    NO_IDENTIFICACION,
-    APELLIDOS_NOMBRES,
-    FECHA_INICIO_INCAPACIDAD,
-    FECHA_FIN_INCAPACIDAD,
-    DIAS_INCAPACIDAD,
-    CONTINGENCIA,
-    DIAS_RECONOCIDOS,
-    
-    TRY_CAST(VALOR_PAGO_INDIVIDUAL AS DECIMAL(18,2)) AS VALOR_PAGO,
-    CASE WHEN rn_pago = 1 THEN TRY_CAST(VALOR_APROBADO AS DECIMAL(18,2)) ELSE NULL END AS VALOR_APROBADO_TOTAL,
-    FECHA_PAGO_CONTABILIZACIÓN,
-    RC_HUSI,
+    H.EPS,
+    H.SECUENCIAL_KACTUS,
+    H.NO_IDENTIFICACION,
+    H.APELLIDOS_NOMBRES,
+    H.FECHA_INICIO_INCAPACIDAD,
+    H.FECHA_FIN_INCAPACIDAD,
+    H.DIAS_INCAPACIDAD,
+    H.CONTINGENCIA,
+    H.DIAS_RECONOCIDOS,
+    CAST(HI.VALAPR AS DECIMAL(18,2)) AS VALOR_PAGO,
+    CAST(H.VALOR_APROBADO AS DECIMAL(18,2)) AS VALOR_APROBADO_TOTAL,
+    H.FECHA_PAGO_CONTABILIZACIÓN,
+    H.RC_HUSI,
     
     -- DIF_VALOR_EPS_HUSI = 0 cuando hay anticipo
     CASE 
-        WHEN rn_pago = 1 THEN 
-            CASE 
-                WHEN CONTINGENCIA LIKE '%maternidad%' 
-                     AND TRY_CAST(DIAS_CONTABILIDAD AS FLOAT) < TRY_CAST(DIAS_RECONOCIDOS AS FLOAT)
-                     AND (TRY_CAST(VALOR_APROBADO AS FLOAT) - TRY_CAST(VALOR_CONTABILIDAD AS FLOAT)) > 0
-                THEN 0
-                ELSE TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))
-            END
-        ELSE 0 
+        WHEN H.CONTINGENCIA LIKE '%maternidad%' 
+             AND TRY_CAST(H.DIAS_CONTABILIDAD AS FLOAT) < TRY_CAST(H.DIAS_RECONOCIDOS AS FLOAT)
+             AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
+        THEN 0
+        ELSE TRY_CAST(H.DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))
     END AS DIF_VALOR_EPS_HUSI,
     
-    CASE WHEN rn_pago = 1 THEN TRY_CAST(VALOR_DIFERENCIA_EPS_CONTABILIDAD AS DECIMAL(18,2)) ELSE 0 END AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
-    CASE WHEN rn_pago = 1 THEN TRY_CAST(VALOR_CONTABILIDAD AS DECIMAL(18,2)) ELSE NULL END AS VALOR_CONTABILIDAD,
-    DIAS_CONTABILIDAD,
-    CASE WHEN rn_pago = 1 THEN TRY_CAST(DIFERENCIA_HUSI_CONTABILIDAD AS DECIMAL(18,2)) ELSE 0 END AS DIFERENCIA_HUSI_CONTABILIDAD,
-    FECHA_ACUMULA,
-    FECHA_AJUSTE_CONTABILIDAD,
+    TRY_CAST(H.VALOR_DIFERENCIA_EPS_CONTABILIDAD AS DECIMAL(18,2)) AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+    TRY_CAST(H.VALOR_CONTABILIDAD AS DECIMAL(18,2)) AS VALOR_CONTABILIDAD,
+    H.DIAS_CONTABILIDAD,
+    TRY_CAST(H.DIFERENCIA_HUSI_CONTABILIDAD AS DECIMAL(18,2)) AS DIFERENCIA_HUSI_CONTABILIDAD,
+    H.FECHA_ACUMULA,
+    H.FECHA_AJUSTE_CONTABILIDAD,
     
     -- ANTICIPO (maternidad con diferencia positiva)
     CASE 
-        WHEN rn_pago = 1 
-             AND CONTINGENCIA LIKE '%maternidad%' 
-             AND TRY_CAST(DIAS_CONTABILIDAD AS FLOAT) < TRY_CAST(DIAS_RECONOCIDOS AS FLOAT)
-             AND (TRY_CAST(VALOR_APROBADO AS FLOAT) - TRY_CAST(VALOR_CONTABILIDAD AS FLOAT)) > 0
-        THEN (TRY_CAST(VALOR_APROBADO AS FLOAT) - TRY_CAST(VALOR_CONTABILIDAD AS FLOAT))
+        WHEN H.CONTINGENCIA LIKE '%maternidad%' 
+             AND TRY_CAST(H.DIAS_CONTABILIDAD AS FLOAT) < TRY_CAST(H.DIAS_RECONOCIDOS AS FLOAT)
+             AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
+        THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
         ELSE 0
     END AS ANTICIPO,
     
     -- CXC (NO maternidad con diferencia negativa)
     CASE 
-        WHEN rn_pago = 1 
-             AND CONTINGENCIA NOT LIKE '%maternidad%' 
-             AND (TRY_CAST(VALOR_APROBADO AS FLOAT) - TRY_CAST(VALOR_CONTABILIDAD AS FLOAT)) < 0
-        THEN (TRY_CAST(VALOR_APROBADO AS FLOAT) - TRY_CAST(VALOR_CONTABILIDAD AS FLOAT))
+        WHEN H.CONTINGENCIA NOT LIKE '%maternidad%' 
+             AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0
+        THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
         ELSE 0
     END AS CXC,
     
     -- MAYOR (NO maternidad con diferencia positiva)
     CASE 
-        WHEN rn_pago = 1 
-             AND CONTINGENCIA NOT LIKE '%maternidad%' 
-             AND (TRY_CAST(VALOR_APROBADO AS FLOAT) - TRY_CAST(VALOR_CONTABILIDAD AS FLOAT)) > 0
-        THEN (TRY_CAST(VALOR_APROBADO AS FLOAT) - TRY_CAST(VALOR_CONTABILIDAD AS FLOAT))
+        WHEN H.CONTINGENCIA NOT LIKE '%maternidad%' 
+             AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
+        THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
         ELSE 0
     END AS MAYOR
-FROM PagosAgrupados
-ORDER BY SECUENCIAL_KACTUS, FECPAG"
+FROM {database}..HISPAGOS HI
+INNER JOIN {database}..CARTERA CA 
+    ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
+    AND CA.FECHA_PAGO BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                         AND '{fechaFinPagadas:yyyy-MM-dd}'
+LEFT JOIN {database}..RADICACIONES R 
+    ON R.NUMRAD = HI.NUMRAD
+LEFT JOIN {database}..HISTORIAL_HUSI H 
+    ON (
+        (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
+         AND R.NO_RADICACION = H.NO_RADICACION)
+        OR
+        ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
+         AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
+         AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
+    )
+WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                    AND '{fechaFinPagadas:yyyy-MM-dd}'
+  AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
+  AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
+ORDER BY H.SECUENCIAL_KACTUS, HI.FECPAG"
 
                 dtPagadas = cls.CrearDS(sqlPagadas).Tables(0)
             End If
-
             If dtPagadas.Rows.Count > 0 Then
                 Dim wsPagadas = wb.Worksheets.Add("PAGADAS")
                 AgregarDatosAHoja(wsPagadas, dtPagadas)

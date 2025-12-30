@@ -783,52 +783,55 @@ Public Class GestionarFormWeb
 
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
         Try
-            Dim sql As String = "SELECT NIT FROM " & databaseo & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+            Dim sql As String = "SELECT NIT FROM [" & databaseo & "]..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             Dim ds As DataSet = cls.CrearDS(sql)
             Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
             Dim fechaIniSelec As String = CDate(Me.txtFecDesde.Text).ToString("yyyy-MM-dd")
+
             sql = $"SELECT 
-                R.NO_RADICACION,
-                R.NIT,
-                R.NUMERO_IDENTIFICACION,
-                R.FECRECEMP,
-                R.FECHA_RECEPCION,
-                R.FECHA_INICIO_INCAPACIDAD,
-                R.FECHA_FIN_INCAPACIDAD,btnAgregarFila
-                R.DIAS_INCAPACIDAD,
-                R.DIAGNOSTICO,
-                O.DESCRIPCION_ORIGEN_ENFERMEDAD,
-                T.DESCRIPCION_TIPO_CONTINGENCIA,
-                A.DESCRIPCION_TIPO_ATENCION,
-                I.DESCRIPCION_TRAMITE,
-                R.TOTAL_DOCUMENTOS_ENTREGADOS,
-                R.TOTAL_DOCUMENTOS_ENTREGADOS AS DOCUMENTO_ANEXO,
-                R.OBSERV,
-                R.TXTMEDNUMIDE,
-                R.TXTMEDNOM,
-                R.TXTMEDRM,
-                R.TXTMEDTELCTO,
-                R.TXTNUMINCEPS,
-                R.FLGREL,
-                R.FECCAU,
-                R.VALINC
-                FROM 
-                 {databaseo}..RADICACIONES R
-                LEFT JOIN
-                {databaseo}..ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
-                LEFT JOIN 
-                {databaseo}..TIPOS_CONTINGENCIAS T ON R.TIPO_CONTINGENCIA = T.TIPO_CONTINGENCIA
-                LEFT JOIN 
-                {databaseo}..TIPOS_ATENCION A ON R.TIPO_ATENCION = A.TIPO_ATENCION
-                LEFT JOIN 
-                {databaseo}..TRAMITES I ON R.TRAMITE = I.TRAMITE
-                WHERE
-                R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.NIT = '{nit}'"
+            R.NO_RADICACION,
+            R.NIT,
+            R.NUMERO_IDENTIFICACION,
+            R.FECRECEMP,
+            R.FECHA_RECEPCION,
+            R.FECHA_INICIO_INCAPACIDAD,
+            R.FECHA_FIN_INCAPACIDAD,
+            R.DIAS_INCAPACIDAD,
+            R.DIAGNOSTICO,
+            O.DESCRIPCION_ORIGEN_ENFERMEDAD,
+            T.DESCRIPCION_TIPO_CONTINGENCIA,
+            A.DESCRIPCION_TIPO_ATENCION,
+            I.DESCRIPCION_TRAMITE,
+            R.TOTAL_DOCUMENTOS_ENTREGADOS,
+            R.TOTAL_DOCUMENTOS_ENTREGADOS AS DOCUMENTO_ANEXO,
+            R.OBSERV,
+            R.TXTMEDNUMIDE,
+            R.TXTMEDNOM,
+            R.TXTMEDRM,
+            R.TXTMEDTELCTO,
+            R.TXTNUMINCEPS,
+            R.FLGREL,
+            R.FECCAU,
+            R.VALINC
+            FROM 
+            [{databaseo}]..RADICACIONES R
+            LEFT JOIN
+            [{databaseo}]..ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
+            LEFT JOIN 
+            [{databaseo}]..TIPOS_CONTINGENCIAS T ON R.TIPO_CONTINGENCIA = T.TIPO_CONTINGENCIA
+            LEFT JOIN 
+            [{databaseo}]..TIPOS_ATENCION A ON R.TIPO_ATENCION = A.TIPO_ATENCION
+            LEFT JOIN 
+            [{databaseo}]..TRAMITES I ON R.TRAMITE = I.TRAMITE
+            WHERE
+            R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.NIT = '{nit}'"
+
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros para exportar.")
                 Return
             End If
+
             Dim wb As New ClosedXML.Excel.XLWorkbook()
             Dim ws = wb.Worksheets.Add("Incapacidades_gestionadas")
             ws.Cell(1, 1).InsertTable(ds.Tables(0), False)
@@ -837,6 +840,7 @@ Public Class GestionarFormWeb
             Dim carpetaTemporal = Path.GetDirectoryName(filePath)
             If Not Directory.Exists(carpetaTemporal) Then Directory.CreateDirectory(carpetaTemporal)
             wb.SaveAs(filePath)
+
             Response.Clear()
             Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")

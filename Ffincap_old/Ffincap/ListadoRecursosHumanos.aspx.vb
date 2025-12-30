@@ -252,13 +252,13 @@ Public Class ListadoRecursosHumanos
         HP.NUMCOMPAG, 
         ISNULL(HP.VALAPR, 0) AS VALAPR, 
         ISNULL(HP.NUMDIAREC, 0) AS NUMDIAREC,
-        C.FECHA_PAGO_CONTABILIZACIÓN
+        C.FECHA_PAGO
     FROM {database}..RADICACIONES R
     LEFT JOIN {database}..HISPAGOS HP ON R.NUMRAD = HP.NUMRAD
     LEFT JOIN {database}..CARTERA C ON HP.NUMCOMPAG = C.RECIBO_CAJA
     WHERE R.NO_RADICACION = '{SafeSql(noRad)}'
       AND HP.NUMCOMPAG IS NOT NULL
-      AND C.RECIBO_CAJA IS NOT NULL" ' SOLO si existe en CARTERA
+      AND C.RECIBO_CAJA IS NOT NULL"
                     Dim dsPagos As DataSet = cls.CrearDS(sqlPagos)
 
                     If dsPagos.Tables(0).Rows.Count > 0 Then
@@ -267,7 +267,7 @@ Public Class ListadoRecursosHumanos
                         Dim numcompag As String = If(IsDBNull(regPago("NUMCOMPAG")), "", regPago("NUMCOMPAG").ToString())
                         Dim valapr As Decimal = Convert.ToDecimal(regPago("VALAPR"))
                         Dim numdiarec As Integer = Convert.ToInt32(regPago("NUMDIAREC"))
-                        Dim fechaPago As String = If(IsDBNull(regPago("FECHA_PAGO_CONTABILIZACIÓN")), "", Convert.ToDateTime(regPago("FECHA_PAGO_CONTABILIZACIÓN")).ToString("yyyy-MM-dd"))
+                        Dim fechaPago As String = If(IsDBNull(regPago("FECHA_PAGO")), "", Convert.ToDateTime(regPago("FECHA_PAGO")).ToString("yyyy-MM-dd"))
 
                         ' Actualizar HISTORIAL_HUSI con información de pago (solo si existe en CARTERA)
                         cls.Ejecutar($"
@@ -293,14 +293,14 @@ Public Class ListadoRecursosHumanos
                     Else
                         ' NO hay pago válido en CARTERA - No se actualizan campos de pago
                         cls.Ejecutar($"
-        UPDATE {database}..HISTORIAL_HUSI
-        SET 
-            VALOR_DIFERENCIA_EPS_CONTABILIDAD = 0 - {valorContabilidad.ToString().Replace(",", ".")}, ' Diferencia con 0 (no hay pago)
-            DIF_VALOR_EPS_HUSI = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
-            DIFERENCIA_HUSI_CONTABILIDAD = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
-            ORIGEN = 'NUEVO'
-        WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}' 
-          AND NO_IDENTIFICACION = '{SafeSql(cedula)}'")
+UPDATE {database}..HISTORIAL_HUSI
+SET 
+    VALOR_DIFERENCIA_EPS_CONTABILIDAD = 0 - {valorContabilidad.ToString().Replace(",", ".")}, -- Diferencia con 0 (no hay pago)
+    DIF_VALOR_EPS_HUSI = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+    DIFERENCIA_HUSI_CONTABILIDAD = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+    ORIGEN = 'NUEVO'
+WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}' 
+  AND NO_IDENTIFICACION = '{SafeSql(cedula)}'")
                     End If
                     cls.Ejecutar($"
                       ;WITH HUSI_VALIDO AS (
