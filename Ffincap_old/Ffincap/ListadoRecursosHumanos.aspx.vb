@@ -268,22 +268,20 @@ Public Class ListadoRecursosHumanos
                         Dim valapr As Decimal = Convert.ToDecimal(regPago("VALAPR"))
                         Dim numdiarec As Integer = Convert.ToInt32(regPago("NUMDIAREC"))
                         Dim fechaPago As String = If(IsDBNull(regPago("FECHA_PAGO")), "", Convert.ToDateTime(regPago("FECHA_PAGO")).ToString("yyyy-MM-dd"))
-
-                        ' Actualizar HISTORIAL_HUSI con información de pago (solo si existe en CARTERA)
                         cls.Ejecutar($"
-        UPDATE {database}..HISTORIAL_HUSI
-        SET 
-            VALOR_APROBADO = {valapr.ToString().Replace(",", ".")},
-            DIAS_RECONOCIDOS = {numdiarec},
-            RC_HUSI = '{SafeSql(numcompag)}',
-            FECHA_PAGO_CONTABILIZACIÓN = {If(String.IsNullOrEmpty(fechaPago), "NULL", $"'{SafeSql(fechaPago)}'")},
-            ESTADO_FINAL_PROCESO = 'PAGADA',
-            VALOR_DIFERENCIA_EPS_CONTABILIDAD = {valapr.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
-            DIF_VALOR_EPS_HUSI = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
-            DIFERENCIA_HUSI_CONTABILIDAD = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
-            ORIGEN = 'NUEVO'
-        WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}' 
-          AND NO_IDENTIFICACION = '{SafeSql(cedula)}'")
+                        UPDATE {database}..HISTORIAL_HUSI
+                        SET 
+                            VALOR_APROBADO = {valapr.ToString().Replace(",", ".")},
+                            DIAS_RECONOCIDOS = {numdiarec},
+                            RC_HUSI = '{SafeSql(numcompag)}',
+                            FECHA_PAGO_CONTABILIZACIÓN = {If(String.IsNullOrEmpty(fechaPago), "NULL", $"'{SafeSql(fechaPago)}'")},
+                            ESTADO_FINAL_PROCESO = 'PAGADA',
+                            VALOR_DIFERENCIA_EPS_CONTABILIDAD = {valapr.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                            DIF_VALOR_EPS_HUSI = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                            DIFERENCIA_HUSI_CONTABILIDAD = {valorDouble.ToString().Replace(",", ".")} - {valorContabilidad.ToString().Replace(",", ".")},
+                            ORIGEN = 'NUEVO'
+                        WHERE SECUENCIAL_KACTUS = '{SafeSql(numRadicacion)}' 
+                          AND NO_IDENTIFICACION = '{SafeSql(cedula)}'")
 
                         cls.Ejecutar($"
         DELETE FROM {database}..HISTORIAL_HUSI_NOENCONTRADAS 
@@ -291,7 +289,6 @@ Public Class ListadoRecursosHumanos
           AND NO_IDENTIFICACION = '{SafeSql(cedula)}' AND NO_RADICACION='{SafeSql(noRad)}'")
 
                     Else
-                        ' NO hay pago válido en CARTERA - No se actualizan campos de pago
                         cls.Ejecutar($"
 UPDATE {database}..HISTORIAL_HUSI
 SET 

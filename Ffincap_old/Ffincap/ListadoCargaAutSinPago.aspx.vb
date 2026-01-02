@@ -131,9 +131,7 @@
                 reportarError("Formato de fecha inválido: " & fechaInicioTexto)
                 Exit Sub
             End If
-
             Dim fechaInicioSql As String = fechaInicio.ToString("yyyy-MM-dd")
-
             Dim usuario As String = Session("usuario").ToString()
             sql = $"DELETE FROM {database}..AUT_SIN_PAGO_RES_CARGA 
                 WHERE ID = '{id}' 
@@ -317,11 +315,9 @@
             Dim filaSeleccionar As GridViewRow = celda.Parent
             Dim identificacion As String = filaSeleccionar.Cells(3).Text
             Dim fecInicio As String = filaSeleccionar.Cells(4).Text
-
             Me.myModal.Style("display") = "block"
             Me.tituloModal.InnerText = "Eliminar cambio de estado"
             Me.textoContenModal.InnerText = "¿Desea borrar el cambio de estado de " & identificacion & " con fecha inicial " & fecInicio & " ?"
-
             Me.hdfId.Value = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0)
             Me.hdfNumRadicado.Value = filaSeleccionar.Cells(1).Text
             Me.hdfNit.Value = filaSeleccionar.Cells(2).Text
