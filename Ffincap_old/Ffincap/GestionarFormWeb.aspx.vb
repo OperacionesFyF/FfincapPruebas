@@ -48,7 +48,6 @@ Public Class GestionarFormWeb
 #Region "Acciones objetos"
     Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         Try
-            ' ================= VALIDAR FECHAS =================
             If String.IsNullOrWhiteSpace(txtFecDesde.Text) OrElse String.IsNullOrWhiteSpace(txtFecHasta.Text) Then
                 Throw New Exception("Debe ingresar un rango de fechas válido.")
             End If
@@ -58,7 +57,6 @@ Public Class GestionarFormWeb
             Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
             Dim nit As String = ""
 
-            ' ================= OBTENER NIT =================
             Using cn As New SqlConnection(connectionString)
                 cn.Open()
                 Using cmd As New SqlCommand("SELECT NIT FROM EMPRESAS WHERE CODEMP=@CODEMP", cn)
@@ -69,7 +67,6 @@ Public Class GestionarFormWeb
                 End Using
             End Using
 
-            ' ================= CONSULTAR FORMULARIOS =================
             Dim dtFormularios As New DataTable()
             Using cn As New SqlConnection(connectionString)
                 Using cmd As New SqlCommand("
@@ -93,7 +90,6 @@ Public Class GestionarFormWeb
                 Exit Sub
             End If
 
-            ' ================= INSERTAR =================
             Dim totalInsertados As Integer = 0
 
             Using cn As New SqlConnection(connectionString)
@@ -101,7 +97,6 @@ Public Class GestionarFormWeb
 
                 For Each row As DataRow In dtFormularios.Rows
 
-                    ' ===== NO DUPLICAR =====
                     Using cmdExiste As New SqlCommand("
                     SELECT 1
                     FROM RADICACIONES_RESULTADO_CARGA
@@ -260,6 +255,7 @@ Public Class GestionarFormWeb
             btnDescargarPdfs.Visible = True
             btnEnvairCorreo.Visible = True
             btnExcelVpn.Visible = True
+            btnEliminar.Visible = True
 
         Catch ex As Exception
             reportarError("Error al descargar e insertar la base de datos: " & ex.Message)
@@ -1547,6 +1543,95 @@ Public Class GestionarFormWeb
         dt.Columns.Add("TXTMEDRM")
         Return dt
     End Function
+    Protected Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
+        Try
+            Dim registrosEliminados As Integer = 0
+            Dim erroresEliminacion As New List(Of String)
+
+            For Each row As GridViewRow In GridView1.Rows
+                If row.RowType = DataControlRowType.DataRow Then
+                    Dim chk As CheckBox = TryCast(row.FindControl("chkSeleccionar"), CheckBox)
+
+                    If chk IsNot Nothing AndAlso chk.Checked Then
+                        Dim numRadicacion As String = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
+                        Dim numeroIdent As String = GridView1.DataKeys(row.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
+                        Dim nit As String = GridView1.DataKeys(row.RowIndex).Values("NIT").ToString().Trim()
+
+                        Try
+                            Dim sqlDelete As String = "DELETE FROM RADICACIONES_RESULTADO_CARGA 
+                                                   WHERE NO_RADICACION = @NoRadicacion 
+                                                   AND NUMERO_IDENTIFICACION = @NumeroIdent 
+                                                   AND NIT = @Nit"
+
+                            Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
+                                Using cmd As New SqlCommand(sqlDelete, conn)
+                                    cmd.Parameters.AddWithValue("@NoRadicacion", numRadicacion)
+                                    cmd.Parameters.AddWithValue("@NumeroIdent", numeroIdent)
+                                    cmd.Parameters.AddWithValue("@Nit", nit)
+
+                                    conn.Open()
+                                    Dim filasAfectadas As Integer = cmd.ExecuteNonQuery()
+
+                                    If filasAfectadas > 0 Then
+                                        registrosEliminados += 1
+                                        RegistrarLog($"Registro eliminado: {numRadicacion} - {numeroIdent}",
+                                               "INFO",
+                                               Session("usuario").ToString(),
+                                               "EliminarRegistro",
+                                               numRadicacion)
+                                    Else
+                                        erroresEliminacion.Add($"{numRadicacion} ({numeroIdent}) - No se encontró el registro")
+                                    End If
+                                End Using
+                            End Using
+
+                        Catch ex As Exception
+                            erroresEliminacion.Add($"{numRadicacion} ({numeroIdent}) - Error: {ex.Message}")
+                            RegistrarLog($"Error al eliminar {numRadicacion}: {ex.Message}",
+                                   "ERROR",
+                                   Session("usuario").ToString(),
+                                   "EliminarRegistro",
+                                   numRadicacion)
+                        End Try
+                    End If
+                End If
+            Next
+
+            If registrosEliminados > 0 Then
+                Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
+                Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
+
+                Dim sqlNIT As String = "SELECT NIT FROM EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+                Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
+                Dim nit As String = dsNIT.Tables(0).Rows(0)("NIT").ToString()
+
+                CargarGridFormularios(fechaIniSelec, fechaFinSelec, nit)
+
+                Dim mensaje As String = $"{registrosEliminados} registro(s) eliminado(s) correctamente."
+
+                If erroresEliminacion.Count > 0 Then
+                    mensaje &= "<br/><br/>Errores encontrados:<br/>" & String.Join("<br/>", erroresEliminacion)
+                    reportarAdvertencia(mensaje)
+                Else
+                    reportarExito(mensaje)
+                End If
+            Else
+                If erroresEliminacion.Count > 0 Then
+                    reportarError("No se pudo eliminar ningún registro:<br/>" & String.Join("<br/>", erroresEliminacion))
+                Else
+                    reportarAdvertencia("No hay registros seleccionados para eliminar.")
+                End If
+            End If
+
+        Catch ex As Exception
+            reportarError("Error al eliminar registros: " & ex.Message)
+            RegistrarLog($"Error general en btnEliminar_Click: {ex.Message}",
+                   "ERROR",
+                   Session("usuario").ToString(),
+                   "EliminarRegistro",
+                   "")
+        End Try
+    End Sub
     Protected Sub btnAgregarFila_Click(sender As Object, e As EventArgs)
         Try
             If GridView1.FooterRow Is Nothing Then

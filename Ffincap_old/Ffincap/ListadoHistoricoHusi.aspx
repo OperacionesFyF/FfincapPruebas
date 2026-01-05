@@ -408,6 +408,8 @@ label {
         <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 15px;">
             <asp:Label ID="lblCxcc" runat="server" CssClass="SeguFijoLabel" Text="CXC:" />
             <asp:Label ID="lblCXC" runat="server" CssClass="SeguFijoLabel" />
+<asp:Label ID="lblCastigadoD" runat="server" CssClass="SeguFijoLabel" Text="CASTIGADO:" Visible="false" />
+        <asp:Label ID="lblCastigadoDD" runat="server" CssClass="SeguFijoLabel" Visible="false" />
             <asp:Label ID="lblValPagaD" runat="server" CssClass="SeguFijoLabel" Text="PAGADO:" />
             <asp:Label ID="lblValPagaDD" runat="server" CssClass="SeguFijoLabel" />
             <asp:Label ID="lblTCXC" runat="server" CssClass="SeguFijoLabel" Text="Total Registros:" />

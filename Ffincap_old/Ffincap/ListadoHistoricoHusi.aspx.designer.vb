@@ -356,6 +356,24 @@ Partial Public Class ListadoHistoricoHusi
     Protected WithEvents lblCXC As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
+    '''Control lblCastigadoD.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblCastigadoD As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblCastigadoDD.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblCastigadoDD As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
     '''Control lblValPagaD.
     '''</summary>
     '''<remarks>

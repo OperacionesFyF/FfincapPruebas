@@ -719,13 +719,13 @@ ORDER BY EPS, C.NUMERO_IDENTIFICACION
             ' DETALLE DOBLE PAGO POR EPS
             ' =============================================
             Dim sqlDPporEPS As String = $"
-                SELECT 
+                SELECT s
                     ISNULL(EPS, 'SIN EPS') AS EPS,
                     COUNT(*) AS Cantidad,
                     SUM(CAST(VALOR_APROBADO AS FLOAT)) AS Total
                 FROM {database}..HISTORIAL_HUSI
                 WHERE ESTADO_FINAL_PROCESO = 'DP'
-                AND FECHA_ACUMULA BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'
+                AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'
                 GROUP BY EPS
                 ORDER BY Total DESC"
             Dim dsDPporEPS = cls.CrearDS(sqlDPporEPS)

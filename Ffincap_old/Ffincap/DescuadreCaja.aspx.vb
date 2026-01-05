@@ -257,6 +257,7 @@ Public Class DescuadreCaja
                 ' --- Determinar estado final ---
                 Dim estadoFinal As String = If(IsDBNull(dr("ESTADO_FINAL_PROCESO")), String.Empty, dr("ESTADO_FINAL_PROCESO").ToString())
                 Dim estadoCargueInicial As String = If(IsDBNull(dr("ESTADO_CARGUE_INICIAL")), String.Empty, dr("ESTADO_CARGUE_INICIAL").ToString())
+                Dim origen As String = "NUEVO"
                 Dim observacionesFinal As String = observaciones
                 If observaciones.Contains("DOBLE PAGO_EPS_ARL") Then
                     estadoFinal = "DP"
@@ -332,7 +333,7 @@ Public Class DescuadreCaja
                         cmdInsert.Parameters.AddWithValue("@DIFERENCIA_HUSI_CONTABILIDAD", DBNull.Value)
                         cmdInsert.Parameters.AddWithValue("@FECHA_ACUMULA", fechaAcumula)
                         cmdInsert.Parameters.AddWithValue("@FECHA_AJUSTE_CONTABILIDAD", DBNull.Value)
-                        cmdInsert.Parameters.AddWithValue("@ORIGEN", DBNull.Value)
+                        cmdInsert.Parameters.AddWithValue("@ORIGEN", origen)
                         cmdInsert.ExecuteNonQuery()
                     End Using
                     Dim fechaPagoParaHisPagos As Object = dr("FECHA_PAGO_CONTABILIZACIÓN")

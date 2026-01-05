@@ -5410,6 +5410,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.GestionarFormWeb._btnEliminar">
+<summary>
+Control btnEliminar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.GestionarFormWeb._lblMensaje">
 <summary>
 Control lblMensaje.
@@ -10390,6 +10399,24 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.ListadoHistoricoHusi._lblCXC">
 <summary>
 Control lblCXC.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblCastigadoD">
+<summary>
+Control lblCastigadoD.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoHistoricoHusi._lblCastigadoDD">
+<summary>
+Control lblCastigadoDD.
 </summary>
 <remarks>
 Campo generado automáticamente.

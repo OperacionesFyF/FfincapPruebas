@@ -19,7 +19,7 @@ Public Class CargaCastigadaFaltante
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
 #End Region
 #Region "Acciones Forma"
-    Protected Sub Page_oad(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
+    Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
             inicializarAdvertencia()
             inicializarError()
@@ -75,7 +75,6 @@ Public Class CargaCastigadaFaltante
 
                     Dim dataParts As String() = line.Split(";"c)
                     If dataParts.Length < 8 Then
-                        ' fila con columnas faltantes
                         incapNoCargas += 1
                         Continue While
                     End If
@@ -94,7 +93,6 @@ Public Class CargaCastigadaFaltante
                         Continue While
                     End If
 
-                    ' Validaciones básicas de presencia
                     If String.IsNullOrEmpty(nitTemp) OrElse String.IsNullOrEmpty(cedula) OrElse
                    String.IsNullOrEmpty(fechaInicioStr) OrElse String.IsNullOrEmpty(fechaFinalStr) OrElse
                    String.IsNullOrEmpty(Secuencial) Then
@@ -119,7 +117,6 @@ Public Class CargaCastigadaFaltante
                         Continue While
                     End If
 
-                    ' Parse de fechaCastigo (columna 7). Si falla, se toma ahora.
                     Dim fechaCastigo As Date
                     If Not Date.TryParse(fechaCastigoStr, fechaCastigo) Then
                         fechaCastigo = DateTime.Now
@@ -127,6 +124,7 @@ Public Class CargaCastigadaFaltante
 
                     nit = nitTemp
                     totalIncapLeidas += 1
+                    existioDato = True
 
                     Dim estadoIncapacidad As String = ""
                     Dim estadoIncap As String = ""
@@ -145,19 +143,22 @@ Public Class CargaCastigadaFaltante
                         Integer.TryParse(row("VALOR_HUSI").ToString(), valorIncap)
                         estadoIncap = row("ESTADO_FINAL_PROCESO").ToString()
                         noRadicadoIncap = row("NO_RADICACION").ToString()
-                        estadoIncapacidad = If(estadoIncap.ToUpper().Trim() = "GASTO" OrElse estadoIncap.ToUpper().Trim() = "CXC", "Ok", "Valor no permitido")
+                        estadoIncapacidad = If(estadoIncap.ToUpper().Trim() = "GASTO" OrElse
+                       estadoIncap.ToUpper().Trim() = "CXC" OrElse
+                       estadoIncap.ToUpper().Trim() = "PAGADA",
+                       "Ok", "Valor no permitido")
                         If estadoIncapacidad = "Ok" Then
                             observacion = observacion.Replace("'", "''")
                             Dim updateSql1 As String = $"UPDATE {database}..HISTORIAL_HUSI SET " &
-                           $"FECHA_CASTIGO = '{fechaCastigo:yyyy-MM-dd}' " &
-                           $"WHERE SECUENCIAL_KACTUS = '{Secuencial}'"
+                              $"FECHA_CASTIGO = '{fechaCastigo:yyyy-MM-dd HH:mm:ss}' " &
+                              $"WHERE SECUENCIAL_KACTUS = '{Secuencial}'"
                             cls.Ejecutar(updateSql1)
 
                             Dim updateSql2 As String = $"UPDATE {database}..CONTABILIDAD SET " &
                                 $"OBSERVACIONES = '{observacion}', " &
                                 $"ESTADO_PROCESO_INICIAL = 'CASTIGADA' " &
                                 $"WHERE SECUENCIAL_INCAPACIDAD = '{Secuencial}' " &
-                                $"AND FALTANTE = {valorFaltanteDec.ToString(System.Globalization.CultureInfo.InvariantCulture)}'"
+                                $"AND FALTANTE = {valorFaltanteDec.ToString(System.Globalization.CultureInfo.InvariantCulture)}"
 
                             cls.Ejecutar(updateSql2)
 
@@ -172,9 +173,7 @@ Public Class CargaCastigadaFaltante
                             cls.Ejecutar(insertLogSql)
 
                             incapCargaExitosas += 1
-                            existioDato = True
                         Else
-                            ' Estado no permitido
                             incapNoCargas += 1
                             If numRadIncapNoCargas <> "" Then numRadIncapNoCargas &= " | "
                             numRadIncapNoCargas &= $"CC: {cedula} - Sec: {Secuencial} - Estado actual: {estadoIncap}"
@@ -206,7 +205,6 @@ Public Class CargaCastigadaFaltante
                 txtNumCargaExitosa.Visible = True
                 txtNumCargaError.Visible = True
                 txtNumRadCargaError.Visible = True
-                btnResultado.Visible = True
             End If
 
         Catch ex As Exception

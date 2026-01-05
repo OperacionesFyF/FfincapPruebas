@@ -401,6 +401,12 @@
             CssClass="btn-accion" 
             OnClick="btnExcelVpn_Click" 
             Visible="false" />
+        <asp:Button ID="btnEliminar" runat="server" 
+            Text="Eliminar Seleccionados" 
+            CssClass="btn-accion" 
+            OnClick="btnEliminar_Click" 
+            Visible="false" 
+            OnClientClick="return confirm('¿Está seguro de eliminar los registros seleccionados?');" />
     </div>
     <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" /> 
     <!-- Modal Editar -->

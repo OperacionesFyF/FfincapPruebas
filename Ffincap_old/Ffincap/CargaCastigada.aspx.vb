@@ -200,7 +200,6 @@ Public Class CargaCastigada
                 txtNumCargaExitosa.Visible = True
                 txtNumCargaError.Visible = True
                 txtNumRadCargaError.Visible = True
-                btnResultado.Visible = True
             End If
 
         Catch ex As Exception

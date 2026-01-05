@@ -434,7 +434,7 @@ Public Class ListadoHistoricoHusi
                                 campoFecha = "H.FECHA_ACUMULA"
                             Case "3"
                                 estado = "CASTIGADA"
-                                campoFecha = "H.FECHA_ACUMULA"
+                                campoFecha = "H.FECHA_CASTIGO"
                             Case "5"
                                 estado = "CXC PAGO PARCIAL"
                                 campoFecha = "H.FECHA_ACUMULA"
@@ -676,8 +676,9 @@ Public Class ListadoHistoricoHusi
                     Dim sqlSum As String = ""
                     Dim fecI As String = Me.txtFecRangoI.Text.Trim()
                     Dim fecF As String = Me.txtFecRangoF.Text.Trim()
+
                     Select Case estadoSel
-                    '====================== CXC ======================
+    '====================== CXC ======================
                         Case "2" ' CXC
                             divCXC.Visible = True
                             lblCxcc.Visible = True
@@ -686,33 +687,35 @@ Public Class ListadoHistoricoHusi
                             lblValPagaDD.Visible = False
 
                             sqlSum = "
-                            SELECT 
-                                SUM(total_valor) AS TOTAL,
-                                SUM(total_registros) AS TotalRegistros
-                            FROM (
-                                SELECT 
-                                    SUM(TRY_CAST(VALOR_CONTABILIDAD AS DECIMAL(18,2))) AS total_valor,
-                                    COUNT(*) AS total_registros
-                                FROM " & database & "..HISTORIAL_HUSI
-                                WHERE ESTADO_FINAL_PROCESO = 'CXC'
-                                  AND NIT = '" & nit & "'
-                                "
+            SELECT 
+                SUM(total_valor) AS TOTAL,
+                SUM(total_registros) AS TotalRegistros
+            FROM (
+                SELECT 
+                    SUM(TRY_CAST(VALOR_CONTABILIDAD AS DECIMAL(18,2))) AS total_valor,
+                    COUNT(*) AS total_registros
+                FROM " & database & "..HISTORIAL_HUSI
+                WHERE ESTADO_FINAL_PROCESO = 'CXC'
+                  AND NIT = '" & nit.Replace("'", "''") & "'
+            "
 
                             If fecI <> "" AndAlso fecF <> "" Then
                                 sqlSum &= $" AND FECHA_ACUMULA BETWEEN '{fecI}' AND '{fecF}'"
                             End If
 
                             sqlSum &= "
-                            UNION ALL
-                                        SELECT 
-                                SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS total_valor,
-                                COUNT(*) AS total_registros
-                            FROM " & database & "..CONTABILIDAD
-                            WHERE  ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'
-                            "
+            UNION ALL
+            SELECT 
+                SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS total_valor,
+                COUNT(*) AS total_registros
+            FROM " & database & "..CONTABILIDAD
+            WHERE 1=1
+            "
 
                             If subestadoSel <> "" Then
                                 sqlSum &= " AND ESTADO_PROCESO_INICIAL = '" & subestadoSel.Replace("'", "''") & "'"
+                            Else
+                                sqlSum &= " AND ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'"
                             End If
 
                             If fecI <> "" AndAlso fecF <> "" Then
@@ -720,6 +723,7 @@ Public Class ListadoHistoricoHusi
                             End If
 
                             sqlSum &= " ) AS combined_totals "
+
                         '====================== PAGADA ======================
                         Case "1" ' PAGADA
                             divCXC.Visible = True
@@ -727,51 +731,143 @@ Public Class ListadoHistoricoHusi
                             lblCXC.Visible = False
                             lblValPagaD.Visible = True
                             lblValPagaDD.Visible = True
+                            lblCastigadoD.Visible = False
+                            lblCastigadoDD.Visible = False
+
+                            If subestadoSel <> "" AndAlso subestadoSel.ToUpper() = "CASTIGADA" Then
+                                ' ============ CASO ESPECIAL CASTIGADA ============
+                                sqlSum = "
+SELECT 
+    SUM(CAST(H.VALOR_APROBADO AS FLOAT)) AS TOTAL_APROBADO,
+    SUM(CAST(H.VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CONTABILIDAD,
+    SUM(ISNULL(CASTIGADOS.TOTAL_FALTANTE, 0)) AS TOTAL_CASTIGADO,
+    COUNT(DISTINCT H.SECUENCIAL_KACTUS) AS TotalRegistros
+FROM " & database & "..HISTORIAL_HUSI H
+LEFT JOIN (
+    SELECT 
+        C.SECUENCIAL_INCAPACIDAD,
+        SUM(TRY_CAST(C.FALTANTE AS DECIMAL(18,2))) AS TOTAL_FALTANTE
+    FROM " & database & "..CONTABILIDAD C
+    WHERE C.ESTADO_PROCESO_INICIAL = 'CASTIGADA'
+    GROUP BY C.SECUENCIAL_INCAPACIDAD
+) CASTIGADOS 
+    ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = CASTIGADOS.SECUENCIAL_INCAPACIDAD
+    AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
+WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
+  AND H.NIT = '" & nit.Replace("'", "''") & "'
+  AND EXISTS (
+      SELECT 1 
+      FROM " & database & "..CONTABILIDAD C2
+      WHERE TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C2.SECUENCIAL_INCAPACIDAD
+        AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
+        AND C2.ESTADO_PROCESO_INICIAL = 'CASTIGADA'
+  )
+"
+                                If fecI <> "" AndAlso fecF <> "" Then
+                                    sqlSum &= $" AND EXISTS (
+            SELECT 1 
+            FROM " & database & "..CONTABILIDAD C3
+            WHERE TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C3.SECUENCIAL_INCAPACIDAD
+              AND C3.ESTADO_PROCESO_INICIAL = 'CASTIGADA'
+              AND C3.FECHA_ACUMULA BETWEEN '{fecI}' AND '{fecF}'
+        )"
+                                End If
+
+                            Else
+                                ' ============ CASOS NORMALES (Sin Castigada o con Anticipo) ============
+                                sqlSum = "
+SELECT 
+    SUM(CAST(H.VALOR_APROBADO AS FLOAT)) AS TOTAL_APROBADO,
+    SUM(CAST(H.VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CONTABILIDAD,
+    COUNT(DISTINCT H.SECUENCIAL_KACTUS) AS TotalRegistros
+FROM " & database & "..HISTORIAL_HUSI H
+WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
+  AND H.NIT = '" & nit.Replace("'", "''") & "'
+"
+
+                                ' Condiciones adicionales según los filtros
+                                If conAnticipo OrElse subestadoSel <> "" Then
+                                    sqlSum &= "
+  AND EXISTS (
+      SELECT 1 
+      FROM " & database & "..CONTABILIDAD C
+      WHERE TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
+        AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
+"
+                                    If conAnticipo Then
+                                        sqlSum &= "
+        AND H.CONTINGENCIA LIKE '%maternidad%'
+        AND C.ANTICIPO > 0
+        AND TRY_CAST(H.VALOR_APROBADO AS BIGINT) > ISNULL(H.VALOR_CONTABILIDAD, 0)
+        AND ISNULL(H.DIAS_CONTABILIDAD, 0) < TRY_CAST(H.DIAS_RECONOCIDOS AS BIGINT)
+"
+                                    End If
+
+                                    If subestadoSel <> "" Then
+                                        sqlSum &= " AND C.ESTADO_PROCESO_INICIAL = '" & subestadoSel.Replace("'", "''") & "'"
+                                    End If
+
+                                    sqlSum &= "
+  )
+"
+                                End If
+
+                                ' Filtro de fechas
+                                If fecI <> "" AndAlso fecF <> "" Then
+                                    sqlSum &= $" AND H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fecI}' AND '{fecF}'"
+                                End If
+                            End If
+
+        '====================== CASTIGADA ======================
+                        Case "3" ' CASTIGADA
+                            divCXC.Visible = True
+                            lblCxcc.Visible = False
+                            lblCXC.Visible = True
+                            lblValPagaD.Visible = False
+                            lblValPagaDD.Visible = False
+
                             sqlSum = "
-                                SELECT 
-                                    SUM(CAST(H.VALOR_APROBADO AS FLOAT)) AS TOTAL_APROBADO,
-                                    SUM(CAST(H.VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CONTABILIDAD,
-                                    COUNT(*) AS TotalRegistros
-                                FROM " & database & "..HISTORIAL_HUSI H
-                               "
-                            If conAnticipo OrElse subestadoSel <> "" Then
+                SELECT 
+                    SUM(TRY_CAST(H.VALOR_CONTABILIDAD AS DECIMAL(18,2))) AS TOTAL,
+                    COUNT(*) AS TotalRegistros
+                FROM " & database & "..HISTORIAL_HUSI H
+            "
+
+                            If subestadoSel <> "" Then
                                 sqlSum &= "
-                                LEFT JOIN " & database & "..CONTABILIDAD C 
-                                    ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
-                                    AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
-                                "
+                LEFT JOIN " & database & "..CONTABILIDAD C 
+                    ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
+                    AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
+                "
                             End If
+
                             sqlSum &= "
-                                WHERE H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'CXC PARCIAL')
-                                  AND H.NIT = '" & nit & "'
-                               "
-                            If conAnticipo Then
-                                sqlSum &= "
-                                        AND H.CONTINGENCIA LIKE '%maternidad%'
-                                        AND C.ANTICIPO > 0
-                                        AND TRY_CAST(H.VALOR_APROBADO AS BIGINT) > ISNULL(H.VALOR_CONTABILIDAD, 0)
-                                        AND ISNULL(H.DIAS_CONTABILIDAD, 0) < TRY_CAST(H.DIAS_RECONOCIDOS AS BIGINT)
-                                    "
-                            End If
+                WHERE H.ESTADO_FINAL_PROCESO = 'CASTIGADA'
+                  AND H.NIT = '" & nit.Replace("'", "''") & "'
+            "
+
                             If subestadoSel <> "" Then
                                 sqlSum &= " AND C.ESTADO_PROCESO_INICIAL = '" & subestadoSel.Replace("'", "''") & "'"
                             End If
+
                             If fecI <> "" AndAlso fecF <> "" Then
-                                sqlSum &= $" AND H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fecI}' AND '{fecF}'"
+                                sqlSum &= $" AND H.FECHA_CASTIGO BETWEEN '{fecI}' AND '{fecF}'"
                             End If
-                    '====================== DP ======================
+
+        '====================== DP ======================
                         Case "6" ' DP
                             divCXC.Visible = True
                             lblCxcc.Visible = False
                             lblCXC.Visible = False
                             lblValPagaD.Visible = True
                             lblValPagaDD.Visible = True
+
                             sqlSum = "
                                 SELECT 
                                     SUM(CAST(H.VALOR_APROBADO AS FLOAT)) AS TOTAL_APROBADO,
                                     COUNT(*) AS TotalRegistros
                                 FROM " & database & "..HISTORIAL_HUSI H
-                                "
+                            "
                             If subestadoSel <> "" Then
                                 sqlSum &= "
                                 LEFT JOIN " & database & "..CONTABILIDAD C 
@@ -781,9 +877,9 @@ Public Class ListadoHistoricoHusi
                             End If
                             sqlSum &= "
                                 WHERE H.ESTADO_FINAL_PROCESO = 'DP'
-                                  AND H.NIT = '" & nit & "'
-                                        "
-                            ' Filtro de subestado
+                                  AND H.NIT = '" & nit.Replace("'", "''") & "'
+                            "
+
                             If subestadoSel <> "" Then
                                 sqlSum &= " AND C.ESTADO_PROCESO_INICIAL = '" & subestadoSel.Replace("'", "''") & "'"
                             End If
@@ -792,32 +888,49 @@ Public Class ListadoHistoricoHusi
                                 sqlSum &= $" AND H.FECHA_ACUMULA BETWEEN '{fecI}' AND '{fecF}'"
                             End If
                     End Select
-                    Dim dsSum As DataSet = cls.CrearDS(sqlSum)
-                    If dsSum IsNot Nothing AndAlso dsSum.Tables.Count > 0 AndAlso dsSum.Tables(0).Rows.Count > 0 Then
-                        Dim row = dsSum.Tables(0).Rows(0)
-                        If estadoSel = "1" Then
-                            Dim sumaValorAprobado As Decimal = If(IsDBNull(row("TOTAL_APROBADO")), 0, Convert.ToDecimal(row("TOTAL_APROBADO")))
-                            Dim sumaValorContabilidad As Decimal = If(IsDBNull(row("TOTAL_CONTABILIDAD")), 0, Convert.ToDecimal(row("TOTAL_CONTABILIDAD")))
-                            Dim totalRegistrosE As Integer = If(IsDBNull(row("TotalRegistros")), 0, Convert.ToInt32(row("TotalRegistros")))
-                            lblTTcxc.Text = totalRegistrosE.ToString()
-                            lblSumc.Text = String.Format("{0:n0}", sumaValorContabilidad)
-                            lblValPagaDD.Text = String.Format("{0:n0}", sumaValorAprobado)
-                        Else
-                            Dim sumaValor As Decimal = If(IsDBNull(row(0)), 0, Convert.ToDecimal(row(0)))
-                            Dim totalRegistrosE As Integer = If(IsDBNull(row(1)), 0, Convert.ToInt32(row(1)))
-                            lblTTcxc.Text = totalRegistrosE.ToString()
-                            lblSumc.Text = String.Format("{0:n0}", sumaValor)
-                            If estadoSel = "6" Then
-                                lblValPagaDD.Text = String.Format("{0:n0}", sumaValor)
-                            Else
-                                lblCXC.Text = String.Format("{0:n0}", sumaValor)
-                            End If
-                        End If
-                    Else
+
+                    If String.IsNullOrEmpty(sqlSum) Then
                         lblCXC.Text = "0"
                         lblTTcxc.Text = "0"
                         lblSumc.Text = "0"
                         lblValPagaDD.Text = "0"
+                        Exit Select
+                    End If
+
+                    Dim dsSum As DataSet = cls.CrearDS(sqlSum)
+                    If dsSum IsNot Nothing AndAlso dsSum.Tables.Count > 0 AndAlso dsSum.Tables(0).Rows.Count > 0 Then
+                        Dim row = dsSum.Tables(0).Rows(0)
+
+                        Dim sumaValorAprobado As Decimal = If(IsDBNull(row("TOTAL_APROBADO")), 0, Convert.ToDecimal(row("TOTAL_APROBADO")))
+                        Dim sumaValorContabilidad As Decimal = If(IsDBNull(row("TOTAL_CONTABILIDAD")), 0, Convert.ToDecimal(row("TOTAL_CONTABILIDAD")))
+                        Dim totalRegistrosE As Integer = If(IsDBNull(row("TotalRegistros")), 0, Convert.ToInt32(row("TotalRegistros")))
+
+                        lblTTcxc.Text = totalRegistrosE.ToString()
+                        lblSumc.Text = String.Format("{0:n0}", sumaValorContabilidad)
+                        lblValPagaDD.Text = String.Format("{0:n0}", sumaValorAprobado)
+
+                        ' Mostrar TOTAL_CASTIGADO solo si existe
+                        If subestadoSel.ToUpper() = "CASTIGADA" Then
+                            If Not IsDBNull(row("TOTAL_CASTIGADO")) Then
+                                Dim sumaValorCastigado As Decimal = Convert.ToDecimal(row("TOTAL_CASTIGADO"))
+                                lblCastigadoD.Visible = True
+                                lblCastigadoDD.Visible = True
+                                lblCastigadoDD.Text = String.Format("{0:n0}", sumaValorCastigado)
+                            Else
+                                lblCastigadoD.Visible = False
+                                lblCastigadoDD.Visible = False
+                            End If
+                        Else
+                            lblCastigadoD.Visible = False
+                            lblCastigadoDD.Visible = False
+                        End If
+                    Else
+                        lblTTcxc.Text = "0"
+                        lblSumc.Text = "0"
+                        lblValPagaDD.Text = "0"
+                        lblCastigadoD.Visible = False
+                        lblCastigadoDD.Visible = False
+                        lblCastigadoDD.Text = "0"
                     End If
                 Case "pagos"
                     Dim rcFiltro As String = Me.txtRchusi.Text.Trim()
