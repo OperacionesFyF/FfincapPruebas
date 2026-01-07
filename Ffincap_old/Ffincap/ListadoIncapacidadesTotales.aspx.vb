@@ -229,10 +229,8 @@ Public Class ListadoIncapacidadesTotales
             End Try
         End If
     End Sub
-    ' Agregar en la región "Funciones usuario"
 
     Private Sub ConfigurarColumnaCondicional(ByRef query As String, ByVal nit As String)
-        ' Agregar el campo condicional en el SELECT
         If nit = "860015536" Then
             query = query.Replace("R.NIT,", "R.TXTMEDTELCTO AS VALOR_DINAMICO,")
         Else
@@ -240,7 +238,6 @@ Public Class ListadoIncapacidadesTotales
         End If
     End Sub
 
-    ' Modificar el método cargarListado()
     Private Sub cargarListado()
         Try
             sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
@@ -251,38 +248,45 @@ Public Class ListadoIncapacidadesTotales
             End If
 
             Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
-
             sql = "SELECT TOP 200 
-              R.NUMRAD,
-              R.NIT,
-              R.NO_RADICACION,
-              R.NUMERO_IDENTIFICACION,
-              R.FECHA_INICIO_INCAPACIDAD,
-              R.FECHA_FIN_INCAPACIDAD,
-              R.DIAS_INCAPACIDAD,
-              R.FECRECEMP,
-              R.FECHA_RECEPCION,
-              R.DIAGNOSTICO,
-              R.ESTADO_INCAPACIDAD,
-              R.VALINC,
-              R.FECINCEPS,
-              E.APELLIDOS_NOMBRES,
-              C.DESCRIPCION_TIPO_CONTINGENCIA,
-              CASE 
-                  WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EP.NOMBRE_EPS 
-                  WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL 
-                  ELSE NULL 
-              END AS NOMBRE_ENTIDAD
-          FROM " & database & "..RADICACIONES R
-          INNER JOIN " & database & "..EMPRESAS EM ON EM.NIT = R.NIT
-          LEFT JOIN ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
-          LEFT JOIN EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION
-          LEFT JOIN EPSS EP ON E.CODEPS = EP.EPS
-          LEFT JOIN ARLS ARL ON E.CODARL = ARL.ARL
-          LEFT JOIN TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA
-          WHERE EM.CODEMP = '" & Session("empresa") & "'
-          AND R.NIT = '" & nit & "'
-          ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC;"
+                    R.NUMRAD,
+                    R.NIT,
+                    R.NO_RADICACION,
+                    R.NUMERO_IDENTIFICACION,
+                    R.FECHA_INICIO_INCAPACIDAD,
+                    R.FECHA_FIN_INCAPACIDAD,
+                    R.DIAS_INCAPACIDAD,
+                    R.FECRECEMP,
+                    R.FECHA_RECEPCION,
+                    R.DIAGNOSTICO,
+                    R.ESTADO_INCAPACIDAD,
+                    R.VALINC,
+                    R.FECINCEPS,
+                    E.APELLIDOS_NOMBRES,
+                    C.DESCRIPCION_TIPO_CONTINGENCIA,
+                    CASE 
+                        WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EP.NOMBRE_EPS 
+                        WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL 
+                        ELSE NULL 
+                    END AS NOMBRE_ENTIDAD
+                FROM RADICACIONES R
+                INNER JOIN EMPRESAS EM ON EM.NIT = R.NIT
+                LEFT JOIN ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
+                LEFT JOIN (
+                    SELECT 
+                        NUMERO_IDENTIFICACION,
+                        APELLIDOS_NOMBRES,
+                        CODEPS,
+                        CODARL,
+                        ROW_NUMBER() OVER (PARTITION BY NUMERO_IDENTIFICACION ORDER BY NUMERO_IDENTIFICACION) AS rn
+                    FROM EMPLEADO
+                ) E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION AND E.rn = 1
+                LEFT JOIN EPSS EP ON E.CODEPS = EP.EPS
+                LEFT JOIN ARLS ARL ON E.CODARL = ARL.ARL
+                LEFT JOIN TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA
+                          WHERE EM.CODEMP = '" & Session("empresa") & "'
+                          AND R.NIT = '" & nit & "'
+                          ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC;"
 
             ' Aplicar configuración condicional
             ConfigurarColumnaCondicional(sql, nit)

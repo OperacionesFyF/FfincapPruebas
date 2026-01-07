@@ -98,7 +98,6 @@ Public Class CargarIncapacidad
                         Continue While
                     End If
 
-                    ' Validar columnas
                     If dataParts Is Nothing OrElse dataParts.Length < 24 Then
                         cls.Ejecutar(
                         "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES (" &
@@ -114,7 +113,6 @@ Public Class CargarIncapacidad
                         totalIncapLeidas += 1
                         estadoIncapacidad = ""
 
-                        ' ===== VALIDACIONES BASE =====
                         sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..EMPRESAS WHERE NIT = '" & dataParts(1).Trim() & "'"
                         cantiEmpresaConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
 
@@ -134,7 +132,6 @@ Public Class CargarIncapacidad
                             Throw New Exception("Error convirtiendo fechas")
                         End If
 
-                        ' ===== VALIDAR EXISTENCIA =====
                         sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..RADICACIONES WHERE NIT='" & dataParts(1).Trim() &
                           "' AND NUMERO_IDENTIFICACION='" & dataParts(2).Trim() & "' AND FECHA_INICIO_INCAPACIDAD='" &
                           fechaInicio.ToString("yyyy-MM-dd") & "'"
@@ -157,7 +154,6 @@ Public Class CargarIncapacidad
                             estadoIncapacidad = "Ok"
                         End If
 
-                        ' ===== INSERT RESULTADO =====
                         sql =
                         "INSERT INTO RADICACIONES_RESULTADO_CARGA " &
                         "(NO_RADICACION,NIT,NUMERO_IDENTIFICACION,FECRECEMP,FECHA_RECEPCION,FECHA_INICIO_INCAPACIDAD," &

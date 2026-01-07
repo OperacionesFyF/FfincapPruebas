@@ -86,24 +86,6 @@ Partial Public Class ReporteIncapacidadesPagos
     Protected WithEvents calFechaFinal As Global.AjaxControlToolkit.CalendarExtender
 
     '''<summary>
-    '''Control lblNumeroIdentificacion.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblNumeroIdentificacion As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtNumeroIdentificacion.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtNumeroIdentificacion As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
     '''Control btnBuscar.
     '''</summary>
     '''<remarks>
@@ -111,6 +93,15 @@ Partial Public Class ReporteIncapacidadesPagos
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents btnBuscar As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnHistorico.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnHistorico As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
     '''Control imgError.

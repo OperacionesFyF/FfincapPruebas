@@ -5653,6 +5653,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.GestionarFormWeb._txtObservacionfyf">
+<summary>
+Control txtObservacionfyf.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.GestionarFormWeb._btnActualizarModal">
 <summary>
 Control btnActualizarModal.
@@ -22924,27 +22933,18 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ReporteIncapacidadesPagos._lblNumeroIdentificacion">
-<summary>
-Control lblNumeroIdentificacion.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ReporteIncapacidadesPagos._txtNumeroIdentificacion">
-<summary>
-Control txtNumeroIdentificacion.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
 <member name="F:Ffincap.ReporteIncapacidadesPagos._btnBuscar">
 <summary>
 Control btnBuscar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ReporteIncapacidadesPagos._btnHistorico">
+<summary>
+Control btnHistorico.
 </summary>
 <remarks>
 Campo generado automáticamente.

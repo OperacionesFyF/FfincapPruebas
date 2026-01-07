@@ -10,6 +10,7 @@ Public Class ReporteIncapacidadesPagos
     Dim ds, ds2 As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
 #End Region
+
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
@@ -21,15 +22,37 @@ Public Class ReporteIncapacidadesPagos
         End Try
     End Sub
 #End Region
+
 #Region "Acciones objetos"
     Protected Sub btnBuscar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBuscar.Click
         Try
+            GenerarReporte(False) ' False = No es histórico, requiere fechas
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub btnHistorico_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnHistorico.Click
+        Try
+            GenerarReporte(True)
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Private Sub GenerarReporte(ByVal esHistorico As Boolean)
+        Try
+            If Not esHistorico Then
+                If String.IsNullOrWhiteSpace(txtFechaInicial.Text) OrElse String.IsNullOrWhiteSpace(txtFechaFinal.Text) Then
+                    reportarAdvertencia("Debe ingresar las fechas inicial y final para la búsqueda.")
+                    Return
+                End If
+            End If
+
             Dim codemp As String = Session("empresa")?.ToString()
             Dim Email As String = Session("Email")
             Dim sql As String
             Dim nit As String = ""
             Dim codempU As String = ""
-
 
             sql = "SELECT NIT FROM " & database & "..empresas WHERE CODEMP = '" & codemp & "'"
             Dim dsNIT As DataSet = cls.CrearDS(sql)
@@ -37,21 +60,25 @@ Public Class ReporteIncapacidadesPagos
                 nit = dsNIT.Tables(0).Rows(0)("NIT").ToString()
             End If
 
-
             sql = "SELECT CODEMP FROM " & database & "..USUARIOS WHERE EMAIL = '" & Email & "'"
             Dim dsUsuario As DataSet = cls.CrearDS(sql)
             If dsUsuario IsNot Nothing AndAlso dsUsuario.Tables.Count > 0 AndAlso dsUsuario.Tables(0).Rows.Count > 0 Then
                 codempU = dsUsuario.Tables(0).Rows(0)("CODEMP").ToString()
             End If
 
-
             Session("ReportePath") = "/FFincap/InformePagos"
 
-
             Dim parametros As New Dictionary(Of String, Object)
-            parametros("FI") = txtFechaInicial.Text.Trim()
-            parametros("FF") = txtFechaFinal.Text.Trim()
-            parametros("NUMEROIDENTIFICACION") = txtNumeroIdentificacion.Text.Trim()
+
+            If esHistorico Then
+                parametros("FI") = DBNull.Value
+                parametros("FF") = DBNull.Value
+                parametros("Historico") = "True"
+            Else
+                parametros("FI") = txtFechaInicial.Text.Trim()
+                parametros("FF") = txtFechaFinal.Text.Trim()
+                parametros("Historico") = "No"
+            End If
 
             Dim codempresaFinal As String = ""
             Dim esNitFundacion As Boolean = (nit = "99" OrElse nit = "1")
@@ -68,13 +95,12 @@ Public Class ReporteIncapacidadesPagos
             ElseIf esNitFundacion AndAlso Not esFundacion Then
                 codempresaFinal = ""
             Else
-                codempresaFinal = nit
+                codempresaFinal = codemp
             End If
 
             parametros("CODEMPRESA") = codempresaFinal
 
             Session("ParametrosReporte") = parametros
-
 
             Response.Redirect("~/frmReporte.aspx", False)
 
@@ -84,8 +110,10 @@ Public Class ReporteIncapacidadesPagos
     End Sub
 
 #End Region
+
 #Region "Funciones usuario"
 #End Region
+
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
         Try
@@ -98,6 +126,7 @@ Public Class ReporteIncapacidadesPagos
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub OcultarControles(ByVal controls As ControlCollection, ByVal prefijos As String())
         For Each ctrl As Control In controls
             If ctrl.ID IsNot Nothing Then
@@ -113,10 +142,9 @@ Public Class ReporteIncapacidadesPagos
             End If
         Next
     End Sub
-
 #End Region
-#Region "Control Error - Advertencia"
 
+#Region "Control Error - Advertencia"
     Private Sub reportarError(ByVal pi_sError As String)
         Try
             Me.lblError.Text = pi_sError
@@ -185,7 +213,6 @@ Public Class ReporteIncapacidadesPagos
             Me.imgExito.Visible = True
         End Try
     End Sub
-
 #End Region
 
 End Class

@@ -256,7 +256,7 @@
             <asp:GridView ID="GridView1" runat="server"
                 AutoGenerateColumns="False"
                 CssClass="Grilla"
-                PageSize="40"
+                PageSize="18"
                 AllowPaging="True"
                 OnPageIndexChanging="GridView1_PageIndexChanging"
                 GridLines="None"
@@ -428,7 +428,8 @@
                     <td><asp:TextBox ID="txtModalNIT" runat="server" CssClass="editable" /></td>
                     <td><label>Observación:</label></td>
                     <td><asp:TextBox ID="txtModalOBSERV" runat="server" CssClass="editable" /></td>
-                </tr>
+                </tr
+
                 <tr>
                     <td><label>Fecha Inicio:</label></td>
                     <td><asp:TextBox ID="txtModalFechaIni" runat="server" CssClass="editable" TextMode="Date" /></td>
@@ -483,6 +484,10 @@
                     <td><label>TXTMEDRM:</label></td>
                     <td><asp:TextBox ID="txtTXTMEDRM" runat="server" CssClass="editable" /></td>
                 </tr>
+                 <tr>
+                     <td><label>Observacion fyf:</label></td>
+                     <td><asp:TextBox ID="txtObservacionfyf" runat="server" CssClass="editable" /></td>                 
+                 </tr>
             </table>
 
             <asp:Button ID="btnActualizarModal" runat="server" Text="Actualizar" CssClass="btn-accion" OnClick="btnActualizarModal_Click" />

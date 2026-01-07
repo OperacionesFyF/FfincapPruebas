@@ -75,7 +75,6 @@ Public Class CierreContable
         Dim dsCXC_Historial = cls.CrearDS(sqlCXC_Historial)
         Dim totalCXC_Historial As Decimal = If(IsDBNull(dsCXC_Historial.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC_Historial.Tables(0).Rows(0)(0)))
 
-        '' === NUEVO: incluir faltante de CONTABILIDAD (CXC Parcial) - Solo para fechas > 2024 ===
         Dim totalCXC_Contabilidad As Decimal = 0D
 
         If fechaCierre > New Date(2024, 12, 31) Then
@@ -719,7 +718,7 @@ ORDER BY EPS, C.NUMERO_IDENTIFICACION
             ' DETALLE DOBLE PAGO POR EPS
             ' =============================================
             Dim sqlDPporEPS As String = $"
-                SELECT s
+                SELECT 
                     ISNULL(EPS, 'SIN EPS') AS EPS,
                     COUNT(*) AS Cantidad,
                     SUM(CAST(VALOR_APROBADO AS FLOAT)) AS Total

@@ -46,6 +46,7 @@ Public Class GestionarFormWeb
         GridView1.DataBind()
     End Sub
 #Region "Acciones objetos"
+
     Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         Try
             If String.IsNullOrWhiteSpace(txtFecDesde.Text) OrElse String.IsNullOrWhiteSpace(txtFecHasta.Text) Then
@@ -67,13 +68,32 @@ Public Class GestionarFormWeb
                 End Using
             End Using
 
+            Using cn As New SqlConnection(connectionString)
+                cn.Open()
+                Using cmdDelete As New SqlCommand("
+                DELETE FROM RADICACIONES_RESULTADO_CARGA
+                WHERE NIT = @NIT
+                  AND (CONVERT(DATE, FECHA_RECEPCION) < @FechaIni 
+                       OR CONVERT(DATE, FECHA_RECEPCION) > @FechaFin)", cn)
+
+                    cmdDelete.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
+                    cmdDelete.Parameters.Add("@FechaIni", SqlDbType.Date).Value = fechaIniSelec
+                    cmdDelete.Parameters.Add("@FechaFin", SqlDbType.Date).Value = fechaFinSelec
+
+                    Dim registrosEliminados As Integer = cmdDelete.ExecuteNonQuery()
+                    If registrosEliminados > 0 Then
+                        reportarExito($"Se eliminaron {registrosEliminados} registros fuera del rango de fechas.")
+                    End If
+                End Using
+            End Using
+
             Dim dtFormularios As New DataTable()
             Using cn As New SqlConnection(connectionString)
                 Using cmd As New SqlCommand("
-                SELECT *
-                FROM RADICACIONES_FORMULARIOS
-                WHERE CONVERT(DATE, FEC_RADICACION_SIST) BETWEEN @FechaIni AND @FechaFin
-                  AND NIT = @NIT", cn)
+            SELECT *
+            FROM RADICACIONES_FORMULARIOS
+            WHERE CONVERT(DATE, FEC_RADICACION_SIST) BETWEEN @FechaIni AND @FechaFin
+              AND NIT = @NIT", cn)
 
                     cmd.Parameters.Add("@FechaIni", SqlDbType.Date).Value = fechaIniSelec
                     cmd.Parameters.Add("@FechaFin", SqlDbType.Date).Value = fechaFinSelec
@@ -98,9 +118,9 @@ Public Class GestionarFormWeb
                 For Each row As DataRow In dtFormularios.Rows
 
                     Using cmdExiste As New SqlCommand("
-                    SELECT 1
-                    FROM RADICACIONES_RESULTADO_CARGA
-                    WHERE NO_RADICACION=@NR AND NIT=@NIT", cn)
+                SELECT 1
+                FROM RADICACIONES_RESULTADO_CARGA
+                WHERE NO_RADICACION=@NR AND NIT=@NIT", cn)
 
                         cmdExiste.Parameters.Add("@NR", SqlDbType.VarChar, 20).Value = row("NUM_RADICACION_WEB").ToString()
                         cmdExiste.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
@@ -110,34 +130,58 @@ Public Class GestionarFormWeb
 
                     Dim estadoCarga As String = "OK"
 
-                    ' ===== VALIDAR DUPLICADA =====
-                    Using cmdDup As New SqlCommand("
+                    Using cmdDupIgual As New SqlCommand("
+                SELECT 1 
+                FROM RADICACIONES
+                WHERE NUMERO_IDENTIFICACION=@ID
+                  AND FECHA_INICIO_INCAPACIDAD=@FI
+                  AND FECHA_FIN_INCAPACIDAD=@FF
+                  AND NO_RADICACION=@NR
+                  AND FECHA_RECEPCION = @FECRE 
+                  AND NIT=@NIT", cn)
+
+                        cmdDupIgual.Parameters.Add("@ID", SqlDbType.VarChar, 20).Value = row("NUMERO_IDENTIFICACION").ToString()
+                        cmdDupIgual.Parameters.Add("@FI", SqlDbType.Date).Value = row("FECHA_INICIA_INCAP")
+                        cmdDupIgual.Parameters.Add("@FF", SqlDbType.Date).Value = row("FECHA_FINAL_INCAP")
+                        cmdDupIgual.Parameters.Add("@FECRE", SqlDbType.Date).Value = row("FEC_RADICACION_SIST")
+                        cmdDupIgual.Parameters.Add("@NR", SqlDbType.VarChar, 20).Value = row("NUM_RADICACION_WEB").ToString()
+                        cmdDupIgual.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
+
+                        If cmdDupIgual.ExecuteScalar() IsNot Nothing Then
+                            Continue For
+                        End If
+                    End Using
+
+                    If estadoCarga = "OK" Then
+                        Using cmdDup As New SqlCommand("
                     SELECT 1 
                     FROM RADICACIONES
                     WHERE NUMERO_IDENTIFICACION=@ID
                       AND FECHA_INICIO_INCAPACIDAD=@FI
                       AND FECHA_FIN_INCAPACIDAD=@FF
                       AND NO_RADICACION=@NR
+                      AND FECHA_RECEPCION <> @FECRE 
                       AND NIT=@NIT", cn)
 
-                        cmdDup.Parameters.Add("@ID", SqlDbType.VarChar, 20).Value = row("NUMERO_IDENTIFICACION").ToString()
-                        cmdDup.Parameters.Add("@FI", SqlDbType.Date).Value = row("FECHA_INICIA_INCAP")
-                        cmdDup.Parameters.Add("@FF", SqlDbType.Date).Value = row("FECHA_FINAL_INCAP")
-                        cmdDup.Parameters.Add("@NR", SqlDbType.VarChar, 20).Value = row("NUM_RADICACION_WEB").ToString()
-                        cmdDup.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
+                            cmdDup.Parameters.Add("@ID", SqlDbType.VarChar, 20).Value = row("NUMERO_IDENTIFICACION").ToString()
+                            cmdDup.Parameters.Add("@FI", SqlDbType.Date).Value = row("FECHA_INICIA_INCAP")
+                            cmdDup.Parameters.Add("@FF", SqlDbType.Date).Value = row("FECHA_FINAL_INCAP")
+                            cmdDup.Parameters.Add("@FECRE", SqlDbType.Date).Value = row("FEC_RADICACION_SIST")
+                            cmdDup.Parameters.Add("@NR", SqlDbType.VarChar, 20).Value = row("NUM_RADICACION_WEB").ToString()
+                            cmdDup.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
 
-                        If cmdDup.ExecuteScalar() IsNot Nothing Then
-                            estadoCarga = "DUPLICADA"
-                        End If
-                    End Using
+                            If cmdDup.ExecuteScalar() IsNot Nothing Then
+                                estadoCarga = "DUPLICADA"
+                            End If
+                        End Using
+                    End If
 
-                    ' ===== VALIDAR EMPLEADO =====
                     If estadoCarga = "OK" Then
                         Using cmdEmp As New SqlCommand("
-                        SELECT 1
-                        FROM EMPLEADO
-                        WHERE NUMERO_IDENTIFICACION=@ID
-                          AND NIT_EMPRESA=@NIT", cn)
+                    SELECT 1
+                    FROM EMPLEADO
+                    WHERE NUMERO_IDENTIFICACION=@ID
+                      AND NIT_EMPRESA=@NIT", cn)
 
                             cmdEmp.Parameters.Add("@ID", SqlDbType.VarChar, 20).Value = row("NUMERO_IDENTIFICACION").ToString()
                             cmdEmp.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
@@ -148,7 +192,6 @@ Public Class GestionarFormWeb
                         End Using
                     End If
 
-                    ' ===== CONVERSIONES SEGURAS =====
                     Dim dias, origen, contingencia, atencion, tramite, totalDocs As Integer
                     Integer.TryParse(row("DIAS_INCAPACIDAD").ToString(), dias)
                     Integer.TryParse(row("ORIGEN_ENFERMEDAD").ToString(), origen)
@@ -157,27 +200,26 @@ Public Class GestionarFormWeb
                     Integer.TryParse(row("TRAMITE").ToString(), tramite)
                     Integer.TryParse(row("TOTAL_DOC_ENTREGADOS").ToString(), totalDocs)
 
-                    ' ===== INSERT =====
                     Using cmdIns As New SqlCommand("
-                    INSERT INTO RADICACIONES_RESULTADO_CARGA (
-                        NO_RADICACION, NIT, NUMERO_IDENTIFICACION,
-                        FECRECEMP, FECHA_RECEPCION,
-                        FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD,
-                        DIAS_INCAPACIDAD, DIAGNOSTICO,
-                        ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE,
-                        DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS,
-                        PRORGA, OBSERV, FLGREL, FECCAU, VALINC,
-                        ESTADO_CARGA, USUARIO_CARGA
-                    ) VALUES (
-                        @NR,@NIT,@ID,
-                        @FREC,@FREC,
-                        @FI,@FF,
-                        @DIAS,@DIAG,
-                        @ORIG,@CONT,@ATEN,@TRAM,
-                        @DOC,@TOT,
-                        'N',@OBS,@FLG,@CAU,0,
-                        @EST,@USR
-                    )", cn)
+                INSERT INTO RADICACIONES_RESULTADO_CARGA (
+                    NO_RADICACION, NIT, NUMERO_IDENTIFICACION,
+                    FECRECEMP, FECHA_RECEPCION,
+                    FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD,
+                    DIAS_INCAPACIDAD, DIAGNOSTICO,
+                    ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE,
+                    DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS,
+                    PRORGA, OBSERV, FLGREL, FECCAU, VALINC,
+                    ESTADO_CARGA, USUARIO_CARGA
+                ) VALUES (
+                    @NR,@NIT,@ID,
+                    @FREC,@FREC,
+                    @FI,@FF,
+                    @DIAS,@DIAG,
+                    @ORIG,@CONT,@ATEN,@TRAM,
+                    @DOC,@TOT,
+                    'N',@OBS,@FLG,@CAU,0,
+                    @EST,@USR
+                )", cn)
 
                         cmdIns.Parameters.Add("@NR", SqlDbType.VarChar, 20).Value = row("NUM_RADICACION_WEB").ToString()
                         cmdIns.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
@@ -212,32 +254,30 @@ Public Class GestionarFormWeb
 
             Using cn As New SqlConnection(connectionString)
                 Using cmd As New SqlCommand("
-                SELECT 
-                    E.*,
-                    R.CODEPS,
-                    R.FECHA_CAUSACION,
-                    R.OBSERVACIONES_DOCS,
-                    R.DOC_INCAP_MEDICA,
-                    R.DOC_RESUMEN_ATENCION,
-                    R.DOC_FOTO_CEDULA,
-                    R.DOC_REG_CIV_NACIMIENTO,
-                    R.DOC_FURIPS,
-                    R.TOTAL_DOC_ENTREGADOS,
-                    R.DOC_INCAP_MEDICA_MADRE,
-                    R.FEC_RADICACION_SIST
-                FROM RADICACIONES_RESULTADO_CARGA E
-                LEFT JOIN RADICACIONES_FORMULARIOS R
-                    ON E.NO_RADICACION = R.NUM_RADICACION_WEB
-                   AND E.NIT = R.NIT
-                WHERE CONVERT(DATE, R.FEC_RADICACION_SIST) BETWEEN @FechaIni AND @FechaFin
-                  AND R.NIT = @NIT
-                  AND E.USUARIO_CARGA = @Usuario
-                ORDER BY E.FECHA_INICIO_INCAPACIDAD", cn)
+            SELECT 
+                E.*,
+                R.CODEPS,
+                R.FECHA_CAUSACION,
+                R.OBSERVACIONES_DOCS,
+                R.DOC_INCAP_MEDICA,
+                R.DOC_RESUMEN_ATENCION,
+                R.DOC_FOTO_CEDULA,
+                R.DOC_REG_CIV_NACIMIENTO,
+                R.DOC_FURIPS,
+                R.TOTAL_DOC_ENTREGADOS,
+                R.DOC_INCAP_MEDICA_MADRE,
+                R.FEC_RADICACION_SIST
+            FROM RADICACIONES_RESULTADO_CARGA E
+            LEFT JOIN RADICACIONES_FORMULARIOS R
+                ON E.NO_RADICACION = R.NUM_RADICACION_WEB
+               AND E.NIT = R.NIT
+            WHERE CONVERT(DATE, E.FECHA_RECEPCION) BETWEEN @FechaIni AND @FechaFin
+              AND E.NIT = @NIT
+            ORDER BY E.NO_RADICACION ASC", cn)
 
                     cmd.Parameters.Add("@FechaIni", SqlDbType.Date).Value = fechaIniSelec
                     cmd.Parameters.Add("@FechaFin", SqlDbType.Date).Value = fechaFinSelec
                     cmd.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
-                    cmd.Parameters.Add("@Usuario", SqlDbType.VarChar, 30).Value = Session("usuario").ToString()
 
                     Using da As New SqlDataAdapter(cmd)
                         da.Fill(dtResultado)
@@ -261,7 +301,6 @@ Public Class GestionarFormWeb
             reportarError("Error al descargar e insertar la base de datos: " & ex.Message)
         End Try
     End Sub
-
     Private Sub CargarGridFormularios(ByVal fechaIni As Date, ByVal fechaFin As Date, ByVal nit As String)
         Try
             Dim connectionString As String = System.Configuration.ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
@@ -271,7 +310,7 @@ Public Class GestionarFormWeb
                           SELECT *
                 FROM RADICACIONES_RESULTADO_CARGA 
                 WHERE CONVERT(DATE, FECHA_RECEPCION)BETWEEN  @FechaIni AND @FechaFin
-                  AND NIT = @NIT"
+                  AND NIT = @NIT ORDER BY NO_RADICACION ASC"
                 Using cmd As New SqlCommand(selectResultado, cn)
                     cmd.Parameters.AddWithValue("@FechaIni", fechaIni)
                     cmd.Parameters.AddWithValue("@FechaFin", fechaFin)
@@ -333,6 +372,7 @@ Public Class GestionarFormWeb
                         hfNoRadicacion.Value = noRadicacion
                         hfNumeroIdent.Value = numeroIdent
                         txtModalNIT.Text = dr("NIT").ToString()
+                        txtObservacionfyf.Text = dr("OBSERV").ToString()
                         txtModalOBSERV.Text = dr("OBSERVACIONES_DOCS").ToString()
                         If Not IsDBNull(dr("FECHA_INICIO_INCAPACIDAD")) Then
                             txtModalFechaIni.Text = Convert.ToDateTime(dr("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM-dd")
@@ -402,7 +442,7 @@ Public Class GestionarFormWeb
                     cmd.Parameters.AddWithValue("@NIT", txtModalNIT.Text.Trim())
                     cmd.Parameters.AddWithValue("@NUMERO_IDENTIFICACION", txtIDENTIFICACION.Text.Trim())
                     cmd.Parameters.AddWithValue("@DIAGNOSTICO", txtModalDiagnostico.Text.Trim())
-                    cmd.Parameters.AddWithValue("@OBSERV", txtModalOBSERV.Text.Trim())
+                    cmd.Parameters.AddWithValue("@OBSERV", txtObservacionfyf.Text.Trim())
                     cmd.Parameters.AddWithValue("@TXTMEDRM", txtTXTMEDRM.Text.Trim())
                     cmd.Parameters.AddWithValue("@USUARIO_CARGA", User.Identity.Name)
                     cmd.Parameters.Add("@FECHA_RECEPCION", SqlDbType.Date).Value = ParseFechaSeguro(txtFECHA_RECEPCION.Text)
@@ -461,12 +501,13 @@ Public Class GestionarFormWeb
         Try
             Dim resultadoCargados As New List(Of String)
             Dim resultadoFallidos As New List(Of String)
+            Dim nit As String
             For Each fila As GridViewRow In GridView1.Rows
                 Dim chk As CheckBox = CType(fila.FindControl("chkSeleccionar"), CheckBox)
                 If chk IsNot Nothing AndAlso chk.Checked Then
                     Dim estadoCarga As String = GridView1.DataKeys(fila.RowIndex).Values("ESTADO_CARGA").ToString()
                     Dim numRadicacion As String = GridView1.DataKeys(fila.RowIndex).Values("NO_RADICACION").ToString()
-                    Dim nit As String = GridView1.DataKeys(fila.RowIndex).Values("NIT").ToString()
+                    nit = GridView1.DataKeys(fila.RowIndex).Values("NIT").ToString()
                     Dim numIdenti As String = GridView1.DataKeys(fila.RowIndex).Values("NUMERO_IDENTIFICACION").ToString()
                     If estadoCarga <> "OK" Then
                         Continue For
@@ -475,7 +516,7 @@ Public Class GestionarFormWeb
                         WHERE NO_RADICACION='{numRadicacion}' 
                         AND NIT='{nit}' 
                         AND NUMERO_IDENTIFICACION='{numIdenti}' 
-                        AND USUARIO_CARGA='{Session("usuario")}'"
+                        AND USUARIO_CARGA='{Session("usuario")}' ORDER BY NO_RADICACION ASC"
                     ds = cls.CrearDS(sql)
                     If ds.Tables(0).Rows.Count = 0 Then
                         resultadoFallidos.Add(numRadicacion & " (" & numIdenti & ") → No existe en ResultadoCarga")
@@ -540,7 +581,11 @@ Public Class GestionarFormWeb
                     resultadoCargados.Add(numRadicacion & " (" & numIdenti & ")")
                 End If
             Next
-            sql = $"SELECT * FROM RADICACIONES_RESULTADO_CARGA WHERE USUARIO_CARGA='{Session("usuario")}'"
+
+            Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
+            Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
+
+            sql = $"SELECT * FROM RADICACIONES_RESULTADO_CARGA WHERE USUARIO_CARGA='{Session("usuario")}' AND NIT='{nit}' AND FECHA_RECEPCION BETWEEN '{fechaIniSelec}' AND '{fechaFinSelec}' "
             ds = cls.CrearDS(sql)
             GridView1.DataSource = If(ds.Tables(0).Rows.Count > 0, ds, Nothing)
             GridView1.DataBind()
@@ -601,7 +646,6 @@ Public Class GestionarFormWeb
                         End Using
                         tmpStream.Position = 0
 
-                        ' Desbloquear el PDF completamente
                         Dim unlockedBytes As Byte()
                         Try
                             unlockedBytes = DesbloquearPdfParaFusion(tmpStream.ToArray(), numeroIdent, item.Name)
@@ -610,7 +654,6 @@ Public Class GestionarFormWeb
                             archivosProblematicos.Add($"{item.Name}: {ex.Message}")
                             RegistrarLog($"Error procesando {item.Name}: {ex.Message}",
                                    "ERROR", Session("usuario"), "UnirPDFs", numRadicacion)
-                            ' NO hacer Continue For - seguir intentando con el siguiente método
                         End Try
                     End Using
                 Catch ex As Exception
@@ -674,7 +717,6 @@ Public Class GestionarFormWeb
             Response.End()
         End Using
 
-        ' Mostrar advertencia si hubo archivos problemáticos
         If archivosProblematicos.Count > 0 Then
             RegistrarLog($"PDFs fusionados con advertencias. Archivos omitidos: {String.Join(", ", archivosProblematicos)}",
                    "WARNING", Session("usuario"), "UnirPDFs", numRadicacion)
@@ -682,22 +724,18 @@ Public Class GestionarFormWeb
     End Sub
 
     Private Function DesbloquearPdfParaFusion(pdfBytes As Byte(), password As String, nombreArchivo As String) As Byte()
-        ' Método 1: Intentar sin contraseña
         Try
             Using msTest As New MemoryStream(pdfBytes)
                 Dim testReader As New iText.Kernel.Pdf.PdfReader(msTest)
                 Using testDoc As New iText.Kernel.Pdf.PdfDocument(testReader)
                     If Not testDoc.GetReader().IsEncrypted() Then
-                        ' PDF no encriptado, devolver tal cual
                         Return pdfBytes
                     End If
                 End Using
             End Using
         Catch
-            ' Está encriptado o protegido, continuar con siguientes métodos
         End Try
 
-        ' Método 2: Intentar con la contraseña de usuario (numeroIdent)
         Try
             Using msInput As New MemoryStream(pdfBytes)
                 Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
@@ -709,11 +747,9 @@ Public Class GestionarFormWeb
                             pdfWriter.SetCloseStream(False)
 
                             Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
-                                ' Forzar la copia de todas las páginas para eliminar restricciones
                                 Dim numPages = pdfDoc.GetNumberOfPages()
                                 For i = 1 To numPages
                                     Dim page = pdfDoc.GetPage(i)
-                                    ' Acceder a los recursos de la página para forzar la desencriptación
                                     Dim resources = page.GetResources()
                                 Next
                             End Using
@@ -727,8 +763,6 @@ Public Class GestionarFormWeb
             RegistrarLog($"Método 2 falló para {nombreArchivo}: {ex.Message}",
                    "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
-
-        ' Método 3: Usar PdfSharp como alternativa (no tiene restricciones de owner password)
         Try
             Using msInput As New MemoryStream(pdfBytes)
                 Dim inputDoc = PdfSharp.Pdf.IO.PdfReader.Open(msInput,
@@ -751,7 +785,6 @@ Public Class GestionarFormWeb
                    "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
 
-        ' Método 4: Intentar con contraseña vacía (algunos PDFs la usan)
         Try
             Using msInput As New MemoryStream(pdfBytes)
                 Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
@@ -773,7 +806,6 @@ Public Class GestionarFormWeb
                    "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
 
-        ' Si todos los métodos fallan, lanzar excepción
         Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible")
     End Function
 
