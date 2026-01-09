@@ -152,7 +152,7 @@
 
                 <tr>
                     <td colspan="2" style="text-align: center; padding-top: 15px;">
-                        <asp:Button ID="btnBuscar" runat="server" Text="CONTABILIZAR" CssClass="miBoton btnRegistrar" />
+                        <asp:Button ID="btnBuscar" runat="server" Text="consultar" CssClass="miBoton btnRegistrar" />
                     </td>
                 </tr>
 

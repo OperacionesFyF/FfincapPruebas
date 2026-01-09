@@ -1081,36 +1081,39 @@ Public Class RegistrarIncapacidades
     End Function
     Private Sub ActualizarRadicacion()
         Dim sql As String = ""
+        Dim observaciones As String = Me.txtObservacion.Text.Replace("'", "''").Trim()
         If String.IsNullOrWhiteSpace(Me.txtFecRadEps.Text) AndAlso String.IsNullOrWhiteSpace(Me.txtNumIncEps.Text) Then
             sql = "UPDATE " & database & "..RADICACIONES SET " &
-              "OBSERV = '" & Me.txtOservacionesDos.Text.Replace("'", "''").Trim() & "' " &
-              "WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
-              "NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
-              "NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &
-              "NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
-              "FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
-              "FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
+          "OBSERV = '" & observaciones & "' " &
+          "WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
+          "NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
+          "NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &
+          "NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
+          "FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
+          "FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
         Else
             sql = "UPDATE " & database & "..RADICACIONES SET " &
-              "FECINCEPS = '" & Me.txtFecRadEps.Text & "', " &
-              "TXTNUMINCEPS = '" & Me.txtNumIncEps.Text.ToUpper & "', " &
-              "OBSERV = '" & Me.txtOservacionesDos.Text.Replace("'", "''").Trim() & "', " &
-              "ESTADO_INCAPACIDAD = '2' " &
-              "WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
-              "NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
-              "NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &
-              "NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
-              "FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
-              "FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
+          "FECINCEPS = '" & Me.txtFecRadEps.Text & "', " &
+          "TXTNUMINCEPS = '" & Me.txtNumIncEps.Text.ToUpper & "', " &
+          "OBSERV = '" & observaciones & "', " &
+          "ESTADO_INCAPACIDAD = '2' " &
+          "WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
+          "NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
+          "NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &
+          "NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
+          "FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
+          "FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
         End If
-        cls.Ejecutar(sql)
-
-        InsertarLog("Se actualizó la incapacidad con radicado: " & Me.hdfNumRadicado.Value &
+        Dim filasAfectadas As Integer = cls.Ejecutar(sql)
+        If filasAfectadas > 0 Then
+            InsertarLog("Se actualizó la incapacidad con radicado: " & Me.hdfNumRadicado.Value &
                 ", radicación web: " & Me.hdfNumRad.Value.Trim() &
-                ", observaciones: " & Me.txtOservacionesDos.Text)
-
-        ocultarProcesamientoOk()
-        reportarExito("Se actualizó correctamente")
+                ", observaciones: " & observaciones)
+            ocultarProcesamientoOk()
+            reportarExito("Se actualizó correctamente")
+        Else
+            reportarError("No se encontró el registro para actualizar")
+        End If
     End Sub
     Private Sub InsertarLog(logMessage As String)
         Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &

@@ -69,7 +69,7 @@ Public Class ListadoIncapacidades
             ddlEstados.DataValueField = "ESTADO_INCAPACIDAD"
             ddlEstados.DataBind()
         End Using
-        ddlEstados.Items.Insert(0, New ListItem("-- Seleccione Estado --", ""))
+        ddlEstados.Items.Insert(0, New ListItem("Estado", ""))
     End Sub
 
 
@@ -84,7 +84,7 @@ Public Class ListadoIncapacidades
             ddlEPS.DataValueField = "NOMBRE_EPS"
             ddlEPS.DataBind()
         End Using
-        ddlEPS.Items.Insert(0, New ListItem("-- Seleccione EPS --", ""))
+        ddlEPS.Items.Insert(0, New ListItem("EPS", ""))
     End Sub
 
     Private Sub CargarOrigen()
@@ -98,7 +98,7 @@ Public Class ListadoIncapacidades
             ddlOrigen.DataValueField = "TIPO_CONTINGENCIA"
             ddlOrigen.DataBind()
         End Using
-        ddlOrigen.Items.Insert(0, New ListItem("-- Seleccione Origen --", ""))
+        ddlOrigen.Items.Insert(0, New ListItem("Origen", ""))
     End Sub
     Protected Sub imgbttDetalleSeleccion_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
@@ -201,34 +201,34 @@ Public Class ListadoIncapacidades
 
 
             queryInicio = "
-SELECT TOP 200 
-  R.NUMRAD,
-  R.NIT,
-  R.NO_RADICACION,
-  R.NUMERO_IDENTIFICACION,
-  R.FECHA_INICIO_INCAPACIDAD,
-  R.FECHA_FIN_INCAPACIDAD,
-  R.DIAS_INCAPACIDAD,
-  R.FECRECEMP,
-  R.FECHA_RECEPCION,
-  R.DIAGNOSTICO,
-  R.ESTADO_INCAPACIDAD,
-  R.VALINC,
-R.FECINCEPS,
-  E.APELLIDOS_NOMBRES,
-  C.DESCRIPCION_TIPO_CONTINGENCIA,
-  CASE 
-    WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EPS.NOMBRE_EPS
-    WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL
-    ELSE NULL
-  END AS NOMBRE_ENTIDAD
-FROM " & database & "..RADICACIONES R
-LEFT JOIN " & database & "..EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION
-LEFT JOIN " & database & "..EPSS EPS ON E.CODEPS = EPS.EPS
-LEFT JOIN " & database & "..ARLS ARL ON E.CODARL = ARL.ARL
-LEFT JOIN " & database & "..ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
-LEFT JOIN " & database & "..TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA 
-WHERE R.NIT = '" & nit & "' AND  ESTADO_INCAPACIDAD = '1' "
+                SELECT TOP 200 
+                  R.NUMRAD,
+                  R.NIT,
+                  R.NO_RADICACION,
+                  R.NUMERO_IDENTIFICACION,
+                  R.FECHA_INICIO_INCAPACIDAD,
+                  R.FECHA_FIN_INCAPACIDAD,
+                  R.DIAS_INCAPACIDAD,
+                  R.FECRECEMP,
+                  R.FECHA_RECEPCION,
+                  R.DIAGNOSTICO,
+                  R.ESTADO_INCAPACIDAD,
+                  R.VALINC,
+                R.FECINCEPS,
+                  E.APELLIDOS_NOMBRES,
+                  C.DESCRIPCION_TIPO_CONTINGENCIA,
+                  CASE 
+                    WHEN R.ORIGEN_ENFERMEDAD = 1 THEN EPS.NOMBRE_EPS
+                    WHEN R.ORIGEN_ENFERMEDAD = 2 THEN ARL.NOMBRE_ARL
+                    ELSE NULL
+                  END AS NOMBRE_ENTIDAD
+                FROM " & database & "..RADICACIONES R
+                LEFT JOIN " & database & "..EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION
+                LEFT JOIN " & database & "..EPSS EPS ON E.CODEPS = EPS.EPS
+                LEFT JOIN " & database & "..ARLS ARL ON E.CODARL = ARL.ARL
+                LEFT JOIN " & database & "..ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
+                LEFT JOIN " & database & "..TIPOS_CONTINGENCIAS C ON R.TIPO_CONTINGENCIA = C.TIPO_CONTINGENCIA 
+                WHERE R.NIT = '" & nit & "' AND  ESTADO_INCAPACIDAD = '1' "
             queryInicioBase = queryInicio
             queryFinalBase = " ORDER BY R.FECHA_INICIO_INCAPACIDAD DESC"
 
@@ -245,7 +245,7 @@ WHERE R.NIT = '" & nit & "' AND  ESTADO_INCAPACIDAD = '1' "
             End If
 
             If Me.txtBusFecFF.Text.Trim() <> "" Then
-                queryInicio &= palabraAnd & " R.FECINCEPS = '" & Me.txtBusFecFF.Text.Trim() & "' "
+                queryInicio &= palabraAnd & " R.FECHA_RECEPCION = '" & Me.txtBusFecFF.Text.Trim() & "' "
             End If
 
 

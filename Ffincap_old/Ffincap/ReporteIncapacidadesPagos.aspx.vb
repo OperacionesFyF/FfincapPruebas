@@ -60,10 +60,11 @@ Public Class ReporteIncapacidadesPagos
                 nit = dsNIT.Tables(0).Rows(0)("NIT").ToString()
             End If
 
-            sql = "SELECT CODEMP FROM " & database & "..USUARIOS WHERE EMAIL = '" & Email & "'"
+            sql = "SELECT CODEMP_SELECCIONADAS FROM " & database & "..USUARIOS WHERE EMAIL = '" & Email & "'"
             Dim dsUsuario As DataSet = cls.CrearDS(sql)
+
             If dsUsuario IsNot Nothing AndAlso dsUsuario.Tables.Count > 0 AndAlso dsUsuario.Tables(0).Rows.Count > 0 Then
-                codempU = dsUsuario.Tables(0).Rows(0)("CODEMP").ToString()
+                codempU = dsUsuario.Tables(0).Rows(0)("CODEMP_SELECCIONADAS").ToString()
             End If
 
             Session("ReportePath") = "/FFincap/InformePagos"
@@ -77,17 +78,17 @@ Public Class ReporteIncapacidadesPagos
             Else
                 parametros("FI") = txtFechaInicial.Text.Trim()
                 parametros("FF") = txtFechaFinal.Text.Trim()
-                parametros("Historico") = "No"
+                parametros("Historico") = "False"
             End If
 
             Dim codempresaFinal As String = ""
             Dim esNitFundacion As Boolean = (nit = "99" OrElse nit = "1")
-            Dim esFundacion As Boolean = esNitFundacion AndAlso codempU = "10"
+            Dim esFundacion As Boolean = esNitFundacion AndAlso codempU.Contains(",10,") OrElse codempU.StartsWith("10,") OrElse codempU.EndsWith(",10") OrElse codempU = "10"
 
             If esFundacion Then
                 parametros("Fundacion") = "True"
             Else
-                parametros("Fundacion") = "No"
+                parametros("Fundacion") = "False"
             End If
 
             If esNitFundacion AndAlso esFundacion Then
@@ -108,7 +109,6 @@ Public Class ReporteIncapacidadesPagos
             reportarError(ex.Message)
         End Try
     End Sub
-
 #End Region
 
 #Region "Funciones usuario"

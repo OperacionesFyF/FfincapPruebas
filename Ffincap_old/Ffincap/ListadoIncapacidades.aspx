@@ -10,6 +10,17 @@
     text-overflow: ellipsis;
     max-width: 200px; 
 }
+.contenedorBotones {
+    display: flex;
+    flex-direction: column;   
+    gap: 6px;               
+    align-items: center;    
+}
+
+.myButton {
+    min-width: 70px;
+}
+
      </style>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
@@ -39,21 +50,21 @@
                 </td>          
                 <td>
                     <asp:Label ID="lblEstado" runat="server" Text="Estado:" CssClass="SeguFijoLabel" />
-                    <asp:DropDownList ID="ddlEstados" runat="server" CssClass="textBoxDatosIngreso" Width="160px"></asp:DropDownList>
+                    <asp:DropDownList ID="ddlEstados" runat="server" CssClass="textBoxDatosIngreso" Width="100px"></asp:DropDownList>
                 </td>
                 <td>
                     <asp:Label ID="lblEPS" runat="server" Text="EPS:" CssClass="SeguFijoLabel" />
-                    <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso" Width="160px"></asp:DropDownList>
+                    <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso" Width="100px"></asp:DropDownList>
                 </td>
                 <td>
                     <asp:Label ID="lblOrigen" runat="server" Text="Contingencia:" CssClass="SeguFijoLabel" />
-                    <asp:DropDownList ID="ddlOrigen" runat="server" CssClass="textBoxDatosIngreso" Width="160px"></asp:DropDownList>
+                    <asp:DropDownList ID="ddlOrigen" runat="server" CssClass="textBoxDatosIngreso" Width="100px"></asp:DropDownList>
                 </td>
-                <td colspan="4" align="center">
-                    <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
-                </td>
-                 <td colspan="4" align="center">
-                    <asp:Button ID="btnLimpiar" runat="server" Text="Borrar filtros" CssClass="myButton" />
+              <td style="vertical-align:bottom;">
+                    <div class="contenedorBotones">
+                        <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
+                        <asp:Button ID="btnLimpiar" runat="server" Text="Borrar filtros" CssClass="myButton" />
+                    </div>
                 </td>
             </tr>
         </table>

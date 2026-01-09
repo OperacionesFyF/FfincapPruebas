@@ -595,6 +595,7 @@
     <Content Include="ListadoTipoIdentificacion.aspx" />
     <Content Include="ListadoTramites.aspx" />
     <Content Include="ListadoUsuarios.aspx" />
+    <Content Include="ListadoValidacion.aspx" />
     <Content Include="Login.aspx" />
     <Content Include="MensajeRadicacion.aspx" />
     <Content Include="MensajeRadicacionMuestra.aspx" />
@@ -1194,6 +1195,13 @@
     </Compile>
     <Compile Include="ListadoUsuarios.aspx.vb">
       <DependentUpon>ListadoUsuarios.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ListadoValidacion.aspx.designer.vb">
+      <DependentUpon>ListadoValidacion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoValidacion.aspx.vb">
+      <DependentUpon>ListadoValidacion.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="Login.aspx.designer.vb">

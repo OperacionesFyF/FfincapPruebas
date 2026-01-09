@@ -148,7 +148,7 @@ Public Class GestionarFormWeb
                         cmdDupIgual.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
 
                         If cmdDupIgual.ExecuteScalar() IsNot Nothing Then
-                            Continue For
+                            estadoCarga = "Ya fue ingresada"
                         End If
                     End Using
 
@@ -249,7 +249,6 @@ Public Class GestionarFormWeb
 
             reportarExito($"{totalInsertados} registros insertados correctamente.")
 
-            ' ================= MOSTRAR LO INSERTADO =================
             Dim dtResultado As New DataTable()
 
             Using cn As New SqlConnection(connectionString)
@@ -516,7 +515,7 @@ Public Class GestionarFormWeb
                         WHERE NO_RADICACION='{numRadicacion}' 
                         AND NIT='{nit}' 
                         AND NUMERO_IDENTIFICACION='{numIdenti}' 
-                        AND USUARIO_CARGA='{Session("usuario")}' ORDER BY NO_RADICACION ASC"
+                         ORDER BY NO_RADICACION ASC"
                     ds = cls.CrearDS(sql)
                     If ds.Tables(0).Rows.Count = 0 Then
                         resultadoFallidos.Add(numRadicacion & " (" & numIdenti & ") → No existe en ResultadoCarga")
@@ -535,7 +534,7 @@ Public Class GestionarFormWeb
                         WHERE NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}' 
                         AND NIT='{row("NIT")}' 
                         AND DIAGNOSTICO='{row("DIAGNOSTICO")}' 
-                        ORDER BY FECHA_FIN_INCAPACIDAD DESC"
+                        ORDER BY NO_RADICACION DESC"
                     dsDos = cls.CrearDS(sql)
                     If dsDos.Tables(0).Rows.Count > 0 AndAlso DateTime.TryParse(dsDos.Tables(0).Rows(0)("FECHA_FIN_INCAPACIDAD").ToString(), fechaFinProrroga) Then
                         Dim diferenciaDias = (fechaInicio - fechaFinProrroga).Days
@@ -563,7 +562,7 @@ Public Class GestionarFormWeb
                         AND NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}' 
                         AND FECHA_INICIO_INCAPACIDAD='{fechaInicio:yyyy/MM/dd}' 
                         AND FECHA_FIN_INCAPACIDAD='{fechaFin:yyyy/MM/dd}' 
-                        ORDER BY FECHA_FIN_INCAPACIDAD DESC"
+                        ORDER BY NO_RADICACION DESC"
                     dsDos = cls.CrearDS(sql)
                     Dim numRad As String = dsDos.Tables(0).Rows(0)("NUMRAD").ToString()
                     sql = $"INSERT INTO RADICACIONES_DOCUMENTOS_ANEXOS 
@@ -585,7 +584,7 @@ Public Class GestionarFormWeb
             Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
             Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
 
-            sql = $"SELECT * FROM RADICACIONES_RESULTADO_CARGA WHERE USUARIO_CARGA='{Session("usuario")}' AND NIT='{nit}' AND FECHA_RECEPCION BETWEEN '{fechaIniSelec}' AND '{fechaFinSelec}' "
+            sql = $"SELECT * FROM RADICACIONES_RESULTADO_CARGA WHERE  NIT='{nit}' AND FECHA_RECEPCION BETWEEN '{fechaIniSelec}' AND '{fechaFinSelec}' ORDER BY NO_RADICACION ASC "
             ds = cls.CrearDS(sql)
             GridView1.DataSource = If(ds.Tables(0).Rows.Count > 0, ds, Nothing)
             GridView1.DataBind()

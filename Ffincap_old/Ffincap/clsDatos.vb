@@ -151,4 +151,36 @@ Public Class clsDatos
             Throw New System.Exception("Error en CargarDT: " & ex.Message)
         End Try
     End Function
+    Public Function EjecutarSPConResultado(nombreSP As String, parametros As List(Of SqlParameter)) As DataSet
+        Dim ds As New DataSet()
+        Dim connString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+
+        Using conn As New SqlConnection(connString)
+            Using cmd As New SqlCommand(nombreSP, conn)
+                cmd.CommandType = CommandType.StoredProcedure
+                cmd.CommandTimeout = 120
+
+                If parametros IsNot Nothing Then
+                    For Each param As SqlParameter In parametros
+                        cmd.Parameters.Add(param)
+                    Next
+                End If
+
+                Try
+                    conn.Open()
+                    Using adapter As New SqlDataAdapter(cmd)
+                        adapter.Fill(ds)
+                    End Using
+                Catch ex As SqlException
+                    Throw New Exception($"Error al ejecutar SP {nombreSP}: {ex.Message}", ex)
+                Finally
+                    If conn.State = ConnectionState.Open Then
+                        conn.Close()
+                    End If
+                End Try
+            End Using
+        End Using
+
+        Return ds
+    End Function
 End Class

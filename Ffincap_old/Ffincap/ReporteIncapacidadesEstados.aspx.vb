@@ -71,7 +71,7 @@ Public Class ReporteIncapacidadesEstados
             If esNitFundacion AndAlso esFundacion Then
                 codempresaFinal = "10"
             ElseIf esNitFundacion AndAlso Not esFundacion Then
-                codempresaFinal = ""
+                codempresaFinal = codemp
             Else
                 codempresaFinal = nit
             End If
