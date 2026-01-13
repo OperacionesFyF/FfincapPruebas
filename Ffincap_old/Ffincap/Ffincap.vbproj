@@ -547,6 +547,7 @@
     <Content Include="Imagenes\tramite.png" />
     <Content Include="InformeCargaIncapsAzure.aspx" />
     <Content Include="InformeDetTotalAcumIncapacidad.aspx" />
+    <Content Include="InformeGeneralDia.aspx" />
     <Content Include="InformegeneralMes.aspx" />
     <Content Include="InformeGenTotalAcumIncapacidad.aspx" />
     <Content Include="InformeDiario.aspx" />
@@ -860,6 +861,13 @@
     <Compile Include="InformeDetTotalAcumIncapacidad.aspx.vb">
       <DependentUpon>InformeDetTotalAcumIncapacidad.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="InformeGeneralDia.aspx.designer.vb">
+      <DependentUpon>InformeGeneralDia.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="InformeGeneralDia.aspx.vb">
+      <DependentUpon>InformeGeneralDia.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="InformegeneralMes.aspx.designer.vb">
       <DependentUpon>InformegeneralMes.aspx</DependentUpon>

@@ -37,8 +37,8 @@
                             <asp:ListItem Text="Diciembre" Value="12" />
                         </asp:DropDownList>
 
-    <asp:Label ID="lblAnio" runat="server" Text="Año:" CssClass="labelFijo" />
-<asp:TextBox ID="txtAnio" runat="server" CssClass="textBoxDatosIngreso" MaxLength="4" />
+                <asp:Label ID="lblAnio" runat="server" Text="Año:" CssClass="labelFijo" />
+            <asp:TextBox ID="txtAnio" runat="server" CssClass="textBoxDatosIngreso" MaxLength="4" />
 
                     </td>
                 </tr>

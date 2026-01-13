@@ -53,7 +53,6 @@ Public Class ReporteIncapacidadesEstados
                 codempU = dsUsuario.Tables(0).Rows(0)("CODEMP").ToString()
             End If
 
-
             Dim pathReporte As String = "/FFincap/InformeEstados"
             Dim parametros As New Dictionary(Of String, Object)
 
@@ -70,14 +69,11 @@ Public Class ReporteIncapacidadesEstados
 
             If esNitFundacion AndAlso esFundacion Then
                 codempresaFinal = "10"
-            ElseIf esNitFundacion AndAlso Not esFundacion Then
-                codempresaFinal = codemp
             Else
-                codempresaFinal = nit
+                codempresaFinal = codemp
             End If
 
             parametros.Add("CODEMPRESA", codempresaFinal)
-
 
             Session("ReportePath") = pathReporte
             Session("ParametrosReporte") = parametros
