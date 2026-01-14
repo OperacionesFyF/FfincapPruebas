@@ -218,7 +218,7 @@
                 </td>
             </tr>
             <tr>
-                <td class="primeraColumna" width="15%"></td>
+                <td class="primeraColumna" width="40%"></td>
                 <td width="15%">
                     <asp:Label Id="errorFecInicia" runat="server" CssClass="mensajeError" ClientIDMode="Static"/>
                 </td>

@@ -1878,210 +1878,79 @@ Public Class RegistrarIncapacidades
 #Region "Funciones empleado"
     Private Sub cargardetalle()
         Try
-            Dim numRad As String
-            Dim numRadicado As String
-            Dim nitEmpresa As String
-            Dim numIdentificacion As String
-            Dim nombre As String
-            Dim fecFF As Date
-            Dim fecRecEmp As Date
-            Dim fecInicia As Date
-            Dim fecFinal As Date
-            Dim diasIncapacidad As String
-            Dim fecCausacion As Date
-            Dim diagnostico As String
-            Dim eps As String
-            Dim afp As String
-            Dim arl As String
-            Dim origenEnfermedad As String
-            Dim tipoContingencia As String
-            Dim tipoAtencion As String
-            Dim tramite As String
-            Dim prorroga As String
-            Dim numIdentiMedico As String
-            Dim nombreMedico As String
-            Dim rmMedico As String
-            Dim telMedico As String
-            Dim numIncapEps As String
-            Dim observaciones As String
-            Dim valorIncap As String
-            Dim fecIncEps As Date
-            Dim fecCamSistem As Date
-            Dim numDocumentos As String
-            Dim estadoIncapacidad As String
-            Dim documentos As String
-            sql = "SELECT TOP 1 * FROM " & database & "..RADICACIONES " &
-                " WHERE NUMRAD = '" & Session("numRadicado") & "'"
-            ds = cls.CrearDS(sql)
-            numRad = ds.Tables(0).Rows(0).Item("NUMRAD")
-            numRadicado = ds.Tables(0).Rows(0).Item("NO_RADICACION")
-            nitEmpresa = ds.Tables(0).Rows(0).Item("NIT")
-            numIdentificacion = ds.Tables(0).Rows(0).Item("NUMERO_IDENTIFICACION")
-            fecFF = CDate(ds.Tables(0).Rows(0).Item("FECHA_RECEPCION"))
-            fecRecEmp = CDate(ds.Tables(0).Rows(0).Item("FECRECEMP"))
-            fecInicia = CDate(ds.Tables(0).Rows(0).Item("FECHA_INICIO_INCAPACIDAD"))
-            fecFinal = CDate(ds.Tables(0).Rows(0).Item("FECHA_FIN_INCAPACIDAD"))
-            diasIncapacidad = ds.Tables(0).Rows(0).Item("DIAS_INCAPACIDAD")
-            fecCausacion = CDate(ds.Tables(0).Rows(0).Item("FECCAU"))
-            diagnostico = ds.Tables(0).Rows(0).Item("DIAGNOSTICO")
-            origenEnfermedad = ds.Tables(0).Rows(0).Item("ORIGEN_ENFERMEDAD")
-            tipoContingencia = ds.Tables(0).Rows(0).Item("TIPO_CONTINGENCIA")
-            tipoAtencion = ds.Tables(0).Rows(0).Item("TIPO_ATENCION")
-            tramite = ds.Tables(0).Rows(0).Item("TRAMITE")
-            prorroga = ds.Tables(0).Rows(0).Item("PRORGA")
-            numIdentiMedico = ds.Tables(0).Rows(0).Item("TXTMEDNUMIDE")
-            nombreMedico = ds.Tables(0).Rows(0).Item("TXTMEDNOM")
-            rmMedico = ds.Tables(0).Rows(0).Item("TXTMEDRM")
-            telMedico = ds.Tables(0).Rows(0).Item("TXTMEDTELCTO")
-            numIncapEps = ds.Tables(0).Rows(0).Item("TXTNUMINCEPS")
-            observaciones = ds.Tables(0).Rows(0).Item("OBSERV")
-            valorIncap = ds.Tables(0).Rows(0).Item("VALINC").ToString()
-            fecIncEps = CDate(ds.Tables(0).Rows(0).Item("FECINCEPS"))
-            numDocumentos = ds.Tables(0).Rows(0).Item("TOTAL_DOCUMENTOS_ENTREGADOS").ToString()
-            estadoIncapacidad = ds.Tables(0).Rows(0).Item("ESTADO_INCAPACIDAD").ToString()
-            sql = "SELECT TOP 1 APELLIDOS_NOMBRES,CODEPS,CODAFP,CODARL FROM " & database & "..EMPLEADO " &
-                " WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "'"
-            ds = cls.CrearDS(sql)
-            nombre = ds.Tables(0).Rows(0).Item("APELLIDOS_NOMBRES")
-            eps = ds.Tables(0).Rows(0).Item("CODEPS")
-            afp = ds.Tables(0).Rows(0).Item("CODAFP")
-            arl = ds.Tables(0).Rows(0).Item("CODARL")
-            sql = "SELECT TOP 1 NOMBRE_EPS FROM " & database & "..EPSS WHERE EPS = " &
-                "(SELECT CODEPS FROM " & database & "..HISTORICO_EPSS WHERE NUM_IDENTIFICACION_EMPLEADO = '" &
-                numIdentificacion & "' AND '" & fecInicia.ToString("yyyy-MM-dd") & "' >= FECHA_INICIAL AND ' " &
-                fecFinal.ToString("yyyy-MM-dd") & "' <= FECHA_FINAL )"
-            ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count <> 0 Then
-                eps = ds.Tables(0).Rows(0).Item("NOMBRE_EPS").ToString
-            Else
-                eps = "No encontrada"
+
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@NUMRAD", Session("numRadicado")))
+
+            ds = cls.EjecutarSPConResultado("SP_DetalleRadicacion", parametros)
+
+
+            If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                reportarError("No se encontró información de la radicación.")
+                Exit Sub
             End If
-            sql = "SELECT TOP 1 NOMBRE_AFP FROM " & database & "..AFPS " &
-                " WHERE AFP ='" & afp & "'"
-            ds = cls.CrearDS(sql)
-            afp = ds.Tables(0).Rows(0).Item("NOMBRE_AFP").ToString
-            sql = "SELECT TOP 1 NOMBRE_ARL FROM " & database & "..ARLS " &
-                " WHERE ARL ='" & arl & "'"
-            ds = cls.CrearDS(sql)
-            arl = ds.Tables(0).Rows(0).Item("NOMBRE_ARL").ToString
-            sql = "SELECT TOP 1 DOCUMENTO_ANEXO FROM " & database & "..RADICACIONES_DOCUMENTOS_ANEXOS " &
-                " WHERE NO_RADICACION ='" & numRad & "'"
-            ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count <> 0 Then
-                documentos = ds.Tables(0).Rows(0).Item("DOCUMENTO_ANEXO").ToString
+
+            Dim row As DataRow = ds.Tables(0).Rows(0)
+
+            Dim numRad As String = row("NUMRAD").ToString()
+            Dim numRadicado As String = row("NO_RADICACION").ToString()
+            Dim nitEmpresa As String = row("NIT").ToString()
+            Dim numIdentificacion As String = row("NUMERO_IDENTIFICACION").ToString()
+            Dim nombre As String = If(IsDBNull(row("APELLIDOS_NOMBRES")), "", row("APELLIDOS_NOMBRES").ToString())
+            Dim fecFF As Date = CDate(row("FECHA_RECEPCION"))
+            Dim fecRecEmp As Date = CDate(row("FECRECEMP"))
+            Dim fecInicia As Date = CDate(row("FECHA_INICIO_INCAPACIDAD"))
+            Dim fecFinal As Date = CDate(row("FECHA_FIN_INCAPACIDAD"))
+            Dim diasIncapacidad As String = row("DIAS_INCAPACIDAD").ToString()
+            Dim fecCausacion As Date = CDate(row("FECCAU"))
+            Dim diagnostico As String = If(IsDBNull(row("DIAGNOSTICO_DESCRIPCION")), "", row("DIAGNOSTICO_DESCRIPCION").ToString())
+            Dim origenEnfermedad As String = row("ORIGEN_ENFERMEDAD").ToString()
+            Dim tipoContingencia As String = row("TIPO_CONTINGENCIA").ToString()
+            Dim tipoAtencion As String = row("TIPO_ATENCION").ToString()
+            Dim tramite As String = row("TRAMITE").ToString()
+            Dim prorroga As String = row("PRORGA").ToString()
+            Dim numIdentiMedico As String = row("TXTMEDNUMIDE").ToString()
+            Dim nombreMedico As String = row("TXTMEDNOM").ToString()
+            Dim rmMedico As String = row("TXTMEDRM").ToString()
+            Dim telMedico As String = row("TXTMEDTELCTO").ToString()
+            Dim numIncapEps As String = row("TXTNUMINCEPS").ToString()
+            Dim observaciones As String = row("OBSERV").ToString()
+            Dim valorIncap As String = row("VALINC").ToString()
+            Dim numDocumentos As String = row("TOTAL_DOCUMENTOS_ENTREGADOS").ToString()
+            Dim estadoIncapacidad As String = row("ESTADO_INCAPACIDAD").ToString()
+            Dim fecIncEps As Date = If(IsDBNull(row("FECINCEPS")), Date.MinValue, CDate(row("FECINCEPS")))
+            Dim fecCamSistem As Date = If(IsDBNull(row("FECACTEST")), Date.MinValue, CDate(row("FECACTEST")))
+
+
+            Dim eps As String = "No encontrada"
+            If ds.Tables.Count > 1 AndAlso ds.Tables(1).Rows.Count > 0 Then
+                eps = ds.Tables(1).Rows(0)("NOMBRE_EPS").ToString()
+            End If
+            Dim afp As String = ""
+            If ds.Tables.Count > 2 AndAlso ds.Tables(2).Rows.Count > 0 Then
+                afp = ds.Tables(2).Rows(0)("NOMBRE_AFP").ToString()
+            End If
+
+            Dim arl As String = ""
+            If ds.Tables.Count > 3 AndAlso ds.Tables(3).Rows.Count > 0 Then
+                arl = ds.Tables(3).Rows(0)("NOMBRE_ARL").ToString()
+            End If
+
+            If ds.Tables.Count > 4 AndAlso ds.Tables(4).Rows.Count > 0 Then
+                Dim documentos As String = ds.Tables(4).Rows(0)("DOCUMENTO_ANEXO").ToString()
                 Dim numDocus As String() = documentos.Split(New Char() {","c}, StringSplitOptions.RemoveEmptyEntries)
                 For Each docu As String In numDocus
                     Select Case docu
-                        Case "1"
-                            Me.checkIncapacidad.Checked = True
-                        Case "2"
-                            Me.checkHisClinica.Checked = True
-                        Case "3"
-                            Me.checkFotocCedula.Checked = True
-                        Case "4"
-                            Me.checkCerRecNacido.Checked = True
-                        Case "5"
-                            Me.checkRegCivNacido.Checked = True
-                        Case "7"
-                            Me.checkOtros.Checked = True
+                        Case "1" : Me.checkIncapacidad.Checked = True
+                        Case "2" : Me.checkHisClinica.Checked = True
+                        Case "3" : Me.checkFotocCedula.Checked = True
+                        Case "4" : Me.checkCerRecNacido.Checked = True
+                        Case "5" : Me.checkRegCivNacido.Checked = True
+                        Case "7" : Me.checkOtros.Checked = True
                     End Select
                 Next
             End If
-            sql = "SELECT DIADES FROM " & database & "..DIAGNOSTICOS" &
-                            " WHERE DIAGNOSTICO = '" & diagnostico & "'"
-            ds = cls.CrearDS(sql)
-            diagnostico = ds.Tables(0).Rows(0)("DIADES").ToString()
-            sql = "SELECT DESCRIPCION_ORIGEN_ENFERMEDAD " &
-                  "FROM " & database & "..ORIGEN_ENFERMEDADES " &
-                  "WHERE ORIGEN_ENFERMEDAD IN ('1','2') " &
-                  "ORDER BY " &
-                  " CASE WHEN ORIGEN_ENFERMEDAD = '" & origenEnfermedad & "' THEN 0 ELSE 1 END, " &
-                  " DESCRIPCION_ORIGEN_ENFERMEDAD"
-            ds = cls.CrearDS(sql)
-            Me.ddlOriEnfermedad.DataSource = ds
-            Me.ddlOriEnfermedad.DataTextField = "DESCRIPCION_ORIGEN_ENFERMEDAD"
-            Me.ddlOriEnfermedad.DataBind()
-            If tipoContingencia = "1" Or tipoContingencia = "4" Or tipoContingencia = "5" Or tipoContingencia = "6" Then
-                sql = "SELECT DESCRIPCION_TIPO_CONTINGENCIA " &
-                  "FROM " & database & "..TIPOS_CONTINGENCIAS " &
-                  "WHERE TIPO_CONTINGENCIA IN ('1','4','5','6') " &
-                  "ORDER BY " &
-                  "  CASE WHEN TIPO_CONTINGENCIA = '" & tipoContingencia & "' THEN 0 ELSE 1 END, " &
-                  "  DESCRIPCION_TIPO_CONTINGENCIA"
-                ds = cls.CrearDS(sql)
-                Me.ddlTipoContin.DataSource = ds
-                Me.ddlTipoContin.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
-                Me.ddlTipoContin.DataBind()
-                If tipoContingencia = "5" Then
-                    sql = "SELECT DESCRIPCION_TRAMITE " &
-                          "FROM " & database & "..TRAMITES " &
-                          "WHERE TRAMITE IN ('2') " &
-                          "ORDER BY " &
-                          " CASE WHEN TRAMITE = '" & tramite & "' THEN 0 ELSE 1 END, " &
-                          " DESCRIPCION_TRAMITE"
-                    ds = cls.CrearDS(sql)
-                    Me.ddlTramite.DataSource = ds
-                    Me.ddlTramite.DataTextField = "DESCRIPCION_TRAMITE"
-                    Me.ddlTramite.DataBind()
-                ElseIf tipoContingencia = "6" Then
-                    sql = "SELECT DESCRIPCION_TRAMITE " &
-                          "FROM " & database & "..TRAMITES " &
-                          "WHERE TRAMITE IN ('3') " &
-                          "ORDER BY " &
-                          " CASE WHEN TRAMITE = '" & tramite & "' THEN 0 ELSE 1 END, " &
-                          " DESCRIPCION_TRAMITE"
-                    ds = cls.CrearDS(sql)
-                    Me.ddlTramite.DataSource = ds
-                    Me.ddlTramite.DataTextField = "DESCRIPCION_TRAMITE"
-                    Me.ddlTramite.DataBind()
-                ElseIf tipoContingencia = "1" Or tipoContingencia = "4" Then
-                    sql = "SELECT DESCRIPCION_TRAMITE " &
-                          "FROM " & database & "..TRAMITES " &
-                          "WHERE TRAMITE IN ('1') " &
-                          "ORDER BY " &
-                          " CASE WHEN TRAMITE = '" & tramite & "' THEN 0 ELSE 1 END, " &
-                          " DESCRIPCION_TRAMITE"
-                    ds = cls.CrearDS(sql)
-                    Me.ddlTramite.DataSource = ds
-                    Me.ddlTramite.DataTextField = "DESCRIPCION_TRAMITE"
-                    Me.ddlTramite.DataBind()
-                End If
-            ElseIf tipoContingencia = "2" Or tipoContingencia = "3" Then
-                sql = "SELECT DESCRIPCION_TIPO_CONTINGENCIA " &
-                  "FROM " & database & "..TIPOS_CONTINGENCIAS " &
-                  "WHERE TIPO_CONTINGENCIA IN ('2','3') " &
-                  "ORDER BY " &
-                  "  CASE WHEN TIPO_CONTINGENCIA = '" & tipoContingencia & "' THEN 0 ELSE 1 END, " &
-                  "  DESCRIPCION_TIPO_CONTINGENCIA"
-                ds = cls.CrearDS(sql)
-                Me.ddlTipoContin.DataSource = ds
-                Me.ddlTipoContin.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
-                Me.ddlTipoContin.DataBind()
-                sql = "SELECT DESCRIPCION_TRAMITE " &
-                      "FROM " & database & "..TRAMITES " &
-                      "WHERE TRAMITE IN ('1') " &
-                      "ORDER BY " &
-                      " CASE WHEN TRAMITE = '" & tramite & "' THEN 0 ELSE 1 END, " &
-                      " DESCRIPCION_TRAMITE"
-                ds = cls.CrearDS(sql)
-                Me.ddlTramite.DataSource = ds
-                Me.ddlTramite.DataTextField = "DESCRIPCION_TRAMITE"
-                Me.ddlTramite.DataBind()
-            End If
-            sql = "SELECT DESCRIPCION_TIPO_ATENCION " &
-                  "FROM " & database & "..TIPOS_ATENCION " &
-                  "WHERE TIPO_ATENCION IN ('1','2') " &
-                  "ORDER BY " &
-                  " CASE WHEN TIPO_ATENCION = '" & tipoAtencion & "' THEN 0 ELSE 1 END, " &
-                  " DESCRIPCION_TIPO_ATENCION"
-            ds = cls.CrearDS(sql)
-            Me.ddlTipoAte.DataSource = ds
-            Me.ddlTipoAte.DataTextField = "DESCRIPCION_TIPO_ATENCION"
-            Me.ddlTipoAte.DataBind()
-            sql = "SELECT TOP 1 FECACTEST FROM " & database & "..RTAEPS" &
-                    " WHERE NUMRAD = '" & numRad & "'"
-            dsDos = cls.CrearDS(sql)
-            fecCamSistem = CDate(dsDos.Tables(0).Rows(0)("FECACTEST").ToString())
+            CargarCatalogosDetalle(origenEnfermedad, tipoContingencia, tipoAtencion, tramite)
             Me.txtNumRadicado.Text = numRadicado
             Me.txtNit.Text = nitEmpresa
             Me.txtNumIdentificacion.Text = numIdentificacion
@@ -2092,7 +1961,9 @@ Public Class RegistrarIncapacidades
             Me.txtFecFinal.Text = fecFinal.ToString("yyyy-MM-dd")
             Me.txtDiasInc.Text = diasIncapacidad
             Me.txtFecCausacion.Text = fecCausacion.ToString("yyyy-MM-dd")
-            Me.txtFecCamSis.Text = fecCamSistem.ToString("yyyy-MM-dd")
+            If fecCamSistem <> Date.MinValue Then
+                Me.txtFecCamSis.Text = fecCamSistem.ToString("yyyy-MM-dd")
+            End If
             Me.ddlDiagnostico.Text = diagnostico
             Me.txtEps.Text = eps
             Me.txtAfp.Text = afp
@@ -2111,7 +1982,7 @@ Public Class RegistrarIncapacidades
             Me.hdfEstadoIncapacidad.Value = estadoIncapacidad
             If estadoIncapacidad = "1" Then
                 Me.txtFecRadEps.Text = ""
-            Else
+            ElseIf fecIncEps <> Date.MinValue Then
                 Me.txtFecRadEps.Text = fecIncEps.ToString("yyyy-MM-dd")
             End If
             Me.btnRegistrar.Text = "Registrar"
@@ -2120,109 +1991,130 @@ Public Class RegistrarIncapacidades
             Me.txtNumIdentificacion.Enabled = False
             Me.txtNumIncEps.Enabled = True
             Me.txtFecRadEps.Enabled = True
-            If Request.QueryString.Item("tramite") = "devuelta" Then
-                sql = "SELECT DESDEV FROM " & database & "..TIPOSDEV "
-                ds = cls.CrearDS(sql)
-                Me.ddlCausalDevol.DataSource = ds
-                Me.ddlCausalDevol.DataTextField = "DESDEV"
-                Me.ddlCausalDevol.DataBind()
-            ElseIf Request.QueryString.Item("tramite") = "rechazada" Then
-                sql = "SELECT DESREC FROM " & database & "..TIPOSREC "
-                ds = cls.CrearDS(sql)
-                Me.ddlCausalRechazo.DataSource = ds
-                Me.ddlCausalRechazo.DataTextField = "DESREC"
-                Me.ddlCausalRechazo.DataBind()
-            ElseIf Request.QueryString.Item("tramite") = "autorizaSinPago" Then
-            ElseIf Request.QueryString.Item("tramite") = "listadoPagos" Then
-                sql = "SELECT TOP 1 * FROM " & database & "..RTAEPS" &
-                    " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
-                ds = cls.CrearDS(sql)
-                If ds.Tables(0).Rows.Count <> 0 Then
-                    Me.txtNumDiasRec.Text = ds.Tables(0).Rows(0)("NUMDIAREC").ToString()
-                    Me.txtValorAprobado.Text = ds.Tables(0).Rows(0)("VALAPR").ToString()
-                    Me.txtNumAutPago.Text = ds.Tables(0).Rows(0)("NUMAUTPAG").ToString()
-                    If ds.Tables(0).Rows(0).Item("FECCOB").ToString <> "" Then
-                        Me.txtFechaCobro.Text = CDate(ds.Tables(0).Rows(0).Item("FECCOB")).ToString("yyyy-MM-dd")
-                    End If
-                    Me.txtObservacionesTres.Text = ds.Tables(0).Rows(0)("OBSERV").ToString()
-                End If
-                sql = "SELECT *" &
-                    " FROM " & database & "..HISPAGOS " &
-                    " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
-                ds = cls.CrearDS(sql)
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertenciaDos("No existe ningún pago en la incapacidad: " & Me.hdfNumRadicado.Value)
-                End If
-                grdConfi.DataSource = ds
-                grdConfi.DataBind()
-            ElseIf Request.QueryString.Item("tramite") = "listadoPagosTotales" Then
-                sql = " SELECT SUM(NUMDIAREC) AS NUMDIAREC,SUM(VALAPR) AS VALAPR FROM " & database & "..HISPAGOS " &
-                    " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
-                ds = cls.CrearDS(sql)
-                Me.txtNumDiasRec.Text = ds.Tables(0).Rows(0)("NUMDIAREC").ToString()
-                Me.txtValorAprobado.Text = ds.Tables(0).Rows(0)("VALAPR").ToString()
-                sql = "SELECT TOP 1 * FROM " & database & "..RTAEPS" &
-                    " WHERE NUMRAD = '" & Session("numRadicado") & "'"
-                ds = cls.CrearDS(sql)
-                If ds.Tables(0).Rows.Count <> 0 Then
-                    Me.txtNumAutPago.Text = ds.Tables(0).Rows(0)("NUMAUTPAG").ToString()
-                    If ds.Tables(0).Rows(0).Item("FECCOB").ToString <> "" Then
-                        Me.txtFechaCobro.Text = CDate(ds.Tables(0).Rows(0).Item("FECCOB")).ToString("yyyy-MM-dd")
-                    End If
-                    Me.txtNumDiasRec.Text = ds.Tables(0).Rows(0)("NUMDIAREC").ToString()
-                    Me.txtValorAprobado.Text = ds.Tables(0).Rows(0)("VALAPR").ToString()
-                    Me.txtObservacionesTres.Text = ds.Tables(0).Rows(0)("OBSERV").ToString()
-                    Me.txtNumComproPago.Text = ds.Tables(0).Rows(0)("NUMCOMPAG").ToString()
-                    If ds.Tables(0).Rows(0).Item("FECPAG").ToString <> "" Then
-                        Me.txtFechaPagoLis.Text = CDate(ds.Tables(0).Rows(0).Item("FECPAG")).ToString("yyyy-MM-dd")
-                    End If
-                End If
-                sql = "SELECT *" &
-                    " FROM " & database & "..HISPAGOS " &
-                    " WHERE NUMRAD = '" & Session("numRadicado") & "'"
-                ds = cls.CrearDS(sql)
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertenciaDos("No existe ningún pago en la incapacidad: " & Me.hdfNumRadicado.Value)
-                End If
-                grdConfi.DataSource = ds
-                grdConfi.DataBind()
-            ElseIf Request.QueryString.Item("tramite") = "listadoAutorizadasSinPago" Then
-                sql = "SELECT TOP 1 *" &
-                    " FROM " & database & "..RTAEPS " &
-                    " WHERE NUMRAD = '" & Session("numRadicado") & "'"
-                ds = cls.CrearDS(sql)
-                Me.txtObservacionesTres.Text = ds.Tables(0).Rows(0)("OBSERV").ToString()
-            ElseIf Request.QueryString.Item("tramite") = "listadoEliminadas" Or Request.QueryString.Item("tramite") = "eliminar" Then
-                sql = "SELECT TOP 1 * FROM " & database & "..RTAEPS" &
-                    " WHERE NUMRAD = '" & Session("numRadicado") & "'"
-                ds = cls.CrearDS(sql)
-                If ds.Tables(0).Rows.Count <> 0 Then
-                    Me.txtNumAutPago.Text = ds.Tables(0).Rows(0)("NUMAUTPAG").ToString()
-                    If ds.Tables(0).Rows(0).Item("FECCOB").ToString <> "" Then
-                        Me.txtFechaCobro.Text = CDate(ds.Tables(0).Rows(0).Item("FECCOB")).ToString("yyyy-MM-dd")
-                    End If
-                    Me.txtNumDiasRec.Text = ds.Tables(0).Rows(0)("NUMDIAREC").ToString()
-                    Me.txtValorAprobado.Text = ds.Tables(0).Rows(0)("VALAPR").ToString()
-                    Me.txtObservacionesTres.Text = ds.Tables(0).Rows(0)("OBSERV").ToString()
-                    Me.txtNumComproPago.Text = ds.Tables(0).Rows(0)("NUMCOMPAG").ToString()
-                    If ds.Tables(0).Rows(0).Item("FECPAG").ToString <> "" Then
-                        Me.txtFechaPagoLis.Text = CDate(ds.Tables(0).Rows(0).Item("FECPAG")).ToString("yyyy-MM-dd")
-                    End If
-                End If
-                sql = "SELECT *" &
-                    " FROM " & database & "..HISPAGOS " &
-                    " WHERE NUMRAD = '" & Session("numRadicado") & "'"
-                ds = cls.CrearDS(sql)
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertenciaDos("No existe ningún pago en la incapacidad: " & Me.hdfNumRadicado.Value)
-                End If
-                grdConfi.DataSource = ds
-                grdConfi.DataBind()
-            ElseIf Request.QueryString.Item("tramite") = "listadoIncapTotales" Then
-                Me.txtNumRadicado.Enabled = True
-            End If
+            ProcesarTramiteEspecifico(row)
+
         Catch ex As Exception
             reportarError(ex.Message)
+        End Try
+    End Sub
+    Private Sub CargarCatalogosDetalle(origenEnf As String, tipoCont As String, tipoAte As String, tram As String)
+        Try
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Clear()
+            parametros.Add(New SqlParameter("@TipoCatalogo", "ORIGEN_ENFERMEDAD"))
+            parametros.Add(New SqlParameter("@OrigenEnfermedad", Convert.ToInt32(origenEnf)))
+            Dim dsOrigen = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
+            Me.ddlOriEnfermedad.DataSource = dsOrigen
+            Me.ddlOriEnfermedad.DataTextField = "DESCRIPCION_ORIGEN_ENFERMEDAD"
+            Me.ddlOriEnfermedad.DataBind()
+
+            If tipoCont = "1" Or tipoCont = "4" Or tipoCont = "5" Or tipoCont = "6" Then
+                parametros.Clear()
+                parametros.Add(New SqlParameter("@TipoCatalogo", "TIPO_CONTINGENCIA_GRUPO1"))
+                parametros.Add(New SqlParameter("@TipoContingencia", Convert.ToInt32(tipoCont)))
+                Dim dsCont = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
+                Me.ddlTipoContin.DataSource = dsCont
+                Me.ddlTipoContin.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
+                Me.ddlTipoContin.DataBind()
+
+                Dim tipoTramite As String = "TRAMITE_TIPO1"
+                If tipoCont = "5" Then tipoTramite = "TRAMITE_TIPO2"
+                If tipoCont = "6" Then tipoTramite = "TRAMITE_TIPO3"
+
+                parametros.Clear()
+                parametros.Add(New SqlParameter("@TipoCatalogo", tipoTramite))
+                parametros.Add(New SqlParameter("@Tramite", Convert.ToInt32(tram)))
+                Dim dsTram = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
+                Me.ddlTramite.DataSource = dsTram
+                Me.ddlTramite.DataTextField = "DESCRIPCION_TRAMITE"
+                Me.ddlTramite.DataBind()
+
+            ElseIf tipoCont = "2" Or tipoCont = "3" Then
+                parametros.Clear()
+                parametros.Add(New SqlParameter("@TipoCatalogo", "TIPO_CONTINGENCIA_GRUPO2"))
+                parametros.Add(New SqlParameter("@TipoContingencia", Convert.ToInt32(tipoCont)))
+                Dim dsCont = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
+                Me.ddlTipoContin.DataSource = dsCont
+                Me.ddlTipoContin.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
+                Me.ddlTipoContin.DataBind()
+
+                parametros.Clear()
+                parametros.Add(New SqlParameter("@TipoCatalogo", "TRAMITE_TIPO1"))
+                parametros.Add(New SqlParameter("@Tramite", Convert.ToInt32(tram)))
+                Dim dsTram = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
+                Me.ddlTramite.DataSource = dsTram
+                Me.ddlTramite.DataTextField = "DESCRIPCION_TRAMITE"
+                Me.ddlTramite.DataBind()
+            End If
+
+            ' Cargar Tipo de Atención
+            parametros.Clear()
+            parametros.Add(New SqlParameter("@TipoCatalogo", "TIPO_ATENCION"))
+            parametros.Add(New SqlParameter("@TipoAtencion", Convert.ToInt32(tipoAte)))
+            Dim dsAte = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
+            Me.ddlTipoAte.DataSource = dsAte
+            Me.ddlTipoAte.DataTextField = "DESCRIPCION_TIPO_ATENCION"
+            Me.ddlTipoAte.DataBind()
+
+        Catch ex As Exception
+            reportarError("Error cargando catálogos: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Sub ProcesarTramiteEspecifico(mainRow As DataRow)
+        Try
+            Dim tramite As String = Request.QueryString.Item("tramite")
+            Dim parametros As New List(Of SqlParameter)()
+
+            Select Case tramite
+                Case "devuelta"
+                    parametros.Clear()
+                    parametros.Add(New SqlParameter("@TipoCatalogo", "CAUSALES_DEVOLUCION"))
+                    Dim dsDev = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
+                    Me.ddlCausalDevol.DataSource = dsDev
+                    Me.ddlCausalDevol.DataTextField = "DESDEV"
+                    Me.ddlCausalDevol.DataBind()
+
+                Case "rechazada"
+                    parametros.Clear()
+                    parametros.Add(New SqlParameter("@TipoCatalogo", "CAUSALES_RECHAZO"))
+                    Dim dsRec = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
+                    Me.ddlCausalRechazo.DataSource = dsRec
+                    Me.ddlCausalRechazo.DataTextField = "DESREC"
+                    Me.ddlCausalRechazo.DataBind()
+
+                Case "listadoPagos", "listadoPagosTotales", "listadoEliminadas", "eliminar"
+                    If Not IsDBNull(mainRow("NUMDIAREC")) Then Me.txtNumDiasRec.Text = mainRow("NUMDIAREC").ToString()
+                    If Not IsDBNull(mainRow("VALAPR")) Then Me.txtValorAprobado.Text = mainRow("VALAPR").ToString()
+                    If Not IsDBNull(mainRow("NUMAUTPAG")) Then Me.txtNumAutPago.Text = mainRow("NUMAUTPAG").ToString()
+                    If Not IsDBNull(mainRow("FECCOB")) AndAlso mainRow("FECCOB").ToString() <> "" Then
+                        Me.txtFechaCobro.Text = CDate(mainRow("FECCOB")).ToString("yyyy-MM-dd")
+                    End If
+                    If Not IsDBNull(mainRow("OBSERV_RTAEPS")) Then Me.txtObservacionesTres.Text = mainRow("OBSERV_RTAEPS").ToString()
+                    If Not IsDBNull(mainRow("NUMCOMPAG")) Then Me.txtNumComproPago.Text = mainRow("NUMCOMPAG").ToString()
+                    If Not IsDBNull(mainRow("FECPAG")) AndAlso mainRow("FECPAG").ToString() <> "" Then
+                        Me.txtFechaPagoLis.Text = CDate(mainRow("FECPAG")).ToString("yyyy-MM-dd")
+                    End If
+
+                    If ds.Tables.Count > 5 Then
+                        If ds.Tables(5).Rows.Count = 0 Then
+                            reportarAdvertenciaDos("No existe ningún pago en la incapacidad: " & Me.hdfNumRadicado.Value)
+                        End If
+                        grdConfi.DataSource = ds.Tables(5)
+                        grdConfi.DataBind()
+                    End If
+
+                Case "listadoAutorizadasSinPago"
+                    If Not IsDBNull(mainRow("OBSERV_RTAEPS")) Then
+                        Me.txtObservacionesTres.Text = mainRow("OBSERV_RTAEPS").ToString()
+                    End If
+
+                Case "listadoIncapTotales"
+                    Me.txtNumRadicado.Enabled = True
+            End Select
+
+        Catch ex As Exception
+            reportarError("Error procesando trámite: " & ex.Message)
         End Try
     End Sub
     Private Sub cargarDetalleRegNueEmpl()

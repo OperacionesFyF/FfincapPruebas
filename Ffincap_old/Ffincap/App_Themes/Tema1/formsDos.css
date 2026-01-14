@@ -148,13 +148,14 @@
 
 .errorImg {
     height: 27px;
-    width: 27px;
+    width: 60px;
 }
 
 .errorModificado,
 .advertenciaModificado,
 .exitoModificado {
     width: 100%;
+    max-width: 800px; /* Puedes ajustar este valor según necesites */
     display: inline-block;
     font-family: Verdana;
     font-size: x-small;
@@ -162,8 +163,13 @@
     vertical-align: middle;
     padding-top: 5px;
     padding-bottom: 5px;
-    height: 15px;
+    padding-left: 10px;
+    padding-right: 10px;
+    height: auto;
+    min-height: 15px;
     align-items: center;
+    margin: 5px auto; 
+    text-align: left;
 }
 
 .errorModificado {

@@ -48,10 +48,7 @@
                     <asp:Label ID="lblBusFecFF" runat="server" Text="Fecha F&F:" CssClass="SeguFijoLabel" />
                     <asp:TextBox ID="txtBusFecFF" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="140px" />
                 </td>          
-                <td>
-                    <asp:Label ID="lblEstado" runat="server" Text="Estado:" CssClass="SeguFijoLabel" />
-                    <asp:DropDownList ID="ddlEstados" runat="server" CssClass="textBoxDatosIngreso" Width="100px"></asp:DropDownList>
-                </td>
+            
                 <td>
                     <asp:Label ID="lblEPS" runat="server" Text="EPS:" CssClass="SeguFijoLabel" />
                     <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso" Width="100px"></asp:DropDownList>

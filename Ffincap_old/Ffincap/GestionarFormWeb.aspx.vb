@@ -48,218 +48,84 @@ Public Class GestionarFormWeb
 #Region "Acciones objetos"
     Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         Try
+
             If String.IsNullOrWhiteSpace(txtFecDesde.Text) OrElse String.IsNullOrWhiteSpace(txtFecHasta.Text) Then
                 Throw New Exception("Debe ingresar un rango de fechas válido.")
             End If
-            Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+
             Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
             Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
-            Dim nit As String = ""
-            Using cn As New SqlConnection(connectionString)
-                cn.Open()
-                Using cmd As New SqlCommand("SELECT NIT FROM EMPRESAS WHERE CODEMP=@CODEMP", cn)
-                    cmd.Parameters.Add("@CODEMP", SqlDbType.VarChar, 20).Value = Session("empresa").ToString()
-                    Dim r = cmd.ExecuteScalar()
-                    If r Is Nothing Then Throw New Exception("No se encontró el NIT de la empresa.")
-                    nit = r.ToString()
-                End Using
-            End Using
-            Using cn As New SqlConnection(connectionString)
-                cn.Open()
-                Using cmdDelete As New SqlCommand("
-                DELETE FROM RADICACIONES_RESULTADO_CARGA
-                WHERE NIT = @NIT
-                  AND (CONVERT(DATE, FECHA_RECEPCION) < @FechaIni 
-                       OR CONVERT(DATE, FECHA_RECEPCION) > @FechaFin)", cn)
-                    cmdDelete.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
-                    cmdDelete.Parameters.Add("@FechaIni", SqlDbType.Date).Value = fechaIniSelec
-                    cmdDelete.Parameters.Add("@FechaFin", SqlDbType.Date).Value = fechaFinSelec
-                    Dim registrosEliminados As Integer = cmdDelete.ExecuteNonQuery()
-                    If registrosEliminados > 0 Then
-                        reportarExito($"Se eliminaron {registrosEliminados} registros fuera del rango de fechas.")
-                    End If
-                End Using
-            End Using
-            Dim dtFormularios As New DataTable()
-            Using cn As New SqlConnection(connectionString)
-                Using cmd As New SqlCommand("
-            SELECT *
-            FROM RADICACIONES_FORMULARIOS
-            WHERE CONVERT(DATE, FEC_RADICACION_SIST) BETWEEN @FechaIni AND @FechaFin
-              AND NIT = @NIT", cn)
-                    cmd.Parameters.Add("@FechaIni", SqlDbType.Date).Value = fechaIniSelec
-                    cmd.Parameters.Add("@FechaFin", SqlDbType.Date).Value = fechaFinSelec
-                    cmd.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
-                    Using da As New SqlDataAdapter(cmd)
-                        da.Fill(dtFormularios)
-                    End Using
-                End Using
-            End Using
-            If dtFormularios.Rows.Count = 0 Then
-                reportarError("No se encontraron registros.")
-                Exit Sub
+
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@CODEMP", Session("empresa").ToString()))
+            parametros.Add(New SqlParameter("@FechaInicio", fechaIniSelec))
+            parametros.Add(New SqlParameter("@FechaFin", fechaFinSelec))
+            parametros.Add(New SqlParameter("@Usuario", Session("usuario").ToString()))
+
+
+            ds = cls.EjecutarSPConResultado("SP_GestionarHusi", parametros)
+
+            If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                Dim stats As DataRow = ds.Tables(0).Rows(0)
+
+                Dim registrosEliminados As Integer = CInt(stats("RegistrosEliminados"))
+                Dim registrosInsertados As Integer = CInt(stats("RegistrosInsertados"))
+                Dim registrosYaExistian As Integer = CInt(stats("RegistrosYaExistian"))
+                Dim registrosDuplicados As Integer = CInt(stats("RegistrosDuplicados"))
+                Dim registrosEmpleadoNoExiste As Integer = CInt(stats("RegistrosEmpleadoNoExiste"))
+
+                Dim mensaje As New System.Text.StringBuilder()
+
+                If registrosEliminados > 0 Then
+                    mensaje.AppendLine($" Se eliminaron {registrosEliminados} registros fuera del rango de fechas.")
+                End If
+
+                If registrosInsertados > 0 Then
+                    mensaje.AppendLine($" {registrosInsertados} registros insertados correctamente.")
+                End If
+
+                If registrosYaExistian > 0 Then
+                    mensaje.AppendLine($"{registrosYaExistian} registros ya existían.")
+                End If
+
+                If registrosDuplicados > 0 Then
+                    mensaje.AppendLine($" {registrosDuplicados} registros duplicados.")
+                End If
+
+                If registrosEmpleadoNoExiste > 0 Then
+                    mensaje.AppendLine($"{registrosEmpleadoNoExiste} registros con empleado no existente.")
+                End If
+
+                If mensaje.Length > 0 Then
+                    reportarExito(mensaje.ToString())
+                End If
             End If
-            Dim totalInsertados As Integer = 0
-            Using cn As New SqlConnection(connectionString)
-                cn.Open()
-                For Each row As DataRow In dtFormularios.Rows
-                    Using cmdExiste As New SqlCommand("
-                SELECT 1
-                FROM RADICACIONES_RESULTADO_CARGA
-                WHERE NO_RADICACION=@NR AND NIT=@NIT", cn)
-                        cmdExiste.Parameters.Add("@NR", SqlDbType.VarChar, 20).Value = row("NUM_RADICACION_WEB").ToString()
-                        cmdExiste.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
-                        If cmdExiste.ExecuteScalar() IsNot Nothing Then Continue For
-                    End Using
-                    Dim estadoCarga As String = "OK"
-                    Using cmdDupIgual As New SqlCommand("
-                SELECT 1 
-                FROM RADICACIONES
-                WHERE NUMERO_IDENTIFICACION=@ID
-                  AND FECHA_INICIO_INCAPACIDAD=@FI
-                  AND FECHA_FIN_INCAPACIDAD=@FF
-                  AND NO_RADICACION=@NR
-                  AND FECHA_RECEPCION = @FECRE 
-                  AND NIT=@NIT", cn)
-                        cmdDupIgual.Parameters.Add("@ID", SqlDbType.VarChar, 20).Value = row("NUMERO_IDENTIFICACION").ToString()
-                        cmdDupIgual.Parameters.Add("@FI", SqlDbType.Date).Value = row("FECHA_INICIA_INCAP")
-                        cmdDupIgual.Parameters.Add("@FF", SqlDbType.Date).Value = row("FECHA_FINAL_INCAP")
-                        cmdDupIgual.Parameters.Add("@FECRE", SqlDbType.Date).Value = row("FEC_RADICACION_SIST")
-                        cmdDupIgual.Parameters.Add("@NR", SqlDbType.VarChar, 20).Value = row("NUM_RADICACION_WEB").ToString()
-                        cmdDupIgual.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
-                        If cmdDupIgual.ExecuteScalar() IsNot Nothing Then
-                            estadoCarga = "Ya fue ingresada"
-                        End If
-                    End Using
-                    If estadoCarga = "OK" Then
-                        Using cmdDup As New SqlCommand("
-                    SELECT 1 
-                    FROM RADICACIONES
-                    WHERE NUMERO_IDENTIFICACION=@ID
-                      AND FECHA_INICIO_INCAPACIDAD=@FI
-                      AND FECHA_FIN_INCAPACIDAD=@FF
-                      AND NO_RADICACION=@NR
-                      AND FECHA_RECEPCION <> @FECRE 
-                      AND NIT=@NIT", cn)
-                            cmdDup.Parameters.Add("@ID", SqlDbType.VarChar, 20).Value = row("NUMERO_IDENTIFICACION").ToString()
-                            cmdDup.Parameters.Add("@FI", SqlDbType.Date).Value = row("FECHA_INICIA_INCAP")
-                            cmdDup.Parameters.Add("@FF", SqlDbType.Date).Value = row("FECHA_FINAL_INCAP")
-                            cmdDup.Parameters.Add("@FECRE", SqlDbType.Date).Value = row("FEC_RADICACION_SIST")
-                            cmdDup.Parameters.Add("@NR", SqlDbType.VarChar, 20).Value = row("NUM_RADICACION_WEB").ToString()
-                            cmdDup.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
-                            If cmdDup.ExecuteScalar() IsNot Nothing Then
-                                estadoCarga = "DUPLICADA"
-                            End If
-                        End Using
-                    End If
-                    If estadoCarga = "OK" Then
-                        Using cmdEmp As New SqlCommand("
-                    SELECT 1
-                    FROM EMPLEADO
-                    WHERE NUMERO_IDENTIFICACION=@ID
-                      AND NIT_EMPRESA=@NIT", cn)
-                            cmdEmp.Parameters.Add("@ID", SqlDbType.VarChar, 20).Value = row("NUMERO_IDENTIFICACION").ToString()
-                            cmdEmp.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
-                            If cmdEmp.ExecuteScalar() Is Nothing Then
-                                estadoCarga = "EMPLEADO NO EXISTE"
-                            End If
-                        End Using
-                    End If
-                    Dim dias, origen, contingencia, atencion, tramite, totalDocs As Integer
-                    Integer.TryParse(row("DIAS_INCAPACIDAD").ToString(), dias)
-                    Integer.TryParse(row("ORIGEN_ENFERMEDAD").ToString(), origen)
-                    Integer.TryParse(row("TIPO_CONTINGENCIA").ToString(), contingencia)
-                    Integer.TryParse(row("TIPO_ATENCION").ToString(), atencion)
-                    Integer.TryParse(row("TRAMITE").ToString(), tramite)
-                    Integer.TryParse(row("TOTAL_DOC_ENTREGADOS").ToString(), totalDocs)
-                    Using cmdIns As New SqlCommand("
-                INSERT INTO RADICACIONES_RESULTADO_CARGA (
-                    NO_RADICACION, NIT, NUMERO_IDENTIFICACION,
-                    FECRECEMP, FECHA_RECEPCION,
-                    FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD,
-                    DIAS_INCAPACIDAD, DIAGNOSTICO,
-                    ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE,
-                    DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS,
-                    PRORGA, OBSERV, FLGREL, FECCAU, VALINC,
-                    ESTADO_CARGA, USUARIO_CARGA
-                ) VALUES (
-                    @NR,@NIT,@ID,
-                    @FREC,@FREC,
-                    @FI,@FF,
-                    @DIAS,@DIAG,
-                    @ORIG,@CONT,@ATEN,@TRAM,
-                    @DOC,@TOT,
-                    'N',@OBS,@FLG,@CAU,0,
-                    @EST,@USR
-                )", cn)
-                        cmdIns.Parameters.Add("@NR", SqlDbType.VarChar, 20).Value = row("NUM_RADICACION_WEB").ToString()
-                        cmdIns.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
-                        cmdIns.Parameters.Add("@ID", SqlDbType.VarChar, 20).Value = row("NUMERO_IDENTIFICACION").ToString()
-                        cmdIns.Parameters.Add("@FREC", SqlDbType.Date).Value = row("FECHA_RECEP_EMPRESA")
-                        cmdIns.Parameters.Add("@FI", SqlDbType.Date).Value = row("FECHA_INICIA_INCAP")
-                        cmdIns.Parameters.Add("@FF", SqlDbType.Date).Value = row("FECHA_FINAL_INCAP")
-                        cmdIns.Parameters.Add("@DIAS", SqlDbType.Int).Value = dias
-                        cmdIns.Parameters.Add("@DIAG", SqlDbType.VarChar, 8).Value = row("DIAGNOSTICO").ToString()
-                        cmdIns.Parameters.Add("@ORIG", SqlDbType.Int).Value = origen
-                        cmdIns.Parameters.Add("@CONT", SqlDbType.Int).Value = contingencia
-                        cmdIns.Parameters.Add("@ATEN", SqlDbType.Int).Value = atencion
-                        cmdIns.Parameters.Add("@TRAM", SqlDbType.Int).Value = tramite
-                        cmdIns.Parameters.Add("@DOC", SqlDbType.VarChar, 15).Value = If(IsDBNull(row("DOCUMENTO_ANEXO")), "", row("DOCUMENTO_ANEXO").ToString())
-                        cmdIns.Parameters.Add("@TOT", SqlDbType.Int).Value = totalDocs
-                        cmdIns.Parameters.Add("@OBS", SqlDbType.VarChar, 200).Value = If(IsDBNull(row("OBSERVACION")), "", row("OBSERVACION").ToString())
-                        cmdIns.Parameters.Add("@FLG", SqlDbType.Char, 1).Value = If(IsDBNull(row("DOC_INCAP_MEDICA")), "N", row("DOC_INCAP_MEDICA").ToString())
-                        cmdIns.Parameters.Add("@CAU", SqlDbType.Date).Value = If(IsDBNull(row("FECHA_CAUSACION")), DBNull.Value, row("FECHA_CAUSACION"))
-                        cmdIns.Parameters.Add("@EST", SqlDbType.VarChar, 30).Value = estadoCarga
-                        cmdIns.Parameters.Add("@USR", SqlDbType.VarChar, 30).Value = Session("usuario").ToString()
-                        cmdIns.ExecuteNonQuery()
-                        totalInsertados += 1
-                    End Using
-                Next
-            End Using
-            reportarExito($"{totalInsertados} registros insertados correctamente.")
-            Dim dtResultado As New DataTable()
-            Using cn As New SqlConnection(connectionString)
-                Using cmd As New SqlCommand("
-            SELECT 
-                E.*,
-                R.CODEPS,
-                R.FECHA_CAUSACION,
-                R.OBSERVACIONES_DOCS,
-                R.DOC_INCAP_MEDICA,
-                R.DOC_RESUMEN_ATENCION,
-                R.DOC_FOTO_CEDULA,
-                R.DOC_REG_CIV_NACIMIENTO,
-                R.DOC_FURIPS,
-                R.TOTAL_DOC_ENTREGADOS,
-                R.DOC_INCAP_MEDICA_MADRE,
-                R.FEC_RADICACION_SIST
-            FROM RADICACIONES_RESULTADO_CARGA E
-            LEFT JOIN RADICACIONES_FORMULARIOS R
-                ON E.NO_RADICACION = R.NUM_RADICACION_WEB
-               AND E.NIT = R.NIT
-            WHERE CONVERT(DATE, E.FECHA_RECEPCION) BETWEEN @FechaIni AND @FechaFin
-              AND E.NIT = @NIT
-            ORDER BY E.NO_RADICACION ASC", cn)
-                    cmd.Parameters.Add("@FechaIni", SqlDbType.Date).Value = fechaIniSelec
-                    cmd.Parameters.Add("@FechaFin", SqlDbType.Date).Value = fechaFinSelec
-                    cmd.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
-                    Using da As New SqlDataAdapter(cmd)
-                        da.Fill(dtResultado)
-                    End Using
-                End Using
-            End Using
-            GridView1.DataSource = dtResultado
-            GridView1.DataBind()
-            Session("DatosGrid") = dtResultado
-            btnDescargarExcel.Visible = True
-            btnCargar.Visible = True
-            btnAzure.Visible = True
-            btnDescargarPdfs.Visible = True
-            btnEnvairCorreo.Visible = True
-            btnExcelVpn.Visible = True
-            btnEliminar.Visible = True
+
+            If ds.Tables.Count > 1 Then
+                Dim dtResultado As DataTable = ds.Tables(1)
+
+                If dtResultado.Rows.Count = 0 Then
+                    reportarError("No se encontraron registros.")
+                    Exit Sub
+                End If
+
+                GridView1.DataSource = dtResultado
+                GridView1.DataBind()
+                Session("DatosGrid") = dtResultado
+
+                btnDescargarExcel.Visible = True
+                btnCargar.Visible = True
+                btnAzure.Visible = True
+                btnDescargarPdfs.Visible = True
+                btnEnvairCorreo.Visible = True
+                btnExcelVpn.Visible = True
+                btnEliminar.Visible = True
+            Else
+                reportarError("No se obtuvieron datos del proceso.")
+            End If
+
         Catch ex As Exception
-            reportarError("Error al descargar e insertar la base de datos: " & ex.Message)
+            reportarError("Error al procesar la carga: " & ex.Message)
         End Try
     End Sub
     Private Sub CargarGridFormularios(ByVal fechaIni As Date, ByVal fechaFin As Date, ByVal nit As String)
@@ -377,85 +243,94 @@ Public Class GestionarFormWeb
     End Sub
     Protected Sub btnActualizarModal_Click(sender As Object, e As EventArgs)
         Try
-            Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
-            Using cn As New SqlConnection(connectionString)
-                cn.Open()
-                Dim sql As String = "
-                UPDATE RADICACIONES_RESULTADO_CARGA SET
-                    NIT=@NIT,
-                    NUMERO_IDENTIFICACION=@NUMERO_IDENTIFICACION,
-                    FECHA_RECEPCION=@FECHA_RECEPCION,
-                    FECHA_INICIO_INCAPACIDAD=@FECHA_INICIO_INCAPACIDAD,
-                    FECHA_FIN_INCAPACIDAD=@FECHA_FIN_INCAPACIDAD,
-                    DIAS_INCAPACIDAD=@DIAS_INCAPACIDAD,
-                    DIAGNOSTICO=@DIAGNOSTICO,
-                    ORIGEN_ENFERMEDAD=@ORIGEN_ENFERMEDAD,
-                    TIPO_CONTINGENCIA=@TIPO_CONTINGENCIA,
-                    TIPO_ATENCION=@TIPO_ATENCION,
-                    TRAMITE=@TRAMITE,
-                    OBSERV=@OBSERV,        
-                    TXTMEDRM=@TXTMEDRM,
-                    FECCAU=@FECCAU,                   
-                    FECUSUARIOCARGA=@FECUSUARIOCARGA
-                WHERE NO_RADICACION=@NO_RADICACION
-            "
-                Using cmd As New SqlCommand(sql, cn)
-                    cmd.Parameters.AddWithValue("@NIT", txtModalNIT.Text.Trim())
-                    cmd.Parameters.AddWithValue("@NUMERO_IDENTIFICACION", txtIDENTIFICACION.Text.Trim())
-                    cmd.Parameters.AddWithValue("@DIAGNOSTICO", txtModalDiagnostico.Text.Trim())
-                    cmd.Parameters.AddWithValue("@OBSERV", txtObservacionfyf.Text.Trim())
-                    cmd.Parameters.AddWithValue("@TXTMEDRM", txtTXTMEDRM.Text.Trim())
-                    cmd.Parameters.AddWithValue("@USUARIO_CARGA", User.Identity.Name)
-                    cmd.Parameters.Add("@FECHA_RECEPCION", SqlDbType.Date).Value = ParseFechaSeguro(txtFECHA_RECEPCION.Text)
-                    cmd.Parameters.Add("@FECHA_INICIO_INCAPACIDAD", SqlDbType.Date).Value = ParseFechaSeguro(txtModalFechaIni.Text)
-                    cmd.Parameters.Add("@FECHA_FIN_INCAPACIDAD", SqlDbType.Date).Value = ParseFechaSeguro(txtModalFechaFin.Text)
-                    cmd.Parameters.Add("@FECCAU", SqlDbType.Date).Value = ParseFechaSeguro(txtFECCAU.Text)
-                    cmd.Parameters.Add("@FECUSUARIOCARGA", SqlDbType.DateTime).Value = DateTime.Now
-                    cmd.Parameters.AddWithValue("@DIAS_INCAPACIDAD", If(String.IsNullOrWhiteSpace(txtModalDias.Text), 0, CInt(txtModalDias.Text)))
-                    cmd.Parameters.AddWithValue("@ORIGEN_ENFERMEDAD", If(String.IsNullOrWhiteSpace(txtORIGEN_ENFERMEDAD.Text), 0, CInt(txtORIGEN_ENFERMEDAD.Text)))
-                    cmd.Parameters.AddWithValue("@TIPO_CONTINGENCIA", If(String.IsNullOrWhiteSpace(txtTIPO_CONTINGENCIA.Text), 0, CInt(txtTIPO_CONTINGENCIA.Text)))
-                    cmd.Parameters.AddWithValue("@TIPO_ATENCION", If(String.IsNullOrWhiteSpace(txtTIPO_ATENCION.Text), 0, CInt(txtTIPO_ATENCION.Text)))
-                    cmd.Parameters.AddWithValue("@TRAMITE", If(String.IsNullOrWhiteSpace(txtTRAMITE.Text), 0, CInt(txtTRAMITE.Text)))
-                    cmd.Parameters.AddWithValue("@NO_RADICACION", hfNoRadicacion.Value)
-                    cmd.ExecuteNonQuery()
-                End Using
-                Dim updateForm As String = "
-                UPDATE RADICACIONES_FORMULARIOS SET
-                    CODEPS=@CODEPS,
-                    FECHA_CAUSACION=@FECHA_CAUSACION,
-                    OBSERVACIONES_DOCS=@OBSERVACIONES_DOCS,
-                    TIPO_CONTINGENCIA=@TIPO_CONTINGENCIA,
-                    DOC_INCAP_MEDICA=@DOC_INCAP_MEDICA,
-                    DOC_RESUMEN_ATENCION=@DOC_RESUMEN_ATENCION,
-                    DOC_FOTO_CEDULA=@DOC_FOTO_CEDULA,
-                    DOC_REG_CIV_NACIMIENTO=@DOC_REG_CIV_NACIMIENTO,
-                    DOC_FURIPS=@DOC_FURIPS,
-                    FEC_RADICACION_SIST=@FEC_RADICACION_SIST
-                WHERE NUM_RADICACION_WEB=@NO_RADICACION 
-                  AND NUMERO_IDENTIFICACION=@NUMERO_IDENTIFICACION
-                  AND NIT=@NIT"
-                Using cmd2 As New SqlCommand(updateForm, cn)
-                    cmd2.Parameters.AddWithValue("@CODEPS", txtCODEPS.Text)
-                    cmd2.Parameters.Add("@FECHA_CAUSACION", SqlDbType.DateTime).Value = ParseFechaSeguro(txtFECCAU.Text)
-                    cmd2.Parameters.Add("@FEC_RADICACION_SIST", SqlDbType.DateTime).Value = ParseFechaSeguro(txtFEC_RADICACION_SIST.Text)
-                    cmd2.Parameters.AddWithValue("@OBSERVACIONES_DOCS", txtModalOBSERV.Text)
-                    cmd2.Parameters.AddWithValue("@DOC_INCAP_MEDICA", txtDOC_INCAP_MEDICA.Text)
-                    cmd2.Parameters.AddWithValue("@DOC_RESUMEN_ATENCION", txtDOC_RESUMEN_ATENCION.Text)
-                    cmd2.Parameters.AddWithValue("@DOC_FOTO_CEDULA", txtDOC_FOTO_CEDULA.Text)
-                    cmd2.Parameters.AddWithValue("@DOC_REG_CIV_NACIMIENTO", txtDOC_REG_CIV_NACIMIENTO.Text)
-                    cmd2.Parameters.AddWithValue("@DOC_FURIPS", txtDOC_FURIPS.Text)
-                    cmd2.Parameters.AddWithValue("@TIPO_CONTINGENCIA", If(String.IsNullOrWhiteSpace(txtTIPO_CONTINGENCIA.Text), 0, CInt(txtTIPO_CONTINGENCIA.Text)))
-                    cmd2.Parameters.AddWithValue("@NO_RADICACION", hfNoRadicacion.Value)
-                    cmd2.Parameters.AddWithValue("@NUMERO_IDENTIFICACION", hfNumeroIdent.Value)
-                    cmd2.Parameters.AddWithValue("@NIT", txtModalNIT.Text)
-                    cmd2.ExecuteNonQuery()
-                End Using
-            End Using
-            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "cerrarModal", "document.getElementById('modalEditar').style.display='none';", True)
-            CargarGridFormularios(CDate(txtFecDesde.Text), CDate(txtFecHasta.Text), txtModalNIT.Text)
-            reportarExito("Registro actualizado correctamente.")
+            Dim parametros As New List(Of SqlParameter)()
+
+            parametros.Add(New SqlParameter("@NO_RADICACION", hfNoRadicacion.Value))
+            parametros.Add(New SqlParameter("@NIT", txtModalNIT.Text.Trim()))
+            parametros.Add(New SqlParameter("@NUMERO_IDENTIFICACION", txtIDENTIFICACION.Text.Trim()))
+            parametros.Add(New SqlParameter("@DIAGNOSTICO", txtModalDiagnostico.Text.Trim()))
+            parametros.Add(New SqlParameter("@OBSERV", If(String.IsNullOrWhiteSpace(txtObservacionfyf.Text), "", txtObservacionfyf.Text.Trim())))
+            parametros.Add(New SqlParameter("@TXTMEDRM", If(String.IsNullOrWhiteSpace(txtTXTMEDRM.Text), "", txtTXTMEDRM.Text.Trim())))
+            parametros.Add(New SqlParameter("@USUARIO_CARGA", Session("usuario").ToString()))
+
+            parametros.Add(New SqlParameter("@FECHA_RECEPCION", SqlDbType.Date) With {.Value = ParseFechaSeguro(txtFECHA_RECEPCION.Text)})
+            parametros.Add(New SqlParameter("@FECHA_INICIO_INCAPACIDAD", SqlDbType.Date) With {.Value = ParseFechaSeguro(txtModalFechaIni.Text)})
+            parametros.Add(New SqlParameter("@FECHA_FIN_INCAPACIDAD", SqlDbType.Date) With {.Value = ParseFechaSeguro(txtModalFechaFin.Text)})
+            parametros.Add(New SqlParameter("@FECCAU", SqlDbType.Date) With {.Value = ParseFechaSeguro(txtFECCAU.Text)})
+
+            parametros.Add(New SqlParameter("@DIAS_INCAPACIDAD", If(String.IsNullOrWhiteSpace(txtModalDias.Text), 0, CInt(txtModalDias.Text))))
+            parametros.Add(New SqlParameter("@ORIGEN_ENFERMEDAD", If(String.IsNullOrWhiteSpace(txtORIGEN_ENFERMEDAD.Text), 0, CInt(txtORIGEN_ENFERMEDAD.Text))))
+            parametros.Add(New SqlParameter("@TIPO_CONTINGENCIA", If(String.IsNullOrWhiteSpace(txtTIPO_CONTINGENCIA.Text), 0, CInt(txtTIPO_CONTINGENCIA.Text))))
+            parametros.Add(New SqlParameter("@TIPO_ATENCION", If(String.IsNullOrWhiteSpace(txtTIPO_ATENCION.Text), 0, CInt(txtTIPO_ATENCION.Text))))
+            parametros.Add(New SqlParameter("@TRAMITE", If(String.IsNullOrWhiteSpace(txtTRAMITE.Text), 0, CInt(txtTRAMITE.Text))))
+
+            parametros.Add(New SqlParameter("@CODEPS", If(String.IsNullOrWhiteSpace(txtCODEPS.Text), "", txtCODEPS.Text.Trim())))
+            parametros.Add(New SqlParameter("@FECHA_CAUSACION", SqlDbType.DateTime) With {.Value = ParseFechaSeguro(txtFECCAU.Text)})
+            parametros.Add(New SqlParameter("@FEC_RADICACION_SIST", SqlDbType.DateTime) With {.Value = ParseFechaSeguro(txtFEC_RADICACION_SIST.Text)})
+            parametros.Add(New SqlParameter("@OBSERVACIONES_DOCS", If(String.IsNullOrWhiteSpace(txtModalOBSERV.Text), "", txtModalOBSERV.Text.Trim())))
+            parametros.Add(New SqlParameter("@DOC_INCAP_MEDICA", If(String.IsNullOrWhiteSpace(txtDOC_INCAP_MEDICA.Text), "", txtDOC_INCAP_MEDICA.Text.Trim())))
+            parametros.Add(New SqlParameter("@DOC_RESUMEN_ATENCION", If(String.IsNullOrWhiteSpace(txtDOC_RESUMEN_ATENCION.Text), "", txtDOC_RESUMEN_ATENCION.Text.Trim())))
+            parametros.Add(New SqlParameter("@DOC_FOTO_CEDULA", If(String.IsNullOrWhiteSpace(txtDOC_FOTO_CEDULA.Text), "", txtDOC_FOTO_CEDULA.Text.Trim())))
+            parametros.Add(New SqlParameter("@DOC_REG_CIV_NACIMIENTO", If(String.IsNullOrWhiteSpace(txtDOC_REG_CIV_NACIMIENTO.Text), "", txtDOC_REG_CIV_NACIMIENTO.Text.Trim())))
+            parametros.Add(New SqlParameter("@DOC_FURIPS", If(String.IsNullOrWhiteSpace(txtDOC_FURIPS.Text), "", txtDOC_FURIPS.Text.Trim())))
+
+            Dim dsResultado = cls.EjecutarSPConResultado("SP_ActualizarRegistroCarga", parametros)
+
+            If dsResultado.Tables.Count > 0 AndAlso dsResultado.Tables(0).Rows.Count > 0 Then
+                Dim resultado As DataRow = dsResultado.Tables(0).Rows(0)
+                Dim exito As Boolean = CBool(resultado("Exito"))
+                Dim mensaje As String = resultado("Mensaje").ToString()
+
+                If exito Then
+
+                    Dim script As String = String.Format(
+                    "document.getElementById('modalEditar').classList.remove('show'); " &
+                    "alert(' {0}');",
+                    mensaje.Replace("'", "\'"))
+
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alertaExito", script, True)
+
+
+                    CargarGridFormularios(CDate(txtFecDesde.Text), CDate(txtFecHasta.Text), txtModalNIT.Text)
+
+
+                    RegistrarLog($"Registro actualizado exitosamente: {hfNoRadicacion.Value} - {txtIDENTIFICACION.Text}",
+                       "INFO",
+                       Session("usuario").ToString(),
+                       "ActualizarRegistro",
+                       hfNoRadicacion.Value)
+                Else
+
+                    Dim script As String = String.Format(
+                    "alert(' Error: {0}');",
+                    mensaje.Replace("'", "\'"))
+
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alertaError", script, True)
+
+                    RegistrarLog($"Error al actualizar {hfNoRadicacion.Value}: {mensaje}",
+                       "ERROR",
+                       Session("usuario").ToString(),
+                       "ActualizarRegistro",
+                       hfNoRadicacion.Value)
+                End If
+            Else
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alertaNoRespuesta",
+                "alert(' No se obtuvo respuesta del procedimiento almacenado');", True)
+            End If
+
         Catch ex As Exception
-            reportarError("Error al actualizar registro: " & ex.Message)
+
+            Dim mensajeError As String = ex.Message.Replace("'", "\'").Replace(vbCrLf, " ").Replace(vbLf, " ")
+            Dim script As String = String.Format("alert(' Error al actualizar registro: {0}');", mensajeError)
+
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alertaExcepcion", script, True)
+
+
+            RegistrarLog($"Error crítico en btnActualizarModal_Click: {ex.Message} | StackTrace: {ex.StackTrace}",
+               "ERROR",
+               Session("usuario").ToString(),
+               "ActualizarRegistro",
+               If(hfNoRadicacion.Value IsNot Nothing, hfNoRadicacion.Value, ""))
         End Try
     End Sub
     Protected Sub btnCargar_Click(sender As Object, e As EventArgs)
@@ -1539,90 +1414,134 @@ Public Class GestionarFormWeb
     Protected Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
         Try
             Dim registrosEliminados As Integer = 0
+            Dim registrosMovidos As Integer = 0
             Dim erroresEliminacion As New List(Of String)
+            Dim registrosSeleccionados As New List(Of Dictionary(Of String, String))
 
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType = DataControlRowType.DataRow Then
                     Dim chk As CheckBox = TryCast(row.FindControl("chkSeleccionar"), CheckBox)
 
                     If chk IsNot Nothing AndAlso chk.Checked Then
-                        Dim numRadicacion As String = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
-                        Dim numeroIdent As String = GridView1.DataKeys(row.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
-                        Dim nit As String = GridView1.DataKeys(row.RowIndex).Values("NIT").ToString().Trim()
-
-                        Try
-                            Dim sqlDelete As String = "DELETE FROM RADICACIONES_RESULTADO_CARGA 
-                                                   WHERE NO_RADICACION = @NoRadicacion 
-                                                   AND NUMERO_IDENTIFICACION = @NumeroIdent 
-                                                   AND NIT = @Nit"
-
-                            Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
-                                Using cmd As New SqlCommand(sqlDelete, conn)
-                                    cmd.Parameters.AddWithValue("@NoRadicacion", numRadicacion)
-                                    cmd.Parameters.AddWithValue("@NumeroIdent", numeroIdent)
-                                    cmd.Parameters.AddWithValue("@Nit", nit)
-
-                                    conn.Open()
-                                    Dim filasAfectadas As Integer = cmd.ExecuteNonQuery()
-
-                                    If filasAfectadas > 0 Then
-                                        registrosEliminados += 1
-                                        RegistrarLog($"Registro eliminado: {numRadicacion} - {numeroIdent}",
-                                               "INFO",
-                                               Session("usuario").ToString(),
-                                               "EliminarRegistro",
-                                               numRadicacion)
-                                    Else
-                                        erroresEliminacion.Add($"{numRadicacion} ({numeroIdent}) - No se encontró el registro")
-                                    End If
-                                End Using
-                            End Using
-
-                        Catch ex As Exception
-                            erroresEliminacion.Add($"{numRadicacion} ({numeroIdent}) - Error: {ex.Message}")
-                            RegistrarLog($"Error al eliminar {numRadicacion}: {ex.Message}",
-                                   "ERROR",
-                                   Session("usuario").ToString(),
-                                   "EliminarRegistro",
-                                   numRadicacion)
-                        End Try
+                        Dim registro As New Dictionary(Of String, String)()
+                        registro("NoRadicacion") = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
+                        registro("NumeroIdent") = GridView1.DataKeys(row.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
+                        registro("NIT") = GridView1.DataKeys(row.RowIndex).Values("NIT").ToString().Trim()
+                        registrosSeleccionados.Add(registro)
                     End If
                 End If
             Next
 
+            If registrosSeleccionados.Count = 0 Then
+                reportarAdvertencia("No hay registros seleccionados para eliminar.")
+                Exit Sub
+            End If
+
+            For Each registro In registrosSeleccionados
+                Try
+                    Dim parametros As New List(Of SqlParameter)()
+                    parametros.Add(New SqlParameter("@NoRadicacion", registro("NoRadicacion")))
+                    parametros.Add(New SqlParameter("@NumeroIdentificacion", registro("NumeroIdent")))
+                    parametros.Add(New SqlParameter("@NIT", registro("NIT")))
+                    parametros.Add(New SqlParameter("@Usuario", Session("usuario").ToString()))
+
+                    Dim dsResultado = cls.EjecutarSPConResultado("SP_EliminarRegistroCarga", parametros)
+
+                    If dsResultado.Tables.Count > 0 AndAlso dsResultado.Tables(0).Rows.Count > 0 Then
+                        Dim resultado As DataRow = dsResultado.Tables(0).Rows(0)
+                        Dim exito As Boolean = CBool(resultado("Exito"))
+                        Dim mensaje As String = resultado("Mensaje").ToString()
+                        Dim registroMovido As Boolean = CBool(resultado("RegistroMovido"))
+                        Dim registroEliminado As Boolean = CBool(resultado("RegistroEliminado"))
+
+                        Dim estadoVerificado As String = If(resultado.Table.Columns.Contains("EstadoVerificado"),
+                                                        resultado("EstadoVerificado").ToString(),
+                                                        "N/A")
+                        Dim debugInfo As String = If(resultado.Table.Columns.Contains("DebugInfo"),
+                                                 resultado("DebugInfo").ToString(),
+                                                 "N/A")
+
+                        If exito Then
+                            registrosEliminados += 1
+                            If registroMovido Then
+                                registrosMovidos += 1
+                            End If
+
+                            RegistrarLog($"Registro eliminado: {registro("NoRadicacion")} - {registro("NumeroIdent")} | " &
+                                   $"Estado: {estadoVerificado} | Movido: {registroMovido} | " &
+                                   $"Eliminado: {registroEliminado} | Debug: {debugInfo}",
+                               "INFO",
+                               Session("usuario").ToString(),
+                               "EliminarRegistro",
+                               registro("NoRadicacion"))
+                        Else
+                            erroresEliminacion.Add($"{registro("NoRadicacion")} ({registro("NumeroIdent")}) - {mensaje}")
+
+                            RegistrarLog($"Error al eliminar {registro("NoRadicacion")}: {mensaje} | " &
+                                   $"Estado: {estadoVerificado} | Debug: {debugInfo}",
+                               "ERROR",
+                               Session("usuario").ToString(),
+                               "EliminarRegistro",
+                               registro("NoRadicacion"))
+                        End If
+                    Else
+                        erroresEliminacion.Add($"{registro("NoRadicacion")} ({registro("NumeroIdent")}) - No se obtuvo respuesta del SP")
+                    End If
+
+                Catch ex As Exception
+                    erroresEliminacion.Add($"{registro("NoRadicacion")} ({registro("NumeroIdent")}) - Error: {ex.Message}")
+
+                    RegistrarLog($"Error al eliminar {registro("NoRadicacion")}: {ex.Message} | StackTrace: {ex.StackTrace}",
+                       "ERROR",
+                       Session("usuario").ToString(),
+                       "EliminarRegistro",
+                       registro("NoRadicacion"))
+                End Try
+            Next
+
+            ' Recargar grid si hubo eliminaciones exitosas
             If registrosEliminados > 0 Then
                 Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
                 Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
 
-                Dim sqlNIT As String = "SELECT NIT FROM EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
-                Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
+                Dim parametrosNIT As New List(Of SqlParameter)()
+                parametrosNIT.Add(New SqlParameter("@CODEMP", Session("empresa")))
+                Dim dsNIT = cls.EjecutarSPConResultado("SP_ObtenerNITEmpresa", parametrosNIT)
                 Dim nit As String = dsNIT.Tables(0).Rows(0)("NIT").ToString()
 
                 CargarGridFormularios(fechaIniSelec, fechaFinSelec, nit)
+            End If
 
-                Dim mensaje As String = $"{registrosEliminados} registro(s) eliminado(s) correctamente."
+            ' Construir mensaje de resultado
+            If registrosEliminados > 0 Then
+                Dim mensaje As New System.Text.StringBuilder()
+                mensaje.AppendLine($" {registrosEliminados} registro(s) eliminado(s) correctamente.")
+
+                If registrosMovidos > 0 Then
+                    mensaje.AppendLine($" {registrosMovidos} registro(s) duplicado(s) movido(s) a RADICACIONES_REPETIDAS.")
+                End If
 
                 If erroresEliminacion.Count > 0 Then
-                    mensaje &= "<br/><br/>Errores encontrados:<br/>" & String.Join("<br/>", erroresEliminacion)
-                    reportarAdvertencia(mensaje)
+                    mensaje.AppendLine("<br/><br/> Errores encontrados:<br/>" & String.Join("<br/>", erroresEliminacion))
+                    reportarAdvertencia(mensaje.ToString())
                 Else
-                    reportarExito(mensaje)
+                    reportarExito(mensaje.ToString())
                 End If
             Else
                 If erroresEliminacion.Count > 0 Then
-                    reportarError("No se pudo eliminar ningún registro:<br/>" & String.Join("<br/>", erroresEliminacion))
+                    reportarError(" No se pudo eliminar ningún registro:<br/>" & String.Join("<br/>", erroresEliminacion))
                 Else
-                    reportarAdvertencia("No hay registros seleccionados para eliminar.")
+                    reportarAdvertencia(" No hay registros seleccionados para eliminar.")
                 End If
             End If
 
         Catch ex As Exception
             reportarError("Error al eliminar registros: " & ex.Message)
-            RegistrarLog($"Error general en btnEliminar_Click: {ex.Message}",
-                   "ERROR",
-                   Session("usuario").ToString(),
-                   "EliminarRegistro",
-                   "")
+            RegistrarLog($"Error general en btnEliminar_Click: {ex.Message} | StackTrace: {ex.StackTrace}",
+               "ERROR",
+               Session("usuario").ToString(),
+               "EliminarRegistro",
+               "")
         End Try
     End Sub
     Protected Sub btnAgregarFila_Click(sender As Object, e As EventArgs)
