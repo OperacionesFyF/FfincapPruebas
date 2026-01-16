@@ -155,7 +155,7 @@
 .advertenciaModificado,
 .exitoModificado {
     width: 100%;
-    max-width: 800px; /* Puedes ajustar este valor según necesites */
+    max-width: 800px; 
     display: inline-block;
     font-family: Verdana;
     font-size: x-small;

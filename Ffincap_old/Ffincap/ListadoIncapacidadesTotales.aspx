@@ -1,7 +1,6 @@
 ﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ListadoIncapacidadesTotales.aspx.vb" Inherits="Ffincap.ListadoIncapacidadesTotales" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <style type="text/css">
         .nowrap-text {
@@ -10,116 +9,48 @@
             text-overflow: ellipsis;
             max-width: 200px; 
         }
-        
-        .filtrosBusqueda {
-            margin: 10px auto;
-            padding: 8px 2px;
-            font-size: 12px;
-            width: 90%;       
-            table-layout: auto;
+        .contenedorBotones {
+            display: flex;
+            flex-direction: row;   
+            gap: 6px;               
+            align-items: center;    
         }
-
-        .SeguFijoLabel {
-            display: inline-block;
-            font-size: 10px;
-            font-weight: 500;
-            color: #444;
-            margin-right: 5px;
-            vertical-align: middle;
-        }
-
-        .textBoxDatosIngreso,
-        .form-control {
-            width: auto;
-            padding: 5px 8px;
-            font-size: 12px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-            transition: 0.2s;
-            box-sizing: border-box;
-            vertical-align: middle;
-        }
-
-        .textBoxDatosIngreso:focus,
-        .form-control:focus {
-            border-color: #4a90e2;
-            box-shadow: 0 0 3px rgba(74,144,226,0.3);
-            outline: none;
-        }
-
         .myButton {
-            background: #4a90e2;
-            color: #fff;
-            font-size: 12px;
-            padding: 6px 12px;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-            margin: 4px;
-            transition: background 0.3s ease;
+            min-width: 70px;
         }
-
-        .myButton:hover {
-            background: #357abd;
+        
+        /* Eliminar bordes no deseados */
+        .filtrosBusqueda {
+            border: none !important;
         }
-
+        .filtrosBusqueda table {
+            border: none !important;
+            border-collapse: collapse !important;
+        }
         .filtrosBusqueda td {
-            padding: 2px 3px;
+            border: none !important;
         }
-
-        /* Estilos para filtros colapsables */
-        .filtros-adicionales {
-            display: none;
-            overflow: hidden;
-            transition: all 0.3s ease;
+        .datagridListado {
+            border: none !important;
         }
-
-        .filtros-adicionales.mostrar {
-            display: table-row;
+        .datagridListado table {
+            border: none !important;
         }
-
-        .btn-toggle-filtros {
-            background: #6c757d;
-            color: #fff;
-            font-size: 11px;
-            padding: 4px 10px;
-            border: none;
-            border-radius: 3px;
-            cursor: pointer;
-            margin: 4px;
-            transition: background 0.3s ease;
+        .Grilla td {
+            border: none !important;
         }
-
-        .btn-toggle-filtros:hover {
-            background: #545b62;
+        .datagridListado table td, 
+        .datagridListado table th {
+            border-left: none !important;
+            border-right: none !important;
         }
-
-        .btn-toggle-filtros::after {
-            content: " ▼";
-            font-size: 9px;
-        }
-
-        .btn-toggle-filtros.activo::after {
-            content: " ▲";
+        .datagridListado table tbody td {
+            border-bottom: 1px solid #E1EEF4;
+            border-left: none !important;
+            border-right: none !important;
+            border-top: none !important;
         }
     </style>
-
-    <script type="text/javascript">
-        function toggleFiltrosAdicionales() {
-            var filtrosAdicionales = document.getElementById('<%= trFiltrosAdicionales.ClientID %>');
-            var btnToggle = document.getElementById('btnToggleFiltros');
-
-            if (filtrosAdicionales.classList.contains('mostrar')) {
-                filtrosAdicionales.classList.remove('mostrar');
-                btnToggle.classList.remove('activo');
-            } else {
-                filtrosAdicionales.classList.add('mostrar');
-                btnToggle.classList.add('activo');
-            }
-
-            return false;
-        }
-    </script>
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
@@ -130,7 +61,6 @@
         <tr class="filtrosBusqueda">
             <td align="center">
                 <table style="width:80%;" class="filtrosBusqueda">
-                    <!-- FILTROS FIJOS -->
                     <tr>
                         <td>
                             <asp:Label ID="lblBusNumRad" runat="server" Text="Núm radicado:" CssClass="SeguFijoLabel" />
@@ -147,42 +77,29 @@
                         <td>
                             <asp:Label ID="lblBusFecFF" runat="server" Text="Fecha F&F:" CssClass="SeguFijoLabel" />
                             <asp:TextBox ID="txtBusFecFF" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="140px" />
-                        </td>
-                        <td colspan="2" align="center">
-                            <button id="btnToggleFiltros" type="button" class="btn-toggle-filtros" onclick="return toggleFiltrosAdicionales();">
-                                Más filtros
-                            </button>
-                        </td>
-                    </tr>
-
-                    <!-- FILTROS ADICIONALES COLAPSABLES -->
-                    <tr id="trFiltrosAdicionales" runat="server" class="filtros-adicionales">
-                        <td>
-                            <asp:Label ID="lblEstado" runat="server" Text="Estado:" CssClass="SeguFijoLabel" />
-                            <asp:DropDownList ID="ddlEstados" runat="server" CssClass="textBoxDatosIngreso" Width="160px"></asp:DropDownList>
-                        </td>
+                        </td>          
                         <td>
                             <asp:Label ID="lblEPS" runat="server" Text="EPS:" CssClass="SeguFijoLabel" />
-                            <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso" Width="160px"></asp:DropDownList>
+                            <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso" Width="100px"></asp:DropDownList>
+                        </td>
+                        <td>
+                            <asp:Label ID="lblEstados" runat="server" Text="ESTADO:" CssClass="SeguFijoLabel" />
+                            <asp:DropDownList ID="ddlEstados" runat="server" CssClass="textBoxDatosIngreso" Width="100px"></asp:DropDownList>
                         </td>
                         <td>
                             <asp:Label ID="lblOrigen" runat="server" Text="Contingencia:" CssClass="SeguFijoLabel" />
-                            <asp:DropDownList ID="ddlOrigen" runat="server" CssClass="textBoxDatosIngreso" Width="160px"></asp:DropDownList>
+                            <asp:DropDownList ID="ddlOrigen" runat="server" CssClass="textBoxDatosIngreso" Width="100px"></asp:DropDownList>
                         </td>
-                        <td colspan="3">&nbsp;</td>
-                    </tr>
-
-                    <!-- BOTONES DE ACCIÓN -->
-                    <tr>
-                        <td colspan="6" align="center">
-                            <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
-                            <asp:Button ID="btnLimpiar" runat="server" Text="Borrar filtros" CssClass="myButton" />
+                        <td style="vertical-align:bottom;">
+                            <div class="contenedorBotones">
+                                <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
+                                <asp:Button ID="btnLimpiar" runat="server" Text="Borrar filtros" CssClass="myButton" />
+                            </div>
                         </td>
                     </tr>
                 </table>
             </td>
         </tr>
-
         <tr>
             <td align="center">
                 <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="NUMRAD" 

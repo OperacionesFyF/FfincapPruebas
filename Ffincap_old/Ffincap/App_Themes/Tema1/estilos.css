@@ -825,3 +825,15 @@ div.dhtmlx_window_active, div.dhx_modal_cover_dv {
     background-color: rgba(0,0,0,0.5);
     z-index: 1000;
 }
+.bloque-form {
+    background: #f4f4f4;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 15px;
+}
+
+    .bloque-form td {
+        padding: 8px;
+        vertical-align: top;
+    }

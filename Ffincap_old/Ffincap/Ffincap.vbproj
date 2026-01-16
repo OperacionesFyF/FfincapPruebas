@@ -592,6 +592,7 @@
     <Content Include="ListadoReporteDiario.aspx" />
     <Content Include="ListadoReprocesadas.aspx" />
     <Content Include="ListadoSinContabilizacion.aspx" />
+    <Content Include="ListadoTesoria.aspx" />
     <Content Include="ListadoTipoContingencia.aspx" />
     <Content Include="ListadoTipoIdentificacion.aspx" />
     <Content Include="ListadoTramites.aspx" />
@@ -1175,6 +1176,13 @@
     </Compile>
     <Compile Include="ListadoSinContabilizacion.aspx.vb">
       <DependentUpon>ListadoSinContabilizacion.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ListadoTesoria.aspx.designer.vb">
+      <DependentUpon>ListadoTesoria.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoTesoria.aspx.vb">
+      <DependentUpon>ListadoTesoria.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ListadoTipoContingencia.aspx.designer.vb">

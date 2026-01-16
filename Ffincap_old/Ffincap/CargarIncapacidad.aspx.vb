@@ -64,40 +64,31 @@ Public Class CargarIncapacidad
             Dim fechaCausacion As DateTime
             Dim formatoFecha As String = "yyyyMMdd"
             Dim existioDato As Boolean = False
-
             sql = "DELETE FROM " & database & "..RADICACIONES_RESULTADO_CARGA WHERE USUARIO_CARGA = '" & Session("usuario") & "'"
             cls.Ejecutar(sql)
-
             If Not FileUploader.HasFile Then
                 reportarError("El archivo especificado no existe. Favor validar.")
                 Exit Sub
             End If
-
             Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then
                 Directory.CreateDirectory(uploadFolderPath)
             End If
-
             Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             FileUploader.SaveAs(csvFilePath)
-
             Using parser As New Microsoft.VisualBasic.FileIO.TextFieldParser(csvFilePath)
                 parser.TextFieldType = FileIO.FieldType.Delimited
                 parser.SetDelimiters(";", ",")
                 parser.HasFieldsEnclosedInQuotes = True
-
                 Dim leeCsvEncabezado As Boolean = False
-
                 While Not parser.EndOfData
                     Dim dataParts As String() = parser.ReadFields()
-
                     ' Saltar encabezado
                     If Not leeCsvEncabezado Then
                         leeCsvEncabezado = True
                         Continue While
                     End If
-
                     If dataParts Is Nothing OrElse dataParts.Length < 24 Then
                         cls.Ejecutar(
                         "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES (" &
@@ -107,39 +98,30 @@ Public Class CargarIncapacidad
                     )
                         Continue While
                     End If
-
                     Try
                         fechaActual = Date.Now
                         totalIncapLeidas += 1
                         estadoIncapacidad = ""
-
                         sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..EMPRESAS WHERE NIT = '" & dataParts(1).Trim() & "'"
                         cantiEmpresaConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
-
                         sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..DIAGNOSTICOS WHERE DIAGNOSTICO = '" & dataParts(8).Trim() & "'"
                         cantiDiagConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
-
                         sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..EMPLEADO WHERE NUMERO_IDENTIFICACION = '" &
                           dataParts(2).Trim() & "' AND NIT_EMPRESA = '" & dataParts(1).Trim() & "'"
                         cantiEmpleConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
-
                         If Not DateTime.TryParseExact(dataParts(5).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaInicio) _
-                    OrElse Not DateTime.TryParseExact(dataParts(6).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaFinal) _
-                    OrElse Not DateTime.TryParseExact(dataParts(4).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaEmpresa) _
-                    OrElse Not DateTime.TryParseExact(dataParts(3).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaFF) _
-                    OrElse Not DateTime.TryParseExact(dataParts(22).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaCausacion) Then
-
+                            OrElse Not DateTime.TryParseExact(dataParts(6).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaFinal) _
+                            OrElse Not DateTime.TryParseExact(dataParts(4).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaEmpresa) _
+                            OrElse Not DateTime.TryParseExact(dataParts(3).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaFF) _
+                            OrElse Not DateTime.TryParseExact(dataParts(22).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaCausacion) Then
                             Throw New Exception("Error convirtiendo fechas")
                         End If
-
                         sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..RADICACIONES WHERE NIT='" & dataParts(1).Trim() &
                           "' AND NUMERO_IDENTIFICACION='" & dataParts(2).Trim() & "' AND FECHA_INICIO_INCAPACIDAD='" &
                           fechaInicio.ToString("yyyy-MM-dd") & "'"
                         cantiRadiConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
-
                         Dim diferenciaEnDias As Integer = (fechaFinal - fechaInicio).Days + 1
                         Dim tipoTramite As String = DeterminarTipoTramite(dataParts)
-
                         If cantiRadiConsul > 0 Then
                             estadoIncapacidad = "Existe en tabla"
                         ElseIf cantiDiagConsul < 1 Then
@@ -153,7 +135,6 @@ Public Class CargarIncapacidad
                         Else
                             estadoIncapacidad = "Ok"
                         End If
-
                         sql =
                         "INSERT INTO RADICACIONES_RESULTADO_CARGA " &
                         "(NO_RADICACION,NIT,NUMERO_IDENTIFICACION,FECRECEMP,FECHA_RECEPCION,FECHA_INICIO_INCAPACIDAD," &
@@ -172,12 +153,9 @@ Public Class CargarIncapacidad
                         fechaCausacion.ToString("yyyy-MM-dd") & "'," & dataParts(23).Trim() & ",'" &
                         estadoIncapacidad & "','" & fechaActual.ToString("yyyy-MM-dd") & "','" &
                         Session("usuario") & "')"
-
                         cls.Ejecutar(sql)
-
                         incapCargaExitosas += 1
                         existioDato = True
-
                     Catch exLinea As Exception
                         incapNoCargas += 1
                         cls.Ejecutar(
@@ -189,9 +167,7 @@ Public Class CargarIncapacidad
                     End Try
                 End While
             End Using
-
             File.Delete(csvFilePath)
-
             If Not existioDato Then
                 cls.Ejecutar(
                 "INSERT INTO logs (log_message,Fecha,Nivel,USUARIO,PROCESO,IDENTIFICADOR) VALUES (" &

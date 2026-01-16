@@ -16,7 +16,6 @@
     gap: 6px;               
     align-items: center;    
 }
-
 .myButton {
     min-width: 70px;
 }

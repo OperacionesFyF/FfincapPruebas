@@ -86,33 +86,6 @@ Partial Public Class ListadoIncapacidadesTotales
     Protected WithEvents txtBusFecFF As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control trFiltrosAdicionales.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents trFiltrosAdicionales As Global.System.Web.UI.HtmlControls.HtmlTableRow
-
-    '''<summary>
-    '''Control lblEstado.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblEstado As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control ddlEstados.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents ddlEstados As Global.System.Web.UI.WebControls.DropDownList
-
-    '''<summary>
     '''Control lblEPS.
     '''</summary>
     '''<remarks>
@@ -129,6 +102,24 @@ Partial Public Class ListadoIncapacidadesTotales
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents ddlEPS As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control lblEstados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblEstados As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlEstados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEstados As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
     '''Control lblOrigen.

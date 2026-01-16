@@ -96,7 +96,6 @@ Public Class ListadoIncapacidadesTotales
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
             Me.grdConfi.PageIndex = e.NewPageIndex
@@ -105,36 +104,27 @@ Public Class ListadoIncapacidadesTotales
             reportarError(ex.Message)
         End Try
     End Sub
-
-
     Private Sub MostrarPdfDesdeAzure()
         Try
             Dim nit As String = Request.QueryString("nit")
             Dim numeroIdent As String = Request.QueryString("numeroIdent")
             Dim numeroRadicacion As String = Request.QueryString("radicacion")
-
             If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroIdent) OrElse String.IsNullOrEmpty(numeroRadicacion) Then
                 Throw New Exception("Parámetros inválidos.")
             End If
-
             Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
             Dim shareName As String = "soportes"
-
             Dim shareClient As New ShareClient(connectionString, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
-
             If fileClient.Exists() Then
                 Dim downloadResponse = fileClient.Download()
-
                 Response.Clear()
                 Response.ContentType = "application/pdf"
                 Response.AddHeader("Content-Disposition", $"inline; filename={numeroRadicacion}.pdf")
-
                 Using stream As IO.Stream = downloadResponse.Value.Content
                     stream.CopyTo(Response.OutputStream)
                 End Using
-
                 Response.Flush()
                 HttpContext.Current.ApplicationInstance.CompleteRequest()
             Else
@@ -145,7 +135,6 @@ Public Class ListadoIncapacidadesTotales
             Response.Write("<script>alert('Error al mostrar el PDF: " & ex.Message.Replace("'", "\'") & "'); window.close();</script>")
         End Try
     End Sub
-
     Protected Sub UnirYDescargarPdfs_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim boton As ImageButton = CType(sender, ImageButton)
@@ -177,8 +166,6 @@ Public Class ListadoIncapacidadesTotales
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", $"alert('Error al abrir el PDF: {ex.Message.Replace("'", "\'")}');", True)
         End Try
     End Sub
-
-
     Protected Sub imgbttDetalleSeleccion_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
@@ -207,9 +194,7 @@ Public Class ListadoIncapacidadesTotales
                     reportarAdvertencia("No se encontró la empresa.")
                     Exit Sub
                 End If
-
                 Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
-
                 Dim numeroIdent = DataBinder.Eval(e.Row.DataItem, "NUMERO_IDENTIFICACION").ToString()
                 Dim numeroRadicacion = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
                 Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
@@ -244,11 +229,7 @@ Public Class ListadoIncapacidadesTotales
             Using conn As New SqlConnection(connectionString)
                 Using cmd As New SqlCommand(database & "..SP_ListadoTotal", conn)
                     cmd.CommandType = CommandType.StoredProcedure
-
-                    ' Solo el parámetro obligatorio
                     cmd.Parameters.AddWithValue("@CODEMP", Session("empresa"))
-
-                    ' Parámetros opcionales como NULL
                     cmd.Parameters.AddWithValue("@NumeroRadicacion", DBNull.Value)
                     cmd.Parameters.AddWithValue("@NumeroIdentificacion", DBNull.Value)
                     cmd.Parameters.AddWithValue("@FechaInicioIncapacidad", DBNull.Value)
@@ -279,18 +260,14 @@ Public Class ListadoIncapacidadesTotales
             reportarError(ex.Message)
         End Try
     End Sub
-
-    ' Modificar el método cargarBusqueda()
     Private Sub cargarBusqueda()
         Try
             Using conn As New SqlConnection(connectionString)
                 Using cmd As New SqlCommand(database & "..SP_ListadoTotal", conn)
                     cmd.CommandType = CommandType.StoredProcedure
 
-                    ' Parámetro obligatorio
                     cmd.Parameters.AddWithValue("@CODEMP", Session("empresa"))
 
-                    ' Parámetros condicionales
                     If Me.txtBusNumRad.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@NumeroRadicacion", Me.txtBusNumRad.Text.Trim())
                     Else
@@ -368,8 +345,6 @@ Public Class ListadoIncapacidadesTotales
             End If
         End If
     End Sub
-
-
     Protected Sub btnLimpiar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnLimpiar.Click
         Try
 

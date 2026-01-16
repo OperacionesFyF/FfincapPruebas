@@ -14,13 +14,22 @@ Option Explicit On
 Partial Public Class CargarPagos
 
     '''<summary>
-    '''Control tblExcepcion.
+    '''Control lblEPS.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents tblExcepcion As Global.System.Web.UI.HtmlControls.HtmlTable
+    Protected WithEvents lblEPS As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlEPS.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEPS As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
     '''Control lblAfp.
@@ -39,6 +48,24 @@ Partial Public Class CargarPagos
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents FileUploader As Global.System.Web.UI.WebControls.FileUpload
+
+    '''<summary>
+    '''Control tblExcepcion2.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents tblExcepcion2 As Global.System.Web.UI.HtmlControls.HtmlTable
+
+    '''<summary>
+    '''Control errorCamposFalta.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents errorCamposFalta As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
     '''Control errorArchIncor.

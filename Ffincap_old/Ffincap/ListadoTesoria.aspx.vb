@@ -1,0 +1,476 @@
+﻿Imports System.Data.OleDb
+Imports System.Data.SqlClient
+Imports System.Globalization
+Imports System.IO
+Imports Microsoft.VisualBasic.FileIO
+Imports ClosedXML.Excel
+Imports System.Text.RegularExpressions
+
+Public Class ListadoTesoria
+    Inherits System.Web.UI.Page
+
+#Region "Propiedades Forma"
+    Dim cls As New clsDatos
+    Dim sql As String
+    Dim sqlLog As String
+    Dim ds As DataSet
+    Dim azureFile As New AzureFile
+    Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+#End Region
+
+#Region "Acciones Forma"
+    Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
+        Try
+            If Not IsPostBack Then
+                CargarEPS()
+                CargarNI()
+                CargarComprobante()
+            End If
+
+            inicializarAdvertencia()
+            inicializarError()
+            inicializarExito()
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+#End Region
+
+
+
+#Region "Validaciones"
+    Private Function ValidarCamposObligatorios() As Boolean
+        If String.IsNullOrEmpty(ddlEPS.SelectedValue) OrElse ddlEPS.SelectedValue = "" Then
+            reportarError("Debe seleccionar una EPS")
+            Return False
+        End If
+
+        If String.IsNullOrEmpty(ddlEMPRESA.SelectedValue) OrElse ddlEMPRESA.SelectedValue = "" Then
+            reportarError("Debe seleccionar una EMPRESA")
+            Return False
+        End If
+
+        If String.IsNullOrEmpty(txtFechaPago.Text.Trim()) Then
+            reportarError("Debe ingresar la Fecha de Pago")
+            Return False
+        End If
+
+        Dim fechaPago As DateTime
+        If Not DateTime.TryParse(txtFechaPago.Text, fechaPago) Then
+            reportarError("La Fecha de Pago no es válida")
+            Return False
+        End If
+
+        If String.IsNullOrEmpty(txtValor.Text.Trim()) Then
+            reportarError("Debe ingresar el Valor Pagado")
+            Return False
+        End If
+
+        Dim valor As Decimal
+        If Not Decimal.TryParse(txtValor.Text.Trim(), valor) Then
+            reportarError("El Valor Pagado debe ser un número válido")
+            Return False
+        End If
+
+        If valor <= 0 Then
+            reportarError("El Valor Pagado debe ser mayor a cero")
+            Return False
+        End If
+
+        If String.IsNullOrEmpty(ddlRecibocaja.SelectedValue) OrElse ddlRecibocaja.SelectedValue = "" Then
+            reportarError("Debe seleccionar un Recibo de Caja")
+            Return False
+        End If
+
+        Return True
+    End Function
+#End Region
+
+#Region "Funciones usuario"
+    Private Function ParseFechaSeguro(cell As IXLCell) As DateTime?
+        Try
+            If cell.IsEmpty() Then Return Nothing
+            If cell.DataType = XLDataType.DateTime Then
+                Return cell.GetDateTime().Date
+            End If
+            If cell.DataType = XLDataType.Number Then
+                Return DateTime.FromOADate(cell.GetDouble()).Date
+            End If
+            Dim valor As String = cell.GetString().Trim()
+            If String.IsNullOrWhiteSpace(valor) Then Return Nothing
+            Dim fecha As DateTime
+            If DateTime.TryParse(valor, New Globalization.CultureInfo("es-CO"), Globalization.DateTimeStyles.None, fecha) Then
+                If fecha.Year = 1900 Then Return Nothing
+                Return fecha.Date
+            End If
+            Return Nothing
+        Catch
+            Return Nothing
+        End Try
+    End Function
+
+    Private Sub CargarEPS()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT UPPER(NOMBRE_EPS) AS NOMBRE_EPS FROM EPSS ORDER BY NOMBRE_EPS"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlEPS.DataSource = reader
+                ddlEPS.DataTextField = "NOMBRE_EPS"
+                ddlEPS.DataValueField = "NOMBRE_EPS"
+                ddlEPS.DataBind()
+                reader.Close()
+            End Using
+            ddlEPS.Items.Insert(0, New ListItem("EPS", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar EPS: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Sub CargarNI()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT EMPRESA FROM EMPRESAS ORDER BY EMPRESA"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlEMPRESA.DataSource = reader
+                ddlEMPRESA.DataTextField = "EMPRESA"
+                ddlEMPRESA.DataValueField = "EMPRESA"
+                ddlEMPRESA.DataBind()
+                reader.Close()
+            End Using
+            ddlEMPRESA.Items.Insert(0, New ListItem("Empresa", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar Empresas: " & ex.Message)
+        End Try
+    End Sub
+
+
+    Private Sub CargarComprobante()
+        Try
+            If String.IsNullOrEmpty(ddlEPS.SelectedValue) OrElse ddlEPS.SelectedValue = "" Then
+                ddlRecibocaja.Items.Clear()
+                ddlRecibocaja.Items.Insert(0, New ListItem("Seleccione Empresa y EPS primero", ""))
+                Return
+            End If
+
+            If String.IsNullOrEmpty(ddlEMPRESA.SelectedValue) OrElse ddlEMPRESA.SelectedValue = "" Then
+                ddlRecibocaja.Items.Clear()
+                ddlRecibocaja.Items.Insert(0, New ListItem("Seleccione Empresa y EPS primero", ""))
+                Return
+            End If
+
+            Using con As New SqlConnection(connectionString)
+                con.Open()
+
+                Dim sqlNit As String = "SELECT NIT FROM EMPRESAS WHERE EMPRESA = @Empresa"
+                Dim cmdNit As New SqlCommand(sqlNit, con)
+                cmdNit.Parameters.AddWithValue("@Empresa", ddlEMPRESA.SelectedValue)
+                Dim nit As Object = cmdNit.ExecuteScalar()
+
+                If nit Is Nothing Then
+                    ddlRecibocaja.Items.Clear()
+                    ddlRecibocaja.Items.Insert(0, New ListItem("NIT no encontrado", ""))
+                    Return
+                End If
+
+                Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
+                Dim sql As String = "SELECT DISTINCT RT.NUMCOMPAG " &
+                               "FROM HISPAGOS RT " &
+                               "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                               "WHERE R.NIT = @Nit " &
+                               "AND R.ESTADO_INCAPACIDAD = '14' " &
+                               "AND RT.OBSERV = @Entidad " &
+                               "ORDER BY RT.NUMCOMPAG"
+
+                Dim cmd As New SqlCommand(sql, con)
+                cmd.Parameters.AddWithValue("@Nit", nit)
+                cmd.Parameters.AddWithValue("@Entidad", entidad)
+
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlRecibocaja.Items.Clear()
+                ddlRecibocaja.DataSource = reader
+                ddlRecibocaja.DataTextField = "NUMCOMPAG"
+                ddlRecibocaja.DataValueField = "NUMCOMPAG"
+                ddlRecibocaja.DataBind()
+                reader.Close()
+                ddlRecibocaja.Items.Insert(0, New ListItem("-- Seleccione --", ""))
+            End Using
+        Catch ex As Exception
+            reportarError("Error al cargar Comprobantes: " & ex.Message)
+            ddlRecibocaja.Items.Clear()
+            ddlRecibocaja.Items.Insert(0, New ListItem("Error al cargar", ""))
+        End Try
+    End Sub
+    Protected Sub ddlEMPRESA_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles ddlEMPRESA.SelectedIndexChanged
+        CargarComprobante()
+    End Sub
+
+    Protected Sub ddlEPS_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles ddlEPS.SelectedIndexChanged
+        CargarComprobante()
+    End Sub
+    Protected Sub btnGuardarCaja_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnGuardarCaja.Click
+        Try
+            GuardarCaja()
+        Catch ex As Exception
+            reportarError("Error al guardar: " & ex.Message)
+        End Try
+    End Sub
+    Private Sub GuardarCaja()
+        Try
+            Using con As New SqlConnection(connectionString)
+                con.Open()
+                Dim sqlNit As String = "SELECT NIT FROM EMPRESAS WHERE EMPRESA = @Empresa"
+                Dim cmdNit As New SqlCommand(sqlNit, con)
+                cmdNit.Parameters.AddWithValue("@Empresa", ddlEMPRESA.SelectedValue)
+                Dim nit As Object = cmdNit.ExecuteScalar()
+
+                If nit Is Nothing Then
+                    reportarError("No se encontró el NIT de la empresa seleccionada")
+                    Return
+                End If
+
+                Dim fechaPago As DateTime
+                If Not DateTime.TryParse(txtFechaPago.Text.Trim(), fechaPago) Then
+                    reportarError("La Fecha de Pago no es válida")
+                    Return
+                End If
+                Dim valorPagado As Decimal
+                If Not Decimal.TryParse(txtValor.Text.Trim(), valorPagado) Then
+                    reportarError("El Valor Pagado debe ser un número válido")
+                    Return
+                End If
+
+                Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
+                Dim reciboCaja As String = ddlRecibocaja.SelectedValue.Trim()
+                Dim sqlInsert As String = "INSERT INTO TESORERIA (RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO) " &
+                                 "VALUES (@ReciboCaja, @Nit, @FechaPago, @NombreEntidad, @ValorPagado)"
+                Dim cmdInsert As New SqlCommand(sqlInsert, con)
+                cmdInsert.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
+                cmdInsert.Parameters.AddWithValue("@Nit", nit)
+                cmdInsert.Parameters.AddWithValue("@FechaPago", fechaPago)
+                cmdInsert.Parameters.AddWithValue("@NombreEntidad", entidad)
+                cmdInsert.Parameters.AddWithValue("@ValorPagado", valorPagado)
+                cmdInsert.ExecuteNonQuery()
+
+                ValidarContraHispagos(con, reciboCaja, nit, entidad, valorPagado)
+
+            End Using
+        Catch ex As Exception
+            reportarError("Error al guardar en TESORERIA: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Sub ValidarContraHispagos(con As SqlConnection, reciboCaja As String, nit As Object, entidad As String, valorPagadoTesoreria As Decimal)
+        Try
+            Dim sqlSuma As String = "SELECT ISNULL(SUM(CAST(RT.VALAPR AS DECIMAL(18,2))), 0) AS TOTAL_HISPAGOS " &
+                               "FROM HISPAGOS RT " &
+                               "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                               "WHERE RT.NUMCOMPAG = @ReciboCaja " &
+                               "AND R.NIT = @Nit " &
+                               "AND R.ESTADO_INCAPACIDAD = '14' " &
+                               "AND RT.OBSERV = @Entidad"
+
+            Dim cmdSuma As New SqlCommand(sqlSuma, con)
+            cmdSuma.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
+            cmdSuma.Parameters.AddWithValue("@Nit", nit)
+            cmdSuma.Parameters.AddWithValue("@Entidad", entidad)
+
+            Dim totalHispagos As Decimal = Convert.ToDecimal(cmdSuma.ExecuteScalar())
+            Dim diferencia As Decimal = valorPagadoTesoreria - totalHispagos
+            MostrarResultadosValidacion(reciboCaja, valorPagadoTesoreria, totalHispagos, diferencia)
+
+        Catch ex As Exception
+            reportarError("Error al validar contra HISPAGOS: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Sub MostrarResultadosValidacion(reciboCaja As String, valorTesoreria As Decimal, valorHispagos As Decimal, diferencia As Decimal)
+        Try
+            tblExcepcion.Visible = False
+            lblTotalLeidos.Visible = True
+            txtTotalLeidos.Visible = True
+            lblNumCargaExitosa.Visible = True
+            txtNumCargaExitosa.Visible = True
+            lblNumCargaError.Visible = True
+            txtNumCargaError.Visible = True
+            lblNumPagCargaError.Visible = True
+            txtNumPagCargaError.Visible = True
+            lblTotalLeidos.Text = "Recibo de Caja:"
+            lblNumCargaExitosa.Text = "Valor en TESORERÍA:"
+            lblNumCargaError.Text = "Valor en HISPAGOS:"
+            lblNumPagCargaError.Text = "Diferencia:"
+            txtTotalLeidos.Text = reciboCaja
+            txtNumCargaExitosa.Text = valorTesoreria.ToString("N2")
+            txtNumCargaError.Text = valorHispagos.ToString("N2")
+            txtNumPagCargaError.Text = diferencia.ToString("N2")
+            If diferencia = 0 Then
+                reportarExito($" Registro guardado exitosamente. Los valores coinciden: ${valorTesoreria:N2}")
+            ElseIf diferencia > 0 Then
+                reportarAdvertencia($" Registro guardado. TESORERÍA excede a HISPAGOS por: ${Math.Abs(diferencia):N2}")
+            Else
+                reportarAdvertencia($" Registro guardado. HISPAGOS excede a TESORERÍA por: ${Math.Abs(diferencia):N2}")
+            End If
+
+            txtValor.Text = ""
+            txtFechaPago.Text = ""
+            ddlEPS.SelectedIndex = 0
+            ddlEMPRESA.SelectedIndex = 0
+            ddlRecibocaja.SelectedIndex = 0
+
+        Catch ex As Exception
+            reportarError("Error al mostrar resultados: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Sub InsertarLog(nivel As String,
+                        mensaje As String,
+                        usuario As String,
+                        proceso As String,
+                        Optional identificador As Long? = Nothing)
+        Dim idValue As String = If(identificador.HasValue,
+                               identificador.Value.ToString(),
+                               "NULL")
+        Dim sqlLog As String =
+        $"INSERT INTO {database}..logs " &
+        $"(log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+        $"VALUES (N'{mensaje.Replace("'", "''")}', GETDATE(), " &
+        $"N'{nivel}', '{usuario}', '{proceso}', {idValue})"
+
+        cls.Ejecutar(sqlLog)
+    End Sub
+
+    Private Function ParseFecha(fechaStr As String) As String
+        If String.IsNullOrWhiteSpace(fechaStr) Then
+            Return String.Empty
+        End If
+        Dim fecha As DateTime
+        If DateTime.TryParseExact(fechaStr.Trim(),
+                              {"dd/MM/yyyy", "d/MM/yyyy"},
+                              CultureInfo.GetCultureInfo("es-CO"),
+                              DateTimeStyles.None,
+                              fecha) Then
+            Return fecha.ToString("yyyy-MM-dd")
+        End If
+        If DateTime.TryParse(fechaStr.Trim(),
+                         CultureInfo.GetCultureInfo("es-CO"),
+                         DateTimeStyles.None,
+                         fecha) Then
+            Return fecha.ToString("yyyy-MM-dd")
+        End If
+        Return String.Empty
+    End Function
+
+    Private Function DeterminarEstadoIncapacidad(incap As Integer, estado As String, tipo As String, valor As String) As String
+        If incap <= 0 Then Return "No existe incap"
+        If Not {"2", "11", "12", "3"}.Contains(estado) Then Return "Estado no admitido"
+        If tipo = "5" AndAlso {"0", "1"}.Contains(valor) Then Return "LMA SIN VL"
+        Return "Ok"
+    End Function
+#End Region
+
+#Region "Procesamiento OK"
+    Private Sub ocultarProcesamientoOk()
+        Try
+            Dim prefijos As String() = {"lbl", "txt", "img", "tbl", "btn", "ddl", "gv", "mvi", "check"}
+            Dim content As Control = Page.FindControl("ContentPlaceHolder2")
+            If content IsNot Nothing Then
+                OcultarControles(content.Controls, prefijos)
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub OcultarControles(ByVal controls As ControlCollection, ByVal prefijos As String())
+        For Each ctrl As Control In controls
+            If ctrl.ID IsNot Nothing Then
+                For Each prefijo As String In prefijos
+                    If ctrl.ID.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) Then
+                        ctrl.Visible = False
+                        Exit For
+                    End If
+                Next
+            End If
+            If ctrl.HasControls() Then
+                OcultarControles(ctrl.Controls, prefijos)
+            End If
+        Next
+    End Sub
+#End Region
+
+#Region "Control Error - Advertencia"
+    Private Sub reportarError(ByVal pi_sError As String)
+        Try
+            Me.lblError.Text = pi_sError
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        Catch ex As Exception
+            Me.lblError.Text = ex.Message
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        End Try
+    End Sub
+
+    Private Sub inicializarError()
+        Try
+            Me.lblError.Visible = False
+            Me.imgError.Visible = False
+        Catch ex As Exception
+            Me.lblError.Text = ex.Message
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        End Try
+    End Sub
+
+    Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
+        Try
+            Me.lblAdvertencia.Text = pi_sMensaje
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        Catch ex As Exception
+            Me.lblAdvertencia.Text = ex.Message
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        End Try
+    End Sub
+
+    Private Sub inicializarAdvertencia()
+        Try
+            Me.lblAdvertencia.Visible = False
+            Me.imgAdvertencia.Visible = False
+        Catch ex As Exception
+            Me.lblAdvertencia.Text = ex.Message
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        End Try
+    End Sub
+
+    Private Sub reportarExito(ByVal pi_sMensaje As String)
+        Try
+            Me.lblExito.Text = pi_sMensaje
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        Catch ex As Exception
+            Me.lblExito.Text = ex.Message
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        End Try
+    End Sub
+
+    Private Sub inicializarExito()
+        Try
+            Me.lblExito.Visible = False
+            Me.imgExito.Visible = False
+        Catch ex As Exception
+            Me.lblExito.Text = ex.Message
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        End Try
+    End Sub
+#End Region
+
+End Class
