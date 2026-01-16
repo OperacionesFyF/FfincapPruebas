@@ -122,13 +122,13 @@ Partial Public Class ListadoTesoria
     Protected WithEvents btnGuardarCaja As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
-    '''Control tblExcepcion2.
+    '''Control bloque_form.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents tblExcepcion2 As Global.System.Web.UI.HtmlControls.HtmlTable
+    Protected WithEvents bloque_form As Global.System.Web.UI.HtmlControls.HtmlTable
 
     '''<summary>
     '''Control lblTotalLeidos.

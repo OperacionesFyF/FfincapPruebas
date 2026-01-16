@@ -1,16 +1,33 @@
-﻿
-body {
+﻿body {
 }
 
-.cajaOpaca {
-    font: Arial;
+/* CONTENEDOR PRINCIPAL - LAYOUT HORIZONTAL */
+.contenedorCentro {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 20px;
+    flex-wrap: nowrap; /* MANTIENE EN UNA SOLA FILA */
     padding: 10px;
-    width: 600px;
-    height: auto;
+    box-sizing: border-box;
+    overflow-x: auto; /* Permite scroll horizontal si es necesario */
+}
+
+/* CAJAS HORIZONTALES - NO SE REDUCEN */
+.cajaOpaca,
+.cajaOpaca2 {
+    font-family: Arial;
+    width: 48%;
+    min-width: 350px; /* Reducido para más flexibilidad */
+    max-width: 600px;
+    padding: 15px;
     border-radius: 15px;
     background: rgba(236, 235, 235, 0.80);
-    margin: 0 auto;
-    margin-left: 465px;
+    margin: 0;
+    flex-shrink: 0; /* CRÍTICO: NO permite que se reduzcan */
+    box-sizing: border-box;
 }
 
 .titulo-form {
@@ -32,6 +49,15 @@ body {
     width: 160px;
     margin-bottom: 10px;
     font-size: 11.5px;
+}
+
+.SeguFijoLabel {
+    font-family: Arial;
+    color: black;
+    font-weight: bold;
+    font-size: 11px;
+    display: block;
+    margin-bottom: 5px;
 }
 
 .textBoxIngresoDatos {
@@ -96,7 +122,6 @@ body {
     color: #fff;
 }
 
-
 .btnCargar {
     background-color: #4CAF50;
     color: white;
@@ -110,9 +135,8 @@ body {
     line-height: 18px;
 }
 
-
     .btnCargar:hover {
-        background-color: #4338CA; 
+        background-color: #4338CA;
     }
 
     .btnCargar:active {
@@ -160,15 +184,13 @@ body {
 }
 
 .mensajeError {
-    
     color: red;
     width: 99%;
     margin-bottom: 5px;
     display: inline-block;
 }
 
-
-/*Inicio ventana modal inicial*/
+/* Inicio ventana modal inicial */
 .ventanaModal {
     display: none;
     position: fixed;
@@ -205,5 +227,35 @@ body {
     border: 1px solid #ccc;
     margin: 10px 0;
 }
+/* Final ventana modal inicial */
 
-/*Final ventana modal inicial*/
+/* Para pantallas muy anchas, limitar el ancho máximo del contenedor */
+@media (min-width: 1400px) {
+    .contenedorCentro {
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+}
+
+/* RESPONSIVE: En pantallas pequeñas, apilar verticalmente */
+@media (max-width: 1024px) {
+    .contenedorCentro {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .cajaOpaca,
+    .cajaOpaca2 {
+        width: 90%;
+        max-width: none;
+        min-width: auto;
+    }
+}
+
+/* Para pantallas medianas */
+@media (max-width: 1200px) and (min-width: 1025px) {
+    .cajaOpaca,
+    .cajaOpaca2 {
+        min-width: 320px;
+    }
+}

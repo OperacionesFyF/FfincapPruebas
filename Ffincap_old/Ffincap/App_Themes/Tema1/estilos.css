@@ -13,7 +13,6 @@
     height: 15px;
 }
 
-
 .TituloTabla {
     background-color: #507CD1;
     color: White;
@@ -238,10 +237,6 @@
     -moz-transition: all 200ms cubic-bezier(0.42, 0, 0.58, 1);
     -o-transition: all 200ms cubic-bezier(0.42, 0, 0.58, 1);
 }
-
-/*
-color: rgba(0,142,198,1);
-*/
 
 .myButton {
     -moz-box-shadow: 3px 6px 0px 0px #899599;
@@ -545,7 +540,7 @@ color: rgba(0,142,198,1);
     font: normal 12px/150% Arial, Helvetica, sans-serif;
     overflow: hidden;
     border: 0px solid #8C8C8C;
-    width: 95% !important; /* Cambiado de 80% original */
+    width: 95% !important;
     margin: 0 auto;
 }
 
@@ -640,8 +635,8 @@ div.dhtmlx_window_active, div.dhx_modal_cover_dv {
     background-color: #fff;
     margin: 20px auto 50px auto;
     color: #505050;
-    width:90% !important;
-    font-size: 0.85em; 
+    width: 90% !important;
+    font-size: 0.85em;
     table-layout: auto;
 }
 
@@ -761,28 +756,22 @@ div.dhtmlx_window_active, div.dhx_modal_cover_dv {
 
 .centrar {
     position: absolute;
-    /*nos posicionamos en el centro del navegador*/
     top: 50%;
     left: 50%;
-    /*determinamos una anchura*/
     width: 400px;
-    /*indicamos que el margen izquierdo, es la mitad de la anchura*/
     margin-left: -200px;
-    /*determinamos una altura*/
     height: 300px;
-    /*indicamos que el margen superior, es la mitad de la altura*/
     margin-top: -150px;
     border: 1px solid #808080;
     padding: 5px;
 }
 
 .SeccionPagos {
-    background-color:white;
+    background-color: white;
 }
 
-
 .modal {
-    display: none; /* Asegúrate que esté oculto por defecto */
+    display: none;
     position: fixed;
     z-index: 1000;
     top: 0;
@@ -794,6 +783,7 @@ div.dhtmlx_window_active, div.dhx_modal_cover_dv {
     align-items: center;
     padding: 20px;
 }
+
 .modal-content h3 {
     text-align: center;
     color: #00467f;
@@ -825,6 +815,7 @@ div.dhtmlx_window_active, div.dhx_modal_cover_dv {
     background-color: rgba(0,0,0,0.5);
     z-index: 1000;
 }
+
 .bloque-form {
     background: #f4f4f4;
     border: 1px solid #ccc;
@@ -837,3 +828,93 @@ div.dhtmlx_window_active, div.dhx_modal_cover_dv {
         padding: 8px;
         vertical-align: top;
     }
+
+/* ============================================
+   ESTILOS PARA CONTENEDOR Y CAJAS - LAYOUT HORIZONTAL
+   ============================================ */
+
+.contenedorCentro {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 20px;
+    flex-wrap: nowrap;
+    padding: 10px;
+    box-sizing: border-box;
+    overflow-x: auto;
+}
+
+.cajaOpaca,
+.cajaOpaca2 {
+    font-family: Arial;
+    width: 48%;
+    min-width: 300px;
+    max-width: 600px;
+    padding: 15px;
+    border-radius: 15px;
+    background: rgba(236, 235, 235, 0.80);
+    margin: 0;
+    flex-shrink: 0;
+    box-sizing: border-box;
+}
+
+.titulo-form {
+    font-family: Arial;
+    color: black;
+    font-weight: bold;
+    background-color: white;
+    padding: 10px;
+    margin-bottom: 20px;
+    border-radius: 5px;
+    text-align: center;
+    font-size: 11.1px;
+}
+
+.fijoLabel {
+    font-family: Arial;
+    color: black;
+    font-weight: bold;
+    width: 160px;
+    margin-bottom: 10px;
+    font-size: 11.5px;
+}
+
+.SeguFijoLabel {
+    font-family: Arial;
+    color: black;
+    font-weight: bold;
+    font-size: 11px;
+    display: block;
+    margin-bottom: 5px;
+}
+
+/* Media Queries para Responsive */
+@media (min-width: 1400px) {
+    .contenedorCentro {
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+}
+
+@media (max-width: 1024px) {
+    .contenedorCentro {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .cajaOpaca,
+    .cajaOpaca2 {
+        width: 90%;
+        max-width: none;
+        min-width: auto;
+    }
+}
+
+@media (max-width: 1200px) and (min-width: 1025px) {
+    .cajaOpaca,
+    .cajaOpaca2 {
+        min-width: 350px;
+    }
+}

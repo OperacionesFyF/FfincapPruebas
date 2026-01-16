@@ -5,89 +5,11 @@
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/forms.css"/>
 
-<style type="text/css">
-    #ContentPlaceHolder2 {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 20px;
-        align-items: flex-start;
-    }
-    
-    #ContentPlaceHolder2 .cajaOpaca {
-        flex: 1;
-        min-width: 45%;
-        box-sizing: border-box;
-    }
-    
-    #ContentPlaceHolder2 .bloque-form {
-        display: block;
-        margin-bottom: 20px;
-    }
-    
-    #ContentPlaceHolder2 .bloque-form td {
-        display: inline-block;
-        vertical-align: top;
-        min-width: 250px;
-        padding: 12px;
-    }
-    
-    #ContentPlaceHolder2 .SeguFijoLabel {
-        display: block;
-        margin-bottom: 6px;
-        color: #333;
-        font-weight: bold;
-    }
-    
-    #ContentPlaceHolder2 .textBoxDatosIngreso {
-        width: 100% !important;
-        box-sizing: border-box;
-        padding: 6px 8px;
-    }
-    
-    #ContentPlaceHolder2 .titulo-form {
-        font-size: 18px;
-        padding: 15px;
-        font-weight: bold;
-    }
-    
-    #ContentPlaceHolder2 .fijoLabel {
-        font-weight: bold;
-        color: #333;
-    }
-    
-    #ContentPlaceHolder2 .primeraColumna {
-        width: 200px;
-        text-align: right;
-        padding-right: 15px;
-        vertical-align: middle;
-    }
-    
-    @media (max-width: 1024px) {
-        #ContentPlaceHolder2 {
-            flex-direction: column;
-        }
-        
-        #ContentPlaceHolder2 .cajaOpaca {
-            width: 100%;
-            min-width: 100%;
-        }
-        
-        #ContentPlaceHolder2 .bloque-form td {
-            display: block;
-            width: 100%;
-            min-width: auto;
-        }
-        
-        #ContentPlaceHolder2 .primeraColumna {
-            width: 100%;
-            text-align: left;
-            padding-right: 0;
-        }
-    }
-</style>
+
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
+    <div class="contenedorCentro">
     <div class="cajaOpaca">
         <div class="fila-completa" id="titulo-caja">
             <h2 class="titulo-form">REPORTE INGRESOS</h2>
@@ -139,9 +61,13 @@
                </tr>
         </table>
     </div>
-     <div class="cajaOpaca">
-        <table id="tblExcepcion2" runat="server" width="100%">
-       
+    
+    <div class="cajaOpaca">
+        <div class="fila-completa" id="titulo-caja2">
+            <h2 class="titulo-form">RESULTADOS INGRESO</h2>
+        </div>
+        
+        <table id="bloque_form" runat="server" width="100%">
             <tr>
                 <td class="primeraColumna">
                    <asp:Label ID="lblTotalLeidos" runat="server" Text="Total leidos:" CssClass="fijoLabel"  />
@@ -214,4 +140,5 @@
             </tr>
         </table>
     </div>
+        </div>
 </asp:Content>
