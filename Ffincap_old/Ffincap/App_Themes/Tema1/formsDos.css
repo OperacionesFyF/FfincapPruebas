@@ -148,14 +148,13 @@
 
 .errorImg {
     height: 27px;
-    width: 60px;
+    width: 27px;
 }
 
 .errorModificado,
 .advertenciaModificado,
 .exitoModificado {
     width: 100%;
-    max-width: 800px; 
     display: inline-block;
     font-family: Verdana;
     font-size: x-small;
@@ -163,13 +162,8 @@
     vertical-align: middle;
     padding-top: 5px;
     padding-bottom: 5px;
-    padding-left: 10px;
-    padding-right: 10px;
-    height: auto;
-    min-height: 15px;
+    height: 15px;
     align-items: center;
-    margin: 5px auto; 
-    text-align: left;
 }
 
 .errorModificado {
@@ -193,6 +187,7 @@
     margin-bottom: 5px;
     display: inline-block;
 }
+
 .BotonModerno {
     background-color: #8DAFA6;
     color: white;

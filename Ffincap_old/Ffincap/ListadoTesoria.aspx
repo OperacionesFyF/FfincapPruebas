@@ -4,8 +4,6 @@
 
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/forms.css"/>
-
-
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
@@ -70,37 +68,37 @@
         <table id="bloque_form" runat="server" width="100%">
             <tr>
                 <td class="primeraColumna">
-                   <asp:Label ID="lblTotalLeidos" runat="server" Text="Total leidos:" CssClass="fijoLabel"  />
+                   <asp:Label ID="lblTotalLeidos" runat="server" Text="Recibo de Caja:" CssClass="fijoLabel"  />
                 </td>
                 <td>
-                    <asp:TextBox ID="txtTotalLeidos" runat="server" CssClass="textBoxDatosIngreso" Width="15%" Enabled="false" />
+                    <asp:TextBox ID="txtTotalLeidos" runat="server" CssClass="textBoxDatosIngreso" Width="30%" Enabled="false" />
                 </td>
             </tr>
 
             <tr>
                 <td class="primeraColumna">
-                   <asp:Label ID="lblNumCargaExitosa" runat="server" Text="Cargados exitosamente:" CssClass="fijoLabel" />
+                   <asp:Label ID="lblNumCargaExitosa" runat="server" Text="Valor en TESORERÍA:" CssClass="fijoLabel" />
                 </td>
                 <td>
-                    <asp:TextBox ID="txtNumCargaExitosa" runat="server" CssClass="textBoxDatosIngreso" Width="15%" Enabled="false"  />
+                    <asp:TextBox ID="txtNumCargaExitosa" runat="server" CssClass="textBoxDatosIngreso" Width="30%" Enabled="false"  />
                 </td>
             </tr>
 
             <tr>
                 <td class="primeraColumna">
-                   <asp:Label ID="lblNumCargaError" runat="server" Text="No cargados:" CssClass="fijoLabel"  />
+                   <asp:Label ID="lblNumCargaError" runat="server" Text="Valor en HISPAGOS:" CssClass="fijoLabel"  />
                 </td>
                 <td>
-                    <asp:TextBox ID="txtNumCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="15%" Enabled="false"  />
+                    <asp:TextBox ID="txtNumCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="30%" Enabled="false"  />
                 </td>
             </tr>
 
             <tr>
                 <td class="primeraColumna">
-                   <asp:Label ID="lblNumPagCargaError" runat="server" Text="Pagos no cargados:" CssClass="fijoLabel"  />
+                   <asp:Label ID="lblNumPagCargaError" runat="server" Text="Diferencia:" CssClass="fijoLabel"  />
                 </td>
                 <td>
-                    <asp:TextBox ID="txtNumPagCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="15%" Enabled="false"  />
+                    <asp:TextBox ID="txtNumPagCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="30%" Enabled="false"  />
                 </td>
             </tr>
 

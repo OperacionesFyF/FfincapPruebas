@@ -1,9 +1,9 @@
-﻿Imports System.Data.OleDb
-Imports System.Data.SqlClient
+﻿Imports System.Data.SqlClient
 Imports System.Globalization
 Imports System.IO
-Imports Microsoft.VisualBasic.FileIO
 Imports ClosedXML.Excel
+Imports Azure.Storage.Files.Shares
+Imports Azure.Storage.Files.Shares.Models
 Imports System.Text.RegularExpressions
 
 Public Class CargarPagos
@@ -14,9 +14,12 @@ Public Class CargarPagos
     Dim sql As String
     Dim sqlLog As String
     Dim ds As DataSet
-    Dim azureFile As New AzureFile
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+
+    ' Azure Storage Configuration
+    Private Const AZURE_CONNECTION_STRING As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
+    Private Const SHARE_NAME As String = "soportes"
 #End Region
 
 #Region "Acciones Forma"
@@ -24,6 +27,8 @@ Public Class CargarPagos
         Try
             If Not IsPostBack Then
                 CargarEPS()
+                CargarMeses()
+
             End If
 
             inicializarAdvertencia()
@@ -38,7 +43,7 @@ Public Class CargarPagos
 #Region "Acciones objetos"
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
         Try
-            CargarArchivo()
+            CargarArchivosDesdeAzure()
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -53,33 +58,368 @@ Public Class CargarPagos
     End Sub
 #End Region
 
-#Region "Validaciones"
-
-#End Region
-
-#Region "Funciones usuario"
-    Private Function ParseFechaSeguro(cell As IXLCell) As DateTime?
+#Region "Funciones Azure Storage"
+    Private Sub CargarArchivosDesdeAzure()
         Try
-            If cell.IsEmpty() Then Return Nothing
-            If cell.DataType = XLDataType.DateTime Then
-                Return cell.GetDateTime().Date
+            If String.IsNullOrWhiteSpace(ddlEPS.SelectedValue) Then
+                reportarError("Debe seleccionar una EPS.")
+                Return
             End If
-            If cell.DataType = XLDataType.Number Then
-                Return DateTime.FromOADate(cell.GetDouble()).Date
+
+            If String.IsNullOrWhiteSpace(ddlMES.SelectedValue) Then
+                reportarError("Debe seleccionar un mes.")
+                Return
             End If
-            Dim valor As String = cell.GetString().Trim()
-            If String.IsNullOrWhiteSpace(valor) Then Return Nothing
-            Dim fecha As DateTime
-            If DateTime.TryParse(valor, New Globalization.CultureInfo("es-CO"), Globalization.DateTimeStyles.None, fecha) Then
-                If fecha.Year = 1900 Then Return Nothing
-                Return fecha.Date
+
+            Dim epsSeleccionada As String = ddlEPS.SelectedValue.Trim().ToUpper()
+            Dim mesSeleccionado As String = ddlMES.SelectedValue.Trim().ToUpper()
+            Dim usuario As String = Session("usuario")
+            Dim rutaAzure As String = $"PAGOS/{mesSeleccionado}/{epsSeleccionada}"
+
+            ' Conectar a Azure File Share
+            Dim shareClient As New ShareClient(AZURE_CONNECTION_STRING, SHARE_NAME)
+            Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(rutaAzure)
+
+            Dim existeDirectorio As Boolean = directoryClient.Exists().Value
+            If Not existeDirectorio Then
+                reportarError($"La ruta {rutaAzure} no existe en Azure Storage.")
+                Return
             End If
-            Return Nothing
-        Catch
+
+            ' Listar archivos .xlsx en el directorio
+            Dim archivosXlsx As New List(Of ShareFileItem)
+            For Each item In directoryClient.GetFilesAndDirectories()
+                If Not item.IsDirectory AndAlso item.Name.ToLower().EndsWith(".xlsx") Then
+                    archivosXlsx.Add(item)
+                End If
+            Next
+
+            If archivosXlsx.Count = 0 Then
+                reportarAdvertencia($"No se encontraron archivos .xlsx en la ruta {rutaAzure}.")
+                Return
+            End If
+
+            ' Procesar cada archivo
+            Dim datosJSON As New List(Of Object)
+            Dim totalArchivos As Integer = 0
+            Dim archivosExitosos As Integer = 0
+
+            For Each archivoItem In archivosXlsx
+                Try
+                    totalArchivos += 1
+                    Dim fileClient As ShareFileClient = directoryClient.GetFileClient(archivoItem.Name)
+
+                    ' Extraer NIT del nombre del archivo (860007335_31_12_2025.xlsx -> 860007335)
+                    Dim nit As String = ExtraerNitDeNombreArchivo(archivoItem.Name)
+
+                    If String.IsNullOrWhiteSpace(nit) Then
+                        InsertarLog("WARNING", $"No se pudo extraer NIT del archivo: {archivoItem.Name}", usuario, "CargarPagos")
+                        Continue For
+                    End If
+
+                    ' Descargar archivo temporalmente
+                    Dim tempPath As String = Path.Combine(Path.GetTempPath(), archivoItem.Name)
+
+                    Dim downloadInfo As ShareFileDownloadInfo = fileClient.Download()
+                    Using fileStream As New FileStream(tempPath, FileMode.Create)
+                        downloadInfo.Content.CopyTo(fileStream)
+                    End Using
+
+                    ' Procesar archivo Excel según la EPS
+                    Dim datosArchivo As List(Of Object) = ProcesarArchivoExcel(tempPath, nit, epsSeleccionada)
+
+                    If datosArchivo IsNot Nothing AndAlso datosArchivo.Count > 0 Then
+                        datosJSON.AddRange(datosArchivo)
+                        archivosExitosos += 1
+                    End If
+
+                    ' Eliminar archivo temporal
+                    If File.Exists(tempPath) Then
+                        File.Delete(tempPath)
+                    End If
+
+                Catch exArchivo As Exception
+                    InsertarLog("ERROR", $"Error al procesar archivo {archivoItem.Name}: {exArchivo.Message}", usuario, "CargarPagos")
+                End Try
+            Next
+
+            If datosJSON.Count = 0 Then
+                reportarAdvertencia($"No se procesaron datos de los {totalArchivos} archivos encontrados.")
+                Return
+            End If
+
+            ' Enviar datos a SQL Server
+            Dim jsonSerializer As New System.Web.Script.Serialization.JavaScriptSerializer()
+            jsonSerializer.MaxJsonLength = Integer.MaxValue
+            Dim jsonString As String = jsonSerializer.Serialize(datosJSON)
+
+            Dim parametros As New List(Of SqlParameter)
+            parametros.Add(New SqlParameter("@Usuario", SqlDbType.VarChar, 100) With {.Value = usuario})
+            parametros.Add(New SqlParameter("@FechaActual", SqlDbType.DateTime) With {.Value = Date.Now})
+            parametros.Add(New SqlParameter("@DatosCSV", SqlDbType.NVarChar, -1) With {.Value = jsonString})
+            parametros.Add(New SqlParameter("@EPS", SqlDbType.VarChar, 100) With {.Value = epsSeleccionada})
+
+            Dim ds As DataSet = cls.EjecutarSPConResultado("sp_ProcesarCargaPagos", parametros)
+
+            If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                Dim row As DataRow = ds.Tables(0).Rows(0)
+                Dim totalLeidos As Integer = CInt(row("TotalLeidos"))
+                Dim cargaExitosos As Integer = CInt(row("CargaExitosos"))
+                Dim noCargados As Integer = CInt(row("NoCargados"))
+                Dim pagosNoCargados As String = row("PagosNoCargados").ToString()
+                Dim existioDato As Boolean = CBool(row("ExistioDato"))
+
+                If existioDato Then
+                    ocultarProcesamientoOk()
+                    reportarExito($"Se procesaron {archivosExitosos} de {totalArchivos} archivos para la EPS: {epsSeleccionada}.")
+                    Me.txtTotalLeidos.Text = totalLeidos.ToString()
+                    Me.txtNumCargaExitosa.Text = cargaExitosos.ToString()
+                    Me.txtNumCargaError.Text = noCargados.ToString()
+                    Me.txtNumPagCargaError.Text = pagosNoCargados
+                    Me.lblTotalLeidos.Visible = True
+                    Me.lblNumCargaExitosa.Visible = True
+                    Me.lblNumCargaError.Visible = True
+                    Me.lblNumPagCargaError.Visible = True
+                    Me.txtTotalLeidos.Visible = True
+                    Me.txtNumCargaExitosa.Visible = True
+                    Me.txtNumCargaError.Visible = True
+                    Me.txtNumPagCargaError.Visible = True
+                    Me.btnResultado.Visible = True
+                Else
+                    reportarAdvertencia("No se procesaron datos de los archivos.")
+                End If
+            Else
+                reportarError("No se obtuvieron resultados del procedimiento almacenado.")
+            End If
+
+        Catch ex As Exception
+            reportarError("Error al cargar archivos desde Azure: " & ex.Message)
+            InsertarLog("ERROR", "Error en CargarArchivosDesdeAzure: " & ex.Message, Session("usuario"), "CargarPagos")
+        End Try
+    End Sub
+
+    Private Function ExtraerNitDeNombreArchivo(nombreArchivo As String) As String
+        Try
+            ' Extraer NIT del formato: 860007335_31_12_2025.xlsx
+            Dim patron As String = "^(\d+)_"
+            Dim match As Match = Regex.Match(nombreArchivo, patron)
+
+            If match.Success Then
+                Return match.Groups(1).Value
+            End If
+
+            Return String.Empty
+        Catch ex As Exception
+            Return String.Empty
+        End Try
+    End Function
+
+    Private Function ProcesarArchivoExcel(rutaArchivo As String, nit As String, eps As String) As List(Of Object)
+        Dim datos As New List(Of Object)
+
+        Try
+            Using workbook As New XLWorkbook(rutaArchivo)
+                Dim worksheet As IXLWorksheet = workbook.Worksheet(1)
+
+                ' Para ALIANSALUD comenzar en fila 12
+                Dim filaInicio As Integer = If(eps.ToUpper() = "ALIANSALUD", 12, 2)
+                Dim filaActual As Integer = filaInicio
+
+                While Not worksheet.Cell(filaActual, 1).IsEmpty()
+                    Try
+                        Dim registro As Object = Nothing
+
+                        Select Case eps.ToUpper()
+                            Case "ALIANSALUD"
+                                registro = ProcesarFilaAliansalud(worksheet, filaActual, nit, eps)
+                            Case Else
+                                ' Aquí puedes agregar otros formatos de EPS
+                                registro = ProcesarFilaGenerica(worksheet, filaActual, nit, eps)
+                        End Select
+
+                        If registro IsNot Nothing Then
+                            datos.Add(registro)
+                        End If
+
+                    Catch exFila As Exception
+                        InsertarLog("WARNING", $"Error en fila {filaActual}: {exFila.Message}", Session("usuario"), "ProcesarExcel")
+                    End Try
+
+                    filaActual += 1
+                End While
+
+            End Using
+
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error al procesar Excel {rutaArchivo}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+        End Try
+
+        Return datos
+    End Function
+
+    Private Function ProcesarFilaAliansalud(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 1).GetString())
+
+            Dim nroIncap As String = worksheet.Cell(fila, 2).GetString().Trim()
+
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 7))
+
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 8))
+            If String.IsNullOrEmpty(fecFin) Then fecFin = ParseFechaExcel(worksheet.Cell(fila, 9))
+            If String.IsNullOrEmpty(fecFin) Then fecFin = ParseFechaExcel(worksheet.Cell(fila, 10))
+
+            Dim ibc As String = LimpiarValorMonetario(worksheet.Cell(fila, 18))
+            If String.IsNullOrEmpty(ibc) Then ibc = LimpiarValorMonetario(worksheet.Cell(fila, 19))
+            If String.IsNullOrEmpty(ibc) Then ibc = LimpiarValorMonetario(worksheet.Cell(fila, 20))
+            If String.IsNullOrEmpty(ibc) Then ibc = LimpiarValorMonetario(worksheet.Cell(fila, 21))
+
+            Dim diasRec As String = worksheet.Cell(fila, 23).GetString().Trim()
+            If String.IsNullOrEmpty(diasRec) Then diasRec = worksheet.Cell(fila, 24).GetString().Trim()
+            If String.IsNullOrEmpty(diasRec) Then diasRec = worksheet.Cell(fila, 25).GetString().Trim()
+
+            Dim valorPagado As Decimal = 0
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 26))
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 27))
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 28))
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 29))
+
+            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 30))
+            Dim fechaPago As String = fechaCobro
+
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim iniciales As String = ObtenerInicialesEPS(eps)
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    noComprobantePago = iniciales & fechaFormateada
+                End If
+            End If
+
+            Return New With {
+                .NIT = nit,
+                .NumeroIdentificacion = numId,
+                .FechaInicio = fecInicio,
+                .FechaFin = fecFin,
+                .ObservacionEPS = eps.ToUpper(),
+                .DiasReconocidos = diasRec,
+                .NroIncapacidad = nroIncap,
+                .FechaCobro = fechaCobro,
+                .ValorPagado = valorPagado.ToString(),
+                .NoComprobantePago = noComprobantePago,
+                .FechaPago = fechaPago,
+                .IBC = ibc
+            }
+
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarFilaAliansalud fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
             Return Nothing
         End Try
     End Function
 
+    Private Function ProcesarFilaGenerica(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        ' Implementar para otras EPS si es necesario
+        Return Nothing
+    End Function
+
+    Private Function LimpiarNumeroIdentificacion(valor As String) As String
+        If String.IsNullOrWhiteSpace(valor) Then Return String.Empty
+
+        ' Quitar "CC ", "TI ", "CE ", etc.
+        Dim limpio As String = Regex.Replace(valor.Trim(), "^(CC|TI|CE|PA)\s*", "", RegexOptions.IgnoreCase)
+        Return limpio.Trim()
+    End Function
+
+    Private Function ParseFechaExcel(cell As IXLCell) As String
+        Try
+            If cell.IsEmpty() Then Return String.Empty
+
+            If cell.DataType = XLDataType.DateTime Then
+                Return cell.GetDateTime().ToString("yyyy-MM-dd")
+            End If
+
+            If cell.DataType = XLDataType.Number Then
+                Return DateTime.FromOADate(cell.GetDouble()).ToString("yyyy-MM-dd")
+            End If
+
+            Dim valor As String = cell.GetString().Trim()
+            If String.IsNullOrWhiteSpace(valor) Then Return String.Empty
+
+            ' Intentar parsear formatos como "30/09/2025 0:00:00" o "30/09/2025"
+            Dim fecha As DateTime
+
+            ' Quitar la parte de hora si existe
+            valor = Regex.Replace(valor, "\s+\d{1,2}:\d{2}:\d{2}.*$", "")
+
+            If DateTime.TryParseExact(valor, {"dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd"},
+                                     CultureInfo.GetCultureInfo("es-CO"),
+                                     DateTimeStyles.None, fecha) Then
+                Return fecha.ToString("yyyy-MM-dd")
+            End If
+
+            If DateTime.TryParse(valor, CultureInfo.GetCultureInfo("es-CO"), DateTimeStyles.None, fecha) Then
+                Return fecha.ToString("yyyy-MM-dd")
+            End If
+
+            Return String.Empty
+        Catch
+            Return String.Empty
+        End Try
+    End Function
+
+    Private Function LimpiarValorMonetario(cell As IXLCell) As String
+        Try
+            If cell.IsEmpty() Then Return String.Empty
+
+            If cell.DataType = XLDataType.Number Then
+                Return CInt(cell.GetDouble()).ToString()
+            End If
+
+            Dim valor As String = cell.GetString().Trim()
+            If String.IsNullOrWhiteSpace(valor) Then Return String.Empty
+
+            ' Quitar puntos de miles y comas decimales: 684.611,00 -> 684611
+            valor = valor.Replace(".", "").Replace(",", "").Replace("$", "").Trim()
+
+            Dim numero As Decimal
+            If Decimal.TryParse(valor, numero) Then
+                Return CInt(numero).ToString()
+            End If
+
+            Return String.Empty
+        Catch
+            Return String.Empty
+        End Try
+    End Function
+
+    Private Function LimpiarValorMonetarioDecimal(cell As IXLCell) As Decimal
+        Try
+            If cell.IsEmpty() Then Return 0
+
+            If cell.DataType = XLDataType.Number Then
+                Return CDec(cell.GetDouble())
+            End If
+
+            Dim valor As String = cell.GetString().Trim()
+            If String.IsNullOrWhiteSpace(valor) Then Return 0
+
+            ' Quitar puntos de miles y comas decimales
+            valor = valor.Replace(".", "").Replace(",", "").Replace("$", "").Trim()
+
+            Dim numero As Decimal
+            If Decimal.TryParse(valor, numero) Then
+                Return numero
+            End If
+
+            Return 0
+        Catch
+            Return 0
+        End Try
+    End Function
+#End Region
+
+#Region "Funciones usuario"
     Private Sub CargarEPS()
         Try
             Using con As New SqlConnection(connectionString)
@@ -96,6 +436,27 @@ Public Class CargarPagos
             ddlEPS.Items.Insert(0, New ListItem("--Seleccionar EPS--", ""))
         Catch ex As Exception
             reportarError("Error al cargar EPS: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Sub CargarMeses()
+        Try
+            ddlMES.Items.Clear()
+            ddlMES.Items.Add(New ListItem("--Seleccionar Mes--", ""))
+            ddlMES.Items.Add(New ListItem("ENERO", "ENERO"))
+            ddlMES.Items.Add(New ListItem("FEBRERO", "FEBRERO"))
+            ddlMES.Items.Add(New ListItem("MARZO", "MARZO"))
+            ddlMES.Items.Add(New ListItem("ABRIL", "ABRIL"))
+            ddlMES.Items.Add(New ListItem("MAYO", "MAYO"))
+            ddlMES.Items.Add(New ListItem("JUNIO", "JUNIO"))
+            ddlMES.Items.Add(New ListItem("JULIO", "JULIO"))
+            ddlMES.Items.Add(New ListItem("AGOSTO", "AGOSTO"))
+            ddlMES.Items.Add(New ListItem("SEPTIEMBRE", "SEPTIEMBRE"))
+            ddlMES.Items.Add(New ListItem("OCTUBRE", "OCTUBRE"))
+            ddlMES.Items.Add(New ListItem("NOVIEMBRE", "NOVIEMBRE"))
+            ddlMES.Items.Add(New ListItem("DICIEMBRE", "DICIEMBRE"))
+        Catch ex As Exception
+            reportarError("Error al cargar meses: " & ex.Message)
         End Try
     End Sub
 
@@ -122,164 +483,15 @@ Public Class CargarPagos
         Return iniciales
     End Function
 
-    Private Sub CargarArchivo()
+    Private Sub InsertarLog(nivel As String, mensaje As String, usuario As String, proceso As String, Optional identificador As Long? = Nothing)
         Try
-            If String.IsNullOrWhiteSpace(ddlEPS.SelectedValue) Then
-                reportarError("Debe seleccionar una EPS.")
-                Return
-            End If
-            Dim extension As String = Path.GetExtension(FileUploader.FileName).ToLower()
-            If extension <> ".csv" Then
-                reportarError("Este proceso solo permite archivos CSV.")
-                Return
-            End If
-
-            If Not FileUploader.HasFile Then
-                reportarError("El archivo especificado no existe. Favor validar.")
-                Return
-            End If
-            Dim usuario As String = Session("usuario")
-            Dim epsSeleccionada As String = ddlEPS.SelectedValue.Trim()
-            Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
-            If Not Directory.Exists(uploadFolderPath) Then
-                Directory.CreateDirectory(uploadFolderPath)
-            End If
-            Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
-            Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
-            FileUploader.SaveAs(csvFilePath)
-            Dim datosJSON As New List(Of Object)
-            Using parser As New TextFieldParser(csvFilePath, System.Text.Encoding.UTF8)
-                parser.TrimWhiteSpace = True
-                parser.TextFieldType = FieldType.Delimited
-                parser.SetDelimiters(";"c)
-                parser.HasFieldsEnclosedInQuotes = True
-                Dim encabezadoLeido As Boolean = False
-                While Not parser.EndOfData
-                    Dim dataParts As String()
-                    Try
-                        dataParts = parser.ReadFields()
-                    Catch ex As MalformedLineException
-                        Continue While
-                    End Try
-                    If Not encabezadoLeido Then
-                        encabezadoLeido = True
-                        Continue While
-                    End If
-                    If dataParts.Length < 11 Then Continue While
-                    Dim fecIni As String = ParseFecha(dataParts(2))
-                    Dim fecFin As String = ParseFecha(dataParts(3))
-                    Dim fechaCobro As String = ParseFecha(dataParts(7))
-                    Dim fechaPago As String = ParseFecha(dataParts(10))
-                    Dim noComprobantePago As String = ""
-                    If Not String.IsNullOrWhiteSpace(fechaPago) Then
-                        Dim iniciales As String = ObtenerInicialesEPS(epsSeleccionada)
-                        Dim fechaPagoDate As DateTime
-                        If DateTime.TryParse(fechaPago, fechaPagoDate) Then
-                            Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
-                            noComprobantePago = iniciales & fechaFormateada
-                        End If
-                    End If
-                    datosJSON.Add(New With {
-                        .NIT = dataParts(0).Trim(),
-                        .NumeroIdentificacion = dataParts(1).Trim(),
-                        .FechaInicio = fecIni,
-                        .FechaFin = fecFin,
-                        .ObservacionEPS = dataParts(4).Trim(),
-                        .DiasReconocidos = dataParts(5).Trim(),
-                        .NroIncapacidad = dataParts(6).Trim(),
-                        .FechaCobro = fechaCobro,
-                        .ValorPagado = dataParts(8).Trim(),
-                        .NoComprobantePago = noComprobantePago,
-                        .FechaPago = fechaPago
-                    })
-                End While
-            End Using
-            File.Delete(csvFilePath)
-            If datosJSON.Count = 0 Then
-                reportarAdvertencia("Deben existir datos en el archivo a cargar.")
-                Return
-            End If
-            Dim jsonSerializer As New System.Web.Script.Serialization.JavaScriptSerializer()
-            Dim jsonString As String = jsonSerializer.Serialize(datosJSON)
-            Dim parametros As New List(Of SqlParameter)
-            parametros.Add(New SqlParameter("@Usuario", SqlDbType.VarChar, 100) With {.Value = usuario})
-            parametros.Add(New SqlParameter("@FechaActual", SqlDbType.DateTime) With {.Value = Date.Now})
-            parametros.Add(New SqlParameter("@DatosCSV", SqlDbType.NVarChar, -1) With {.Value = jsonString})
-            parametros.Add(New SqlParameter("@EPS", SqlDbType.VarChar, 100) With {.Value = epsSeleccionada})
-            Dim ds As DataSet = cls.EjecutarSPConResultado("sp_ProcesarCargaPagos", parametros)
-            If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                Dim row As DataRow = ds.Tables(0).Rows(0)
-                Dim totalLeidos As Integer = CInt(row("TotalLeidos"))
-                Dim cargaExitosos As Integer = CInt(row("CargaExitosos"))
-                Dim noCargados As Integer = CInt(row("NoCargados"))
-                Dim pagosNoCargados As String = row("PagosNoCargados").ToString()
-                Dim existioDato As Boolean = CBool(row("ExistioDato"))
-                If existioDato Then
-                    ocultarProcesamientoOk()
-                    reportarExito($"Archivo: {FileUploader.FileName} fue cargado exitosamente para la EPS: {epsSeleccionada}.")
-                    Me.txtTotalLeidos.Text = totalLeidos.ToString()
-                    Me.txtNumCargaExitosa.Text = cargaExitosos.ToString()
-                    Me.txtNumCargaError.Text = noCargados.ToString()
-                    Me.txtNumPagCargaError.Text = pagosNoCargados
-                    Me.lblTotalLeidos.Visible = True
-                    Me.lblNumCargaExitosa.Visible = True
-                    Me.lblNumCargaError.Visible = True
-                    Me.lblNumPagCargaError.Visible = True
-                    Me.txtTotalLeidos.Visible = True
-                    Me.txtNumCargaExitosa.Visible = True
-                    Me.txtNumCargaError.Visible = True
-                    Me.txtNumPagCargaError.Visible = True
-                    Me.btnResultado.Visible = True
-                Else
-                    reportarAdvertencia("No se procesaron datos del archivo.")
-                End If
-            Else
-                reportarError("No se obtuvieron resultados del procedimiento almacenado.")
-            End If
-        Catch ex As Exception
-            reportarError("Error al cargar archivo: " & ex.Message)
+            Dim idValue As String = If(identificador.HasValue, identificador.Value.ToString(), "NULL")
+            Dim sqlLog As String = $"INSERT INTO {database}..logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES (N'{mensaje.Replace("'", "''")}', GETDATE(), N'{nivel}', '{usuario}', '{proceso}', {idValue})"
+            cls.Ejecutar(sqlLog)
+        Catch
+            ' Silenciar errores de log para no interrumpir el proceso principal
         End Try
     End Sub
-
-    Private Sub InsertarLog(nivel As String,
-                        mensaje As String,
-                        usuario As String,
-                        proceso As String,
-                        Optional identificador As Long? = Nothing)
-        Dim idValue As String = If(identificador.HasValue,
-                               identificador.Value.ToString(),
-                               "NULL")
-        Dim sqlLog As String =
-        $"INSERT INTO {database}..logs " &
-        $"(log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-        $"VALUES (N'{mensaje.Replace("'", "''")}', GETDATE(), " &
-        $"N'{nivel}', '{usuario}', '{proceso}', {idValue})"
-
-        cls.Ejecutar(sqlLog)
-    End Sub
-
-    Private Function ParseFecha(fechaStr As String) As String
-        If String.IsNullOrWhiteSpace(fechaStr) Then
-            Return String.Empty
-        End If
-        Dim fecha As DateTime
-        If DateTime.TryParseExact(fechaStr.Trim(),
-                              {"dd/MM/yyyy", "d/MM/yyyy"},
-                              CultureInfo.GetCultureInfo("es-CO"),
-                              DateTimeStyles.None,
-                              fecha) Then
-            Return fecha.ToString("yyyy-MM-dd")
-        End If
-        If DateTime.TryParse(fechaStr.Trim(),
-                         CultureInfo.GetCultureInfo("es-CO"),
-                         DateTimeStyles.None,
-                         fecha) Then
-            Return fecha.ToString("yyyy-MM-dd")
-        End If
-        Return String.Empty
-    End Function
-
-
 #End Region
 
 #Region "Procesamiento OK"

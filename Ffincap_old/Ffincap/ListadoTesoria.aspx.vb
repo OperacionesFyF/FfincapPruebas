@@ -27,7 +27,6 @@ Public Class ListadoTesoria
                 CargarNI()
                 CargarComprobante()
             End If
-
             inicializarAdvertencia()
             inicializarError()
             inicializarExito()
@@ -36,57 +35,45 @@ Public Class ListadoTesoria
         End Try
     End Sub
 #End Region
-
-
-
 #Region "Validaciones"
     Private Function ValidarCamposObligatorios() As Boolean
         If String.IsNullOrEmpty(ddlEPS.SelectedValue) OrElse ddlEPS.SelectedValue = "" Then
             reportarError("Debe seleccionar una EPS")
             Return False
         End If
-
         If String.IsNullOrEmpty(ddlEMPRESA.SelectedValue) OrElse ddlEMPRESA.SelectedValue = "" Then
             reportarError("Debe seleccionar una EMPRESA")
             Return False
         End If
-
         If String.IsNullOrEmpty(txtFechaPago.Text.Trim()) Then
             reportarError("Debe ingresar la Fecha de Pago")
             Return False
         End If
-
         Dim fechaPago As DateTime
         If Not DateTime.TryParse(txtFechaPago.Text, fechaPago) Then
             reportarError("La Fecha de Pago no es válida")
             Return False
         End If
-
         If String.IsNullOrEmpty(txtValor.Text.Trim()) Then
             reportarError("Debe ingresar el Valor Pagado")
             Return False
         End If
-
         Dim valor As Decimal
         If Not Decimal.TryParse(txtValor.Text.Trim(), valor) Then
             reportarError("El Valor Pagado debe ser un número válido")
             Return False
         End If
-
         If valor <= 0 Then
             reportarError("El Valor Pagado debe ser mayor a cero")
             Return False
         End If
-
         If String.IsNullOrEmpty(ddlRecibocaja.SelectedValue) OrElse ddlRecibocaja.SelectedValue = "" Then
             reportarError("Debe seleccionar un Recibo de Caja")
             Return False
         End If
-
         Return True
     End Function
 #End Region
-
 #Region "Funciones usuario"
     Private Function ParseFechaSeguro(cell As IXLCell) As DateTime?
         Try
@@ -109,7 +96,6 @@ Public Class ListadoTesoria
             Return Nothing
         End Try
     End Function
-
     Private Sub CargarEPS()
         Try
             Using con As New SqlConnection(connectionString)
@@ -128,7 +114,6 @@ Public Class ListadoTesoria
             reportarError("Error al cargar EPS: " & ex.Message)
         End Try
     End Sub
-
     Private Sub CargarNI()
         Try
             Using con As New SqlConnection(connectionString)
@@ -147,8 +132,6 @@ Public Class ListadoTesoria
             reportarError("Error al cargar Empresas: " & ex.Message)
         End Try
     End Sub
-
-
     Private Sub CargarComprobante()
         Try
             If String.IsNullOrEmpty(ddlEPS.SelectedValue) OrElse ddlEPS.SelectedValue = "" Then
@@ -156,27 +139,22 @@ Public Class ListadoTesoria
                 ddlRecibocaja.Items.Insert(0, New ListItem("Seleccione Empresa y EPS primero", ""))
                 Return
             End If
-
             If String.IsNullOrEmpty(ddlEMPRESA.SelectedValue) OrElse ddlEMPRESA.SelectedValue = "" Then
                 ddlRecibocaja.Items.Clear()
                 ddlRecibocaja.Items.Insert(0, New ListItem("Seleccione Empresa y EPS primero", ""))
                 Return
             End If
-
             Using con As New SqlConnection(connectionString)
                 con.Open()
-
                 Dim sqlNit As String = "SELECT NIT FROM EMPRESAS WHERE EMPRESA = @Empresa"
                 Dim cmdNit As New SqlCommand(sqlNit, con)
                 cmdNit.Parameters.AddWithValue("@Empresa", ddlEMPRESA.SelectedValue)
                 Dim nit As Object = cmdNit.ExecuteScalar()
-
                 If nit Is Nothing Then
                     ddlRecibocaja.Items.Clear()
                     ddlRecibocaja.Items.Insert(0, New ListItem("NIT no encontrado", ""))
                     Return
                 End If
-
                 Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
                 Dim sql As String = "SELECT DISTINCT RT.NUMCOMPAG " &
                                "FROM HISPAGOS RT " &
@@ -185,11 +163,9 @@ Public Class ListadoTesoria
                                "AND R.ESTADO_INCAPACIDAD = '14' " &
                                "AND RT.OBSERV = @Entidad " &
                                "ORDER BY RT.NUMCOMPAG"
-
                 Dim cmd As New SqlCommand(sql, con)
                 cmd.Parameters.AddWithValue("@Nit", nit)
                 cmd.Parameters.AddWithValue("@Entidad", entidad)
-
                 Dim reader As SqlDataReader = cmd.ExecuteReader()
                 ddlRecibocaja.Items.Clear()
                 ddlRecibocaja.DataSource = reader
@@ -267,12 +243,12 @@ Public Class ListadoTesoria
     Private Sub ValidarContraHispagos(con As SqlConnection, reciboCaja As String, nit As Object, entidad As String, valorPagadoTesoreria As Decimal)
         Try
             Dim sqlSuma As String = "SELECT ISNULL(SUM(CAST(RT.VALAPR AS DECIMAL(18,2))), 0) AS TOTAL_HISPAGOS " &
-                               "FROM HISPAGOS RT " &
-                               "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-                               "WHERE RT.NUMCOMPAG = @ReciboCaja " &
-                               "AND R.NIT = @Nit " &
-                               "AND R.ESTADO_INCAPACIDAD = '14' " &
-                               "AND RT.OBSERV = @Entidad"
+                           "FROM HISPAGOS RT " &
+                           "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                           "WHERE RT.NUMCOMPAG = @ReciboCaja " &
+                           "AND R.NIT = @Nit " &
+                           "AND R.ESTADO_INCAPACIDAD = '14' " &
+                           "AND RT.OBSERV = @Entidad"
 
             Dim cmdSuma As New SqlCommand(sqlSuma, con)
             cmdSuma.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
@@ -281,6 +257,11 @@ Public Class ListadoTesoria
 
             Dim totalHispagos As Decimal = Convert.ToDecimal(cmdSuma.ExecuteScalar())
             Dim diferencia As Decimal = valorPagadoTesoreria - totalHispagos
+
+            If diferencia = 0 Then
+                ActualizarEstadosIncapacidades(con, reciboCaja, nit, entidad)
+            End If
+
             MostrarResultadosValidacion(reciboCaja, valorPagadoTesoreria, totalHispagos, diferencia)
 
         Catch ex As Exception
@@ -288,6 +269,53 @@ Public Class ListadoTesoria
         End Try
     End Sub
 
+    Private Sub ActualizarEstadosIncapacidades(con As SqlConnection, reciboCaja As String, nit As Object, entidad As String)
+        Try
+            Dim sqlSelect As String = "SELECT R.NO_RADICACION, RT.VALAPR, R.VALINC " &
+                         "FROM HISPAGOS RT " &
+                         "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                         "WHERE RT.NUMCOMPAG = @ReciboCaja " &
+                         "AND R.NIT = @Nit " &
+                         "AND R.ESTADO_INCAPACIDAD = '14' " &
+                         "AND RT.OBSERV = @Entidad"
+
+            Dim cmdSelect As New SqlCommand(sqlSelect, con)
+            cmdSelect.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
+            cmdSelect.Parameters.AddWithValue("@Nit", nit)
+            cmdSelect.Parameters.AddWithValue("@Entidad", entidad)
+
+            Dim reader As SqlDataReader = cmdSelect.ExecuteReader()
+            Dim incapacidadesActualizar As New List(Of Tuple(Of String, String))
+
+            While reader.Read()
+                Dim numIncap As String = If(IsDBNull(reader("NO_RADICACION")), "", reader("NO_RADICACION").ToString())
+                Dim valapr As Decimal = If(IsDBNull(reader("VALAPR")), 0D, Convert.ToDecimal(reader("VALAPR")))
+                Dim valinc As Decimal = If(IsDBNull(reader("VALINC")), 0D, Convert.ToDecimal(reader("VALINC")))
+                Dim variacionCincoPorciento As Decimal = valinc * 0.05D
+                Dim nuevoEstado As String = If(valapr >= (valinc - variacionCincoPorciento), "7", "11")
+                incapacidadesActualizar.Add(New Tuple(Of String, String)(numIncap, nuevoEstado))
+            End While
+            reader.Close()
+            For Each item In incapacidadesActualizar
+                Dim sqlUpdate As String = "UPDATE RADICACIONES SET ESTADO_INCAPACIDAD = @NuevoEstado " &
+                             "WHERE NO_RADICACION = @NumIncap"
+
+                Dim cmdUpdate As New SqlCommand(sqlUpdate, con)
+                cmdUpdate.Parameters.AddWithValue("@NuevoEstado", item.Item2)
+                cmdUpdate.Parameters.AddWithValue("@NumIncap", item.Item1)
+                cmdUpdate.ExecuteNonQuery()
+
+                InsertarLog("INFO",
+               $"Estado actualizado de 14 a {item.Item2} para NO_RADICACION {item.Item1} - Recibo: {reciboCaja}",
+               Session("usuario").ToString(),
+               "ActualizarEstadosTesoreria",
+               Nothing)
+            Next
+
+        Catch ex As Exception
+            reportarError("Error al actualizar estados de incapacidades: " & ex.Message)
+        End Try
+    End Sub
     Private Sub MostrarResultadosValidacion(reciboCaja As String, valorTesoreria As Decimal, valorHispagos As Decimal, diferencia As Decimal)
         Try
             tblExcepcion.Visible = False

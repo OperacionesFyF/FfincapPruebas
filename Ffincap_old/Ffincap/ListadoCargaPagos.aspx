@@ -44,8 +44,8 @@
                 <asp:TextBox ID="txtBusNumIdent" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
                 <asp:Label ID="lblBusFecIni" runat="server" Text="Fecha inicio: " CssClass="SeguFijoLabel" />
                 <asp:TextBox ID="txtBusFecIni" runat="server" type="date" Format="yyyy-MM-dd" CssClass="textBoxDatosIngreso" Width="7%" />
-                <asp:Label ID="lblBusEstado" runat="server" Text="Estado: " CssClass="SeguFijoLabel" />
-                <asp:TextBox ID="txtBusEstado" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
+                         <asp:Label ID="lblEstado" runat="server" Text="estado: *" CssClass="SeguFijoLabel" />
+                         <asp:DropDownList ID="ddlEstado" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
                 <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
             </td>                       
         </tr>
@@ -117,6 +117,14 @@
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField> 
+                         <asp:TemplateField HeaderText="Crear Incapacidad">
+                             <ItemTemplate>
+                                 <asp:ImageButton ID="imgbttCrearIncapacidad_Click" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                                     ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCrearIncapacidad_Click"  />
+                             </ItemTemplate>
+                             <HeaderStyle HorizontalAlign="Center"/>
+                             <ItemStyle HorizontalAlign="Center" />
+                         </asp:TemplateField> 
                         <asp:TemplateField HeaderText="Cargar">
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttCargar" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 

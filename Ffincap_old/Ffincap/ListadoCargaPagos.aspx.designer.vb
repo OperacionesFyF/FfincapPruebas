@@ -68,22 +68,22 @@ Partial Public Class ListadoCargaPagos
     Protected WithEvents txtBusFecIni As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblBusEstado.
+    '''Control lblEstado.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblBusEstado As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblEstado As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control txtBusEstado.
+    '''Control ddlEstado.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtBusEstado As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents ddlEstado As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
     '''Control btnBusqueda.

@@ -19,6 +19,7 @@ Public Class ListadoCargaPagos
             inicializarExito()
             If Not IsPostBack Then
                 cargarListado()
+                CargarEstado()
             End If
         Catch ex As Exception
             reportarError(ex.Message)
@@ -81,6 +82,24 @@ Public Class ListadoCargaPagos
             reportarError(ex.Message)
         End Try
     End Sub
+    Private Sub CargarEstado()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT ESTADO_CARGA FROM PAGOS_RESULTADO_CARGA GROUP BY ESTADO_CARGA ORDER BY COUNT(*) DESC"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlEstado.DataSource = reader
+                ddlEstado.DataTextField = "ESTADO_CARGA"
+                ddlEstado.DataValueField = "ESTADO_CARGA"
+                ddlEstado.DataBind()
+                reader.Close()
+            End Using
+            ddlEstado.Items.Insert(0, New ListItem("--Seleccionar ESTADO--", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar ESTADO: " & ex.Message)
+        End Try
+    End Sub
     Private Sub cargarBusqueda()
         Try
             Dim palabraAnd As String = " AND "
@@ -97,8 +116,8 @@ Public Class ListadoCargaPagos
             If Me.txtBusFecIni.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " FECHA_INICIO = '" & Me.txtBusFecIni.Text.Trim() & "' "
             End If
-            If Me.txtBusEstado.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " ESTADO_CARGA = '" & Me.txtBusEstado.Text.Trim() & "' "
+            If Me.ddlEstado.Text.Trim() <> "" Then
+                queryInicio = queryInicio & palabraAnd & " ESTADO_CARGA = '" & Me.ddlEstado.Text.Trim() & "' "
             End If
             ds = cls.CrearDS(queryInicio)
             If queryInicio = queryInicioBase Then
@@ -118,7 +137,7 @@ Public Class ListadoCargaPagos
             Dim lbttEditar As ImageButton = sender
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
-            Dim estadoCarga As String = filaSeleccionar.Cells(10).Text
+            Dim estadoCarga As String = filaSeleccionar.Cells(13).Text
             If estadoCarga = "No existe incap" Then
                 Response.Redirect("~/RegistrarIncapacidades.aspx", False)
             End If
@@ -247,82 +266,62 @@ Public Class ListadoCargaPagos
     End Sub
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
         Try
-            ' Contar registros a cargar
             sql = "SELECT COUNT(*) AS Cargados " &
               "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
               "WHERE USUARIO_CARGA = '" & Session("usuario") & "' AND ESTADO_CARGA='Ok'"
             ds = cls.CrearDS(sql)
             Dim cargados As Integer = ds.Tables(0).Rows(0)("Cargados")
-
             If cargados = 0 Then
                 reportarAdvertencia("No hay pagos en estado 'Ok' para cargar")
                 Exit Sub
             End If
-
-            ' Obtener registros a cargar
             sql = "SELECT * " &
               "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
               "WHERE USUARIO_CARGA = '" & Session("usuario") & "' AND ESTADO_CARGA='Ok'"
             ds = cls.CrearDS(sql)
             Dim dataTable As DataTable = ds.Tables(0)
-
             Dim exitosos As Integer = 0
             Dim errores As Integer = 0
             Dim mensajesError As New List(Of String)
-
-            ' Procesar cada registro
             For Each row As DataRow In dataTable.Rows
                 Try
-                    ' Validar y convertir fechas
                     Dim fechaInicio As DateTime
                     Dim fechaFin As DateTime
                     Dim fechaCobro As DateTime
                     Dim fechaPago As DateTime
-
                     If Not DateTime.TryParse(row("FECHA_INICIO").ToString(), fechaInicio) Then
                         mensajesError.Add("Error en fecha inicio para ID " & row("ID").ToString())
                         errores += 1
                         Continue For
                     End If
-
                     If Not DateTime.TryParse(row("FECHA_FIN").ToString(), fechaFin) Then
                         mensajesError.Add("Error en fecha fin para ID " & row("ID").ToString())
                         errores += 1
                         Continue For
                     End If
-
                     If Not DateTime.TryParse(row("FECHA_COBRO").ToString(), fechaCobro) Then
                         mensajesError.Add("Error en fecha cobro para ID " & row("ID").ToString())
                         errores += 1
                         Continue For
                     End If
-
                     If Not DateTime.TryParse(row("FECHA_PAGO").ToString(), fechaPago) Then
                         mensajesError.Add("Error en fecha pago para ID " & row("ID").ToString())
                         errores += 1
                         Continue For
                     End If
-
-                    ' Validar valores numéricos
                     Dim numDiasReconocidos As Integer = 0
                     Dim valorPagado As Decimal = 0
-
                     If Not Integer.TryParse(row("DIAS_RECONOCIDOS").ToString().Trim(), numDiasReconocidos) Then
                         mensajesError.Add("Error en días reconocidos para ID " & row("ID").ToString())
                         errores += 1
                         Continue For
                     End If
-
                     If Not Decimal.TryParse(row("VALOR_PAGADO").ToString().Trim(), valorPagado) Then
                         mensajesError.Add("Error en valor pagado para ID " & row("ID").ToString())
                         errores += 1
                         Continue For
                     End If
-
-                    ' Preparar parámetros para el stored procedure
                     Dim parametros As New List(Of SqlParameter)()
-
-                    ' Parámetros de entrada
                     parametros.Add(New SqlParameter("@Id", row("ID").ToString()))
                     parametros.Add(New SqlParameter("@Identificacion", row("NUMERO_IDENTIFICACION").ToString().Trim()))
                     parametros.Add(New SqlParameter("@Nit", row("NIT").ToString().Trim()))
@@ -336,23 +335,15 @@ Public Class ListadoCargaPagos
                     parametros.Add(New SqlParameter("@Observaciones", row("OBSERVACION_EPS_ARL").ToString().Trim()))
                     parametros.Add(New SqlParameter("@NumComprobante", row("RC_NO_COMPROBANTE_PAGO").ToString().Trim()))
                     parametros.Add(New SqlParameter("@Usuario", Session("usuario").ToString()))
-
-                    ' Parámetros de salida
                     Dim paramMensaje As New SqlParameter("@Mensaje", SqlDbType.VarChar, 500)
                     paramMensaje.Direction = ParameterDirection.Output
                     parametros.Add(paramMensaje)
-
                     Dim paramExito As New SqlParameter("@Exito", SqlDbType.Bit)
                     paramExito.Direction = ParameterDirection.Output
                     parametros.Add(paramExito)
-
-                    ' Ejecutar el stored procedure
                     cls.EjecutarSP("sp_CargarPagoIncapacidad", parametros)
-
-                    ' Verificar resultado
                     Dim exito As Boolean = If(paramExito.Value IsNot DBNull.Value,
                                           Convert.ToBoolean(paramExito.Value), False)
-
                     If exito Then
                         exitosos += 1
                     Else
@@ -361,24 +352,18 @@ Public Class ListadoCargaPagos
                         mensajesError.Add("ID " & row("ID").ToString() & ": " & mensaje)
                         errores += 1
                     End If
-
                 Catch ex As Exception
                     mensajesError.Add("ID " & row("ID").ToString() & ": " & ex.Message)
                     errores += 1
                 End Try
             Next
-
-            ' Actualizar la vista
             vertificarCorrecciones()
             cargarListado()
-
-            ' Mostrar resultado
             If exitosos > 0 And errores = 0 Then
                 reportarExito("Se cargaron exitosamente " & exitosos & " pago(s)")
             ElseIf exitosos > 0 And errores > 0 Then
                 reportarAdvertencia("Se cargaron " & exitosos & " pago(s) exitosamente. " &
                               errores & " pago(s) con errores. Revisar log para detalles.")
-                ' Opcional: Log de errores
                 For Each msgError As String In mensajesError
                     Debug.WriteLine(msgError)
                 Next

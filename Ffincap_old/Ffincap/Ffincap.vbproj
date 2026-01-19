@@ -583,6 +583,7 @@
     <Content Include="ListadoHistoricoHusi.aspx" />
     <Content Include="ListadoPagosTotales.aspx" />
     <Content Include="ListadoPerfiles.aspx" />
+    <Content Include="ListadoPrevalicacionPago.aspx" />
     <Content Include="ListadoRechazadas.aspx" />
     <Content Include="ListadoRechazadasIncapacidades.aspx" />
     <Content Include="ListadoRechazos.aspx" />
@@ -746,7 +747,7 @@
     </Compile>
     <Compile Include="CargarPagos.aspx.vb">
       <DependentUpon>CargarPagos.aspx</DependentUpon>
-      <SubType>ASPXCodebehind</SubType>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="CargarValorIncap.aspx.designer.vb">
       <DependentUpon>CargarValorIncap.aspx</DependentUpon>
@@ -1114,6 +1115,13 @@
     <Compile Include="ListadoPerfiles.aspx.vb">
       <DependentUpon>ListadoPerfiles.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ListadoPrevalicacionPago.aspx.designer.vb">
+      <DependentUpon>ListadoPrevalicacionPago.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoPrevalicacionPago.aspx.vb">
+      <DependentUpon>ListadoPrevalicacionPago.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ListadoRechazadas.aspx.designer.vb">
       <DependentUpon>ListadoRechazadas.aspx</DependentUpon>

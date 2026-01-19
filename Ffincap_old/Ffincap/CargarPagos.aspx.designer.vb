@@ -14,6 +14,24 @@ Option Explicit On
 Partial Public Class CargarPagos
 
     '''<summary>
+    '''Control lblMes.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblMes As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlMES.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlMES As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control lblEPS.
     '''</summary>
     '''<remarks>
@@ -32,24 +50,6 @@ Partial Public Class CargarPagos
     Protected WithEvents ddlEPS As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
-    '''Control lblAfp.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblAfp As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control FileUploader.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents FileUploader As Global.System.Web.UI.WebControls.FileUpload
-
-    '''<summary>
     '''Control tblExcepcion2.
     '''</summary>
     '''<remarks>
@@ -57,33 +57,6 @@ Partial Public Class CargarPagos
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents tblExcepcion2 As Global.System.Web.UI.HtmlControls.HtmlTable
-
-    '''<summary>
-    '''Control errorCamposFalta.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents errorCamposFalta As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control errorArchIncor.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents errorArchIncor As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control errorArchFalta.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents errorArchFalta As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
     '''Control lblTotalLeidos.
