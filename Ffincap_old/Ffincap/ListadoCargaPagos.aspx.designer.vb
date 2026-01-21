@@ -86,6 +86,24 @@ Partial Public Class ListadoCargaPagos
     Protected WithEvents ddlEstado As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
+    '''Control lblEmpresa.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblEmpresa As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlEMPRESA.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEMPRESA As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control btnBusqueda.
     '''</summary>
     '''<remarks>
@@ -221,6 +239,15 @@ Partial Public Class ListadoCargaPagos
     Protected WithEvents hdfNit As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
+    '''Control hdfAccionModal.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfAccionModal As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
     '''Control myModal.
     '''</summary>
     '''<remarks>
@@ -248,13 +275,13 @@ Partial Public Class ListadoCargaPagos
     Protected WithEvents textoContenModal As Global.System.Web.UI.HtmlControls.HtmlGenericControl
 
     '''<summary>
-    '''Control btnAceptar.
+    '''Control btnAceptarModal.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents btnAceptar As Global.System.Web.UI.WebControls.Button
+    Protected WithEvents btnAceptarModal As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
     '''Control btnCerrarModal.

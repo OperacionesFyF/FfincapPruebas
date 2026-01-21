@@ -16,8 +16,6 @@ Public Class CargarPagos
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
-
-    ' Azure Storage Configuration
     Private Const AZURE_CONNECTION_STRING As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
     Private Const SHARE_NAME As String = "soportes"
 #End Region
@@ -76,7 +74,6 @@ Public Class CargarPagos
             Dim usuario As String = Session("usuario")
             Dim rutaAzure As String = $"PAGOS/{mesSeleccionado}/{epsSeleccionada}"
 
-            ' Conectar a Azure File Share
             Dim shareClient As New ShareClient(AZURE_CONNECTION_STRING, SHARE_NAME)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(rutaAzure)
 
@@ -86,7 +83,6 @@ Public Class CargarPagos
                 Return
             End If
 
-            ' Listar archivos .xlsx en el directorio
             Dim archivosXlsx As New List(Of ShareFileItem)
             For Each item In directoryClient.GetFilesAndDirectories()
                 If Not item.IsDirectory AndAlso item.Name.ToLower().EndsWith(".xlsx") Then
@@ -99,7 +95,6 @@ Public Class CargarPagos
                 Return
             End If
 
-            ' Procesar cada archivo
             Dim datosJSON As New List(Of Object)
             Dim totalArchivos As Integer = 0
             Dim archivosExitosos As Integer = 0
@@ -109,7 +104,6 @@ Public Class CargarPagos
                     totalArchivos += 1
                     Dim fileClient As ShareFileClient = directoryClient.GetFileClient(archivoItem.Name)
 
-                    ' Extraer NIT del nombre del archivo (860007335_31_12_2025.xlsx -> 860007335)
                     Dim nit As String = ExtraerNitDeNombreArchivo(archivoItem.Name)
 
                     If String.IsNullOrWhiteSpace(nit) Then
@@ -117,7 +111,6 @@ Public Class CargarPagos
                         Continue For
                     End If
 
-                    ' Descargar archivo temporalmente
                     Dim tempPath As String = Path.Combine(Path.GetTempPath(), archivoItem.Name)
 
                     Dim downloadInfo As ShareFileDownloadInfo = fileClient.Download()
@@ -125,7 +118,6 @@ Public Class CargarPagos
                         downloadInfo.Content.CopyTo(fileStream)
                     End Using
 
-                    ' Procesar archivo Excel según la EPS
                     Dim datosArchivo As List(Of Object) = ProcesarArchivoExcel(tempPath, nit, epsSeleccionada)
 
                     If datosArchivo IsNot Nothing AndAlso datosArchivo.Count > 0 Then
@@ -133,7 +125,6 @@ Public Class CargarPagos
                         archivosExitosos += 1
                     End If
 
-                    ' Eliminar archivo temporal
                     If File.Exists(tempPath) Then
                         File.Delete(tempPath)
                     End If
@@ -148,7 +139,6 @@ Public Class CargarPagos
                 Return
             End If
 
-            ' Enviar datos a SQL Server
             Dim jsonSerializer As New System.Web.Script.Serialization.JavaScriptSerializer()
             jsonSerializer.MaxJsonLength = Integer.MaxValue
             Dim jsonString As String = jsonSerializer.Serialize(datosJSON)
@@ -200,7 +190,6 @@ Public Class CargarPagos
 
     Private Function ExtraerNitDeNombreArchivo(nombreArchivo As String) As String
         Try
-            ' Extraer NIT del formato: 860007335_31_12_2025.xlsx
             Dim patron As String = "^(\d+)_"
             Dim match As Match = Regex.Match(nombreArchivo, patron)
 
@@ -221,8 +210,12 @@ Public Class CargarPagos
             Using workbook As New XLWorkbook(rutaArchivo)
                 Dim worksheet As IXLWorksheet = workbook.Worksheet(1)
 
-                ' Para ALIANSALUD comenzar en fila 12
-                Dim filaInicio As Integer = If(eps.ToUpper() = "ALIANSALUD", 12, 2)
+                Dim epsUpper = eps.ToUpper()
+
+                Dim filaInicio As Integer =
+                If(epsUpper = "ALIANSALUD", 12,
+                   If(epsUpper = "SURA", 15, 2))
+
                 Dim filaActual As Integer = filaInicio
 
                 While Not worksheet.Cell(filaActual, 1).IsEmpty()
@@ -232,8 +225,13 @@ Public Class CargarPagos
                         Select Case eps.ToUpper()
                             Case "ALIANSALUD"
                                 registro = ProcesarFilaAliansalud(worksheet, filaActual, nit, eps)
+                            Case "COMPENSAR"
+                                registro = ProcesarFilaCOMPENSAR(worksheet, filaActual, nit, eps)
+                            Case "SANITAS"
+                                registro = ProcesarFilaSANITAS(worksheet, filaActual, nit, eps)
+                            Case "SURA"
+                                registro = ProcesarFilaSURA(worksheet, filaActual, nit, eps)
                             Case Else
-                                ' Aquí puedes agregar otros formatos de EPS
                                 registro = ProcesarFilaGenerica(worksheet, filaActual, nit, eps)
                         End Select
 
@@ -257,6 +255,164 @@ Public Class CargarPagos
         Return datos
     End Function
 
+    Private Function ProcesarFilaSURA(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 6))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 14))
+            Dim ibc As String = LimpiarValorMonetario(worksheet.Cell(fila, 8))
+            Dim diasRec As String = worksheet.Cell(fila, 7).GetString().Trim()
+
+            Dim valorPagado As Decimal = 0
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 12))
+
+            Dim valorIncap As Decimal = 0
+            valorIncap += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 9))
+
+            Dim fechaCobro As String = ""
+            If worksheet.Cell(2, 8) IsNot Nothing AndAlso Not worksheet.Cell(2, 8).IsEmpty() Then
+                fechaCobro = ParseFechaExcel(worksheet.Cell(2, 8))
+            ElseIf worksheet.Cell(3, 8) IsNot Nothing AndAlso Not worksheet.Cell(3, 8).IsEmpty() Then
+                fechaCobro = ParseFechaExcel(worksheet.Cell(3, 8))
+            ElseIf worksheet.Cell(4, 8) IsNot Nothing AndAlso Not worksheet.Cell(4, 8).IsEmpty() Then
+                fechaCobro = ParseFechaExcel(worksheet.Cell(4, 8))
+            End If
+
+            Dim fechaPago As String = fechaCobro
+
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim iniciales As String = ObtenerInicialesEPS(eps)
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    noComprobantePago = iniciales & fechaFormateada
+                End If
+            End If
+
+            Return New With {
+            .NIT = nit,
+            .NumeroIdentificacion = numId,
+            .FechaInicio = fecInicio,
+            .FechaFin = fecFin,
+            .ObservacionEPS = eps.ToUpper(),
+            .DiasReconocidos = diasRec,
+            .NroIncapacidad = "",
+            .FechaCobro = fechaCobro,
+            .ValorPagado = valorPagado.ToString(),
+            .NoComprobantePago = noComprobantePago,
+            .FechaPago = fechaPago,
+            .IBC = ibc,
+            .DiasIncap = "",
+            .ValorIncap = valorIncap.ToString()
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarFilaSURA fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
+    Private Function ProcesarFilaSANITAS(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 13))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 14))
+            Dim ibc As String = LimpiarValorMonetario(worksheet.Cell(fila, 19))
+            Dim diasRec As String = worksheet.Cell(fila, 20).GetString().Trim()
+            Dim diasIncap As String = worksheet.Cell(fila, 16).GetString().Trim()
+            Dim valorPagado As Decimal = 0
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 22))
+            Dim valorIncap As Decimal = 0
+            valorIncap += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 24))
+            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 25))
+            Dim fechaPago As String = fechaCobro
+
+
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim iniciales As String = ObtenerInicialesEPS(eps)
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    noComprobantePago = iniciales & fechaFormateada
+                End If
+            End If
+
+            Return New With {
+            .NIT = nit,
+            .NumeroIdentificacion = numId,
+            .FechaInicio = fecInicio,
+            .FechaFin = fecFin,
+            .ObservacionEPS = eps.ToUpper(),
+            .DiasReconocidos = diasRec,
+            .NroIncapacidad = "",
+            .FechaCobro = fechaCobro,
+            .ValorPagado = valorPagado.ToString(),
+            .NoComprobantePago = noComprobantePago,
+            .FechaPago = fechaPago,
+            .IBC = ibc,
+            .DiasIncap = diasIncap,
+            .ValorIncap = valorIncap.ToString()
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarCompensar fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
+    Private Function ProcesarFilaCOMPENSAR(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 8).GetString())
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 12))
+            Dim ibc As String = LimpiarValorMonetario(worksheet.Cell(fila, 13))
+            Dim diasRec As String = worksheet.Cell(fila, 15).GetString().Trim()
+            Dim diasIncap As String = worksheet.Cell(fila, 14).GetString().Trim()
+            Dim valorPagado As Decimal = 0
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 3))
+            Dim valorIncap As Decimal = 0
+            valorIncap += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 16))
+            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 2))
+            Dim fechaPago As String = fechaCobro
+
+            Dim fecFin As String = ""
+            If Not String.IsNullOrWhiteSpace(fecInicio) AndAlso IsNumeric(diasIncap) Then
+                Dim fechaInicioDate As DateTime
+                If DateTime.TryParse(fecInicio, fechaInicioDate) Then
+                    Dim diasInt As Integer = Convert.ToInt32(diasIncap)
+                    Dim fechaFinDate As DateTime = fechaInicioDate.AddDays(diasInt - 1)
+                    fecFin = fechaFinDate.ToString("yyyy-MM-dd")
+                End If
+            End If
+
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim iniciales As String = ObtenerInicialesEPS(eps)
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    noComprobantePago = iniciales & fechaFormateada
+                End If
+            End If
+
+            Return New With {
+            .NIT = nit,
+            .NumeroIdentificacion = numId,
+            .FechaInicio = fecInicio,
+            .FechaFin = fecFin,
+            .ObservacionEPS = eps.ToUpper(),
+            .DiasReconocidos = diasRec,
+            .NroIncapacidad = "",
+            .FechaCobro = fechaCobro,
+            .ValorPagado = valorPagado.ToString(),
+            .NoComprobantePago = noComprobantePago,
+            .FechaPago = fechaPago,
+            .IBC = ibc,
+            .DiasIncap = diasIncap,
+            .ValorIncap = valorIncap.ToString()
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarCompensar fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
     Private Function ProcesarFilaAliansalud(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Try
             Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 1).GetString())
@@ -326,7 +482,6 @@ Public Class CargarPagos
     Private Function LimpiarNumeroIdentificacion(valor As String) As String
         If String.IsNullOrWhiteSpace(valor) Then Return String.Empty
 
-        ' Quitar "CC ", "TI ", "CE ", etc.
         Dim limpio As String = Regex.Replace(valor.Trim(), "^(CC|TI|CE|PA)\s*", "", RegexOptions.IgnoreCase)
         Return limpio.Trim()
     End Function
@@ -335,30 +490,50 @@ Public Class CargarPagos
         Try
             If cell.IsEmpty() Then Return String.Empty
 
+            Dim fecha As DateTime
             If cell.DataType = XLDataType.DateTime Then
                 Return cell.GetDateTime().ToString("yyyy-MM-dd")
             End If
 
             If cell.DataType = XLDataType.Number Then
-                Return DateTime.FromOADate(cell.GetDouble()).ToString("yyyy-MM-dd")
+                Dim numValue As Double = cell.GetDouble()
+
+                If numValue > 10000000 AndAlso numValue < 99999999 Then
+                    Dim strFecha As String = numValue.ToString("00000000")
+                    If DateTime.TryParseExact(strFecha, "yyyyMMdd",
+                                         CultureInfo.InvariantCulture,
+                                         DateTimeStyles.None, fecha) Then
+                        Return fecha.ToString("yyyy-MM-dd")
+                    End If
+                End If
+
+                Try
+                    Return DateTime.FromOADate(numValue).ToString("yyyy-MM-dd")
+                Catch
+                End Try
             End If
 
             Dim valor As String = cell.GetString().Trim()
             If String.IsNullOrWhiteSpace(valor) Then Return String.Empty
 
-            ' Intentar parsear formatos como "30/09/2025 0:00:00" o "30/09/2025"
-            Dim fecha As DateTime
+            If valor.Length = 8 AndAlso IsNumeric(valor) Then
+                If DateTime.TryParseExact(valor, "yyyyMMdd",
+                                     CultureInfo.InvariantCulture,
+                                     DateTimeStyles.None, fecha) Then
+                    Return fecha.ToString("yyyy-MM-dd")
+                End If
+            End If
 
-            ' Quitar la parte de hora si existe
             valor = Regex.Replace(valor, "\s+\d{1,2}:\d{2}:\d{2}.*$", "")
 
             If DateTime.TryParseExact(valor, {"dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd"},
-                                     CultureInfo.GetCultureInfo("es-CO"),
-                                     DateTimeStyles.None, fecha) Then
+                                 CultureInfo.GetCultureInfo("es-CO"),
+                                 DateTimeStyles.None, fecha) Then
                 Return fecha.ToString("yyyy-MM-dd")
             End If
 
-            If DateTime.TryParse(valor, CultureInfo.GetCultureInfo("es-CO"), DateTimeStyles.None, fecha) Then
+            If DateTime.TryParse(valor, CultureInfo.GetCultureInfo("es-CO"),
+                            DateTimeStyles.None, fecha) Then
                 Return fecha.ToString("yyyy-MM-dd")
             End If
 
@@ -367,7 +542,6 @@ Public Class CargarPagos
             Return String.Empty
         End Try
     End Function
-
     Private Function LimpiarValorMonetario(cell As IXLCell) As String
         Try
             If cell.IsEmpty() Then Return String.Empty
@@ -379,7 +553,6 @@ Public Class CargarPagos
             Dim valor As String = cell.GetString().Trim()
             If String.IsNullOrWhiteSpace(valor) Then Return String.Empty
 
-            ' Quitar puntos de miles y comas decimales: 684.611,00 -> 684611
             valor = valor.Replace(".", "").Replace(",", "").Replace("$", "").Trim()
 
             Dim numero As Decimal
@@ -392,11 +565,11 @@ Public Class CargarPagos
             Return String.Empty
         End Try
     End Function
-
     Private Function LimpiarValorMonetarioDecimal(cell As IXLCell) As Decimal
         Try
             If cell.IsEmpty() Then Return 0
 
+            ' Si es número directamente
             If cell.DataType = XLDataType.Number Then
                 Return CDec(cell.GetDouble())
             End If
@@ -404,16 +577,62 @@ Public Class CargarPagos
             Dim valor As String = cell.GetString().Trim()
             If String.IsNullOrWhiteSpace(valor) Then Return 0
 
-            ' Quitar puntos de miles y comas decimales
-            valor = valor.Replace(".", "").Replace(",", "").Replace("$", "").Trim()
+            ' Remover símbolo de moneda y espacios
+            valor = valor.Replace("$", "").Trim()
 
-            Dim numero As Decimal
-            If Decimal.TryParse(valor, numero) Then
+            ' Identificar formato: si tiene coma Y punto, determinar cuál es decimal
+            Dim tieneComa As Boolean = valor.Contains(",")
+            Dim tienePunto As Boolean = valor.Contains(".")
+
+            If tieneComa AndAlso tienePunto Then
+                ' Si ambos están presentes, el último es el decimal
+                Dim ultimaComa As Integer = valor.LastIndexOf(",")
+                Dim ultimoPunto As Integer = valor.LastIndexOf(".")
+
+                If ultimoPunto > ultimaComa Then
+                    ' Formato: 1,234.56 (punto es decimal)
+                    valor = valor.Replace(",", "")
+                Else
+                    ' Formato: 1.234,56 (coma es decimal)
+                    valor = valor.Replace(".", "").Replace(",", ".")
+                End If
+            ElseIf tieneComa Then
+                ' Solo coma: puede ser miles o decimal
+                ' Si hay más de una coma O la coma no está en las últimas 3 posiciones, es separador de miles
+                Dim contadorComas As Integer = valor.Count(Function(c) c = ","c)
+                Dim posicionComa As Integer = valor.LastIndexOf(",")
+
+                If contadorComas > 1 OrElse (valor.Length - posicionComa - 1) <> 2 Then
+                    ' Es separador de miles
+                    valor = valor.Replace(",", "")
+                Else
+                    ' Es separador decimal (formato europeo: 94,90)
+                    valor = valor.Replace(",", ".")
+                End If
+            ElseIf tienePunto Then
+                ' Solo punto: puede ser miles o decimal
+                Dim contadorPuntos As Integer = valor.Count(Function(c) c = "."c)
+                Dim posicionPunto As Integer = valor.LastIndexOf(".")
+
+                If contadorPuntos > 1 OrElse (valor.Length - posicionPunto - 1) <> 2 Then
+                    ' Es separador de miles
+                    valor = valor.Replace(".", "")
+                End If
+                ' Si tiene exactamente 2 decimales, se deja el punto como está
+            End If
+
+            ' Parsear como decimal
+            Dim numero As Decimal = 0
+            If Decimal.TryParse(valor, NumberStyles.Any, CultureInfo.InvariantCulture, numero) Then
                 Return numero
             End If
 
             Return 0
-        Catch
+        Catch ex As Exception
+            Try
+                InsertarLog("ERROR", $"Error en LimpiarValorMonetarioDecimal con valor '{cell.GetString()}': {ex.Message}", Session("usuario"), "LimpiarValorMonetarioDecimal")
+            Catch
+            End Try
             Return 0
         End Try
     End Function

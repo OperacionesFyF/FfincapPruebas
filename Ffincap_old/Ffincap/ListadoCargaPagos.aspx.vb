@@ -9,7 +9,6 @@ Public Class ListadoCargaPagos
     Dim mdIncap As New ModelIncapacidad
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
-
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -20,6 +19,7 @@ Public Class ListadoCargaPagos
             If Not IsPostBack Then
                 cargarListado()
                 CargarEstado()
+                CargarNI()
             End If
         Catch ex As Exception
             reportarError(ex.Message)
@@ -42,39 +42,50 @@ Public Class ListadoCargaPagos
             reportarError(ex.Message)
         End Try
     End Sub
-    Protected Sub btnAceptarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAceptar.Click
+
+    Private Sub CargarNI()
         Try
-            Dim id As String = Me.hdfId.Value
-            Dim nit As String = Me.hdfNit.Value
-            Dim noRadicacion As String = Me.hdfNumRadicado.Value
-            Dim identificacion As String = Me.hdfNumIdentificacion.Value
-            Dim fecInicio As String = Me.hdfFecInicio.Value
-            sql = "DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-                "WHERE ID = '" & id & "' AND " &
-                "NIT = '" & nit & "' AND " &
-                "USUARIO_CARGA = '" & Session("usuario") & "' "
-            cls.CrearDS(sql)
-            cargarListado()
-            If identificacion.Trim() <> "" Then
-                reportarExito("Se borro correctamente el pago de " & identificacion & " con fecha inicial " & fecInicio)
-            Else
-                reportarExito("Se borro correctamente el pago.")
-            End If
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT DISTINCT E.EMPRESA " &
+                               "FROM " & database & "..EMPRESAS E " &
+                               "INNER JOIN " & database & "..PAGOS_RESULTADO_CARGA P ON E.NIT = P.NIT " &
+                               "WHERE P.USUARIO_CARGA = '" & Session("usuario") & "' " &
+                               "ORDER BY E.EMPRESA"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlEMPRESA.DataSource = reader
+                ddlEMPRESA.DataTextField = "EMPRESA"
+                ddlEMPRESA.DataValueField = "EMPRESA"
+                ddlEMPRESA.DataBind()
+                reader.Close()
+            End Using
+            ddlEMPRESA.Items.Insert(0, New ListItem("--Seleccionar Empresa--", ""))
         Catch ex As Exception
-            reportarError(ex.Message)
+            reportarError("Error al cargar Empresas: " & ex.Message)
         End Try
-        Me.myModal.Style("display") = "none"
-    End Sub
-    Protected Sub btnCerrarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCerrarModal.Click
-        Me.myModal.Style("display") = "none"
     End Sub
 #End Region
 #Region "Funciones usuario"
     Private Sub cargarListado()
         Try
-            sql = "SELECT * " &
-                " FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-                " WHERE USUARIO_CARGA = '" & Session("usuario") & "' "
+            sql = "SELECT 
+                    P.ID,
+                    P.NIT,
+                    P.NO_RADICACION,
+                    P.NUMERO_IDENTIFICACION,
+                    P.FECHA_INICIO,
+                    P.FECHA_FIN,
+                    P.DIAS_RECONOCIDOS,
+                    P.NO_AUTORIZADOR,
+                    P.VALOR_PAGADO,
+                    P.FECHA_PAGO,
+                    P.OBSERVACION_EPS_ARL,
+                    P.RC_NO_COMPROBANTE_PAGO,
+                    P.ESTADO_CARGA,
+                    R.ESTADO_INCAPACIDAD " &
+                " FROM " & database & "..PAGOS_RESULTADO_CARGA   P " &
+                " LEFT JOIN RADICACIONES R  ON  P.NO_RADICACION= R.NO_RADICACION "
             ds = cls.CrearDS(sql)
             grdConfi.DataSource = ds
             grdConfi.DataBind()
@@ -105,29 +116,79 @@ Public Class ListadoCargaPagos
             Dim palabraAnd As String = " AND "
             Dim queryInicio As String
             Dim queryInicioBase As String
-            queryInicio = "SELECT * FROM " & database & "..PAGOS_RESULTADO_CARGA WHERE USUARIO_CARGA = '" & Session("usuario") & "' "
-            queryInicioBase = "SELECT * FROM " & database & "..PAGOS_RESULTADO_CARGA WHERE USUARIO_CARGA = '" & Session("usuario") & "' "
+            Dim nitEmpresa As String = ""
+
+            If Me.ddlEMPRESA.SelectedValue.Trim() <> "" Then
+                Dim queryNit As String = "SELECT NIT FROM " & database & "..EMPRESAS WHERE EMPRESA = '" & Me.ddlEMPRESA.SelectedValue.Trim() & "' "
+                Dim dsNit As DataSet = cls.CrearDS(queryNit)
+                If dsNit.Tables(0).Rows.Count > 0 Then
+                    nitEmpresa = dsNit.Tables(0).Rows(0)("NIT").ToString().Trim()
+                End If
+            End If
+
+            ' Nota: Agregado el alias P después de PAGOS_RESULTADO_CARGA
+            queryInicio = "SELECT 
+                P.ID,
+                P.NIT,
+                P.NO_RADICACION,
+                P.NUMERO_IDENTIFICACION,
+                P.FECHA_INICIO,
+                P.FECHA_FIN,
+                P.DIAS_RECONOCIDOS,
+                P.NO_AUTORIZADOR,
+                P.VALOR_PAGADO,
+                P.FECHA_PAGO,
+                P.OBSERVACION_EPS_ARL,
+                P.RC_NO_COMPROBANTE_PAGO,
+                P.ESTADO_CARGA,
+                R.ESTADO_INCAPACIDAD 
+            FROM " & database & "..PAGOS_RESULTADO_CARGA P 
+            LEFT JOIN " & database & "..RADICACIONES R ON P.NO_RADICACION = R.NO_RADICACION 
+            WHERE 1=1 "
+
+            queryInicioBase = queryInicio
+            If nitEmpresa <> "" Then
+                queryInicio = queryInicio & palabraAnd & " P.NIT = '" & nitEmpresa & "' "
+            End If
             If Me.txtBusNumRad.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "
+                queryInicio = queryInicio & palabraAnd & " P.NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "
             End If
             If Me.txtBusNumIdent.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
+                queryInicio = queryInicio & palabraAnd & " P.NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
             End If
             If Me.txtBusFecIni.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " FECHA_INICIO = '" & Me.txtBusFecIni.Text.Trim() & "' "
+                queryInicio = queryInicio & palabraAnd & " P.FECHA_INICIO = '" & Me.txtBusFecIni.Text.Trim() & "' "
             End If
-            If Me.ddlEstado.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " ESTADO_CARGA = '" & Me.ddlEstado.Text.Trim() & "' "
+            If Me.ddlEstado.SelectedValue.Trim() <> "" Then
+                queryInicio = queryInicio & palabraAnd & " P.ESTADO_CARGA = '" & Me.ddlEstado.SelectedValue.Trim() & "' "
             End If
             ds = cls.CrearDS(queryInicio)
-            If queryInicio = queryInicioBase Then
-                ds = cls.CrearDS(queryInicioBase)
-            End If
             If ds.Tables(0).Rows.Count = 0 Then
-                reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de busqueda.")
+                reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
             End If
             Me.grdConfi.DataSource = ds
             Me.grdConfi.DataBind()
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub imgbttCambiarNit_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim lbttEditar As ImageButton = sender
+            Dim celda As TableCell = lbttEditar.Parent
+            Dim filaSeleccionar As GridViewRow = celda.Parent
+            Dim estadoCarga As String = filaSeleccionar.Cells(13).Text
+            Dim Nit As String = filaSeleccionar.Cells(1).Text
+            Dim noRadicacion As String = filaSeleccionar.Cells(2).Text
+            If estadoCarga = "Nit diferente" Then
+                sql = $"UPDATE {database}..RADICACIONES " &
+              $"SET NIT = '{Nit}' " &
+              $"WHERE NO_RADICACION = '{noRadicacion}' "
+
+                cls.Ejecutar(sql)
+
+                reportarExito("Se actualizó el nit para la incacidad: " & noRadicacion)
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -145,105 +206,161 @@ Public Class ListadoCargaPagos
             reportarError(ex.Message)
         End Try
     End Sub
+    Private Function obtenerFilaEstado(sender As Object, ByRef fila As GridViewRow, ByRef estado As String) As Boolean
+        Dim boton As ImageButton = CType(sender, ImageButton)
+        Dim celda As TableCell = boton.Parent
+        fila = CType(celda.Parent, GridViewRow)
+        estado = fila.Cells(13).Text
+        Return True
+    End Function
     Protected Sub imgbttCargar_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
-            Dim lbttEditar As ImageButton = sender
-            Dim celda As TableCell = lbttEditar.Parent
-            Dim filaSeleccionar As GridViewRow = celda.Parent
-            Dim id As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0)
-            Dim identificacion As String = filaSeleccionar.Cells(3).Text.Trim()
-            Dim estadoCarga As String = filaSeleccionar.Cells(13).Text.Trim()
-            Dim nit As String = filaSeleccionar.Cells(1).Text.Trim()
-            Dim fechaInicio As DateTime
-            Dim fechaFin As DateTime
-            Dim fechaCobro As DateTime
-            Dim fechaPago As DateTime
-            If estadoCarga <> "Ok" Then
-                Exit Sub
-            End If
-            If Not DateTime.TryParse(filaSeleccionar.Cells(4).Text.ToString(), fechaInicio) Then
-                reportarError("No se logró convertir la fecha de inicio: " & filaSeleccionar.Cells(4).Text)
-                Exit Sub
-            End If
-            If Not DateTime.TryParse(filaSeleccionar.Cells(5).Text.ToString(), fechaFin) Then
-                reportarError("No se logró convertir la fecha final: " & filaSeleccionar.Cells(5).Text)
-                Exit Sub
-            End If
-            If Not DateTime.TryParse(filaSeleccionar.Cells(8).Text.ToString(), fechaCobro) Then
-                reportarError("No se logró convertir la fecha de cobro: " & filaSeleccionar.Cells(8).Text)
-                Exit Sub
-            End If
-            If Not DateTime.TryParse(filaSeleccionar.Cells(10).Text.ToString(), fechaPago) Then
-                reportarError("No se logró convertir la fecha pago: " & filaSeleccionar.Cells(10).Text)
-                Exit Sub
-            End If
-            Dim numDiasReconocidos As Integer = 0
-            Dim valorPagado As Decimal = 0
-            If Not Integer.TryParse(filaSeleccionar.Cells(6).Text.ToString().Trim(), numDiasReconocidos) Then
-                reportarError("No se logró convertir el número de días reconocidos")
+            Dim fila As GridViewRow = Nothing
+            Dim estado As String = ""
+
+            If Not obtenerFilaEstado(sender, fila, estado) Then
+                reportarError("No se pudo obtener la fila")
                 Exit Sub
             End If
 
-            If Not Decimal.TryParse(filaSeleccionar.Cells(9).Text.ToString().Trim(), valorPagado) Then
-                reportarError("No se logró convertir el valor pagado")
+            Dim numRadicacion As String = fila.Cells(2).Text
+
+            sql = $"SELECT ESTADO_INCAPACIDAD 
+            FROM {database}..RADICACIONES 
+            WHERE NO_RADICACION = '{numRadicacion}'"
+
+            ds = cls.CrearDS(sql)
+
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarError("No se encontró la radicación")
+                myModal.Style("display") = "none"
                 Exit Sub
             End If
-            Dim numAutorizacion As String = filaSeleccionar.Cells(7).Text.ToString().Trim()
-            Dim observaciones As String = filaSeleccionar.Cells(11).Text.ToString().Trim()
-            Dim numComprobante As String = filaSeleccionar.Cells(12).Text.ToString().Trim()
-            Dim parametros As New List(Of SqlParameter)()
-            parametros.Add(New SqlParameter("@Id", id))
-            parametros.Add(New SqlParameter("@Identificacion", identificacion))
-            parametros.Add(New SqlParameter("@Nit", nit))
-            parametros.Add(New SqlParameter("@FechaInicio", fechaInicio))
-            parametros.Add(New SqlParameter("@FechaFin", fechaFin))
-            parametros.Add(New SqlParameter("@FechaCobro", fechaCobro))
-            parametros.Add(New SqlParameter("@FechaPago", fechaPago))
-            parametros.Add(New SqlParameter("@NumDiasReconocidos", numDiasReconocidos))
-            parametros.Add(New SqlParameter("@NumAutorizacion", numAutorizacion))
-            parametros.Add(New SqlParameter("@ValorPagado", valorPagado))
-            parametros.Add(New SqlParameter("@Observaciones", observaciones))
-            parametros.Add(New SqlParameter("@NumComprobante", numComprobante))
-            parametros.Add(New SqlParameter("@Usuario", Session("usuario").ToString()))
-            Dim paramMensaje As New SqlParameter("@Mensaje", SqlDbType.VarChar, 500)
-            paramMensaje.Direction = ParameterDirection.Output
-            parametros.Add(paramMensaje)
-            Dim paramExito As New SqlParameter("@Exito", SqlDbType.Bit)
-            paramExito.Direction = ParameterDirection.Output
-            parametros.Add(paramExito)
-            cls.EjecutarSP("sp_CargarPagoIncapacidad", parametros)
-            Dim mensaje As String = If(paramMensaje.Value IsNot DBNull.Value, paramMensaje.Value.ToString(), "")
-            Dim exito As Boolean = If(paramExito.Value IsNot DBNull.Value, Convert.ToBoolean(paramExito.Value), False)
-            If exito Then
-                vertificarCorrecciones()
-                cargarListado()
-                reportarExito(mensaje)
-            Else
-                reportarError(mensaje)
+
+            Dim ESTADO_INCAPACIDAD As String = ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString()
+
+
+            Me.hdfAccionModal.Value = "ACTUALIZAR"
+
+            If estado = "Fechas diferentes" Then
+                myModal.Style("display") = "block"
+                tituloModal.InnerText = "Fechas diferentes"
+                textoContenModal.InnerText = $"¿Desea conservar las fechas de la incapacidad {numRadicacion}?"
+                hdfNumRadicado.Value = numRadicacion
+                Exit Sub
             End If
 
-        Catch ex As SqlException
-            reportarError("Error de base de datos: " & ex.Message)
+            If estado = "Nit diferente" Then
+                myModal.Style("display") = "block"
+                tituloModal.InnerText = "Nit diferentes"
+                textoContenModal.InnerText = $"¿Desea conservar el nit que tiene la incapacidad {numRadicacion}?"
+                hdfNumRadicado.Value = numRadicacion
+                Exit Sub
+            End If
+
+            If estado = "Estado no permitido" AndAlso ESTADO_INCAPACIDAD = "7" Then
+                myModal.Style("display") = "block"
+                tituloModal.InnerText = "Estado no permitido"
+                textoContenModal.InnerText = $"¿Desea agregar un nuevo pago a la incapacidad {numRadicacion} que está en estado 7?"
+                hdfNumRadicado.Value = numRadicacion
+                Exit Sub
+            End If
+
         Catch ex As Exception
-            reportarError("Error al cargar el pago: " & ex.Message)
+            reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub imgbttCorregirFechas_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
-            Dim id As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0)
-            Dim noRadicado As String = filaSeleccionar.Cells(2).Text
+
+            Dim noRadicacion As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(1).ToString()
             Dim estadoCarga As String = filaSeleccionar.Cells(13).Text
+
             If estadoCarga <> "Ok" Then
-                Session("noRadicado") = noRadicado
-                Session("id") = id
-                Response.Redirect("~/RegistrarCorrecCargaPagos.aspx", False)
+                Dim sqlBuscarNumRad As String =
+                "SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
+                "WHERE NO_RADICACION = '" & noRadicacion.Trim() & "'"
+
+                Dim dsBuscar As DataSet = cls.CrearDS(sqlBuscarNumRad)
+
+                If dsBuscar.Tables(0).Rows.Count > 0 Then
+                    Dim numRad As String = dsBuscar.Tables(0).Rows(0)("NUMRAD").ToString()
+                    Session("numRadicado") = numRad
+                    Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=listadoCargaPagos", False)
+                Else
+                    reportarError("No se encontró la radicación en la base de datos.")
+                End If
             End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
+    End Sub
+    Private Sub mostrarModal(titulo As String, contenido As String)
+        myModal.Style("display") = "block"
+        tituloModal.InnerText = titulo
+        textoContenModal.InnerText = contenido
+    End Sub
+    Protected Sub btnAceptarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAceptarModal.Click
+        Try
+            ' Verificar qué acción se debe realizar
+            If Me.hdfAccionModal.Value = "ELIMINAR" Then
+                ' Ejecutar eliminación
+                Dim id As String = Me.hdfId.Value
+
+                If String.IsNullOrEmpty(id) Then
+                    reportarError("No se pudo obtener el ID del registro a eliminar")
+                    myModal.Style("display") = "none"
+                    Return
+                End If
+
+                Dim queryEliminar As String = "DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA WHERE ID = '" & id & "'"
+                Dim resultado As Integer = cls.Ejecutar(queryEliminar)
+
+                If resultado > 0 Then
+                    reportarExito("El registro se eliminó correctamente")
+                Else
+                    reportarAdvertencia("No se pudo eliminar el registro")
+                End If
+
+            ElseIf Me.hdfAccionModal.Value = "ACTUALIZAR" Then
+                ' Ejecutar actualización (código original)
+                sql = $"SELECT NIT FROM {database}..EMPRESAS WHERE CODEMP = '{Session("empresa")}'"
+                ds = cls.CrearDS(sql)
+
+                If ds.Tables(0).Rows.Count = 0 Then
+                    reportarError("No se encontró la empresa")
+                    myModal.Style("display") = "none"
+                    Exit Sub
+                End If
+
+                Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
+
+                sql = $"UPDATE {database}..PAGOS_RESULTADO_CARGA " &
+                  $"SET ESTADO_CARGA = 'Ok' " &
+                  $"WHERE NO_RADICACION = '{hdfNumRadicado.Value}' "
+
+                cls.Ejecutar(sql)
+
+                reportarExito("Se actualizó correctamente la incapacidad: " & hdfNumRadicado.Value)
+            End If
+
+            ' Recargar y cerrar modal
+            cargarListado()
+            myModal.Style("display") = "none"
+
+            ' Limpiar la bandera
+            Me.hdfAccionModal.Value = ""
+
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub btnCerrarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCerrarModal.Click
+        myModal.Style("display") = "none"
     End Sub
     Protected Sub imgbttEliminar_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
@@ -252,6 +369,10 @@ Public Class ListadoCargaPagos
             Dim filaSeleccionar As GridViewRow = celda.Parent
             Dim identificacion As String = filaSeleccionar.Cells(3).Text
             Dim fecInicio As String = filaSeleccionar.Cells(4).Text
+
+            ' IMPORTANTE: Establecer la acción como "ELIMINAR"
+            Me.hdfAccionModal.Value = "ELIMINAR"
+
             Me.myModal.Style("display") = "block"
             Me.tituloModal.InnerText = "Eliminar pago"
             Me.textoContenModal.InnerText = "¿Desea borrar el pago de " & identificacion & " con fecha inicial " & fecInicio & " ?"
@@ -262,6 +383,30 @@ Public Class ListadoCargaPagos
             Me.hdfNit.Value = filaSeleccionar.Cells(1).Text
         Catch ex As Exception
             reportarError(ex.Message)
+        End Try
+    End Sub
+
+
+    Protected Sub btnConfirmarEliminar_Click(ByVal sender As Object, ByVal e As EventArgs)
+        Try
+            Dim id As String = Me.hdfId.Value
+
+            If String.IsNullOrEmpty(id) Then
+                reportarError("No se pudo obtener el ID del registro a eliminar")
+                Return
+            End If
+            Dim queryEliminar As String = "DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA WHERE ID = '" & id & "'"
+            Dim resultado As Integer = cls.Ejecutar(queryEliminar)
+            If resultado > 0 Then
+                reportarExito("El registro se eliminó correctamente")
+                Me.myModal.Style("display") = "none"
+                cargarBusqueda()
+            Else
+                reportarAdvertencia("No se pudo eliminar el registro")
+            End If
+
+        Catch ex As Exception
+            reportarError("Error al eliminar: " & ex.Message)
         End Try
     End Sub
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
@@ -335,6 +480,7 @@ Public Class ListadoCargaPagos
                     parametros.Add(New SqlParameter("@Observaciones", row("OBSERVACION_EPS_ARL").ToString().Trim()))
                     parametros.Add(New SqlParameter("@NumComprobante", row("RC_NO_COMPROBANTE_PAGO").ToString().Trim()))
                     parametros.Add(New SqlParameter("@Usuario", Session("usuario").ToString()))
+                    parametros.Add(New SqlParameter("@NO_RADICACION", row("NO_RADICACION").ToString().Trim()))
                     Dim paramMensaje As New SqlParameter("@Mensaje", SqlDbType.VarChar, 500)
                     paramMensaje.Direction = ParameterDirection.Output
                     parametros.Add(paramMensaje)
@@ -407,13 +553,29 @@ Public Class ListadoCargaPagos
                         estadoCarga = "Ok"
                     End If
                 ElseIf estadoCargaInicial = "Estado no admitido" Then
-                    sql = " SELECT ESTADO_INCAPACIDAD FROM " & database & "..RADICACIONES " &
+                    sql = " SELECT * FROM " & database & "..RADICACIONES " &
                         " WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' AND NIT = '" & nit & "' AND " & " FECHA_INICIO_INCAPACIDAD = '" &
                         fechaInicio & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal & "' AND NO_RADICACION = '" & numRadicacion & "'"
                     ds = cls.CrearDS(sql)
 
                     If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" Or ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "11" Or ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
                         estadoCarga = "Ok"
+                    End If
+
+                ElseIf estadoCargaInicial = "Fechas diferentes" Or estadoCargaInicial = "Nit diferente" Then
+
+                    sql = "SELECT ESTADO_INCAPACIDAD " &
+                          "FROM " & database & "..RADICACIONES " &
+                          "WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' " &
+                          "AND NIT = '" & nit & "' " &
+                          "AND FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' " &
+                          "AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal & "' " &
+                          "AND NO_RADICACION = '" & numRadicacion & "'"
+                    ds = cls.CrearDS(sql)
+                    If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                        estadoCarga = "Ok"
+                    Else
+                        estadoCarga = "Fechas diferentes"
                     End If
                 ElseIf estadoCargaInicial = "Existe en tabla" Then
                     sql = " DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA " &

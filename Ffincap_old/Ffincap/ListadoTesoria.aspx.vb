@@ -26,6 +26,7 @@ Public Class ListadoTesoria
                 CargarEPS()
                 CargarNI()
                 CargarComprobante()
+                CargarValor()
             End If
             inicializarAdvertencia()
             inicializarError()
@@ -54,12 +55,12 @@ Public Class ListadoTesoria
             reportarError("La Fecha de Pago no es válida")
             Return False
         End If
-        If String.IsNullOrEmpty(txtValor.Text.Trim()) Then
+        If String.IsNullOrEmpty(ddlValor.SelectedValue) Then
             reportarError("Debe ingresar el Valor Pagado")
             Return False
         End If
         Dim valor As Decimal
-        If Not Decimal.TryParse(txtValor.Text.Trim(), valor) Then
+        If Not Decimal.TryParse(ddlValor.SelectedValue, valor) Then
             reportarError("El Valor Pagado debe ser un número válido")
             Return False
         End If
@@ -144,28 +145,91 @@ Public Class ListadoTesoria
                 ddlRecibocaja.Items.Insert(0, New ListItem("Seleccione Empresa y EPS primero", ""))
                 Return
             End If
+
             Using con As New SqlConnection(connectionString)
                 con.Open()
                 Dim sqlNit As String = "SELECT NIT FROM EMPRESAS WHERE EMPRESA = @Empresa"
                 Dim cmdNit As New SqlCommand(sqlNit, con)
                 cmdNit.Parameters.AddWithValue("@Empresa", ddlEMPRESA.SelectedValue)
                 Dim nit As Object = cmdNit.ExecuteScalar()
+
                 If nit Is Nothing Then
                     ddlRecibocaja.Items.Clear()
                     ddlRecibocaja.Items.Insert(0, New ListItem("NIT no encontrado", ""))
                     Return
                 End If
                 Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
-                Dim sql As String = "SELECT DISTINCT RT.NUMCOMPAG " &
-                               "FROM HISPAGOS RT " &
-                               "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-                               "WHERE R.NIT = @Nit " &
-                               "AND R.ESTADO_INCAPACIDAD = '14' " &
-                               "AND RT.OBSERV = @Entidad " &
-                               "ORDER BY RT.NUMCOMPAG"
+                Dim fechaPago As DateTime
+                Dim hayFecha As Boolean = False
+                If Not String.IsNullOrEmpty(txtFechaPago.Text.Trim()) Then
+                    If DateTime.TryParse(txtFechaPago.Text, fechaPago) Then
+                        hayFecha = True
+                    End If
+                End If
+                Dim valorSeleccionado As Decimal
+                Dim hayValor As Boolean = False
+                If Not String.IsNullOrEmpty(ddlValor.SelectedValue) AndAlso ddlValor.SelectedValue <> "" Then
+                    If Decimal.TryParse(ddlValor.SelectedValue, valorSeleccionado) Then
+                        hayValor = True
+                    End If
+                End If
+                Dim sql As String
+                If hayFecha And hayValor Then
+                    sql = "SELECT RT.NUMCOMPAG, " &
+                      "MIN(ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago))) AS DiferenciaMinima, " &
+                      "SUM(RT.VALAPR) AS TotalVALAPR " &
+                      "FROM HISPAGOS RT " &
+                      "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                      "WHERE R.NIT = @Nit " &
+                      "AND R.ESTADO_INCAPACIDAD = '14' " &
+                      "AND RT.OBSERV = @Entidad " &
+                      "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
+                      "GROUP BY RT.NUMCOMPAG " &
+                      "HAVING SUM(RT.VALAPR) = @ValorSeleccionado " &
+                      "ORDER BY DiferenciaMinima ASC, RT.NUMCOMPAG"
+                ElseIf hayFecha Then
+                    sql = "SELECT DISTINCT RT.NUMCOMPAG, " &
+                      "MIN(ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago))) AS DiferenciaMinima " &
+                      "FROM HISPAGOS RT " &
+                      "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                      "WHERE R.NIT = @Nit " &
+                      "AND R.ESTADO_INCAPACIDAD = '14' " &
+                      "AND RT.OBSERV = @Entidad " &
+                      "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
+                      "GROUP BY RT.NUMCOMPAG " &
+                      "ORDER BY DiferenciaMinima ASC, RT.NUMCOMPAG"
+                ElseIf hayValor Then
+                    sql = "SELECT RT.NUMCOMPAG, SUM(RT.VALAPR) AS TotalVALAPR " &
+                      "FROM HISPAGOS RT " &
+                      "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                      "WHERE R.NIT = @Nit " &
+                      "AND R.ESTADO_INCAPACIDAD = '14' " &
+                      "AND RT.OBSERV = @Entidad " &
+                      "GROUP BY RT.NUMCOMPAG " &
+                      "HAVING SUM(RT.VALAPR) = @ValorSeleccionado " &
+                      "ORDER BY RT.NUMCOMPAG"
+                Else
+                    sql = "SELECT DISTINCT RT.NUMCOMPAG " &
+                      "FROM HISPAGOS RT " &
+                      "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                      "WHERE R.NIT = @Nit " &
+                      "AND R.ESTADO_INCAPACIDAD = '14' " &
+                      "AND RT.OBSERV = @Entidad " &
+                      "ORDER BY RT.NUMCOMPAG"
+                End If
+
                 Dim cmd As New SqlCommand(sql, con)
                 cmd.Parameters.AddWithValue("@Nit", nit)
                 cmd.Parameters.AddWithValue("@Entidad", entidad)
+
+                If hayFecha Then
+                    cmd.Parameters.AddWithValue("@FechaPago", fechaPago)
+                End If
+
+                If hayValor Then
+                    cmd.Parameters.AddWithValue("@ValorSeleccionado", valorSeleccionado)
+                End If
+
                 Dim reader As SqlDataReader = cmd.ExecuteReader()
                 ddlRecibocaja.Items.Clear()
                 ddlRecibocaja.DataSource = reader
@@ -173,7 +237,12 @@ Public Class ListadoTesoria
                 ddlRecibocaja.DataValueField = "NUMCOMPAG"
                 ddlRecibocaja.DataBind()
                 reader.Close()
-                ddlRecibocaja.Items.Insert(0, New ListItem("-- Seleccione --", ""))
+
+                If ddlRecibocaja.Items.Count = 0 Then
+                    ddlRecibocaja.Items.Insert(0, New ListItem("No hay comprobantes con estos filtros", ""))
+                Else
+                    ddlRecibocaja.Items.Insert(0, New ListItem("-- Seleccione --", ""))
+                End If
             End Using
         Catch ex As Exception
             reportarError("Error al cargar Comprobantes: " & ex.Message)
@@ -181,12 +250,108 @@ Public Class ListadoTesoria
             ddlRecibocaja.Items.Insert(0, New ListItem("Error al cargar", ""))
         End Try
     End Sub
+    Protected Sub ddlValor_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles ddlValor.SelectedIndexChanged
+        CargarComprobante()
+    End Sub
+    Private Sub CargarValor()
+        Try
+            If String.IsNullOrEmpty(ddlEPS.SelectedValue) OrElse ddlEPS.SelectedValue = "" Then
+                ddlValor.Items.Clear()
+                ddlValor.Items.Insert(0, New ListItem("Seleccione Empresa y EPS primero", ""))
+                Return
+            End If
+            If String.IsNullOrEmpty(ddlEMPRESA.SelectedValue) OrElse ddlEMPRESA.SelectedValue = "" Then
+                ddlValor.Items.Clear()
+                ddlValor.Items.Insert(0, New ListItem("Seleccione Empresa y EPS primero", ""))
+                Return
+            End If
+            Using con As New SqlConnection(connectionString)
+                con.Open()
+                Dim sqlNit As String = "SELECT NIT FROM EMPRESAS WHERE EMPRESA = @Empresa"
+                Dim cmdNit As New SqlCommand(sqlNit, con)
+                cmdNit.Parameters.AddWithValue("@Empresa", ddlEMPRESA.SelectedValue)
+                Dim nit As Object = cmdNit.ExecuteScalar()
+
+                If nit Is Nothing Then
+                    ddlValor.Items.Clear()
+                    ddlValor.Items.Insert(0, New ListItem("NIT no encontrado", ""))
+                    Return
+                End If
+
+                Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
+
+                Dim fechaPago As DateTime
+                Dim hayFecha As Boolean = False
+                If Not String.IsNullOrEmpty(txtFechaPago.Text.Trim()) Then
+                    If DateTime.TryParse(txtFechaPago.Text, fechaPago) Then
+                        hayFecha = True
+                    End If
+                End If
+
+                Dim sql As String
+
+                If hayFecha Then
+                    sql = "SELECT RT.NUMCOMPAG, SUM(RT.VALAPR) AS TotalVALAPR, " &
+                      "MIN(ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago))) AS DiferenciaMinima " &
+                      "FROM HISPAGOS RT " &
+                      "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                      "WHERE R.NIT = @Nit " &
+                      "AND R.ESTADO_INCAPACIDAD = '14' " &
+                      "AND RT.OBSERV = @Entidad " &
+                      "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
+                      "GROUP BY RT.NUMCOMPAG " &
+                      "ORDER BY DiferenciaMinima ASC, RT.NUMCOMPAG"
+                Else
+                    sql = "SELECT RT.NUMCOMPAG, SUM(RT.VALAPR) AS TotalVALAPR " &
+                      "FROM HISPAGOS RT " &
+                      "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                      "WHERE R.NIT = @Nit " &
+                      "AND R.ESTADO_INCAPACIDAD = '14' " &
+                      "AND RT.OBSERV = @Entidad " &
+                      "GROUP BY RT.NUMCOMPAG " &
+                      "ORDER BY RT.NUMCOMPAG"
+                End If
+
+                Dim cmd As New SqlCommand(sql, con)
+                cmd.Parameters.AddWithValue("@Nit", nit)
+                cmd.Parameters.AddWithValue("@Entidad", entidad)
+
+                If hayFecha Then
+                    cmd.Parameters.AddWithValue("@FechaPago", fechaPago)
+                End If
+
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlValor.Items.Clear()
+                ddlValor.DataSource = reader
+                ddlValor.DataTextField = "TotalVALAPR"
+                ddlValor.DataValueField = "TotalVALAPR"
+                ddlValor.DataBind()
+                reader.Close()
+
+                If ddlValor.Items.Count = 0 Then
+                    ddlValor.Items.Insert(0, New ListItem("No hay valores cercanos a esa fecha", ""))
+                Else
+                    ddlValor.Items.Insert(0, New ListItem("-- Seleccione --", ""))
+                End If
+            End Using
+        Catch ex As Exception
+            reportarError("Error al cargar Valores: " & ex.Message)
+            ddlValor.Items.Clear()
+            ddlValor.Items.Insert(0, New ListItem("Error al cargar", ""))
+        End Try
+    End Sub
+    Protected Sub txtFechaPago_TextChanged(ByVal sender As Object, ByVal e As EventArgs) Handles txtFechaPago.TextChanged
+        CargarValor()
+        CargarComprobante()
+    End Sub
     Protected Sub ddlEMPRESA_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles ddlEMPRESA.SelectedIndexChanged
         CargarComprobante()
+        CargarValor()
     End Sub
 
     Protected Sub ddlEPS_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles ddlEPS.SelectedIndexChanged
         CargarComprobante()
+        CargarValor()
     End Sub
     Protected Sub btnGuardarCaja_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnGuardarCaja.Click
         Try
@@ -215,7 +380,7 @@ Public Class ListadoTesoria
                     Return
                 End If
                 Dim valorPagado As Decimal
-                If Not Decimal.TryParse(txtValor.Text.Trim(), valorPagado) Then
+                If Not Decimal.TryParse(ddlValor.SelectedValue.Trim(), valorPagado) Then
                     reportarError("El Valor Pagado debe ser un número válido")
                     Return
                 End If
@@ -343,7 +508,7 @@ Public Class ListadoTesoria
                 reportarAdvertencia($" Registro guardado. HISPAGOS excede a TESORERÍA por: ${Math.Abs(diferencia):N2}")
             End If
 
-            txtValor.Text = ""
+            ddlValor.SelectedIndex = 0
             txtFechaPago.Text = ""
             ddlEPS.SelectedIndex = 0
             ddlEMPRESA.SelectedIndex = 0

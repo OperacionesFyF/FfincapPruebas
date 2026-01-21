@@ -45,6 +45,7 @@
                 Dim radicado As String = txtNumRadicado.Text
                 Dim identificacion As String = txtNumIdentidad.Text
                 Dim usuario As String = Session("usuario")
+
                 Dim queryUpdate As New StringBuilder()
                 queryUpdate.Append("UPDATE ").Append(database).Append("..PAGOS_RESULTADO_CARGA SET ")
                 queryUpdate.Append("FECHA_INICIO = '").Append(fechaInicio).Append("', ")
@@ -53,14 +54,21 @@
                 queryUpdate.Append("AND NO_RADICACION = '").Append(radicado).Append("' ")
                 queryUpdate.Append("AND NUMERO_IDENTIFICACION = '").Append(identificacion).Append("' ")
                 queryUpdate.Append("AND USUARIO_CARGA = '").Append(usuario).Append("'")
+
                 cls.Ejecutar(queryUpdate.ToString())
+
                 Dim logMessage As String = $"Actualización en PAGOS_RESULTADO_CARGA. FECHA_INICIO = '{fechaInicio}', FECHA_FIN = '{fechaFin}' WHERE NIT = '{nit}' AND NO_RADICACION = '{radicado}' AND NUMERO_IDENTIFICACION = '{identificacion}' AND USUARIO_CARGA = '{usuario}'"
+
+                logMessage = logMessage.Replace("'", "''")
+
                 Dim queryLog As New StringBuilder()
                 queryLog.Append("INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) VALUES ('")
                 queryLog.Append(logMessage).Append("', ")
-                queryLog.Append("(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), ")
+                queryLog.Append("SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time', ")
                 queryLog.Append("'INFO', '").Append(usuario).Append("', 'ActualizarPAGOS')")
+
                 cls.Ejecutar(queryLog.ToString())
+
                 ocultarProcesamientoOk()
                 reportarExito("Se actualizó correctamente.")
                 btnRegresar.Visible = True

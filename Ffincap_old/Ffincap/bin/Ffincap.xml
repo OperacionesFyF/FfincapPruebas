@@ -7993,6 +7993,24 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ListadoCargaPagos._lblEmpresa">
+<summary>
+Control lblEmpresa.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._ddlEMPRESA">
+<summary>
+Control ddlEMPRESA.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ListadoCargaPagos._btnBusqueda">
 <summary>
 Control btnBusqueda.
@@ -8128,6 +8146,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ListadoCargaPagos._hdfAccionModal">
+<summary>
+Control hdfAccionModal.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ListadoCargaPagos._myModal">
 <summary>
 Control myModal.
@@ -8155,9 +8182,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoCargaPagos._btnAceptar">
+<member name="F:Ffincap.ListadoCargaPagos._btnAceptarModal">
 <summary>
-Control btnAceptar.
+Control btnAceptarModal.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -11224,9 +11251,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoPrevalicacionPago._lblEstado">
+<member name="F:Ffincap.ListadoPrevalicacionPago._lblEstados">
 <summary>
-Control lblEstado.
+Control lblEstados.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -12979,9 +13006,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoTesoria._txtValor">
+<member name="F:Ffincap.ListadoTesoria._ddlValor">
 <summary>
-Control txtValor.
+Control ddlValor.
 </summary>
 <remarks>
 Campo generado automáticamente.

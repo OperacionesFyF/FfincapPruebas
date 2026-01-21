@@ -115,6 +115,12 @@ Public Class RegistrarIncapacidades
                         cargarlistadoIncapTotales()
                         btnSubirPDF.Visible = True
                         Button1.Visible = True
+                    ElseIf tramite = "ListadoCargaPagos" Then
+                        Me.hdfNumRad.Value = numeroRadicado
+                        cargardetalle()
+                        cargarListadoCargaPagos()
+                        btnSubirPDF.Visible = True
+                        Button1.Visible = True
                     ElseIf tramite = "listadoRepetidas" Then
                         Me.hdfNumRad.Value = 0
                         Me.hdfNumRadicado.Value = numeroRadicado
@@ -284,6 +290,16 @@ Public Class RegistrarIncapacidades
             End If
         Catch ex As Exception
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Error al subir el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
+        End Try
+
+    End Sub
+    Private Sub cargarListadoCargaPagos()
+        Try
+            Me.btnRegistrar.Text = "Actualizar"
+            Me.btnEliminar.Visible = False
+            Me.btnRegresar.Visible = True
+        Catch ex As Exception
+            reportarError(ex.Message)
         End Try
     End Sub
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
@@ -598,6 +614,14 @@ Public Class RegistrarIncapacidades
                 End If
             ElseIf Request.QueryString.Item("tramite") = "listadoRepetidas" Then
                 RegistrarRadicacion()
+            ElseIf Request.QueryString.Item("tramite") = "listadoCargaPagos" Then
+                If Me.hdfNitSesion.Value.Trim() = "" Or Me.hdfNumRadicado.Value = "" Then
+                    reportarAdvertencia("La petición debe tener nit y número de radicado.")
+                Else
+                    registrarLisTotal()
+                    Me.btnRegresar.Visible = True
+                End If
+
             ElseIf Request.QueryString.Item("tramite") = "listadoIncapTotales" Then
                 If Me.hdfNitSesion.Value.Trim() = "" Or Me.hdfNumRadicado.Value = "" Then
                     reportarAdvertencia("La petición debe tener nit y número de radicado.")
@@ -1567,6 +1591,8 @@ Public Class RegistrarIncapacidades
                 Response.Redirect("~/ListadoIncapacidadesTotales.aspx", False)
             ElseIf tramite = "listadoRechazadas" Then
                 Response.Redirect("~/ListadoRechazadasIncapacidades.aspx", False)
+            ElseIf tramite = "listadoCargaPagos" Then
+                Response.Redirect("~/ListadoCargaPagos.aspx", False)
             End If
         Catch ex As Exception
             reportarError(ex.Message)

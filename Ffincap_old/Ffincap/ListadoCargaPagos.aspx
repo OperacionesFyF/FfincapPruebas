@@ -44,14 +44,16 @@
                 <asp:TextBox ID="txtBusNumIdent" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
                 <asp:Label ID="lblBusFecIni" runat="server" Text="Fecha inicio: " CssClass="SeguFijoLabel" />
                 <asp:TextBox ID="txtBusFecIni" runat="server" type="date" Format="yyyy-MM-dd" CssClass="textBoxDatosIngreso" Width="7%" />
-                         <asp:Label ID="lblEstado" runat="server" Text="estado: *" CssClass="SeguFijoLabel" />
-                         <asp:DropDownList ID="ddlEstado" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
+                <asp:Label ID="lblEstado" runat="server" Text="estado: *" CssClass="SeguFijoLabel" />
+                <asp:DropDownList ID="ddlEstado" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
+                 <asp:Label ID="lblEmpresa" runat="server" Text="Empresa: *" CssClass="SeguFijoLabel" />
+                <asp:DropDownList ID="ddlEMPRESA" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
                 <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
             </td>                       
         </tr>
         <tr>
             <td align="center"> 
-                <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="ID" 
+                <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="ID,NO_RADICACION" 
                     ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="6" Width="50%" AllowPaging="True" 
                     OnPageIndexChanging="grdConfi_PageIndexChanging">
                     <AlternatingRowStyle CssClass="alt" />
@@ -85,7 +87,7 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:BoundField DataField="FECHA_COBRO" HeaderText="Fecha cobro" DataFormatString="{0:dd/MM/yyyy}">
+                        <asp:BoundField DataField="ESTADO_INCAPACIDAD" HeaderText="Estado Incapacidad">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
@@ -109,7 +111,7 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:TemplateField HeaderText="Corregir fechas">
+                        <asp:TemplateField HeaderText="Selec">
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttCorregirFechas" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
                                     ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCorregirFechas_Click"  />
@@ -117,6 +119,14 @@
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField> 
+                         <asp:TemplateField HeaderText="Nit">
+                         <ItemTemplate>
+                             <asp:ImageButton ID="imgbttCambiarNit" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                                 ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCambiarNit_Click"  />
+                         </ItemTemplate>
+                         <HeaderStyle HorizontalAlign="Center"/>
+                         <ItemStyle HorizontalAlign="Center" />
+                     </asp:TemplateField> 
                          <asp:TemplateField HeaderText="Crear Incapacidad">
                              <ItemTemplate>
                                  <asp:ImageButton ID="imgbttCrearIncapacidad_Click" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
@@ -189,9 +199,11 @@
                 <asp:HiddenField ID="hdfNumIdentificacion" runat="server" Value="0" />
                 <asp:HiddenField ID="hdfFecInicio" runat="server" Value="0" />
                 <asp:HiddenField ID="hdfNit" runat="server" Value="0" />
+                <asp:HiddenField ID="hdfAccionModal" runat="server" />
             </td>
         </tr>
     </table>
+
 
     <div id="myModal" class="modal" style="display: none;" runat="server">
         <div class="modal-content">
@@ -203,8 +215,8 @@
             &nbsp;
             <hr class="hrModal"/>
             <br />
-            <asp:Button ID="btnAceptar" runat="server" Text="Aceptar" CssClass="miBoton btnRegistrar" />
-            <asp:Button ID="btnCerrarModal" runat="server" Text="Cancelar" CssClass="miBoton btnEliminar" />
+            <asp:Button ID="btnAceptarModal" runat="server" Text="Aceptar" CssClass="miBoton btnRegistrar" />
+            <asp:Button ID="btnCerrarModal" runat="server" Text="Cerrar" CssClass="miBoton btnEliminar" />
         </div>
     </div> 
 

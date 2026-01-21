@@ -34,14 +34,16 @@
                 <td>
                     <asp:Label ID="lblFechaPago" runat="server" Text="Fecha Pago: *" CssClass="SeguFijoLabel" />
                     <asp:TextBox ID="txtFechaPago" runat="server" type="date"
-                        CssClass="textBoxDatosIngreso" Width="100px" onchange="generarReciboCaja()" />
+                        CssClass="textBoxDatosIngreso" Width="100px" 
+                        AutoPostBack="True" OnTextChanged="txtFechaPago_TextChanged" />
                 </td>
 
-                <td>
-                    <asp:Label ID="lblValor" runat="server" Text="Valor Pagado: *" CssClass="SeguFijoLabel" />
-                    <asp:TextBox ID="txtValor" runat="server"
-                        CssClass="textBoxDatosIngreso" Width="100px" />
-                </td>
+                 <td>
+                    <asp:Label ID="lblValor" runat="server" Text="Valor *" CssClass="SeguFijoLabel" />
+                    <asp:DropDownList ID="ddlValor" runat="server" CssClass="textBoxDatosIngreso" Width="100px" 
+                        AutoPostBack="True" OnSelectedIndexChanged="ddlValor_SelectedIndexChanged" />
+                     
+                 </td>
 
                 <td>
                     <asp:Label ID="lblRecibocaja" runat="server" Text="Recibo caja: *" CssClass="SeguFijoLabel" />
