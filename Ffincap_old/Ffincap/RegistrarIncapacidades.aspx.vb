@@ -1907,17 +1907,12 @@ Public Class RegistrarIncapacidades
 
             Dim parametros As New List(Of SqlParameter)()
             parametros.Add(New SqlParameter("@NUMRAD", Session("numRadicado")))
-
             ds = cls.EjecutarSPConResultado("SP_DetalleRadicacion", parametros)
-
-
             If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No se encontró información de la radicación.")
                 Exit Sub
             End If
-
             Dim row As DataRow = ds.Tables(0).Rows(0)
-
             Dim numRad As String = row("NUMRAD").ToString()
             Dim numRadicado As String = row("NO_RADICACION").ToString()
             Dim nitEmpresa As String = row("NIT").ToString()
@@ -1946,8 +1941,6 @@ Public Class RegistrarIncapacidades
             Dim estadoIncapacidad As String = row("ESTADO_INCAPACIDAD").ToString()
             Dim fecIncEps As Date = If(IsDBNull(row("FECINCEPS")), Date.MinValue, CDate(row("FECINCEPS")))
             Dim fecCamSistem As Date = If(IsDBNull(row("FECACTEST")), Date.MinValue, CDate(row("FECACTEST")))
-
-
             Dim eps As String = "No encontrada"
             If ds.Tables.Count > 1 AndAlso ds.Tables(1).Rows.Count > 0 Then
                 eps = ds.Tables(1).Rows(0)("NOMBRE_EPS").ToString()
@@ -1956,12 +1949,10 @@ Public Class RegistrarIncapacidades
             If ds.Tables.Count > 2 AndAlso ds.Tables(2).Rows.Count > 0 Then
                 afp = ds.Tables(2).Rows(0)("NOMBRE_AFP").ToString()
             End If
-
             Dim arl As String = ""
             If ds.Tables.Count > 3 AndAlso ds.Tables(3).Rows.Count > 0 Then
                 arl = ds.Tables(3).Rows(0)("NOMBRE_ARL").ToString()
             End If
-
             If ds.Tables.Count > 4 AndAlso ds.Tables(4).Rows.Count > 0 Then
                 Dim documentos As String = ds.Tables(4).Rows(0)("DOCUMENTO_ANEXO").ToString()
                 Dim numDocus As String() = documentos.Split(New Char() {","c}, StringSplitOptions.RemoveEmptyEntries)
@@ -2018,7 +2009,6 @@ Public Class RegistrarIncapacidades
             Me.txtNumIncEps.Enabled = True
             Me.txtFecRadEps.Enabled = True
             ProcesarTramiteEspecifico(row)
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -2033,7 +2023,6 @@ Public Class RegistrarIncapacidades
             Me.ddlOriEnfermedad.DataSource = dsOrigen
             Me.ddlOriEnfermedad.DataTextField = "DESCRIPCION_ORIGEN_ENFERMEDAD"
             Me.ddlOriEnfermedad.DataBind()
-
             If tipoCont = "1" Or tipoCont = "4" Or tipoCont = "5" Or tipoCont = "6" Then
                 parametros.Clear()
                 parametros.Add(New SqlParameter("@TipoCatalogo", "TIPO_CONTINGENCIA_GRUPO1"))
@@ -2042,11 +2031,9 @@ Public Class RegistrarIncapacidades
                 Me.ddlTipoContin.DataSource = dsCont
                 Me.ddlTipoContin.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
                 Me.ddlTipoContin.DataBind()
-
                 Dim tipoTramite As String = "TRAMITE_TIPO1"
                 If tipoCont = "5" Then tipoTramite = "TRAMITE_TIPO2"
                 If tipoCont = "6" Then tipoTramite = "TRAMITE_TIPO3"
-
                 parametros.Clear()
                 parametros.Add(New SqlParameter("@TipoCatalogo", tipoTramite))
                 parametros.Add(New SqlParameter("@Tramite", Convert.ToInt32(tram)))
@@ -2054,7 +2041,6 @@ Public Class RegistrarIncapacidades
                 Me.ddlTramite.DataSource = dsTram
                 Me.ddlTramite.DataTextField = "DESCRIPCION_TRAMITE"
                 Me.ddlTramite.DataBind()
-
             ElseIf tipoCont = "2" Or tipoCont = "3" Then
                 parametros.Clear()
                 parametros.Add(New SqlParameter("@TipoCatalogo", "TIPO_CONTINGENCIA_GRUPO2"))
@@ -2063,7 +2049,6 @@ Public Class RegistrarIncapacidades
                 Me.ddlTipoContin.DataSource = dsCont
                 Me.ddlTipoContin.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
                 Me.ddlTipoContin.DataBind()
-
                 parametros.Clear()
                 parametros.Add(New SqlParameter("@TipoCatalogo", "TRAMITE_TIPO1"))
                 parametros.Add(New SqlParameter("@Tramite", Convert.ToInt32(tram)))
@@ -2072,8 +2057,6 @@ Public Class RegistrarIncapacidades
                 Me.ddlTramite.DataTextField = "DESCRIPCION_TRAMITE"
                 Me.ddlTramite.DataBind()
             End If
-
-            ' Cargar Tipo de Atención
             parametros.Clear()
             parametros.Add(New SqlParameter("@TipoCatalogo", "TIPO_ATENCION"))
             parametros.Add(New SqlParameter("@TipoAtencion", Convert.ToInt32(tipoAte)))
@@ -2081,17 +2064,14 @@ Public Class RegistrarIncapacidades
             Me.ddlTipoAte.DataSource = dsAte
             Me.ddlTipoAte.DataTextField = "DESCRIPCION_TIPO_ATENCION"
             Me.ddlTipoAte.DataBind()
-
         Catch ex As Exception
             reportarError("Error cargando catálogos: " & ex.Message)
         End Try
     End Sub
-
     Private Sub ProcesarTramiteEspecifico(mainRow As DataRow)
         Try
             Dim tramite As String = Request.QueryString.Item("tramite")
             Dim parametros As New List(Of SqlParameter)()
-
             Select Case tramite
                 Case "devuelta"
                     parametros.Clear()
@@ -2100,7 +2080,6 @@ Public Class RegistrarIncapacidades
                     Me.ddlCausalDevol.DataSource = dsDev
                     Me.ddlCausalDevol.DataTextField = "DESDEV"
                     Me.ddlCausalDevol.DataBind()
-
                 Case "rechazada"
                     parametros.Clear()
                     parametros.Add(New SqlParameter("@TipoCatalogo", "CAUSALES_RECHAZO"))
@@ -2108,7 +2087,6 @@ Public Class RegistrarIncapacidades
                     Me.ddlCausalRechazo.DataSource = dsRec
                     Me.ddlCausalRechazo.DataTextField = "DESREC"
                     Me.ddlCausalRechazo.DataBind()
-
                 Case "listadoPagos", "listadoPagosTotales", "listadoEliminadas", "eliminar"
                     If Not IsDBNull(mainRow("NUMDIAREC")) Then Me.txtNumDiasRec.Text = mainRow("NUMDIAREC").ToString()
                     If Not IsDBNull(mainRow("VALAPR")) Then Me.txtValorAprobado.Text = mainRow("VALAPR").ToString()
@@ -2121,7 +2099,6 @@ Public Class RegistrarIncapacidades
                     If Not IsDBNull(mainRow("FECPAG")) AndAlso mainRow("FECPAG").ToString() <> "" Then
                         Me.txtFechaPagoLis.Text = CDate(mainRow("FECPAG")).ToString("yyyy-MM-dd")
                     End If
-
                     If ds.Tables.Count > 5 Then
                         If ds.Tables(5).Rows.Count = 0 Then
                             reportarAdvertenciaDos("No existe ningún pago en la incapacidad: " & Me.hdfNumRadicado.Value)
@@ -2129,16 +2106,13 @@ Public Class RegistrarIncapacidades
                         grdConfi.DataSource = ds.Tables(5)
                         grdConfi.DataBind()
                     End If
-
                 Case "listadoAutorizadasSinPago"
                     If Not IsDBNull(mainRow("OBSERV_RTAEPS")) Then
                         Me.txtObservacionesTres.Text = mainRow("OBSERV_RTAEPS").ToString()
                     End If
-
                 Case "listadoIncapTotales"
                     Me.txtNumRadicado.Enabled = True
             End Select
-
         Catch ex As Exception
             reportarError("Error procesando trámite: " & ex.Message)
         End Try

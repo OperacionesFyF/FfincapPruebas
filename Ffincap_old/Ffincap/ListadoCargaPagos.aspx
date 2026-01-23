@@ -1,7 +1,5 @@
 ﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ListadoCargaPagos.aspx.vb" Inherits="Ffincap.ListadoCargaPagos" %>
-
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/forms.css"/>
     <style type="text/css">
@@ -15,7 +13,6 @@
           background-color: rgba(0, 0, 0, 0.7);
           z-index: 1000;
         }
-
         .modal-content {
           background-color: #fff;
           position: absolute;
@@ -26,15 +23,12 @@
           border-radius: 5px;
           box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.5);
         }
-
         .modal-content .close {
           display: none;
         }
     </style>
-
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
-
     <table class="datagridListado" width="100%" >
         <tr width="50%">
             <td align="center">
@@ -127,7 +121,7 @@
                          <HeaderStyle HorizontalAlign="Center"/>
                          <ItemStyle HorizontalAlign="Center" />
                      </asp:TemplateField> 
-                         <asp:TemplateField HeaderText="Crear Incapacidad">
+                         <asp:TemplateField HeaderText="Crear">
                              <ItemTemplate>
                                  <asp:ImageButton ID="imgbttCrearIncapacidad_Click" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
                                      ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCrearIncapacidad_Click"  />
@@ -203,8 +197,6 @@
             </td>
         </tr>
     </table>
-
-
     <div id="myModal" class="modal" style="display: none;" runat="server">
         <div class="modal-content">
             <h2 id="tituloModal" style="text-align: center;" runat="server"></h2>
@@ -219,5 +211,4 @@
             <asp:Button ID="btnCerrarModal" runat="server" Text="Cerrar" CssClass="miBoton btnEliminar" />
         </div>
     </div> 
-
 </asp:Content>
