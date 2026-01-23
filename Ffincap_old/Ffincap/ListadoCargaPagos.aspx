@@ -137,6 +137,19 @@
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField> 
+                         <asp:TemplateField HeaderText="Carta">
+                         <ItemTemplate>
+                            <asp:ImageButton ID="imgbttGenerarCarta" runat="server" 
+                               AlternateText="Generar Carta" ImageAlign="Middle" 
+                                 CssClass="imagenGrilla" 
+                                 ImageUrl="~/Imagenes/seleccionar.png" 
+                                 ToolTip="Generar Carta Solicitud" 
+                                 Height="15px" 
+                                 OnClick="imgbttGenerarCarta_Click" />
+                         </ItemTemplate>
+                         <HeaderStyle HorizontalAlign="Center"/>
+                         <ItemStyle HorizontalAlign="Center" />
+                     </asp:TemplateField>
                         <asp:TemplateField HeaderText="Eliminar">
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttEliminar" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 

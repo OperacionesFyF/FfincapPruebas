@@ -1,8 +1,4 @@
-﻿Imports System.Data
-Imports System.Data.SqlClient
-Imports System.Configuration
-
-Partial Class ListadoLogs
+﻿Partial Class ListadoLogs
     Inherits System.Web.UI.Page
 
 #Region "Propiedades Forma"

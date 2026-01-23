@@ -1,7 +1,4 @@
-﻿Imports System.Data
-Imports System.IO
-Imports System.Data.OleDb
-Imports iText.Layout.Element
+﻿Imports System.IO
 Public Class CargarEstadoEmpleado
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

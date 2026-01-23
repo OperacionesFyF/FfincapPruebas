@@ -1,6 +1,4 @@
-﻿Imports Ffincap.clsDatos
-
-Public Class InformeDetTotalAcumIncapacidad
+﻿Public Class InformeDetTotalAcumIncapacidad
     Inherits System.Web.UI.Page
 
 #Region "Propiedades Forma"

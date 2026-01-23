@@ -1,6 +1,4 @@
-﻿Imports Ffincap.clsDatos
-
-Public Class InformeDiario
+﻿Public Class InformeDiario
     Inherits System.Web.UI.Page
 
 #Region "Propiedades Forma"

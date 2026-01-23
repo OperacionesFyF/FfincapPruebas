@@ -1,10 +1,4 @@
-﻿Imports System.Data.SqlClient
-Imports System.Web.UI
-Imports System.Web.UI.WebControls
-Imports DocumentFormat.OpenXml.Wordprocessing
-Imports WebControl = System.Web.UI.Control
-
-Public Class RegistrarEmpresas
+﻿Public Class RegistrarEmpresas
     Inherits System.Web.UI.Page
 
 #Region "Propiedades Forma"

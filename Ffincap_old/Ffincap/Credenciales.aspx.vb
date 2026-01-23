@@ -1,4 +1,3 @@
-Imports System.Security.Cryptography
 Public Class Credenciales
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

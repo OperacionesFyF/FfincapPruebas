@@ -52,7 +52,7 @@
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
             Dim cc As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0)
-            Session("cc") =cc
+            Session("cc") = cc
             Response.Redirect("~/RegistrarEmpleados.aspx", False)
         Catch ex As Exception
             reportarError(ex.Message)

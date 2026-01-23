@@ -2,20 +2,12 @@
 Imports System.Globalization
 Imports System.IO
 Imports System.IO.Compression
-Imports System.Web.UI
-Imports System.Web.UI.WebControls
 Imports Azure
 Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
 Imports ClosedXML.Excel
-Imports DocumentFormat.OpenXml.Spreadsheet
-Imports iText.Commons.Actions
-Imports iText.Commons.Utils
 Imports iText.Kernel.Pdf
 Imports iText.Kernel.Utils
-Imports Microsoft.ReportingServices.Rendering.WordRenderer.WordOpenXmlRenderer.Parser
-Imports PdfSharp.Pdf
-Imports PdfSharp.Pdf.IO
 
 Public Class GestionarFormWeb
     Inherits System.Web.UI.Page

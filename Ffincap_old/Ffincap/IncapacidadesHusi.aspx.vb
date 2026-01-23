@@ -1,9 +1,4 @@
-﻿Imports System.ComponentModel.Composition
-Imports System.Data.SqlClient
-Imports System.Security.Policy
-Imports Azure.Core
-Imports Azure.Storage
-Imports Azure.Storage.Files.Shares
+﻿Imports Azure.Storage.Files.Shares
 Public Class IncapacidadesHusi
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

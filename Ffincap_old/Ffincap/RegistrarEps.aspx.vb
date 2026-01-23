@@ -1,5 +1,4 @@
-﻿Imports System.Web.UI
-Public Class RegistrarEps
+﻿Public Class RegistrarEps
     Inherits Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos

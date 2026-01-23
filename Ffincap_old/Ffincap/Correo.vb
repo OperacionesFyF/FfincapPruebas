@@ -1,15 +1,5 @@
 ﻿Imports System.Net
 Imports System.Net.Mail
-Imports Microsoft.SqlServer
-Imports System.Web.Script.Serialization
-Imports System.IO
-Imports System.Configuration
-Imports Microsoft.Office.Interop.Outlook
-Imports Azure.Storage
-Imports iText.Kernel.Pdf.Colorspace.PdfShading
-Imports Microsoft.ReportingServices.Rendering.ExcelRenderer
-Imports System.Drawing
-Imports System.Runtime.InteropServices
 
 Public Class Correo
 

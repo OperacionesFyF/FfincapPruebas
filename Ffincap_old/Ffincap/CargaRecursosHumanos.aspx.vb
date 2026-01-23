@@ -1,16 +1,10 @@
 Imports System.Data.SqlClient
+Imports System.Globalization
 Imports System.IO
-Imports System.Net
-Imports System.Net.Mail
 Imports System.Threading.Tasks
 Imports Azure.Identity
-Imports Microsoft.Graph
-Imports SixLabors.Fonts.Tables.General
-Imports System.Data
-Imports System.Globalization
 Imports Azure.Storage.Queues
-Imports Azure.Storage.Queues.Models
-Imports System.Text
+Imports Microsoft.Graph
 Public Class CargaRecursosHumanos
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

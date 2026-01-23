@@ -1,5 +1,3 @@
-Imports Ffincap.clsDatos
-Imports OfficeOpenXml.FormulaParsing.Excel.Functions
 Public Class InformeMes
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

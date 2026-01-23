@@ -1,13 +1,6 @@
-﻿Imports System.ComponentModel.Composition
-Imports System.Data.SqlClient
-Imports System.Globalization
-Imports System.Security.Policy
+﻿Imports System.Data.SqlClient
 Imports Azure
-Imports Azure.Core
-Imports Azure.Storage
 Imports Azure.Storage.Files.Shares
-Imports Azure.Storage.Files.Shares.Models
-Imports OfficeOpenXml.FormulaParsing.Excel.Functions
 Public Class RegistrarIncapacidades
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

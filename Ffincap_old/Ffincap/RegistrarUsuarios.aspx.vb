@@ -1,7 +1,6 @@
 ﻿Imports System.Data.SqlClient
 Imports System.Net
 Imports System.Net.Mail
-Imports DocumentFormat.OpenXml.Drawing.Diagrams
 
 Public Class RegistrarUsuarios
     Inherits System.Web.UI.Page

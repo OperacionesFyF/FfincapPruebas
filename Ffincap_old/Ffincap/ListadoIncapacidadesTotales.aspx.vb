@@ -1,9 +1,6 @@
 ﻿Imports System.Data.SqlClient
 Imports System.IO
 Imports Azure.Storage.Files.Shares
-Imports Azure.Storage.Files.Shares.Models
-Imports DocumentFormat.OpenXml.Drawing.Charts
-Imports PdfSharp.Pdf.IO
 
 Public Class ListadoIncapacidadesTotales
     Inherits System.Web.UI.Page

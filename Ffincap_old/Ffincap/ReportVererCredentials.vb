@@ -1,6 +1,4 @@
-﻿Imports Microsoft.VisualBasic
-Imports Microsoft.Reporting.WebForms
-Imports System.Security.Principal
+﻿Imports Microsoft.Reporting.WebForms
 
 Public Class ReportVererCredentials
     Implements IReportServerCredentials

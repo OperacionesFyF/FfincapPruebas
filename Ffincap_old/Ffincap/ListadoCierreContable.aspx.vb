@@ -1,7 +1,5 @@
 Imports System.IO
 Imports Azure.Storage.Files.Shares
-Imports Azure.Storage.Files.Shares.Models
-Imports PdfSharp.Pdf.IO
 
 Public Class ListadoCierreContable
     Inherits System.Web.UI.Page

@@ -1,11 +1,5 @@
 ﻿Imports System.Data.SqlClient
-Imports System.Globalization
 Imports System.IO
-Imports System.Web.UI
-Imports DocumentFormat.OpenXml.Wordprocessing
-Imports OfficeOpenXml.FormulaParsing.Excel.Functions
-Imports System.Web.UI.WebControls
-Imports System.Text
 
 Public Class ContabilidadSinAplicar
     Inherits System.Web.UI.Page

@@ -1,5 +1,4 @@
-﻿Imports System
-Public Class RegistrarAjusteIncapacidad
+﻿Public Class RegistrarAjusteIncapacidad
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos

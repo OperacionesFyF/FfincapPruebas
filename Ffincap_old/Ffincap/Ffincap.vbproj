@@ -457,6 +457,7 @@
     <Content Include="CargaCastigadaFaltante.aspx" />
     <Content Include="CargaContabilidad.aspx" />
     <Content Include="CargaFormulario.aspx" />
+    <Content Include="CargaPagosAntiguo.aspx" />
     <Content Include="CargaRecursosHumanos.aspx" />
     <Content Include="CargarAutSinPago.aspx" />
     <Content Include="CargarEmpleadosForm.aspx" />
@@ -563,6 +564,7 @@
     <Content Include="ListadoCargaAutSinPago.aspx" />
     <Content Include="ListadoCargaIncapacidad.aspx" />
     <Content Include="ListadoCargaPagos.aspx" />
+    <Content Include="ListadoCargaPagosAntiguo.aspx" />
     <Content Include="ListadoCierreContable.aspx" />
     <Content Include="ListadoCredenciales.aspx" />
     <Content Include="ListadoCrucePatologia.aspx" />
@@ -685,6 +687,13 @@
     <Compile Include="CargaFormulario.aspx.vb">
       <DependentUpon>CargaFormulario.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CargaPagosAntiguo.aspx.designer.vb">
+      <DependentUpon>CargaPagosAntiguo.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CargaPagosAntiguo.aspx.vb">
+      <DependentUpon>CargaPagosAntiguo.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="CargaRecursosHumanos.aspx.designer.vb">
       <DependentUpon>CargaRecursosHumanos.aspx</DependentUpon>
@@ -974,6 +983,13 @@
     </Compile>
     <Compile Include="ListadoCargaPagos.aspx.vb">
       <DependentUpon>ListadoCargaPagos.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ListadoCargaPagosAntiguo.aspx.designer.vb">
+      <DependentUpon>ListadoCargaPagosAntiguo.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoCargaPagosAntiguo.aspx.vb">
+      <DependentUpon>ListadoCargaPagosAntiguo.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ListadoCierreContable.aspx.designer.vb">

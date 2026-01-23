@@ -1,14 +1,9 @@
-﻿Imports Azure.Storage.Files.Shares
+﻿Imports System.IO
+Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
 Imports iText.Kernel.Pdf
 Imports iText.Kernel.Pdf.Canvas
 Imports iText.Kernel.Pdf.Xobject
-Imports iText.Kernel.Utils
-Imports Microsoft.SqlServer
-Imports System.Configuration
-Imports System.EnterpriseServices.Internal
-Imports System.IO
-Imports System.Security.Cryptography.X509Certificates
 Public Class AzureFile
     Private serviceClient As ShareServiceClient
     Private shareClient As ShareClient

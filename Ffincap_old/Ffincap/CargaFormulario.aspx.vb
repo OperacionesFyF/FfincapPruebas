@@ -1,8 +1,4 @@
-Imports System.Data
-Imports System.Data.OleDb
 Imports System.IO
-Imports iText.Layout.Element
-Imports OfficeOpenXml.FormulaParsing.Excel.Functions
 Public Class CargaFormulario
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

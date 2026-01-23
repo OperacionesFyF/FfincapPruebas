@@ -1,8 +1,4 @@
-Imports DocumentFormat.OpenXml.Wordprocessing
-Imports OfficeOpenXml.FormulaParsing.Excel.Functions
-Imports System.Globalization
 Imports System.IO
-Imports System.Web.UI
 Public Class ListadoRecursosHumanos
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

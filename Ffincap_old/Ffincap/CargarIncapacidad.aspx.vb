@@ -1,10 +1,5 @@
-﻿Imports System.Data
+﻿Imports System.Globalization
 Imports System.IO
-Imports System.Data.OleDb
-Imports Azure.Storage.Files.Shares
-Imports System.Data.SqlClient
-Imports System.Globalization
-Imports System.Security.Policy
 Public Class CargarIncapacidad
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

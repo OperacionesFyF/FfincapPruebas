@@ -1,6 +1,4 @@
-﻿Imports System.Data.SqlClient
-Imports System.IO
-Imports Microsoft.SqlServer.Server
+﻿Imports System.IO
 
 Public Class RadicacionIncapacidad
     Inherits System.Web.UI.Page

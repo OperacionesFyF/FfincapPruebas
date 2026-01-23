@@ -1,6 +1,3 @@
-Imports Ffincap.clsDatos
-Imports OfficeOpenXml.FormulaParsing.Excel.Functions
-
 Public Class ReporteIncapacidadesPagos
     Inherits System.Web.UI.Page
 

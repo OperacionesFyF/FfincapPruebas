@@ -1,5 +1,4 @@
-﻿Imports Ffincap.clsDatos
-Public Class InformeGenTotalAcumIncapacidad
+﻿Public Class InformeGenTotalAcumIncapacidad
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos

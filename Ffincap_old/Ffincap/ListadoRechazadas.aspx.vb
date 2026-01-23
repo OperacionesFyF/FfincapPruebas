@@ -1,6 +1,3 @@
-Imports System.Diagnostics.Eventing.Reader
-Imports Microsoft.VisualBasic.Logging
-
 Public Class ListadoRechazadas
     Inherits System.Web.UI.Page
 

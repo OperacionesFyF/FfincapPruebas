@@ -1,5 +1,5 @@
-﻿Imports System.IO
-Imports System.Globalization
+﻿Imports System.Globalization
+Imports System.IO
 Public Class CargarValorIncap
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

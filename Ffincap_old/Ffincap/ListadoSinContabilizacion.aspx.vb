@@ -1,9 +1,4 @@
-﻿Imports DocumentFormat.OpenXml.Wordprocessing
-Imports OfficeOpenXml.FormulaParsing.Excel.Functions
-Imports System.Globalization
-Imports System.IO
-Imports System.Web.UI
-Public Class ListadoSinContabilizacion
+﻿Public Class ListadoSinContabilizacion
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos

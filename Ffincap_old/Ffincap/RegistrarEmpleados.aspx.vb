@@ -1,5 +1,4 @@
-﻿Imports System.Resources
-Public Class RegistrarEmpleados
+﻿Public Class RegistrarEmpleados
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos

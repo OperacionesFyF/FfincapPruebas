@@ -1,18 +1,11 @@
-Imports System.Configuration
-Imports System.Data.SqlClient
 Imports System.IO
-Imports System.Net
-Imports System.Net.Mail
 Imports System.Threading.Tasks
-Imports System.Web.Services.Description
 Imports Azure
 Imports Azure.Identity
 Imports Azure.Storage.Files.Shares
-Imports Azure.Storage.Files.Shares.Models
 Imports iText.Kernel.Pdf
 Imports iText.Kernel.Utils
 Imports Microsoft.Graph
-Imports Microsoft.Graph.Models
 
 Partial Class Azure
     Inherits System.Web.UI.Page

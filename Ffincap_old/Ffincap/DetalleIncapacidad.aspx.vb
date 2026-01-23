@@ -1,12 +1,5 @@
-Imports System.ComponentModel.Composition
-Imports System.Security.Policy
-Imports Azure.Core
-Imports Azure.Storage
 Imports Azure
 Imports Azure.Storage.Files.Shares
-Imports Azure.Storage.Files.Shares.Models
-Imports Org.BouncyCastle.Asn1
-Imports MailKit.Net
 Public Class DetalleIncapacida
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

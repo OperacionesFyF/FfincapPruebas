@@ -1,5 +1,4 @@
-﻿Imports System.ComponentModel.Composition
-Public Class RegistrarAjusteDiagnostico
+﻿Public Class RegistrarAjusteDiagnostico
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos

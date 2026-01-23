@@ -1,12 +1,9 @@
 Imports System.Data.SqlClient
 Imports System.Globalization
 Imports System.IO
-Imports System.Net
-Imports System.Net.Mail
 Imports System.Threading.Tasks
 Imports Azure.Identity
 Imports Microsoft.Graph
-Imports SixLabors.Fonts.Tables.General
 Public Class CargaContabilidad
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

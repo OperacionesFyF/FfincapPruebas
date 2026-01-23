@@ -1,19 +1,12 @@
-﻿Imports System.Data
-Imports System.Data.SqlClient
+﻿Imports System.Data.SqlClient
 Imports System.IO
-Imports System.Linq
-Imports System.Numerics
-Imports System.Web.UI
-Imports System.Web.UI.Control
 Imports DocumentFormat.OpenXml.Spreadsheet
 Imports iText.IO.Font.Constants
 Imports iText.Kernel.Colors
 Imports iText.Kernel.Font
 Imports iText.Kernel.Pdf
 Imports iText.Layout
-Imports iText.Layout.Borders
 Imports iText.Layout.Element
-Imports iText.Layout.Properties
 Public Class ListadoHistoricoHusi
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

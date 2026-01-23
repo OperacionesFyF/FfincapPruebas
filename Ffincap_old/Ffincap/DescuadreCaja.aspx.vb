@@ -1,9 +1,4 @@
 ﻿Imports System.Data.SqlClient
-Imports System.Globalization
-Imports System.IO
-Imports System.Web.UI
-Imports DocumentFormat.OpenXml.Wordprocessing
-Imports OfficeOpenXml.FormulaParsing.Excel.Functions
 Public Class DescuadreCaja
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

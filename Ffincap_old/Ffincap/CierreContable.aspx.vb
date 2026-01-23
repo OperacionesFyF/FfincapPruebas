@@ -1,31 +1,19 @@
-Imports System.Data
+Imports System.Drawing
 Imports System.Globalization
 Imports System.IO
 Imports System.IO.Compression
-Imports System.Linq
-Imports System.Numerics
-Imports System.Web.UI
 Imports Azure
-Imports Azure.Core
-Imports Azure.Storage
-Imports Azure.Storage.Blobs
-Imports Azure.Storage.Blobs.Specialized
-Imports Azure.Storage.Common
 Imports Azure.Storage.Files.Shares
 Imports ClosedXML.Excel
-Imports DocumentFormat.OpenXml.Spreadsheet
 Imports iText.IO.Font.Constants
 Imports iText.IO.Image
 Imports iText.Kernel.Colors
 Imports iText.Kernel.Font
 Imports iText.Kernel.Geom
 Imports iText.Kernel.Pdf
-Imports iText.Kernel.Pdf.Canvas.Wmf
 Imports iText.Layout
-Imports iText.Layout.Borders
 Imports iText.Layout.Element
 Imports iText.Layout.Properties
-Imports System.Drawing
 
 
 Public Class CierreContable
@@ -890,12 +878,12 @@ ORDER BY EPS, C.NUMERO_IDENTIFICACION
                                         FROM {database}..CONTABILIDAD
                                            WHERE ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'"
 
-                Dim dtCXCParcial As DataTable = cls.CrearDS(sqlCXCParcial).Tables(0)
+            Dim dtCXCParcial As DataTable = cls.CrearDS(sqlCXCParcial).Tables(0)
 
-                If dtCXCParcial.Rows.Count > 0 Then
-                    Dim wsCXCParcial = wb.Worksheets.Add("CXC PARCIAL")
-                    AgregarDatosAHoja(wsCXCParcial, dtCXCParcial)
-                End If
+            If dtCXCParcial.Rows.Count > 0 Then
+                Dim wsCXCParcial = wb.Worksheets.Add("CXC PARCIAL")
+                AgregarDatosAHoja(wsCXCParcial, dtCXCParcial)
+            End If
             ' ====================== HOJA 7 PAGOS MENORES -5000 ======================
 
             Dim sqlMENORc As String = $" SELECT 

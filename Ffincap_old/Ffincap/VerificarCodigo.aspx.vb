@@ -1,10 +1,5 @@
-Imports System
-Imports System.Data.SqlClient
-Imports System.Net
-Imports System.Net.Mail
 Imports System.Threading
 Imports System.Threading.Tasks
-Imports AjaxControlToolkit.HtmlEditor.ToolbarButtons
 Imports Azure.Identity
 Imports Microsoft.Graph
 Public Class VerificarCodigo

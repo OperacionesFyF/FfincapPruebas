@@ -1,8 +1,4 @@
-﻿Imports System.ComponentModel.Composition
-Imports Azure.Core
-Imports FxResources.System
-Imports Microsoft.ReportingServices
-Public Class ListadoCargaIncapacidad
+﻿Public Class ListadoCargaIncapacidad
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
