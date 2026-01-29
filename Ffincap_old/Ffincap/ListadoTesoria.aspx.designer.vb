@@ -86,6 +86,15 @@ Partial Public Class ListadoTesoria
     Protected WithEvents lblValor As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
+    '''Control txtValor.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtValor As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
     '''Control ddlValor.
     '''</summary>
     '''<remarks>

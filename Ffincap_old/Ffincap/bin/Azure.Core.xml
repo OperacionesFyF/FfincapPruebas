@@ -2704,7 +2704,7 @@
         </member>
         <member name="T:Azure.Core.Pipeline.BearerTokenAuthenticationPolicy">
             <summary>
-            A policy that sends an <see cref="T:Azure.Core.AccessToken" /> provided by a <see cref="T:Azure.Core.TokenCredential" /> as an Authentication header.
+            A policy that sends an <see cref="T:Azure.Core.AccessToken" /> provided by a <see cref="T:Azure.Core.TokenCredential" /> as an <see cref="P:Azure.Core.HttpHeader.Names.Authorization" /> header.
             </summary>
         </member>
         <member name="M:Azure.Core.Pipeline.BearerTokenAuthenticationPolicy.#ctor(Azure.Core.TokenCredential,System.String)">
@@ -4529,6 +4529,9 @@
             <param name="other"> <see cref="T:Azure.Core.ResourceType" /> object to compare. </param>
             <returns> True if they are equals, otherwise false. </returns>
         </member>
+        <member name="M:Azure.Core.ResourceType.CompareTo(Azure.Core.ResourceType)">
+            <summary>Compares the current instance with another object of the same type and returns an integer that indicates whether the current instance precedes, follows, or occurs in the same position in the sort order as the other object. </summary><param name="other">An object to compare with this instance. </param><returns>A value that indicates the relative order of the objects being compared. The return value has these meanings: Value Meaning Less than zero This instance precedes <paramref name="other" /> in the sort order.  Zero This instance occurs in the same position in the sort order as <paramref name="other" />. Greater than zero This instance follows <paramref name="other" /> in the sort order. </returns>
+        </member>
         <member name="M:Azure.Core.ResourceType.ToString">
             <summary>Returns the fully qualified type name of this instance.</summary><returns>The fully qualified type name.</returns>
         </member>
@@ -4721,7 +4724,7 @@
         </member>
         <member name="P:Azure.Core.RetryOptions.NetworkTimeout">
             <summary>
-            The timeout applied to an individual network operations.
+            The timeout applied to individual network operations.
             </summary>
         </member>
         <member name="T:Azure.Core.StatusCodeClassifier">

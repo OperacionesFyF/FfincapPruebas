@@ -1,0 +1,468 @@
+﻿Imports System.Data.SqlClient
+Imports Azure.Storage.Files.Shares
+Public Class DetalleCargaPagos
+    Inherits System.Web.UI.Page
+#Region "Propiedades Forma"
+    Dim cls As New clsDatos
+    Dim sql As String
+    Dim ds As DataSet
+    Dim dsDos As DataSet
+    Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+#End Region
+    Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
+        Try
+            If Not IsPostBack Then
+                CargarTIPOSPAG()
+                CargarEmpresas()
+                Dim numrad = Session("numRadicado")
+                If numrad Is Nothing Then
+                    Throw New Exception("No se encontró el valor 'numrad' en la sesión.")
+                End If
+                Dim sql As String = "SELECT * FROM " & database & "..RADICACIONES " &
+                                "WHERE NUMRAD = '" & numrad & "'"
+                Dim ds As DataSet = cls.CrearDS(sql)
+                If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                    Dim row = ds.Tables(0).Rows(0)
+                    hdfSecuancial.Value = row("NO_RADICACION").ToString()
+                    hdfId.Value = row("NUMRAD").ToString()
+                    hdfNumeroIdenti.Value = row("NUMERO_IDENTIFICACION").ToString()
+                    hdfFecIni.Value = row("FECHA_INICIO_INCAPACIDAD").ToString()
+                    hdfFecFin.Value = row("FECHA_FIN_INCAPACIDAD").ToString()
+                    hdfDias.Value = row("DIAS_INCAPACIDAD").ToString()
+                Else
+                    Throw New Exception("No se encontró información en Recursos_Humanos para el secuencial indicado.")
+                End If
+                sql = "SELECT NIT FROM " & database & "..empresas " &
+                  "WHERE CODEMP = '" & Session("empresa") & "'"
+                ds = cls.CrearDS(sql)
+                If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                    hdfNit.Value = ds.Tables(0).Rows(0)("NIT").ToString()
+                Else
+                    Throw New Exception("No se encontró el NIT para la empresa.")
+                End If
+                cargardetalle()
+            End If
+        Catch ex As Exception
+            reportarError("Error en Page_Load: " & ex.Message)
+        End Try
+    End Sub
+#Region "Acciones objetos"
+    Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
+        Try
+            Dim observacion As String = Me.ObservacionHidden.Value.Trim().Replace("'", "''")
+            Dim numrad = Session("numRadicado")
+            If String.IsNullOrWhiteSpace(observacion) Then
+                reportarError("Debe seleccionar una observación válida.")
+                Exit Sub
+            End If
+            Dim valorErrorCarga As String = If(observacion.ToUpper().Contains("REPETIDA"), observacion, "Ok")
+            sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
+              " ESTADO_CARGA = '" & valorErrorCarga & "' " &
+              " WHERE NO_RADICACION = '" & Me.hdfSecuancial.Value & "' "
+            cls.Ejecutar(sql)
+            Dim CAUDEV As String
+            Dim numRadicado As String = Me.txtNumRadicado.Text.Trim()
+            Dim numeroIdentificacion As String = Me.hdfNumeroIdenti.Value.Trim()
+            sql = $"SELECT CAUPAG  FROM {database}..TIPOSPAG WHERE DESCRIPCION_CAUPAG = '{observacion}'"
+            Dim dsDos As DataSet = cls.CrearDS(sql)
+            If dsDos.Tables(0).Rows.Count > 0 Then
+                CAUDEV = dsDos.Tables(0).Rows(0)("CAUPAG").ToString()
+            End If
+            Dim sqlUpdate As String = $"UPDATE {database}..RTAEPS " &
+                                      $"SET CAUDEV = '{CAUDEV}' " &
+                                      $"WHERE NUMRAD = '{numrad}'"
+            cls.Ejecutar(sqlUpdate)
+            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
+                               "VALUES ('Actualización en Recursos Humanos - SECUENCIAL_INCAPACIDAD: " & Me.hdfSecuancial.Value & "', " &
+                               "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'Actualizar Recursos H')"
+            cls.Ejecutar(logSql)
+            ocultarProcesamientoOk()
+            ocultarMensajes()
+            reportarExito("Se actualizó correctamente")
+            Me.btnRegresar.Visible = True
+        Catch ex As Exception
+            reportarError("Error al actualizar: " & ex.Message)
+        End Try
+    End Sub
+    Private Sub CargarEmpresas()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT NIT, EMPRESA FROM " & database & "..EMPRESAS ORDER BY EMPRESA"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+
+                ddlNit.DataSource = reader
+                ddlNit.DataTextField = "EMPRESA"
+                ddlNit.DataValueField = "NIT"
+                ddlNit.DataBind()
+                reader.Close()
+            End Using
+
+            ddlNit.Items.Insert(0, New ListItem("--Seleccionar Empresa--", ""))
+
+        Catch ex As Exception
+            reportarError("Error al cargar Empresas: " & ex.Message)
+        End Try
+    End Sub
+    Private Sub CargarTIPOSPAG()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT UPPER(DESCRIPCION_CAUPAG) AS DESCRIPCION_CAUPAG FROM TIPOSPAG ORDER BY DESCRIPCION_CAUPAG"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlTIPOSPAG.DataSource = reader
+                ddlTIPOSPAG.DataTextField = "DESCRIPCION_CAUPAG"
+                ddlTIPOSPAG.DataValueField = "DESCRIPCION_CAUPAG"
+                ddlTIPOSPAG.DataBind()
+                reader.Close()
+            End Using
+            ddlTIPOSPAG.Items.Insert(0, New ListItem("--Seleccionar --", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar : " & ex.Message)
+        End Try
+    End Sub
+    Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
+        Try
+            Response.Redirect("~/ListadoCargaPagos.aspx", False)
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+#End Region
+#Region "Funciones empleado"
+    Private Sub cargardetalle()
+        Try
+            Dim NUMRAD = Session("numRadicado")
+            Dim fechaInicio As String = CDate(Me.hdfFecIni.Value).ToString("yyyy-MM-dd")
+            Dim numeroId As String = Me.hdfNumeroIdenti.Value.ToString().Trim()
+            Dim Secuancial As String = Me.hdfSecuancial.Value.ToString().Trim()
+            Dim idRegistro As String = Me.hdfId.Value.ToString().Trim()
+            Dim nit As String = Me.hdfNit.Value.ToString().Trim()
+            Dim fechaFin As String = CDate(Me.hdfFecFin.Value).ToString("yyyy-MM-dd")
+            Dim diagnostico As String = Me.hdfDias.Value.ToString().Trim()
+            Dim no_radicacion As String
+            Dim sql As String = $"SELECT NO_RADICACION FROM {database}..RADICACIONES WHERE NUMRAD = '{NUMRAD}'"
+            Dim ds As DataSet = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count > 0 Then
+                no_radicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
+            End If
+            sql = $"SELECT TOP 1 * FROM {database}..PAGOS_RESULTADO_CARGA WHERE NO_RADICACION = '{no_radicacion}' "
+            ds = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count > 0 Then
+                Dim row = ds.Tables(0).Rows(0)
+                Me.txtNumRadicadoPosExi.Text = row("No_Radicacion").ToString()
+                Me.txtNumIdentificacionPosExi.Text = row("NUMERO_IDENTIFICACION").ToString()
+                sql = $"SELECT EMPRESA FROM {database}..EMPRESAS WHERE NIT = '{row("NIT")}'"
+                Dim dsDos As DataSet = cls.CrearDS(sql)
+                If dsDos.Tables(0).Rows.Count > 0 Then
+                    Me.txtNitPosExi.Text = dsDos.Tables(0).Rows(0)("EMPRESA").ToString()
+                End If
+                Me.txtDiagnosticoPosExi.Text = row("ESTADO_CARGA").ToString()
+                Me.txtFecFFPosExi.Text = Convert.ToDateTime(row("FECHA_PAGO")).ToString("yyyy-MM-dd")
+                Me.txtFecIniciaPosExi.Text = Convert.ToDateTime(row("FECHA_INICIO")).ToString("yyyy-MM-dd")
+                Me.txtFecFinalPosExi.Text = Convert.ToDateTime(row("FECHA_FIN")).ToString("yyyy-MM-dd")
+                Dim diasTexto As String = row("DIAS_RECONOCIDOS").ToString()
+                Me.txtDiasIncPosExi.Text = If(String.IsNullOrWhiteSpace(diasTexto), "0", diasTexto)
+                Me.txtOriEnfermedadPosExi.Text = row("RC_NO_COMPROBANTE_PAGO").ToString()
+                Me.txtTipoContinPosExi.Text = row("NO_AUTORIZADOR").ToString()
+                Me.txtTipoAtePosExi.Text = row("OBSERVACION_EPS_ARL").ToString()
+                Me.txtValor.Text = row("VALOR_PAGADO").ToString()
+            End If
+            sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE NUMRAD = '{NUMRAD}'"
+            ds = cls.CrearDS(sql)
+            Dim dt As DataTable = ds.Tables(0)
+            If dt.Rows.Count = 0 Then
+                sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE " &
+              $"NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' AND (" &
+              $"FECHA_INICIO_INCAPACIDAD = '{fechaInicio}' OR " &
+              $"DATEADD(DAY, 1, FECHA_INICIO_INCAPACIDAD) = '{fechaInicio}' OR " &
+              $"DATEADD(DAY, -1, FECHA_INICIO_INCAPACIDAD) = '{fechaInicio}' OR " &
+              $"DATEADD(DAY, DIAS_INCAPACIDAD, FECHA_INICIO_INCAPACIDAD) = '{fechaInicio}' OR " &
+              $"FECHA_FIN_INCAPACIDAD = '{fechaFin}' OR " &
+              $"DATEADD(DAY, 1, FECHA_FIN_INCAPACIDAD) = '{fechaFin}' OR " &
+              $"DATEADD(DAY, -1, FECHA_FIN_INCAPACIDAD) = '{fechaFin}')" &
+              " ORDER BY CASE " &
+              $"WHEN FECHA_INICIO_INCAPACIDAD = '{fechaInicio}' THEN 0 " &
+              $"WHEN DATEADD(DAY, DIAS_INCAPACIDAD, FECHA_INICIO_INCAPACIDAD) = '{fechaInicio}' THEN 1 " &
+              "ELSE 2 END"
+                ds = cls.CrearDS(sql)
+                dt = ds.Tables(0)
+            End If
+            Debug.WriteLine("CONSULTA DE POSIBLE EXISTE: " & sql)
+            If dt.Rows.Count > 0 Then
+                Dim row = dt.Rows(0)
+                Me.txtNumRadicado.Text = row("NO_RADICACION").ToString()
+                Me.txtNumIdentificacion.Text = row("NUMERO_IDENTIFICACION").ToString()
+                Me.txtProrroga.Text = row("PRORGA").ToString()
+                Dim nitEmpresa As String = row("NIT").ToString()
+                ddlNit.ClearSelection()
+                Dim item As ListItem = ddlNit.Items.FindByValue(nitEmpresa)
+                If item IsNot Nothing Then
+                    item.Selected = True
+                End If
+                Me.txtDiagnostico.Text = row("DIAGNOSTICO").ToString()
+                Me.txtFecFF.Text = Convert.ToDateTime(row("FECHA_RECEPCION")).ToString("yyyy-MM-dd")
+                Me.txtFecInicia.Text = Convert.ToDateTime(row("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM-dd")
+                Me.txtFecFinal.Text = Convert.ToDateTime(row("FECHA_FIN_INCAPACIDAD")).ToString("yyyy-MM-dd")
+                Me.txtValorIncap.Text = row("VALINC").ToString()
+                Dim diasTexto As String = row("DIAS_INCAPACIDAD").ToString()
+                Me.txtDiasInc.Text = If(String.IsNullOrWhiteSpace(diasTexto), "0", diasTexto)
+                sql = $"SELECT APELLIDOS_NOMBRES FROM {database}..EMPLEADO WHERE NUMERO_IDENTIFICACION = '{row("NUMERO_IDENTIFICACION")}'"
+                Dim dsDos As DataSet = cls.CrearDS(sql)
+                If dsDos.Tables(0).Rows.Count > 0 Then
+                    Me.txtNombre.Text = dsDos.Tables(0).Rows(0)("APELLIDOS_NOMBRES").ToString()
+                End If
+                Me.txtOriEnfermedad.Text = ObtenerDescripcion("ORIGEN_ENFERMEDADES", "DESCRIPCION_ORIGEN_ENFERMEDAD", "ORIGEN_ENFERMEDAD", row("ORIGEN_ENFERMEDAD"))
+                Me.txtTipoContin.Text = ObtenerDescripcion("TIPOS_CONTINGENCIAS", "DESCRIPCION_TIPO_CONTINGENCIA", "TIPO_CONTINGENCIA", row("TIPO_CONTINGENCIA"))
+                Me.txtTipoAte.Text = ObtenerDescripcion("TIPOS_ATENCION", "DESCRIPCION_TIPO_ATENCION", "TIPO_ATENCION", row("TIPO_ATENCION"))
+                Me.txtTramite.Text = ObtenerDescripcion("TRAMITES", "DESCRIPCION_TRAMITE", "TRAMITE", row("TRAMITE"))
+                Me.btnRegresar.Visible = True
+                cargarListadoCargaPagos()
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Private Sub cargarListadoCargaPagos()
+        Try
+            Dim numrad = Session("numRadicado")
+            sql = "SELECT NUMRAD, IDPAGO, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB, OBSERV, FECPAG, NUMCOMPAG " &
+                      "FROM " & database & "..HISPAGOS " &
+                      "WHERE NUMRAD = '" & numrad & "' " &
+                      "ORDER BY FECPAG DESC"
+            ds = cls.CrearDS(sql)
+            Me.grdConfi.DataSource = ds.Tables(0)
+            Me.grdConfi.DataBind()
+            Me.btnRegistrar.Text = "Actualizar"
+            Me.btnRegresar.Visible = True
+            Debug.WriteLine("Filas en GridView: " & ds.Tables(0).Rows.Count.ToString())
+        Catch ex As Exception
+            reportarError("Error en cargarListadoCargaPagos: " & ex.Message)
+            Me.grdConfi.Visible = False
+        End Try
+    End Sub
+    Private Sub reportarAdvertenciaDos(ByVal pi_sMensaje As String)
+        Try
+            Me.lblAdvertenciaDos.Text = pi_sMensaje
+            Me.lblAdvertenciaDos.Visible = True
+            Me.imgAdvertenciaDos.Visible = True
+        Catch ex As Exception
+            Me.lblAdvertenciaDos.Text = ex.Message
+            Me.lblAdvertenciaDos.Visible = True
+            Me.imgAdvertenciaDos.Visible = True
+        End Try
+    End Sub
+    Private Function ObtenerDescripcion(tabla As String, campoDescripcion As String, campoClave As String, valor As Object) As String
+        Try
+            Dim sql = $"SELECT {campoDescripcion} FROM {database}..{tabla} WHERE {campoClave} = '{valor}'"
+            Dim ds = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count > 0 Then
+                Return ds.Tables(0).Rows(0)(campoDescripcion).ToString()
+            End If
+        Catch
+        End Try
+        Return ""
+    End Function
+    Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
+        Try
+            Me.grdConfi.PageIndex = e.NewPageIndex
+        Catch ex As Exception
+            reportarErrorDos(ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub btnGuardarCambios_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnGuardarCambios.Click
+        Try
+            Dim numrad = Session("numRadicado")
+            If String.IsNullOrEmpty(numrad) Then
+                reportarError("No se encontró el número de radicado en la sesión.")
+                Exit Sub
+            End If
+            If String.IsNullOrEmpty(ddlNit.SelectedValue) Then
+                reportarError("Debe seleccionar una empresa.")
+                Exit Sub
+            End If
+            Dim nitSeleccionado As String = ddlNit.SelectedValue.Trim()
+            Dim numeroIdentificacion As String = Me.txtNumIdentificacion.Text.Trim().Replace("'", "''")
+            Dim diagnostico As String = Me.txtDiagnostico.Text.Trim().Replace("'", "''")
+            Dim fechaRecepcion As String = If(String.IsNullOrEmpty(Me.txtFecFF.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecFF.Text).ToString("yyyy-MM-dd") & "'")
+            Dim fechaInicio As String = If(String.IsNullOrEmpty(Me.txtFecInicia.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecInicia.Text).ToString("yyyy-MM-dd") & "'")
+            Dim fechaFin As String = If(String.IsNullOrEmpty(Me.txtFecFinal.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecFinal.Text).ToString("yyyy-MM-dd") & "'")
+            Dim diasIncapacidad As String = If(String.IsNullOrEmpty(Me.txtDiasInc.Text), "0", Me.txtDiasInc.Text.Trim())
+            Dim valorIncap As String = If(String.IsNullOrEmpty(Me.txtValorIncap.Text), "0", Me.txtValorIncap.Text.Trim())
+            Dim prorroga As String = Me.txtProrroga.Text.Trim().Replace("'", "''")
+            sql = "UPDATE " & database & "..RADICACIONES SET " &
+              "NIT = '" & nitSeleccionado & "', " &
+              "NUMERO_IDENTIFICACION = '" & numeroIdentificacion & "', " &
+              "DIAGNOSTICO = '" & diagnostico & "', " &
+              "FECHA_RECEPCION = " & fechaRecepcion & ", " &
+              "FECHA_INICIO_INCAPACIDAD = " & fechaInicio & ", " &
+              "FECHA_FIN_INCAPACIDAD = " & fechaFin & ", " &
+              "DIAS_INCAPACIDAD = " & diasIncapacidad & ", " &
+              "VALINC = " & valorIncap & ", " &
+              "PRORGA = '" & prorroga & "' " &
+              "WHERE NUMRAD = '" & numrad & "'"
+            cls.Ejecutar(sql)
+            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
+                           "VALUES ('Actualización de radicación - NUMRAD: " & numrad & "', " &
+                           "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
+                           "'INFO', '" & Session("usuario") & "', 'Modificar Radicación')"
+            cls.Ejecutar(logSql)
+            cargardetalle()
+            ocultarMensajes()
+            reportarExito("Los cambios se guardaron correctamente.")
+        Catch ex As Exception
+            reportarError("Error al guardar los cambios: " & ex.Message)
+        End Try
+    End Sub
+    Protected Sub btnDescargarPDF_Click(sender As Object, e As EventArgs)
+        Try
+            Dim nit As String = Session("nitSel")
+            Dim numIdentificacion As String = Me.txtNumIdentificacion.Text
+            Dim numRadicado As String = Me.txtNumRadicado.Text & ".pdf"
+            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
+            Dim shareName As String = "soportes"
+            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
+            Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
+            If fileClient.Exists() Then
+                Dim downloadResponse = fileClient.Download()
+                Response.Clear()
+                Response.ContentType = "application/pdf"
+                Response.AddHeader("Content-Disposition", "attachment; filename=" & numRadicado)
+                Using stream As IO.Stream = downloadResponse.Value.Content
+                    stream.CopyTo(Response.OutputStream)
+                End Using
+                Response.Flush()
+                Response.End()
+            Else
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('El archivo PDF no se encontró en Azure Files. Puede subirlo manualmente.');", True)
+            End If
+        Catch ex As Exception
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Ocurrió un error al descargar el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
+        End Try
+    End Sub
+#End Region
+#Region "Procesamiento OK"
+    Private Sub ocultarProcesamientoOk()
+        Try
+            Dim prefijos As String() = {"lbl", "txt", "img", "tbl", "btn", "ddl", "gv", "mvi", "check"}
+            Dim content As Control = Page.FindControl("ContentPlaceHolder2")
+            If content IsNot Nothing Then
+                OcultarControles(content.Controls, prefijos)
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Private Sub reportarErrorDos(ByVal pi_sError As String)
+        Try
+            Me.lblErrorDos.Text = pi_sError
+            Me.lblErrorDos.Visible = True
+            Me.imgErrorDos.Visible = True
+        Catch ex As Exception
+            Me.lblErrorDos.Text = ex.Message
+            Me.lblErrorDos.Visible = True
+            Me.imgErrorDos.Visible = True
+        End Try
+    End Sub
+    Private Sub OcultarControles(ByVal controls As ControlCollection, ByVal prefijos As String())
+        For Each ctrl As Control In controls
+            If ctrl.ID IsNot Nothing Then
+                For Each prefijo As String In prefijos
+                    If ctrl.ID.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) Then
+                        ctrl.Visible = False
+                        Exit For
+                    End If
+                Next
+            End If
+            If ctrl.HasControls() Then
+                OcultarControles(ctrl.Controls, prefijos)
+            End If
+        Next
+    End Sub
+    Private Sub ocultarMensajes()
+        Try
+            Me.lblError.Text = ""
+            Me.lblError.Visible = False
+            Me.imgError.Visible = False
+            Me.lblAdvertencia.Text = ""
+            Me.lblAdvertencia.Visible = False
+            Me.imgAdvertencia.Visible = False
+            Me.lblExito.Text = ""
+            Me.lblExito.Visible = False
+            Me.imgExito.Visible = False
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+#End Region
+#Region "Control Error - Advertencia"
+    Private Sub reportarError(ByVal pi_sError As String)
+        Try
+            Me.lblError.Text = pi_sError
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        Catch ex As Exception
+            Me.lblError.Text = ex.Message
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarError()
+        Try
+            Me.lblError.Visible = False
+            Me.imgError.Visible = False
+        Catch ex As Exception
+            Me.lblError.Text = ex.Message
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        End Try
+    End Sub
+    Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
+        Try
+            Me.lblAdvertencia.Text = pi_sMensaje
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        Catch ex As Exception
+            Me.lblAdvertencia.Text = ex.Message
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarAdvertencia()
+        Try
+            Me.lblAdvertencia.Visible = False
+            Me.imgAdvertencia.Visible = False
+        Catch ex As Exception
+            Me.lblAdvertencia.Text = ex.Message
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        End Try
+    End Sub
+    Private Sub reportarExito(ByVal pi_sMensaje As String)
+        Try
+            Me.lblExito.Text = pi_sMensaje
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        Catch ex As Exception
+            Me.lblExito.Text = ex.Message
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarExito()
+        Try
+            Me.lblExito.Visible = False
+            Me.imgExito.Visible = False
+        Catch ex As Exception
+            Me.lblExito.Text = ex.Message
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        End Try
+    End Sub
+#End Region
+End Class

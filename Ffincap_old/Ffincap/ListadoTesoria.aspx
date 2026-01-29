@@ -38,12 +38,11 @@
                         AutoPostBack="True" OnTextChanged="txtFechaPago_TextChanged" />
                 </td>
 
-                 <td>
+              <td>
                     <asp:Label ID="lblValor" runat="server" Text="Valor *" CssClass="SeguFijoLabel" />
-                    <asp:DropDownList ID="ddlValor" runat="server" CssClass="textBoxDatosIngreso" Width="100px" 
-                        AutoPostBack="True" OnSelectedIndexChanged="ddlValor_SelectedIndexChanged" />
-                     
-                 </td>
+                    <asp:TextBox ID="txtValor" AutoPostBack="True" runat="server" CssClass="textBoxDatosIngreso" Width="100px" />
+                    <asp:DropDownList ID="ddlValor" runat="server" CssClass="textBoxDatosIngreso" Width="100px" AutoPostBack="True" Visible="False" />
+                </td>
 
                 <td>
                     <asp:Label ID="lblRecibocaja" runat="server" Text="Recibo caja: *" CssClass="SeguFijoLabel" />
@@ -117,7 +116,7 @@
                     <asp:Image ID="imgError" runat="server" ImageUrl="~/Imagenes/error.jpg" CssClass="errorImg" />
                 </td>
                 <td>
-                    <asp:Label ID="lblError" runat="server" CssClass="errorModificado"  Width="15%" />
+                    <asp:Label ID="lblError" runat="server" CssClass="errorModificado"  Width="90%" />
                 </td>
             </tr>
 
@@ -126,7 +125,7 @@
                     <asp:Image ID="imgAdvertencia" runat="server" ImageUrl="~/Imagenes/advertencia.jpg" CssClass="errorImg" />
                 </td>
                 <td>
-                    <asp:Label ID="lblAdvertencia" runat="server" CssClass="advertenciaModificado"  Width="15%" />
+                    <asp:Label ID="lblAdvertencia" runat="server" CssClass="advertenciaModificado"  Width="90%" />
                 </td>
             </tr>
 
@@ -135,7 +134,7 @@
                     <asp:Image ID="imgExito" runat="server" ImageUrl="~/Imagenes/exito.png" CssClass="errorImg"  />
                 </td>
                 <td>
-                    <asp:Label ID="lblExito" runat="server" CssClass="exitoModificado"  Width="92%" />
+                    <asp:Label ID="lblExito" runat="server" CssClass="exitoModificado"  Width="90%" />
                 </td>
             </tr>
         </table>

@@ -48,7 +48,7 @@
         <tr>
             <td align="center"> 
                 <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="ID,NO_RADICACION" 
-                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="6" Width="50%" AllowPaging="True" 
+                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="15" Width="50%" AllowPaging="True" 
                     OnPageIndexChanging="grdConfi_PageIndexChanging">
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
@@ -73,7 +73,7 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:BoundField DataField="DIAS_RECONOCIDOS" HeaderText="Días reconocidos">
+                        <asp:BoundField DataField="DIAS_RECONOCIDOS" HeaderText="Días Rec">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
@@ -81,7 +81,7 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:BoundField DataField="ESTADO_INCAPACIDAD" HeaderText="Estado Incapacidad">
+                        <asp:BoundField DataField="ESTADO_INCAPACIDAD" HeaderText="Estado">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
@@ -137,19 +137,6 @@
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField> 
-                         <asp:TemplateField HeaderText="Carta">
-                         <ItemTemplate>
-                            <asp:ImageButton ID="imgbttGenerarCarta" runat="server" 
-                               AlternateText="Generar Carta" ImageAlign="Middle" 
-                                 CssClass="imagenGrilla" 
-                                 ImageUrl="~/Imagenes/seleccionar.png" 
-                                 ToolTip="Generar Carta Solicitud" 
-                                 Height="15px" 
-                                 OnClick="imgbttGenerarCarta_Click" />
-                         </ItemTemplate>
-                         <HeaderStyle HorizontalAlign="Center"/>
-                         <ItemStyle HorizontalAlign="Center" />
-                     </asp:TemplateField>
                         <asp:TemplateField HeaderText="Eliminar">
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttEliminar" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 

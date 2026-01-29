@@ -208,6 +208,17 @@
             <param name="locator">The endpoint or resource identifier.</param>
             <param name="credentialKind">The kind of connection used by the client</param>
         </member>
+        <member name="M:System.ClientModel.Primitives.ClientConnection.#ctor(System.String,System.String,System.Object,System.ClientModel.Primitives.CredentialKind,System.Collections.Generic.IReadOnlyDictionary{System.String,System.String})">
+            <summary>
+            Initializes a new instance of the <see cref="T:System.ClientModel.Primitives.ClientConnection" /> struct with the specified subclient ID.
+            It is only for the JSON serializer.
+            </summary>
+            <param name="id">The identifier for the connection.</param>
+            <param name="locator">The endpoint or resource identifier.</param>
+            <param name="credential">The client credential.</param>
+            <param name="credentialKind">The kind of connection used by the client</param>
+            <param name="metadata">The connection metadata.</param>
+        </member>
         <member name="P:System.ClientModel.Primitives.ClientConnection.Id">
             <summary>
             Gets the connection identifier.
@@ -240,6 +251,9 @@
             Returns a string representation of the connection.
             </summary>
             <returns>A string in the format 'Id =&gt; Locator'.</returns>
+        </member>
+        <member name="P:System.ClientModel.Primitives.ClientConnection.Metadata">
+            <summary> Metadata of the connection. </summary>
         </member>
         <member name="T:System.ClientModel.Primitives.ClientConnectionCollection">
             <summary>
@@ -677,7 +691,10 @@
         </member>
         <member name="P:System.ClientModel.Primitives.PipelineRequest.ClientRequestId">
             <summary>
-            The client request id to include in log entries.
+            Gets the client request id used for logging.
+            Custom policies can optionally send this value to the service.
+            A value is automatically generated on first access using
+            <see cref="P:System.Diagnostics.Activity.Current" />?.Id if available, otherwise a new <see cref="T:System.Guid" />.
             </summary>
         </member>
         <member name="M:System.ClientModel.Primitives.PipelineRequest.Dispose">
@@ -962,6 +979,888 @@
         </member>
         <member name="M:System.ClientModel.Primitives.JsonModelConverter.Write(System.Text.Json.Utf8JsonWriter,System.ClientModel.Primitives.IJsonModel{System.Object},System.Text.Json.JsonSerializerOptions)">
             <summary>Writes a specified value as JSON.</summary><param name="writer">The writer to write to.</param><param name="value">The value to convert to JSON.</param><param name="options">An object that specifies serialization options to use.</param>
+        </member>
+        <member name="T:System.ClientModel.Primitives.JsonPatch">
+            <summary>
+            A struct representing a JSON patch for partial updates to a JSON structure.
+            </summary>
+        </member>
+        <member name="T:System.ClientModel.Primitives.JsonPatch.PropagatorSetter">
+            <summary>
+            Delegate for propagating set operations to child properties of the containing model.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="T:System.ClientModel.Primitives.JsonPatch.PropagatorGetter">
+            <summary>
+            Delegate for propagating get operations from child properties of the containing model.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.#ctor(System.ReadOnlyMemory{System.Byte})">
+            <summary>
+            Initializes a new instance of <see cref="T:System.ClientModel.Primitives.JsonPatch" /> with utf8 JSON representing the entire object.
+            </summary>
+            <param name="utf8Json">The utf8 JSON.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.SetPropagators(System.ClientModel.Primitives.JsonPatch.PropagatorSetter,System.ClientModel.Primitives.JsonPatch.PropagatorGetter)">
+            <summary>
+            Sets the callbacks for propagating values to/from another JsonPatch on child properties.
+            </summary>
+            <param name="setter">The <see cref="T:System.ClientModel.Primitives.JsonPatch.PropagatorSetter" /> callback to use.</param>
+            <param name="getter">The <see cref="T:System.ClientModel.Primitives.JsonPatch.PropagatorSetter" /> callback to use.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Contains(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Determines whether the specified JSON path exists in the patch.
+            </summary>
+            <param name="jsonPath">The JSON path to check.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.Boolean)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.Byte)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.DateTime,System.Buffers.StandardFormat)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+            <param name="format">The format to encode the value into.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.DateTimeOffset,System.Buffers.StandardFormat)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+            <param name="format">The format to encode the value into.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.Decimal)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.Double)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.Single)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.Guid)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.Int32)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.Int64)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.SByte)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.Int16)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.TimeSpan,System.Buffers.StandardFormat)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+            <param name="format">The format to encode the value into.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.UInt32)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.UInt64)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.UInt16)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.String)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.Byte[])">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="utf8Json">The utf8 json to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.BinaryData)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="utf8Json">The utf8 json to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="utf8Json">The utf8 json to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Set(System.ReadOnlySpan{System.Byte},System.ClientModel.Primitives.JsonPatch.EncodedValue)">
+            <summary>
+            Sets a value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+            <param name="value">The value to set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.SetNull(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Sets NULL at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to be set.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetBoolean(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a boolean value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetByte(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a byte value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetDateTime(System.ReadOnlySpan{System.Byte},System.Buffers.StandardFormat)">
+            <summary>
+            Gets a DateTime value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="format">The format the DateTime is in.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetDateTimeOffset(System.ReadOnlySpan{System.Byte},System.Buffers.StandardFormat)">
+            <summary>
+            Gets a DateTimeOffset value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="format">The format the DateTimeOffset is in.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetDecimal(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a decimal value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetDouble(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a double value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetFloat(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a float value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetGuid(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a Guid value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetInt32(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a Int32 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetInt64(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a Int64 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetInt8(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a Int8 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetInt16(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a Int16 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetTimeSpan(System.ReadOnlySpan{System.Byte},System.Buffers.StandardFormat)">
+            <summary>
+            Gets a TimeSpan value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="format">The format the TimeSpan is in.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetUInt32(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a UInt32 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetUInt64(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a UInt64 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetUInt16(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a UInt16 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetString(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a string value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetJson(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets the Utf8 JSON value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.GetNullableValue``1(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets a nullable primitive value at the specified JSON path.
+            </summary>
+            <typeparam name="T">The struct type if its not null.</typeparam>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <exception cref="T:System.Collections.Generic.KeyNotFoundException">If the <paramref name="jsonPath" /> was not found.</exception>
+            <exception cref="T:System.NotSupportedException">If the <typeparamref name="T" /> is not supported.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.Boolean@)">
+            <summary>
+            Tries to get a boolean value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.Byte@)">
+            <summary>
+            Tries to get a byte value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.DateTime@,System.Buffers.StandardFormat)">
+            <summary>
+            Tries to get a DateTime value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <param name="format">The format the DateTime is in.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.DateTimeOffset@,System.Buffers.StandardFormat)">
+            <summary>
+            Tries to get a DateTimeOffset value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <param name="format">The format the DateTimeOffset is in.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.Decimal@)">
+            <summary>
+            Tries to get a decimal value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.Double@)">
+            <summary>
+            Tries to get a double value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.Single@)">
+            <summary>
+            Tries to get a float value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.Guid@)">
+            <summary>
+            Tries to get a Guid value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.Int32@)">
+            <summary>
+            Tries to get a Int32 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.Int64@)">
+            <summary>
+            Tries to get a Int64 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.SByte@)">
+            <summary>
+            Tries to get a Int8 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.Int16@)">
+            <summary>
+            Tries to get a Int16 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.TimeSpan@,System.Buffers.StandardFormat)">
+            <summary>
+            Tries to get a TimeSpan value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <param name="format">The format the TimeSpan is in.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.UInt32@)">
+            <summary>
+            Tries to get a UInt32 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.UInt64@)">
+            <summary>
+            Tries to get a UInt64 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.UInt16@)">
+            <summary>
+            Tries to get a UInt16 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetValue(System.ReadOnlySpan{System.Byte},System.String@)">
+            <summary>
+            Tries to get a string value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetNullableValue``1(System.ReadOnlySpan{System.Byte},System.Nullable{``0}@)">
+            <summary>
+            Tries to get a UInt16 value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetEncodedValue(System.ReadOnlySpan{System.Byte},System.ClientModel.Primitives.JsonPatch.EncodedValue@)">
+            <summary>
+            Tries to get a string value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.TryGetJson(System.ReadOnlySpan{System.Byte},System.ReadOnlyMemory{System.Byte}@)">
+            <summary>
+            Tries to get the Utf8 JSON value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to get.</param>
+            <param name="value">The value if found.</param>
+            <returns>True if the value was found and parsed; otherwise, false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.Boolean)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.Byte)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.DateTime,System.Buffers.StandardFormat)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+            <param name="format">The format to encode the value into.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.DateTimeOffset,System.Buffers.StandardFormat)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+            <param name="format">The format to encode the value into.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.Decimal)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.Double)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.Single)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.Guid)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.Int32)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.Int64)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.SByte)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.Int16)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.TimeSpan,System.Buffers.StandardFormat)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+            <param name="format">The format to encode the value into.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.UInt32)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.UInt64)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.UInt16)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.String)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="value">The value to append.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.Byte[])">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="utf8Json">The utf8 json to insert.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.BinaryData)">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="utf8Json">The utf8 json to insert.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Append(System.ReadOnlySpan{System.Byte},System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Appends a value to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+            <param name="utf8Json">The utf8 json to insert.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.AppendNull(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Appends NULL to an array at the specified JSON path.
+            </summary>
+            <param name="arrayPath">The JSON path pointing at the array.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Remove(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Removes the value at the specified JSON path.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to remove.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.IsRemoved(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Checks if the value at the specified JSON path has been removed.
+            </summary>
+            <param name="jsonPath">The JSON path of the value to check.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.Contains(System.ReadOnlySpan{System.Byte},System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Checks if there is a child property of the given prefix that matches the given property name.
+            Allows the caller to avoid concatenating the prefix and property name to check for existence.
+            </summary>
+            <param name="prefix">The prefix JSON path.</param>
+            <param name="property">The property name.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.ToString">
+            <summary>Returns the fully qualified type name of this instance.</summary><returns>The fully qualified type name.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.ToString(System.String)">
+            <summary>
+            Returns a string representation of the object using the specified format.
+            </summary>
+            <param name="format">The format to return 'J' for application/json or 'JP' for application/json-patch+json.</param>
+            <returns>A string that represents the object, formatted according to the specified format.</returns>
+        </member>
+        <member name="T:System.ClientModel.Primitives.JsonPatch.EncodedValue">
+            <summary>
+            A patch value that has been encoded in UTF-8 bytes along with its value kind.
+            </summary>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.WriteTo(System.Text.Json.Utf8JsonWriter,System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Writes the JSON representation of the JsonPatch to the specified Utf8JsonWriter for the specified JSON path.
+            Writes in standard JSON format.
+            </summary>
+            <param name="writer">The Utf8JsonWriter to write to.</param>
+            <param name="jsonPath">The JSON path to write.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPatch.WriteTo(System.Text.Json.Utf8JsonWriter)">
+            <summary>
+            Writes the JSON representation of the JsonPatch to the specified Utf8JsonWriter.
+            </summary>
+            <param name="writer">The Utf8JsonWriter to write to.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathComparer.Normalize(System.ReadOnlySpan{System.Byte},System.Span{System.Byte},System.Int32@)">
+            <summary>
+            There are multiple ways to represent a JSON path. This method normalizes the JSON path to a canonical form that can be used for comparison.
+            As an example $.x is the same as $['x'] and also the same as $["x"]. This method will convert all of these to $.x.
+            In the event that the property name contains a dot that single property will use ['x.y'] format to represent the property name with a dot in it.
+            </summary>
+            <param name="jsonPath">The json path to convert.</param>
+            <param name="buffer">Buffer to write the normalized path into.</param>
+            <param name="bytesWritten">The number of bytes written into <paramref name="buffer" />.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.ConvertToJsonPointer(System.Byte[],System.Span{System.Byte},System.Boolean)">
+            <summary>
+            Converts JSON path RFC 9535 to JSON Pointer RFC 6901 format.
+            </summary>
+            <param name="jsonPath">The JSON path to convert.</param>
+            <param name="buffer">The buffer to write the JSON pointer into.</param>
+            <param name="isArrayAppend">True if the jsonPath represents an array append operation.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.GetFirstNonIndexParent(System.Byte[])">
+            <summary>
+            Gets the first parent path that is not an array index from the specified JSON path.
+            For example for the JSON path "$.store.book[0].title", this method will return "$.store.book[0].title".
+            If the JSON path is "$.store.book[0][1]", this method will return "$.store.book".
+            </summary>
+            <param name="jsonPath">The JSON path to process.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.GetPropertyNameFromSlice(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Extracts the first property name from a JSON path slice, ignoring any leading root or array index syntax.
+            Does not assume we have a full JSON path, just a slice that may start with a property name.
+            For example, for the JSON path slice ".store.book[0].title", this method will return "store".
+            </summary>
+            <param name="slice">The slice of a JSON path to process.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.GetPropertyName(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets the property name of the current JSON path.
+            For example for the JSON path "$.store.book[0].title", this method will return "title".
+            </summary>
+            <param name="jsonPath">The JSON path to get the property name from.</param>
+            <exception cref="T:System.ArgumentException">If the <paramref name="jsonPath" /> does not start with '$'.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.GetParent(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets the parent JSON path of the specified JSON path.
+            For example for the JSON path "$.store.book[0].title", this method will return "$.store.book[0]".
+            </summary>
+            <param name="jsonPath">The JSON path to get the parent of.</param>
+            <exception cref="T:System.ArgumentException">If the <paramref name="jsonPath" /> does not start with '$'.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.GetIndexSpan(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets the index span of the current JSON path if it is an array index.
+            For example for the JSON path "$.store.book[0]", this method will return "0".
+            </summary>
+            <param name="jsonPath">The JSON path to process.</param>
+            <exception cref="T:System.ArgumentException">If the <paramref name="jsonPath" /> does not start with '$'.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.IsRoot(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets whether or not the specified JSON path represents the root of the JSON document.
+            </summary>
+            <param name="jsonPath">The JSON path to test.</param>
+            <returns>True if <paramref name="jsonPath" /> is the root '$' otherwise false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.Remove(System.ReadOnlyMemory{System.Byte},System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Removes the JSON value at the specified JSON path from the JSON byte array.
+            </summary>
+            <param name="json">The UTF8 json to modify.</param>
+            <param name="jsonPath">The JSON path to remove.</param>
+            <returns>The modified JSON excluding the value found at <paramref name="jsonPath" />.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.Set(System.ReadOnlyMemory{System.Byte},System.ReadOnlySpan{System.Byte},System.ReadOnlyMemory{System.Byte})">
+            <summary>
+            Sets the value of the JSON at the specified JSON path to the provided replacement JSON value.
+            If the <paramref name="jsonPath" /> does not exist in the original JSON, it will be added with the <paramref name="jsonReplacement" /> value.
+            </summary>
+            <param name="json">The original UTF8 JSON.</param>
+            <param name="jsonPath">The JSON path to replace.</param>
+            <param name="jsonReplacement">The new UTF8 JSON to replace.</param>
+            <returns>The modified JSON which has the <paramref name="jsonReplacement" /> at the <paramref name="jsonPath" />.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.SetCurrentValue(System.Text.Json.Utf8JsonReader,System.Boolean,System.ReadOnlySpan{System.Byte},System.ReadOnlyMemory{System.Byte},System.ReadOnlyMemory{System.Byte})">
+            <summary>
+            Sets the value of the JSON at the current position of the <paramref name="jsonReader" /> to the provided replacement JSON value.
+            </summary>
+            <param name="jsonReader">The <see cref="T:System.Text.Json.Utf8JsonReader" /> pointing at the position to insert.</param>
+            <param name="wasFound">Indicates if the value previously existed and should be replaced.</param>
+            <param name="propertyName">The name of the property insert.</param>
+            <param name="json">The original UTF8 JSON.</param>
+            <param name="jsonReplacement">The new value to insert at the current position.</param>
+            <returns>The modified JSON which has <paramref name="jsonReplacement" /> inserted at the current position of <paramref name="jsonReader" />.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.IsArrayWrapped(System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Determines whether or not the specified JSON byte array is wrapped in an array (i.e. starts with '[' and ends with ']').
+            </summary>
+            <param name="json">The UTF8 JSON to test.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.InsertAt(System.ReadOnlyMemory{System.Byte},System.ReadOnlySpan{System.Byte},System.ReadOnlyMemory{System.Byte})">
+            <summary>
+            Inserts the specified JSON value at the specified array path in the original JSON byte array.
+            If the array at the specified path does not exist, it will be created and filled with null values up to the specified index.
+            </summary>
+            <param name="json">The original UTF8 JSON.</param>
+            <param name="arrayPath">The JSON path pointing to the array index to be inserted.</param>
+            <param name="jsonToInsert">The UTF8 JSON to insert.</param>
+            <returns>The modified JSON with the <paramref name="jsonToInsert" /> inserted at the <paramref name="arrayPath" />.</returns>
+            <exception cref="T:System.FormatException">If the parent of <paramref name="arrayPath" /> is not an array.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.Append(System.ReadOnlyMemory{System.Byte},System.ReadOnlySpan{System.Byte},System.ReadOnlyMemory{System.Byte})">
+            <summary>
+            Appends the specified JSON value to the end of the array at the specified array path in the original JSON byte array.
+            </summary>
+            <param name="json">The original UTF8 JSON.</param>
+            <param name="arrayPath">The JSON path to the array.</param>
+            <param name="jsonToInsert">The UTF8 JSON to insert.</param>
+            <returns>The modified JSON with the <paramref name="jsonToInsert" /> appended to the end of <paramref name="arrayPath" />.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.Insert(System.Text.Json.Utf8JsonReader@,System.ReadOnlyMemory{System.Byte},System.ReadOnlySpan{System.Byte},System.ReadOnlyMemory{System.Byte},System.Boolean)">
+            <summary>
+            Inserts the specified JSON value at the current position of the <paramref name="jsonReader" /> in the original JSON byte array.
+            </summary>
+            <param name="jsonReader">The <see cref="T:System.Text.Json.Utf8JsonReader" /> pointing at the place to insert.</param>
+            <param name="json">The original UTF8 JSON.</param>
+            <param name="propertyName">The property name to insert.</param>
+            <param name="jsonToInsert">The UTF8 JSON to insert.</param>
+            <param name="hasPreviousItems">Indicates if the array was originally empty if <paramref name="jsonReader" /> is pointing inside an array.</param>
+            <returns>The modified JSON with the <paramref name="jsonToInsert" /> inserted at the current position of <paramref name="jsonReader" />.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.TryGetJson(System.ReadOnlyMemory{System.Byte},System.ReadOnlySpan{System.Byte},System.ReadOnlyMemory{System.Byte}@)">
+            <summary>
+            Tries to get the JSON value at the specified JSON path from the original JSON byte array.
+            </summary>
+            <param name="json">The UTF8 JSON to search in.</param>
+            <param name="jsonPath">The JSON path to find.</param>
+            <param name="target">The UTF8 JSON value at <paramref name="jsonPath" /> if it exists.</param>
+            <returns>True if the <paramref name="jsonPath" /> was found in <paramref name="json" /> otherwise false.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.GetJson(System.ReadOnlyMemory{System.Byte},System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets the JSON value at the specified JSON path from the original JSON byte array.
+            </summary>
+            <param name="json">The UTF8 JSON to search in.</param>
+            <param name="jsonPath">The JSON path to find.</param>
+            <exception cref="T:System.InvalidOperationException">If <paramref name="jsonPath" /> was not found in <paramref name="json" />.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.GetArrayLength(System.Text.Json.Utf8JsonReader@,System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets the length of the array at the specified JSON path from the original JSON byte array.
+            </summary>
+            <param name="jsonReader"><see cref="T:System.Text.Json.Utf8JsonReader" /> holding the JSON to read.</param>
+            <param name="arrayPath">The JSON path to search for.</param>
+            <exception cref="T:System.InvalidOperationException">If <paramref name="arrayPath" /> is not an array or if <paramref name="arrayPath" /> was not found in <paramref name="jsonReader" />.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.Advance(System.Text.Json.Utf8JsonReader@,System.ReadOnlySpan{System.Byte},System.Text.Json.Utf8JsonReader@)">
+            <summary>
+            Advances the <see cref="T:System.Text.Json.Utf8JsonReader" /> to the position specified by the provided JSON path.
+            </summary>
+            <param name="jsonReader">The <see cref="T:System.Text.Json.Utf8JsonReader" /> to advance.</param>
+            <param name="jsonPath">The JSON path to advance to.</param>
+            <param name="last">The last state of <paramref name="jsonReader" />.</param>
+            <exception cref="T:System.ArgumentException">If <paramref name="jsonPath" /> does not start with '$'.</exception>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.Advance(System.Text.Json.Utf8JsonReader@,System.ClientModel.Primitives.JsonPathReader@,System.Text.Json.Utf8JsonReader@)">
+            <summary>
+            Advances the <see cref="T:System.Text.Json.Utf8JsonReader" /> to the position specified by the provided <see cref="T:System.ClientModel.Primitives.JsonPathReader" />.
+            </summary>
+            <param name="jsonReader">The <see cref="T:System.Text.Json.Utf8JsonReader" /> to advance.</param>
+            <param name="pathReader">The <paramref name="pathReader" /> that holds the JSON path to find.</param>
+            <param name="last">The previous state of <paramref name="jsonReader" />.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.JsonPathExtensions.SkipToIndex(System.Text.Json.Utf8JsonReader@,System.Int32,System.Int32@,System.Text.Json.Utf8JsonReader@)">
+            <summary>
+            Given a <see cref="T:System.Text.Json.Utf8JsonReader" /> positioned at the start of an array, skips to the specified index in the array.
+            </summary>
+            <param name="jsonReader">The <see cref="T:System.Text.Json.Utf8JsonReader" /> pointed at an array.</param>
+            <param name="indexToFind">The index to skip to.</param>
+            <param name="nextIndex">The next index an item will be added to.</param>
+            <param name="last">The last state of <paramref name="jsonReader" />.</param>
+            <returns>Try if the index was found otherwise false.</returns>
+        </member>
+        <member name="T:System.ClientModel.Primitives.JsonPathReader">
+            <summary>
+            Reads a JsonPath expression and breaks it into tokens for processing.
+            Follows RFC 9535 minus the filter expressions and wildcards, which are not supported in this implementation.
+            </summary>
         </member>
         <member name="T:System.ClientModel.Primitives.ModelReaderWriter">
             <summary>
@@ -1806,6 +2705,20 @@
             </summary>
             <returns>The created <see cref="T:System.ClientModel.Primitives.PipelineMessage" />.</returns>
         </member>
+        <member name="M:System.ClientModel.Primitives.ClientPipeline.CreateMessage(System.Uri,System.String,System.ClientModel.Primitives.PipelineMessageClassifier)">
+            <summary>
+            Creates a <see cref="T:System.ClientModel.Primitives.PipelineMessage" /> that can be sent using this
+            pipeline instance with the specified URI, HTTP method, and response
+            classifier.
+            </summary>
+            <param name="uri">The <see cref="T:System.Uri" /> for the HTTP request.</param>
+            <param name="method">The HTTP method for the request.</param>
+            <param name="classifier">The <see cref="T:System.ClientModel.Primitives.PipelineMessageClassifier" />
+            to use for determining response success and retry behavior. If not provided,
+            <see cref="P:System.ClientModel.Primitives.PipelineMessageClassifier.Default" /> will be used.</param>
+            <returns>The created <see cref="T:System.ClientModel.Primitives.PipelineMessage" /> with the specified
+            URI, method, and classifier configured.</returns>
+        </member>
         <member name="M:System.ClientModel.Primitives.ClientPipeline.Send(System.ClientModel.Primitives.PipelineMessage)">
             <summary>
             Send the provided <see cref="T:System.ClientModel.Primitives.PipelineMessage" />.
@@ -2401,6 +3314,60 @@
             <param name="currentIndex">The index of the current policy being processed
             in the pipeline invocation.</param>
         </member>
+        <member name="T:System.ClientModel.Primitives.UserAgentPolicy">
+            <summary>
+            A pipeline policy that adds user agent headers to HTTP requests.
+            </summary>
+        </member>
+        <member name="P:System.ClientModel.Primitives.UserAgentPolicy.Assembly">
+            <summary>
+            The package type represented by this <see cref="T:System.ClientModel.Primitives.UserAgentPolicy" /> instance.
+            </summary>
+        </member>
+        <member name="P:System.ClientModel.Primitives.UserAgentPolicy.ApplicationId">
+            <summary>
+            The value of the applicationId used to initialize this <see cref="T:System.ClientModel.Primitives.UserAgentPolicy" /> instance.
+            </summary>
+        </member>
+        <member name="P:System.ClientModel.Primitives.UserAgentPolicy.UserAgentValue">
+            <summary>
+            The formatted user agent string that will be added to HTTP requests by this policy.
+            </summary>
+        </member>
+        <member name="M:System.ClientModel.Primitives.UserAgentPolicy.#ctor(System.Reflection.Assembly,System.String)">
+            <summary>
+            Initialize an instance of <see cref="T:System.ClientModel.Primitives.UserAgentPolicy" /> by extracting the name and version information from the <see cref="T:System.Reflection.Assembly" /> associated with the <paramref name="callerAssembly" />.
+            </summary>
+            <param name="callerAssembly">The <see cref="T:System.Reflection.Assembly" /> used to generate the package name and version information for the user agent.</param>
+            <param name="applicationId">An optional value to be prepended to the user agent string.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.UserAgentPolicy.Process(System.ClientModel.Primitives.PipelineMessage,System.Collections.Generic.IReadOnlyList{System.ClientModel.Primitives.PipelinePolicy},System.Int32)">
+            <summary>
+            Process the pipeline message synchronously.
+            </summary>
+            <param name="message">The pipeline message to process.</param>
+            <param name="pipeline">The remaining pipeline policies.</param>
+            <param name="currentIndex">The current index in the pipeline.</param>
+        </member>
+        <member name="M:System.ClientModel.Primitives.UserAgentPolicy.ProcessAsync(System.ClientModel.Primitives.PipelineMessage,System.Collections.Generic.IReadOnlyList{System.ClientModel.Primitives.PipelinePolicy},System.Int32)">
+            <summary>
+            Process the pipeline message asynchronously.
+            </summary>
+            <param name="message">The pipeline message to process.</param>
+            <param name="pipeline">The remaining pipeline policies.</param>
+            <param name="currentIndex">The current index in the pipeline.</param>
+            <returns>A ValueTask representing the asynchronous operation.</returns>
+        </member>
+        <member name="M:System.ClientModel.Primitives.UserAgentPolicy.GenerateUserAgentString(System.Reflection.Assembly,System.String,System.ClientModel.Internal.RuntimeInformationWrapper)">
+            <summary>
+            Generates a user agent string from the provided assembly and optional application ID using custom runtime information.
+            This method is intended for testing scenarios that need to mock runtime information.
+            </summary>
+            <param name="callerAssembly">The caller assembly to extract name and version information from.</param>
+            <param name="applicationId">An optional application ID to prepend to the user agent string.</param>
+            <param name="runtimeInformation">Custom runtime information for testing scenarios.</param>
+            <returns>A formatted user agent string.</returns>
+        </member>
         <member name="T:System.ClientModel.AuthenticationTokenProvider">
             <summary>
             The base class for all <see cref="T:System.ClientModel.AuthenticationTokenProvider" /> implementations.
@@ -2957,6 +3924,40 @@
         </member>
         <member name="M:System.ClientModel.BinaryContent.Dispose">
             <summary>Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.</summary>
+        </member>
+        <member name="T:System.Diagnostics.CodeAnalysis.ExperimentalAttribute">
+            <summary>
+             Indicates that an API is experimental and it may change in the future.
+            </summary>
+            <remarks>
+              This attribute allows call sites to be flagged with a diagnostic that indicates that an experimental
+              feature is used. Authors can use this attribute to ship preview features in their assemblies.
+            </remarks>
+        </member>
+        <member name="M:System.Diagnostics.CodeAnalysis.ExperimentalAttribute.#ctor(System.String)">
+            <summary>
+             Initializes a new instance of the <see cref="T:System.Diagnostics.CodeAnalysis.ExperimentalAttribute" /> class, specifying the ID that the compiler will use
+             when reporting a use of the API the attribute applies to.
+            </summary>
+            <param name="diagnosticId">The ID that the compiler will use when reporting a use of the API the attribute applies to.</param>
+        </member>
+        <member name="P:System.Diagnostics.CodeAnalysis.ExperimentalAttribute.DiagnosticId">
+            <summary>
+             Gets the ID that the compiler will use when reporting a use of the API the attribute applies to.
+            </summary>
+            <value>The unique diagnostic ID.</value>
+            <remarks>
+             The diagnostic ID is shown in build output for warnings and errors.
+             <para>This property represents the unique ID that can be used to suppress the warnings or errors, if needed.</para>
+            </remarks>
+        </member>
+        <member name="P:System.Diagnostics.CodeAnalysis.ExperimentalAttribute.UrlFormat">
+            <summary>
+             Gets or sets the URL for corresponding documentation.
+             The API accepts a format string instead of an actual URL, creating a generic URL that includes the diagnostic ID.
+            </summary>
+            <value>The format string that represents a URL to corresponding documentation.</value>
+            <remarks>An example format string is <c>https://contoso.com/obsoletion-warnings/{0}</c>.</remarks>
         </member>
         <member name="T:System.Diagnostics.CodeAnalysis.AllowNullAttribute">
             <summary>Specifies that null is allowed as an input even if the corresponding type disallows it.</summary>

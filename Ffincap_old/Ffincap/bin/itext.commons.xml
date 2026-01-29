@@ -588,8 +588,12 @@
             </remarks>
         </member>
         <member name="M:iText.Commons.Actions.EventManager.GetInstance">
-            <summary>Allows access to the instance of EventManager.</summary>
-            <returns>the instance of the class</returns>
+            <summary>Allows access to the default instance of EventManager.</summary>
+            <returns>the default instance of the class</returns>
+        </member>
+        <member name="M:iText.Commons.Actions.EventManager.CreateNewInstance">
+            <summary>Creates a new instance of EventManager, it should be used for dedicated event usage.</summary>
+            <returns>a new instance of the class</returns>
         </member>
         <member name="M:iText.Commons.Actions.EventManager.AcknowledgeAgplUsageDisableWarningMessage">
             <summary>Deliberately turns off the warning message about AGPL usage.</summary>
@@ -1003,6 +1007,9 @@
         </member>
         <member name="F:iText.Commons.Actions.ProductNameConstant.PDF_OCR_TESSERACT4">
             <summary>pdfocr-tesseract4 constant.</summary>
+        </member>
+        <member name="F:iText.Commons.Actions.ProductNameConstant.PDF_OCR_ONNXTR">
+            <summary>pdfocr-onnxtr constant.</summary>
         </member>
         <member name="F:iText.Commons.Actions.ProductNameConstant.PRODUCT_NAMES">
             <summary>set of product names.</summary>
@@ -1460,6 +1467,27 @@
             </summary>
             <returns>DER-encoded byte array.</returns>
         </member>
+        <member name="T:iText.Commons.Bouncycastle.Asn1.IAsn1OutputStream">
+            <summary>
+            This interface represents the wrapper for ASN1OutputStream that provides the ability
+            to switch between bouncy-castle and bouncy-castle FIPS implementations.
+            </summary>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.IAsn1OutputStream.WriteObject(iText.Commons.Bouncycastle.Asn1.IAsn1Object)">
+            <summary>
+            Calls actual
+            <c>writeObject</c>
+            method for the wrapped ASN1OutputStream object.
+            </summary>
+            <param name="primitive">wrapped ASN1Primitive object.</param>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.IAsn1OutputStream.Dispose">
+            <summary>
+            Delegates
+            <c>close</c>
+            method call to the wrapped stream.
+            </summary>
+        </member>
         <member name="T:iText.Commons.Bouncycastle.Asn1.IAsn1Sequence">
             <summary>
             This interface represents the wrapper for ASN1Sequence that provides the ability
@@ -1664,27 +1692,6 @@
             to switch between bouncy-castle and bouncy-castle FIPS implementations.
             </summary>
         </member>
-        <member name="T:iText.Commons.Bouncycastle.Asn1.IDerOutputStream">
-            <summary>
-            This interface represents the wrapper for ASN1OutputStream that provides the ability
-            to switch between bouncy-castle and bouncy-castle FIPS implementations.
-            </summary>
-        </member>
-        <member name="M:iText.Commons.Bouncycastle.Asn1.IDerOutputStream.WriteObject(iText.Commons.Bouncycastle.Asn1.IAsn1Object)">
-            <summary>
-            Calls actual
-            <c>writeObject</c>
-            method for the wrapped ASN1OutputStream object.
-            </summary>
-            <param name="primitive">wrapped ASN1Primitive object.</param>
-        </member>
-        <member name="M:iText.Commons.Bouncycastle.Asn1.IDerOutputStream.Dispose">
-            <summary>
-            Delegates
-            <c>close</c>
-            method call to the wrapped stream.
-            </summary>
-        </member>
         <member name="T:iText.Commons.Bouncycastle.Asn1.IDerSequence">
             <summary>
             This interface represents the wrapper for DERSequence that provides the ability
@@ -1791,6 +1798,14 @@
             method for the wrapped BasicOCSPResponse object.
             </summary>
             <returns>Parsed extension value.</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.Ocsp.IBasicOcspResponse.GetSignatureAlgorithmID">
+            <summary>
+            Calls actual 
+            <c>getSignatureAlgorithmID</c> 
+            method for the wrapped BasicOCSPResp object.
+            </summary> 
+            <returns> the signature algorithm id</returns>
         </member>
         <member name="T:iText.Commons.Bouncycastle.Asn1.Ocsp.IOcspObjectIdentifiers">
             <summary>
@@ -2526,6 +2541,36 @@
             </summary>
             <returns>Extension.expiredCertsOnCRL wrapper.</returns>
         </member>
+        <member name="T:iText.Commons.Bouncycastle.Asn1.X509.Qualified.IQCStatement">
+            <summary>
+            This interface represents the wrapper for QCStatement that provides the ability
+            to switch between bouncy-castle and bouncy-castle FIPS implementations.
+            </summary>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.X509.Qualified.IQCStatement.GetStatementId">
+            <summary>
+            Calls actual
+            <c>getStatementId</c>
+            method for the wrapped QCStatement object.
+            </summary>
+            <returns>
+            
+            <see cref="T:iText.Commons.Bouncycastle.Asn1.IDerObjectIdentifier"/>
+            wrapped ASN1ObjectIdentifier object.
+            </returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.X509.Qualified.IQCStatement.GetStatementInfo">
+            <summary>
+            Calls actual
+            <c>getStatementInfo</c>
+            method for the wrapped QCStatement object.
+            </summary>
+            <returns>
+            
+            <see cref="T:iText.Commons.Bouncycastle.Asn1.IAsn1Encodable"/>
+            wrapped ASN1Encodable object.
+            </returns>
+        </member>
         <member name="T:iText.Commons.Bouncycastle.Cert.CRLReason">
             <summary>
             The CRLReason enumeration specifies the reason that a certificate is revoked, as defined in RFC 5280: Internet X.509 Public Key Infrastructure Certificate and CRL Profile .
@@ -2631,6 +2676,12 @@
             Get the signature algorithms parameters. (EG DSA Parameters)
             </summary>
             <returns>A byte array containing the Der encoded version of the parameters or null if there are none.</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Cert.IX509Certificate.GetSigAlgName">
+            <summary>
+            Get the Signature Algorithms name.
+            </summary>
+            <returns>The Signature Algortihm name.</returns>
         </member>
         <member name="M:iText.Commons.Bouncycastle.Cert.IX509Certificate.GetEncoded">
             <summary>
@@ -2738,6 +2789,12 @@
             </summary>
             <returns>int value representing basic constraints extension</returns>
         </member>
+        <member name="M:iText.Commons.Bouncycastle.Cert.IX509Certificate.GetSubjectAttributeTypes">
+            <summary>
+            Retrieves an array of IDerObjectIdentifier representing subject attribute types.
+            </summary>
+            <returns>array of IDerObjectIdentifier representing subject attribute types</returns>
+        </member>
         <member name="T:iText.Commons.Bouncycastle.Cert.IX509Crl">
             <summary>
             This interface represents the wrapper for X509Crl that provides the ability
@@ -2808,6 +2865,24 @@
             method for the wrapped X509Crl object.
             </summary>
             <returns></returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Cert.IX509Crl.GetSigAlgOID">
+            <summary>
+            Get the Signature Algorithms Object ID.
+            </summary>
+            <returns>A string containg a '.' separated object id.</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Cert.IX509Crl.GetSigAlgParams">
+            <summary>
+            Get the signature algorithms parameters. (EG DSA Parameters)
+            </summary>
+            <returns>A byte array containing the Der encoded version of the parameters or null if there are none.</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Cert.IX509Crl.GetSigAlgName">
+            <summary>
+            Get the Signature Algorithms name.
+            </summary>
+            <returns>The Signature Algortihm name.</returns>
         </member>
         <member name="T:iText.Commons.Bouncycastle.Cert.IX509V2CrlGenerator">
             <summary>
@@ -4422,6 +4497,33 @@
             <param name="encodable">ASN1 Encodable wrapper to be cast</param>
             <returns>casted ASN1 UTC Time wrapper</returns>
         </member>
+        <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.CreateTimeStampTokenGenerator(iText.Commons.Bouncycastle.Crypto.IPrivateKey,iText.Commons.Bouncycastle.Cert.IX509Certificate,System.String,System.String,System.String)">
+             <summary>
+             Create timestamp response generator wrapper from private key wrapper, X509 Certificate wrapper, 
+             <see cref="!:System.string"/> 
+             allowed digest and
+             <see cref="!:System.string"/>
+             policy oid.
+             </summary>
+             <param name="pk">private key wrapper to create timestamp response generator wrapper from</param>
+             <param name="cert">X509 Certificate wrapper to create timestamp response generator wrapper from</param>
+             <param name="signatureAlgorithm">
+            
+             <see cref="!:System.string"/>
+             signature algorithm used for the private key to create timestamp response generator wrapper from
+             </param>
+             <param name="allowedDigest">
+            
+             <see cref="!:System.string"/>
+             allowed digest to create timestamp response generator wrapper from
+             </param>
+             <param name="policyOid">
+            
+             <see cref="!:System.string"/>
+             policy oid to create timestamp response generator wrapper from
+             </param>
+             <returns>created timestamp response generator wrapper</returns>
+        </member>
         <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.CreateTimeStampTokenGenerator(iText.Commons.Bouncycastle.Crypto.IPrivateKey,iText.Commons.Bouncycastle.Cert.IX509Certificate,System.String,System.String)">
              <summary>
              Create timestamp response generator wrapper from private key wrapper, X509 Certificate wrapper, 
@@ -5140,6 +5242,27 @@
             <param name="key">key to be decrypted</param>
             <param name="kek">key encryption key to be used</param>
             <returns>decrypted key.</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.GetRsaParametersFromCertificate(iText.Commons.Bouncycastle.Cert.IX509Certificate)">
+            <summary>
+            Get asymmetric algorithm object instance from bouncy-castle X509 certificate wrapper.
+            </summary>
+            <param name="certificate">Bouncy-castle X509 certificate wrapper</param>
+            <returns>Asymmetric algorithm instance</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.GetPoliciesIds(System.Byte[])">
+            <summary>
+            Gets list of policies IDs from the provided certificate policy extension.
+            </summary>
+            <param name="policyExtension">certificate policy extension as byte array</param>
+            <returns>list of policies IDs</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.ParseQcStatement(System.Byte[])">
+            <summary>
+            Parses list of IQCStatement from the provided certificate QC Statements Extension value.
+            </summary>
+            <param name="qcStatementsExtensionValue">certificate QC Statements Extension value as byte array</param>
+            <returns>list of IQCStatement</returns>
         </member>
         <member name="T:iText.Commons.Bouncycastle.IBouncyCastleTestConstantsFactory">
             <summary>
@@ -6203,6 +6326,188 @@
             <param name="type">The type.</param>
             <returns></returns>
         </member>
+        <member name="T:iText.Commons.Json.JsonArray">
+            <summary>Class representing json array value.</summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonArray.#ctor">
+            <summary>
+            Creates a new empty
+            <see cref="T:iText.Commons.Json.JsonArray"/>.
+            </summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonArray.#ctor(System.Collections.Generic.IList{iText.Commons.Json.JsonValue})">
+            <summary>
+            Creates a new
+            <see cref="T:iText.Commons.Json.JsonArray"/>
+            with provided values.
+            </summary>
+            <param name="values">values to put into json array</param>
+        </member>
+        <member name="M:iText.Commons.Json.JsonArray.GetValues">
+            <summary>Gets a copy of json array values.</summary>
+            <returns>json array values</returns>
+        </member>
+        <member name="M:iText.Commons.Json.JsonArray.Add(iText.Commons.Json.JsonValue)">
+            <summary>Adds a new value into json array.</summary>
+            <param name="value">a value to put into json array</param>
+        </member>
+        <member name="M:iText.Commons.Json.JsonArray.Equals(System.Object)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonArray.GetHashCode">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="T:iText.Commons.Json.JsonBoolean">
+            <summary>Class representing json boolean value.</summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonBoolean.Of(System.Boolean)">
+            <summary>
+            Gets
+            <see cref="T:iText.Commons.Json.JsonBoolean"/>
+            representing input boolean value.
+            </summary>
+            <param name="value">boolean value</param>
+            <returns>
+            
+            <see cref="T:iText.Commons.Json.JsonBoolean"/>
+            representing input boolean value
+            </returns>
+        </member>
+        <member name="M:iText.Commons.Json.JsonBoolean.GetValue">
+            <summary>
+            Gets a boolean value wrapped into this
+            <see cref="T:iText.Commons.Json.JsonBoolean"/>.
+            </summary>
+            <returns>a boolean value</returns>
+        </member>
+        <member name="T:iText.Commons.Json.JsonNull">
+            <summary>Class representing json null value.</summary>
+        </member>
+        <member name="F:iText.Commons.Json.JsonNull.JSON_NULL">
+            <summary>A single null instance of this class.</summary>
+        </member>
+        <member name="T:iText.Commons.Json.JsonNumber">
+            <summary>Class representing json number value.</summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonNumber.#ctor(System.Double)">
+            <summary>
+            Creates a new
+            <see cref="T:iText.Commons.Json.JsonNumber"/>
+            representing a provided value.
+            </summary>
+            <param name="value">
+            to wrap into this
+            <see cref="T:iText.Commons.Json.JsonNumber"/>
+            </param>
+        </member>
+        <member name="M:iText.Commons.Json.JsonNumber.GetValue">
+            <summary>
+            Gets a number value wrapped into this
+            <see cref="T:iText.Commons.Json.JsonNumber"/>.
+            </summary>
+            <returns>a number value</returns>
+        </member>
+        <member name="M:iText.Commons.Json.JsonNumber.Equals(System.Object)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonNumber.GetHashCode">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="T:iText.Commons.Json.JsonObject">
+            <summary>Class representing json object value.</summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonObject.#ctor">
+            <summary>
+            Creates a new empty
+            <see cref="T:iText.Commons.Json.JsonObject"/>.
+            </summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonObject.#ctor(System.Collections.Generic.IDictionary{System.String,iText.Commons.Json.JsonValue})">
+            <summary>
+            Creates a new
+            <see cref="T:iText.Commons.Json.JsonObject"/>
+            with provided fields.
+            </summary>
+            <param name="fields">fields to put into json object</param>
+        </member>
+        <member name="M:iText.Commons.Json.JsonObject.GetFields">
+            <summary>Gets a copy of the json object fields.</summary>
+            <returns>json object fields</returns>
+        </member>
+        <member name="M:iText.Commons.Json.JsonObject.Add(System.String,iText.Commons.Json.JsonValue)">
+            <summary>Adds a new field into json object.</summary>
+            <param name="key">a key to add into json object fields</param>
+            <param name="value">
+            a value to add into json object fields under the
+            <paramref name="key"/>
+            </param>
+        </member>
+        <member name="M:iText.Commons.Json.JsonObject.Equals(System.Object)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonObject.GetHashCode">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="T:iText.Commons.Json.JsonString">
+            <summary>Class representing json string value.</summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonString.#ctor(System.String)">
+            <summary>
+            Creates a new
+            <see cref="T:iText.Commons.Json.JsonString"/>
+            representing a provided value.
+            </summary>
+            <param name="value">
+            to wrap into this
+            <see cref="T:iText.Commons.Json.JsonString"/>
+            </param>
+        </member>
+        <member name="M:iText.Commons.Json.JsonString.GetValue">
+            <summary>
+            Gets a string value wrapped into this
+            <see cref="T:iText.Commons.Json.JsonString"/>.
+            </summary>
+            <returns>a string value</returns>
+        </member>
+        <member name="M:iText.Commons.Json.JsonString.Equals(System.Object)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonString.GetHashCode">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="T:iText.Commons.Json.JsonValue">
+            <summary>Class representing generic json value.</summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonValue.#ctor">
+            <summary>
+            Creates a new
+            <see cref="T:iText.Commons.Json.JsonValue"/>.
+            </summary>
+        </member>
+        <member name="M:iText.Commons.Json.JsonValue.FromJson(System.String)">
+            <summary>
+            Parses string and creates
+            <see cref="T:iText.Commons.Json.JsonValue"/>
+            out of it.
+            </summary>
+            <param name="json">string to parse</param>
+            <returns>
+            
+            <see cref="T:iText.Commons.Json.JsonValue"/>
+            representing the input string
+            </returns>
+        </member>
+        <member name="M:iText.Commons.Json.JsonValue.ToJson">
+            <summary>
+            Converts this
+            <see cref="T:iText.Commons.Json.JsonValue"/>
+            into a string.
+            </summary>
+            <returns>
+            string representing this
+            <see cref="T:iText.Commons.Json.JsonValue"/>
+            </returns>
+        </member>
         <member name="T:iText.Commons.Logs.CommonsLogMessageConstant">
             <summary>Class that bundles all the error message templates as constants.</summary>
         </member>
@@ -6419,6 +6724,49 @@
             <param name="date">date to convert.</param>
             <returns>string date value.</returns>
         </member>
+        <member name="M:iText.Commons.Utils.DateTimeUtil.CreateDateTime(System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Creates a DateTime object with the specified year, month, day, hour, minute, and second. 
+            </summary>
+            <param name="year">The year</param>
+            <param name="month">The month</param>
+            <param name="day">The day</param>
+            <param name="hour">The hour</param>
+            <param name="minute">The minute</param>
+            <param name="second">The second</param>
+            <returns></returns>
+        </member>
+        <member name="M:iText.Commons.Utils.DateTimeUtil.CreateDateTime(System.Int32,System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Creates a DateTime object with the specified year, month, day, hour, minute, and second. 
+            </summary>
+            <param name="year">The year</param>
+            <param name="month">The month</param>
+            <param name="day">The day</param>
+            <param name="hour">The hour</param>
+            <param name="minute">The minute</param>
+            <param name="second">The second</param>
+            <returns></returns>
+        </member>
+        <member name="M:iText.Commons.Utils.DateTimeUtil.GetTimeFromMillis(System.Int64)">
+            <summary>
+             Gets the DateTime from milliseconds.
+             </summary>
+             <param name="milliseconds"> the UTC milliseconds from the epoch</param>
+             <returns> DateTime converted from milliseconds</returns>
+        </member>
+        <member name="M:iText.Commons.Utils.DateTimeUtil.CreateUtcDateTime(System.Int32,System.Int32,System.Int32,System.Int32,System.Int32,System.Int32)">
+            <summary>
+            Creates UTC Date based on provided parameters.
+            </summary>
+            <param name="year">as int to be created</param>
+            <param name="month">as int to be created</param>
+            <param name="day">as int to be created</param>
+            <param name="hour">as int to be created</param>
+            <param name="minute">as int to be created</param>
+            <param name="second">as int to be created</param>
+            <returns>UTC date</returns>
+        </member>
         <member name="T:iText.Commons.Utils.DIContainer">
             <summary>A simple dependency injection container.</summary>
             <remarks>
@@ -6606,26 +6954,6 @@
             <returns>the path to the temporary directory</returns>
             <exception cref="T:System.IO.IOException">signals that an I/O exception has occurred.</exception>
         </member>
-        <member name="T:iText.Commons.Utils.FilterReader">
-            <summary>
-            Abstract class for reading filtered character streams.
-            The abstract class <code>FilterReader</code> itself
-            provides default methods that pass all requests to
-            the contained stream. Subclasses of <code>FilterReader</code>
-            should override some of these methods and may also provide
-            additional methods and fields.
-            </summary>
-        </member>
-        <member name="M:iText.Commons.Utils.FilterReader.Read">
-            <summary>
-            Reads a single character.
-            </summary>
-        </member>
-        <member name="M:iText.Commons.Utils.FilterReader.Read(System.Char[],System.Int32,System.Int32)">
-            <summary>
-            Reads characters into a portion of an array.
-            </summary>
-        </member>
         <member name="T:iText.Commons.Utils.FunctionalInterfaceAttribute">
             <summary>
             A mapping for java's FunctionalInterface attribute to allow clean code in java.
@@ -6757,6 +7085,21 @@
             Be aware that its API and functionality may be changed in future.
             </remarks>
         </member>
+        <member name="T:iText.Commons.Utils.MultiThreadingUtil">
+            <summary>Utility class for running actions in parallel using multiple threads.</summary>
+            <remarks>
+            Utility class for running actions in parallel using multiple threads.
+            This class provides a method to execute a list of Callable actions in parallel
+            and collect their results.
+            </remarks>
+        </member>
+        <member name="M:iText.Commons.Utils.MultiThreadingUtil.RunActionsParallel``1(System.Collections.Generic.IList{System.Func{``0}},System.Int32)">
+            <summary>Runs a list of Callable actions in parallel using a fixed thread pool.</summary>
+            <param name="actions">the list of Callable actions to be executed</param>
+            <param name="numberOfThreads">the number of threads to use for parallel execution</param>
+            <typeparam name="T">the type of the result returned by the Callable actions</typeparam>
+            <returns>a list of results from the executed actions</returns>
+        </member>
         <member name="T:iText.Commons.Utils.NoopAnnotation">
             An annotation that does nothing. It is used as a transpilation workaround for Java annotations that are
             unneeded in C#.
@@ -6830,99 +7173,13 @@
             Summary description for Properties.
             </summary>
         </member>
-        <member name="T:iText.Commons.Utils.PushbackReader">
-            <summary>
-            A character-stream reader that allows characters to be pushed back into the
-            stream.
-            
-            @author      Mark Reinhold
-            @since       JDK1.1
-            </summary>
+        <member name="T:iText.Commons.Utils.RuntimeUtil">
+            <summary>Utility class for runtime-related operations.</summary>
         </member>
-        <member name="F:iText.Commons.Utils.PushbackReader._buf">
-            <summary>
-            Pushback buffer </summary>
-        </member>
-        <member name="F:iText.Commons.Utils.PushbackReader._pos">
-            <summary>
-            Current position in buffer </summary>
-        </member>
-        <member name="M:iText.Commons.Utils.PushbackReader.#ctor(System.IO.TextReader,System.Int32)">
-            <summary>
-            Creates a new pushback reader with a pushback buffer of the given size.
-            </summary>
-            <param name="in">   The reader from which characters will be read </param>
-            <param name="size"> The size of the pushback buffer </param>
-        </member>
-        <member name="M:iText.Commons.Utils.PushbackReader.#ctor(System.IO.TextReader)">
-            <summary>
-            Creates a new pushback reader with a one-character pushback buffer.
-            </summary>
-            <param name="in">  The reader from which characters will be read </param>
-        </member>
-        <member name="M:iText.Commons.Utils.PushbackReader.EnsureOpen">
-            <summary>
-            Checks to make sure that the stream has not been closed. </summary>
-        </member>
-        <member name="M:iText.Commons.Utils.PushbackReader.Read">
-            <summary>
-            Reads a single character.
-            </summary>
-            <returns>     The character read, or -1 if the end of the stream has been
-                        reached
-            </returns>
-        </member>
-        <member name="M:iText.Commons.Utils.PushbackReader.Read(System.Char[],System.Int32,System.Int32)">
-            <summary>
-            Reads characters into a portion of an array.
-            </summary>
-            <param name="cbuf">  Destination buffer </param>
-            <param name="off">   Offset at which to start writing characters </param>
-            <param name="len">   Maximum number of characters to read
-            </param>
-            <returns>     The number of characters read, or -1 if the end of the
-                        stream has been reached
-            </returns>
-        </member>
-        <member name="M:iText.Commons.Utils.PushbackReader.Unread(System.Int32)">
-            <summary>
-            Pushes back a single character by copying it to the front of the
-            pushback buffer. After this method returns, the next character to be read
-            will have the value <code>(char)c</code>.
-            </summary>
-            <param name="c">  The int value representing a character to be pushed back
-            </param>
-        </member>
-        <member name="M:iText.Commons.Utils.PushbackReader.Unread(System.Char[],System.Int32,System.Int32)">
-            <summary>
-            Pushes back a portion of an array of characters by copying it to the
-            front of the pushback buffer.  After this method returns, the next
-            character to be read will have the value <code>cbuf[off]</code>, the
-            character after that will have the value <code>cbuf[off+1]</code>, and
-            so forth.
-            </summary>
-            <param name="cbuf">  Character array </param>
-            <param name="off">   Offset of first character to push back </param>
-            <param name="len">   Number of characters to push back
-            </param>
-        </member>
-        <member name="M:iText.Commons.Utils.PushbackReader.Unread(System.Char[])">
-            <summary>
-            Pushes back an array of characters by copying it to the front of the
-            pushback buffer.  After this method returns, the next character to be
-            read will have the value <code>cbuf[0]</code>, the character after that
-            will have the value <code>cbuf[1]</code>, and so forth.
-            </summary>
-            <param name="cbuf">  Character array to push back
-            </param>
-        </member>
-        <member name="M:iText.Commons.Utils.PushbackReader.Dispose(System.Boolean)">
-            <summary>
-            Closes the stream and releases any system resources associated with
-            it. Once the stream has been closed, further read(),
-            unread(), ready(), or skip() invocations will throw an IOException.
-            Closing a previously closed stream has no effect.
-            </summary>
+        <member name="M:iText.Commons.Utils.RuntimeUtil.IsClassLoaded(System.String)">
+            <summary>Checks if a class is loaded in the current runtime environment.</summary>
+            <param name="fullyQualifiedClassName">the fully qualified name of the class to check</param>
+            <returns>true if the class is loaded, false otherwise</returns>
         </member>
         <member name="T:iText.Commons.Utils.SortUtil">
             <summary>
@@ -6980,6 +7237,18 @@
             </summary>
             <param name="name">the name of environment variable.</param>
             <returns>variable value or null if there is no such.</returns>
+        </member>
+        <member name="T:iText.Commons.Utils.TimerUtil">
+            <summary>Utility class for creating and managing timers.</summary>
+        </member>
+        <member name="M:iText.Commons.Utils.TimerUtil.NewTimerWithRecurringTask(iText.Commons.Utils.Action,System.Int64,System.Int64)">
+            <summary>Creates a new Timer instance.</summary>
+            <returns>a new Timer instance</returns>
+        </member>
+        <member name="M:iText.Commons.Utils.TimerUtil.StopTimer(System.Threading.Timer)">
+            <summary>
+            Stops the specified timer and releases its resources.
+            </summary>
         </member>
         <member name="F:iText.Commons.Utils.UnicodeScript.COMMON">
             Unicode script "Common".

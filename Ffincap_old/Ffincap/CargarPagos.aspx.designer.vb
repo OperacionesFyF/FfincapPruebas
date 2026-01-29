@@ -10,6 +10,7 @@
 Option Strict On
 Option Explicit On
 
+
 Partial Public Class CargarPagos
 
     '''<summary>
@@ -47,6 +48,24 @@ Partial Public Class CargarPagos
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents ddlEPS As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control lblARL.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblARL As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlARL.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlARL As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
     '''Control tblExcepcion2.
@@ -128,6 +147,60 @@ Partial Public Class CargarPagos
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents txtNumPagCargaError As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control lblValorTotalPagado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblValorTotalPagado As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtValorTotalPagado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtValorTotalPagado As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control lblRegistrosConsolidados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblRegistrosConsolidados As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtRegistrosConsolidados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtRegistrosConsolidados As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control lblDetalleConsolidados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblDetalleConsolidados As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtDetalleConsolidados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtDetalleConsolidados As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
     '''Control btnCargar.

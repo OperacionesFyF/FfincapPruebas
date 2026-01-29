@@ -27,12 +27,9 @@
                     valido = false;
                 }
             }
-
             return valido;
         };
-
     </script>
-
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <div class="cajaOpaca">

@@ -273,6 +273,7 @@ Public Class ListadoCargaPagos
             Dim filaSeleccionar As GridViewRow = celda.Parent
             Dim noRadicacion As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(1).ToString()
             Dim estadoCarga As String = filaSeleccionar.Cells(13).Text
+            Dim Nit As String = filaSeleccionar.Cells(1).Text
             Dim sqlBuscarNumRad As String =
             "SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
            "WHERE NO_RADICACION = '" & noRadicacion.Trim() & "'"
@@ -280,7 +281,9 @@ Public Class ListadoCargaPagos
             If dsBuscar.Tables(0).Rows.Count > 0 Then
                 Dim numRad As String = dsBuscar.Tables(0).Rows(0)("NUMRAD").ToString()
                 Session("numRadicado") = numRad
-                Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=listadoCargaPagos", False)
+                Session("nitSel") = Nit
+                Response.Redirect("~/DetalleCargaPagos.aspx", False)
+                ' Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=listadoCargaPagos", False)'
             Else
                 reportarError("No se encontró la radicación en la base de datos.")
             End If
@@ -324,7 +327,7 @@ Public Class ListadoCargaPagos
                 cls.Ejecutar(sql)
                 reportarExito("Se actualizó correctamente la incapacidad: " & hdfNumRadicado.Value)
             End If
-            cargarListado()
+            cargarBusqueda()
             myModal.Style("display") = "none"
             Me.hdfAccionModal.Value = ""
         Catch ex As Exception
@@ -373,81 +376,6 @@ Public Class ListadoCargaPagos
             End If
         Catch ex As Exception
             reportarError("Error al eliminar: " & ex.Message)
-        End Try
-    End Sub
-
-
-    Protected Sub imgbttGenerarCarta_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
-        Try
-            Dim lbttEditar As ImageButton = CType(sender, ImageButton)
-            Dim celda As TableCell = lbttEditar.Parent
-            Dim filaSeleccionar As GridViewRow = CType(celda.Parent, GridViewRow)
-            Dim estadoCarga As String = filaSeleccionar.Cells(13).Text
-
-            If estadoCarga = "Menores dias pagados" Then
-                Dim noRadicacion As String = filaSeleccionar.Cells(2).Text
-                Dim nit As String = filaSeleccionar.Cells(1).Text
-                Dim numeroIdentificacion As String = filaSeleccionar.Cells(3).Text
-
-                GenerarReporteCarta(noRadicacion, nit, numeroIdentificacion)
-            Else
-                reportarAdvertencia("Esta opción solo está disponible para registros con estado 'Menores dias pagados'")
-            End If
-        Catch ex As Exception
-            reportarError("Error al generar carta: " & ex.Message)
-        End Try
-    End Sub
-
-    Private Sub GenerarReporteCarta(ByVal noRadicacion As String, ByVal nit As String, ByVal numeroIdentificacion As String)
-        Try
-            Dim reportViewer As New ReportViewer()
-            reportViewer.ProcessingMode = ProcessingMode.Local
-            reportViewer.LocalReport.ReportPath = Server.MapPath("~/Reportes/CartaSolicitudMenoresDias.rdlc")
-            Dim parametros As New List(Of ReportParameter)()
-            parametros.Add(New ReportParameter("NO_RADICACION", noRadicacion))
-            parametros.Add(New ReportParameter("NUMERO_IDENTIFICACION", numeroIdentificacion))
-            parametros.Add(New ReportParameter("NIT", nit))
-
-            reportViewer.LocalReport.SetParameters(parametros)
-            Dim dt As New DataTable()
-            Using conn As New SqlConnection(connectionString)
-                Using cmd As New SqlCommand("sp_GenerarCartaSolicitudMenoresDias", conn)
-                    cmd.CommandType = CommandType.StoredProcedure
-                    cmd.Parameters.AddWithValue("@NO_RADICACION", noRadicacion)
-                    cmd.Parameters.AddWithValue("@NUMERO_IDENTIFICACION", numeroIdentificacion)
-                    cmd.Parameters.AddWithValue("@NIT", nit)
-
-                    Using adapter As New SqlDataAdapter(cmd)
-                        adapter.Fill(dt)
-                    End Using
-                End Using
-            End Using
-
-            If dt.Rows.Count = 0 Then
-                reportarError("No se encontraron datos para generar la carta")
-                Exit Sub
-            End If
-
-            Dim reportDataSource As New ReportDataSource("DataSetCarta", dt)
-            reportViewer.LocalReport.DataSources.Clear()
-            reportViewer.LocalReport.DataSources.Add(reportDataSource)
-
-            Dim warnings As Warning() = Nothing
-            Dim streamids As String() = Nothing
-            Dim mimeType As String = Nothing
-            Dim encoding As String = Nothing
-            Dim extension As String = Nothing
-
-            Dim bytes As Byte() = reportViewer.LocalReport.Render("PDF", Nothing, mimeType, encoding, extension, streamids, warnings)
-
-            Response.Clear()
-            Response.ContentType = "application/pdf"
-            Response.AddHeader("Content-Disposition", "attachment; filename=Carta_Solicitud_" & noRadicacion & "_" & numeroIdentificacion & ".pdf")
-            Response.BinaryWrite(bytes)
-            Response.End()
-
-        Catch ex As Exception
-            reportarError("Error al generar el reporte: " & ex.Message)
         End Try
     End Sub
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
@@ -644,7 +572,7 @@ Public Class ListadoCargaPagos
                     End If
                 End If
                 If estadoCarga <> estadoCargaInicial Then
-                    sql = " UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
+                    sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
                       " ESTADO_CARGA = '" & estadoCarga.Trim() & "'" &
                       " WHERE NO_RADICACION = '" & numRadicacion.Trim() & "' AND " &
                       " NUMERO_IDENTIFICACION = '" & numIdentificacion.Trim() & "' AND " &

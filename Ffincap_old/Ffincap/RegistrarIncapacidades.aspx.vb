@@ -108,7 +108,7 @@ Public Class RegistrarIncapacidades
                         cargarlistadoIncapTotales()
                         btnSubirPDF.Visible = True
                         Button1.Visible = True
-                    ElseIf tramite = "ListadoCargaPagos" Then
+                    ElseIf tramite = "listadoCargaPagos" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoCargaPagos()
@@ -288,11 +288,37 @@ Public Class RegistrarIncapacidades
     End Sub
     Private Sub cargarListadoCargaPagos()
         Try
+            bloquearCampos()
+            Dim numrad = Session("numRadicado")
+
+            sql = "SELECT NUMRAD, IDPAGO, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB, OBSERV, FECPAG, NUMCOMPAG " &
+          "FROM " & database & "..HISPAGOS " &
+          "WHERE NUMRAD = '" & numrad & "' " &
+          "ORDER BY FECPAG DESC"
+
+            ds = cls.CrearDS(sql)
+
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertenciaDos("No existe ningún pago registrado para esta incapacidad: " & Me.hdfNumRadicado.Value)
+                Me.grdConfi.Visible = False
+            Else
+                Me.imgAdvertenciaDos.Visible = False
+                Me.lblAdvertenciaDos.Visible = False
+                Me.grdConfi.Visible = True
+            End If
+
+            Me.grdConfi.DataSource = ds.Tables(0)
+            Me.grdConfi.DataBind()
+
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
             Me.btnRegresar.Visible = True
+
+            Debug.WriteLine("Filas en GridView: " & ds.Tables(0).Rows.Count.ToString())
+
         Catch ex As Exception
-            reportarError(ex.Message)
+            reportarError("Error en cargarListadoCargaPagos: " & ex.Message)
+            Me.grdConfi.Visible = False
         End Try
     End Sub
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
@@ -325,7 +351,7 @@ Public Class RegistrarIncapacidades
                 If Me.txtNumRadicado.Text = "" Or Me.ddlDiagnostico.SelectedValue = "" Or Me.txtNumIdentificacion.Text = "" Or Me.txtFecFF.Text = "" Or Me.ddlOriEnfermedad.SelectedValue = "" Or Me.txtFecRecEmp.Text = "" Or Me.ddlTipoContin.SelectedValue = "" Or Me.txtFecInicia.Text = "" Or Me.ddlTipoAte.SelectedValue = "" Or Me.txtFecFinal.Text = "" Or Me.ddlTramite.SelectedValue = "" Or Me.txtValIncap.Text = "" Or Me.ddlProrroga.SelectedValue = "" Or Me.txtFecCausacion.Text = "" Or Me.checkIncapacidad.Checked = "False" And Me.checkHisClinica.Checked = "False" And Me.checkFotocCedula.Checked = "False" And Me.checkCerRecNacido.Checked = "False" And Me.checkRegCivNacido.Checked = "False" And Me.checkOtros.Checked = "False" Then
                     reportarAdvertencia("Todos los campos deben estar completos.")
                 Else
-                    sql = " SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
+                    sql = "SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
                                 " WHERE NO_RADICACION = '" & Me.txtNumRadicado.Text.ToString().Trim() & "' AND " &
                                 " NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
                                 " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
@@ -356,7 +382,7 @@ Public Class RegistrarIncapacidades
                                 " WHERE NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "'"
                             ds = cls.CrearDS(sql)
                             empConsul = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
-                            sql = "SELECT COUNT(*) AS CANTIDAD FROM " & database & "..EMPLEADO" &
+                            sql = " SELECT COUNT(*) AS CANTIDAD FROM " & database & "..EMPLEADO" &
                                 " WHERE NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
                                 " NIT_EMPRESA = '" & Me.txtNit.Text & "'"
                             dsDos = cls.CrearDS(sql)
@@ -538,8 +564,7 @@ Public Class RegistrarIncapacidades
                                     "INFO",
                                     If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
                                     "INGRESO MANUAL INCAPACIDAD ",
-                                    Me.hdfNumRadicado.Value
-                )
+                                    Me.hdfNumRadicado.Value)
                                     mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
                                     sql = " SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
                                         " WHERE NO_RADICACION = '" & Me.txtNumRadicado.Text.ToString().Trim() & "' AND " &
@@ -597,7 +622,6 @@ Public Class RegistrarIncapacidades
                                                 descripcionContingencia = dsCont.Tables(0).Rows(0)("DESCRIPCION_TIPO_CONTINGENCIA").ToString()
                                             End If
                                         End If
-
                                     End If
                                     Me.btnRegisNuevo.Visible = True
                                 End If
@@ -614,7 +638,6 @@ Public Class RegistrarIncapacidades
                     registrarLisTotal()
                     Me.btnRegresar.Visible = True
                 End If
-
             ElseIf Request.QueryString.Item("tramite") = "listadoIncapTotales" Then
                 If Me.hdfNitSesion.Value.Trim() = "" Or Me.hdfNumRadicado.Value = "" Then
                     reportarAdvertencia("La petición debe tener nit y número de radicado.")
@@ -673,7 +696,6 @@ Public Class RegistrarIncapacidades
                                     If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
                                     "RECHAZADA",
                                     Me.hdfNumRadicado.Value)
-
                         mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
                         Me.hdfNombreGestion.Value = "PasoEstadoDosACuatro"
                         ocultarProcesamientoOk()
@@ -695,7 +717,6 @@ Public Class RegistrarIncapacidades
                                     Me.lblAdvertencia.Text = ""
                                     Me.lblAdvertencia.Visible = False
                                     Me.imgAdvertencia.Visible = False
-
                                     resulValidDiasRec = "Ok"
                                 Else
                                     reportarAdvertencia("El número de días reconocidos debe ser igual o menor a los días de la incapacidad.")
@@ -763,6 +784,7 @@ Public Class RegistrarIncapacidades
                                     " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
                                     " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
                                 cls.Ejecutar(sql)
+
                                 RegistrarLog(
                                     $"Se realizó el cambio de estado a '10' para la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()} , para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text} se  ",
                                     "INFO",
@@ -884,7 +906,6 @@ Public Class RegistrarIncapacidades
                         Dim descripcionEstado As String = If(nuevoEstado = "7", "PAGADA", "CXC PAGO PARCIAL")
                         sql = "UPDATE " & database & "..RADICACIONES SET ESTADO_INCAPACIDAD = '" & nuevoEstado & "' WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                         cls.Ejecutar(sql)
-
                         Dim logMessagess As String = "El nuevo estado es : " & nuevoEstado & " para la incapacidad con numero de radicacion " & Me.hdfNumRadicado.Value
                         Dim logSqlss As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
                           "VALUES ('" & logMessagess.Replace("'", "''") & "',(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'listadoPagos', " & Me.hdfNumRadicado.Value & ")"
@@ -896,7 +917,6 @@ Public Class RegistrarIncapacidades
                               "FECPAG = '" & fechaPago.ToString("yyyy-MM-dd") & "' " &
                               "WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                         cls.Ejecutar(sql)
-
                         Dim logSqls As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
                           "VALUES ('Se actualizó pago para la incapacidad con numero de radicacion : " & Me.hdfNumRadicado.Value &
                           ", NUMCOMPAG: " & Me.txtNumComproPago.Text.Trim() &
@@ -913,7 +933,6 @@ Public Class RegistrarIncapacidades
                             Dim valorAprobado As Double = Convert.ToDouble(dsRtaeps.Tables(0).Rows(0)("VALAPR"))
                             Dim rcHusi As String = dsRtaeps.Tables(0).Rows(0)("NUMCOMPAG").ToString()
                             Dim fecPagContab As String = dsRtaeps.Tables(0).Rows(0)("FECPAG").ToString()
-
                         End If
                         sql = "SELECT * FROM " & database & "..HISPAGOS WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                         ds = cls.CrearDS(sql)
@@ -957,6 +976,7 @@ Public Class RegistrarIncapacidades
                             "VALUES ('Estado de incapacidad actualizado a 3 en RADICACIONES la incapacidad con numero de radicacion web : " & Me.hdfNumRad.Value.Trim() &
                             "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarEstadoIncapacidad', '" & Me.hdfNumRadicado.Value & "')"
                         cls.Ejecutar(logSql2)
+
                         Me.hdfNombreGestion.Value = "ActualizadoEstadoTres"
                         ocultarProcesamientoOk()
                         reportarExito("Se actualizó correctamente")
@@ -966,7 +986,7 @@ Public Class RegistrarIncapacidades
                     If Me.txtObservacionesTres.Text.Trim() = "" Then
                         reportarAdvertencia("Todos los campos deben estar completos.")
                     Else
-                        sql = " UPDATE " & database & "..RTAEPS SET " &
+                        sql = " UPDATE " & database & "..RTAEPS Set " &
                                 " OBSERV = '" & Me.txtObservacionesTres.Text.ToString().ToUpper().Trim() & "' " &
                                 " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                         cls.Ejecutar(sql)
@@ -2098,6 +2118,7 @@ Public Class RegistrarIncapacidades
                         End If
                         grdConfi.DataSource = ds.Tables(5)
                         grdConfi.DataBind()
+                        grdConfi.Visible = True
                     End If
                 Case "listadoAutorizadasSinPago"
                     If Not IsDBNull(mainRow("OBSERV_RTAEPS")) Then
@@ -2706,8 +2727,6 @@ Public Class RegistrarIncapacidades
     Private Sub cargarListadoRechazadas()
         Try
             bloquearCampos()
-
-
             Me.lblCausalRechazo.Visible = True
             Me.ddlCausalRechazo.Visible = True
             Me.lblOservacionesDos.Visible = True

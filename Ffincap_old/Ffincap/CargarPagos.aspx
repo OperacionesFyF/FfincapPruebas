@@ -8,32 +8,27 @@
         #ContentPlaceHolder2 .bloque-form {
             display: block;
             margin-bottom: 20px;
-        }
-        
+        }       
         #ContentPlaceHolder2 .bloque-form td {
             display: inline-block;
             vertical-align: top;
             min-width: 250px;
             padding: 12px;
-        }
-        
+        }        
         #ContentPlaceHolder2 .SeguFijoLabel {
             display: block;
             margin-bottom: 6px;
             color: #333;
-        }
-        
+        }       
         #ContentPlaceHolder2 .textBoxDatosIngreso {
             width: 100% !important;
             box-sizing: border-box;
             padding: 6px 8px;
-        }
-        
+        }   
         #ContentPlaceHolder2 .titulo-form {
             font-size: 16px;
             padding: 15px;
-        }
-        
+        }    
         @media (max-width: 1024px) {
             #ContentPlaceHolder2 .bloque-form td {
                 display: block;
@@ -43,13 +38,11 @@
         }
     </style>
 </asp:Content>
-
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <div class="cajaOpaca">
         <div class="fila-completa" id="titulo-caja">
             <h2 class="titulo-form">CARGA DE PAGOS DESDE AZURE STORAGE</h2>
         </div>
-        
         <table class="bloque-form" width="100%">
             <tr>
                 <td width="180px">
@@ -68,8 +61,15 @@
                     <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso" Width="350px" />
                 </td>
             </tr>
+             <tr>
+                 <td width="180px">
+                     <asp:Label ID="lblARL" runat="server" Text="ARL: *" CssClass="SeguFijoLabel" />
+                 </td>
+                 <td>
+                     <asp:DropDownList ID="ddlARL" runat="server" CssClass="textBoxDatosIngreso" Width="350px" />
+                 </td>
+             </tr>
         </table>
-
         <table id="tblExcepcion2" runat="server" width="100%">
             <tr>
                 <td class="primeraColumna">
@@ -82,7 +82,7 @@
 
             <tr>
                 <td class="primeraColumna">
-                    <asp:Label ID="lblNumCargaExitosa" runat="server" Text="Cargados exitosamente:" CssClass="fijoLabel" Visible="false" />
+                    <asp:Label ID="lblNumCargaExitosa" runat="server" Text="Pagos en estado OK:" CssClass="fijoLabel" Visible="false" />
                 </td>
                 <td>
                     <asp:TextBox ID="txtNumCargaExitosa" runat="server" CssClass="textBoxDatosIngreso" Width="92%" Enabled="false" Visible="false" />
@@ -99,13 +99,54 @@
             </tr>
 
             <tr>
-                <td class="primeraColumna">
-                    <asp:Label ID="lblNumPagCargaError" runat="server" Text="Pagos no cargados:" CssClass="fijoLabel" Visible="false" />
-                </td>
-                <td>
-                    <asp:TextBox ID="txtNumPagCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="92%" Enabled="false" Visible="false" />
-                </td>
+                    <td class="primeraColumna" style="vertical-align: top; padding-top: 10px;">
+                        <asp:Label ID="lblNumPagCargaError" runat="server" Text="Pagos no cargados:" CssClass="fijoLabel" Visible="false" />
+                    </td>
+                    <td>
+                        <asp:TextBox ID="txtNumPagCargaError" runat="server" 
+                            CssClass="textBoxDatosIngreso" 
+                            Width="92%" 
+                            TextMode="MultiLine" 
+                            Rows="6" 
+                            Enabled="false" 
+                            Visible="false"
+                            style="resize: vertical; min-height: 100px; white-space: pre-wrap; overflow-y: auto;" />
+                    </td>
             </tr>
+            <tr>
+    <td class="primeraColumna">
+        <asp:Label ID="lblValorTotalPagado" runat="server" Text="Valor total pagado:" CssClass="fijoLabel" Visible="false" />
+    </td>
+    <td>
+        <asp:TextBox ID="txtValorTotalPagado" runat="server" CssClass="textBoxDatosIngreso" Width="92%" Enabled="false" Visible="false" />
+    </td>
+</tr>
+
+<tr>
+    <td class="primeraColumna">
+        <asp:Label ID="lblRegistrosConsolidados" runat="server" Text="Registros consolidados:" CssClass="fijoLabel" Visible="false" />
+    </td>
+    <td>
+        <asp:TextBox ID="txtRegistrosConsolidados" runat="server" CssClass="textBoxDatosIngreso" Width="92%" Enabled="false" Visible="false" />
+    </td>
+</tr>
+
+<tr>
+    <td class="primeraColumna" style="vertical-align: top; padding-top: 10px;">
+        <asp:Label ID="lblDetalleConsolidados" runat="server" Text="Detalle consolidados:" CssClass="fijoLabel" Visible="false" />
+    </td>
+    <td>
+        <asp:TextBox ID="txtDetalleConsolidados" runat="server" 
+            CssClass="textBoxDatosIngreso" 
+            Width="92%" 
+            TextMode="MultiLine" 
+            Rows="4" 
+            Enabled="false" 
+            Visible="false"
+            style="resize: vertical; min-height: 80px; white-space: pre-wrap; overflow-y: auto;" />
+    </td>
+</tr>
+
 
             <tr>
                 <td>&nbsp;</td>

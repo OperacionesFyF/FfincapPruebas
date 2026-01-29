@@ -104,7 +104,6 @@ Public Class GestionarFormWeb
                 GridView1.DataSource = dtResultado
                 GridView1.DataBind()
                 Session("DatosGrid") = dtResultado
-
                 btnDescargarExcel.Visible = True
                 btnCargar.Visible = True
                 btnAzure.Visible = True
@@ -450,6 +449,8 @@ Public Class GestionarFormWeb
     Private Sub UnirYDescargarPdfs(numeroIdent As String, numRadicacion As String)
         Const shareName As String = "soportes"
         Const nit As String = "860015536"
+        numeroIdent = numeroIdent.Trim()
+        numRadicacion = numRadicacion.Trim()
         Dim remoteDir As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
         Dim share = New ShareClient(AZURE_CONNECTION_STRING, shareName)
         Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
@@ -1200,10 +1201,13 @@ Public Class GestionarFormWeb
             Dim sqlNIT As String = "SELECT NIT FROM " & databaseo & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
             Dim nit As String = dsNIT.Tables(0).Rows(0)("NIT").ToString()
+
             Dim rutaBaseLocal As String = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())
             Directory.CreateDirectory(rutaBaseLocal)
+
             Dim totalUnidos As Integer = 0
             Dim errores As New List(Of String)
+
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType = DataControlRowType.DataRow Then
                     If ProcesarFila(row, nit, rutaBaseLocal, errores, fechaIniSelec) Then
@@ -1211,49 +1215,63 @@ Public Class GestionarFormWeb
                     End If
                 End If
             Next
+
             If totalUnidos = 0 Then
                 reportarError("No se generaron PDFs.")
                 Return
             End If
-            Dim excelFilePath As String = Path.Combine(rutaBaseLocal, $"csv_pdfs_husi_{fechaIniSelec.Replace("-", "")}.xlsx")
-            If Not GenerarExcelRadicaciones(fechaIniSelec, nit, excelFilePath) Then
-                reportarError("Error al generar Excel.")
+
+            Dim csvFilePath As String = Path.Combine(rutaBaseLocal, $"csv_pdfs_husi_{fechaIniSelec.Replace("-", "")}.csv")
+
+            If Not GenerarExcelRadicaciones(fechaIniSelec, nit, csvFilePath) Then
+                reportarError("Error al generar CSV.")
                 Return
             End If
+
             Dim zipPath As String = Path.Combine(Path.GetTempPath(), $"{fechaIniSelec.Replace("-", "")}.zip")
             If File.Exists(zipPath) Then File.Delete(zipPath)
+
             ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath)
+
             Response.Clear()
             Response.ContentType = "application/zip"
             Response.AppendHeader("Content-Disposition", $"attachment; filename=Radicaciones_{fechaIniSelec.Replace("-", "")}.zip")
             Response.TransmitFile(zipPath)
             Response.Flush()
             Response.End()
+
             Directory.Delete(rutaBaseLocal, True)
             If File.Exists(zipPath) Then File.Delete(zipPath)
         Catch ex As Exception
             reportarError("Error en la operación: " & ex.Message)
         End Try
     End Sub
-    Private Function GenerarExcelRadicaciones(fechaIniSelec As String, nit As String, excelFilePath As String) As Boolean
+    Private Function GenerarExcelRadicaciones(fechaIniSelec As String, nit As String, csvFilePath As String) As Boolean
         Try
             Dim fechaYyyymmdd As String = CDate(fechaIniSelec).ToString("yyyyMMdd")
 
             Dim sql As String = $"SELECT 
-                               R.FECHA_RECEPCION,
-                               T.DESCRIPCION_TRAMITE,
-                               R.NUMERO_IDENTIFICACION,
-                               R.NO_RADICACION
-                             FROM {databaseo}..RADICACIONES R
-                             LEFT JOIN {databaseo}..TRAMITES T ON R.TRAMITE = T.TRAMITE
-                             WHERE R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.NIT = '{nit}'"
+                           R.FECHA_RECEPCION,
+                           T.DESCRIPCION_TRAMITE,
+                           R.NUMERO_IDENTIFICACION,
+                           R.NO_RADICACION
+                         FROM {databaseo}..RADICACIONES R
+                         LEFT JOIN {databaseo}..TRAMITES T ON R.TRAMITE = T.TRAMITE
+                         WHERE R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.NIT = '{nit}'"
             Dim ds As DataSet = cls.CrearDS(sql)
+
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros para exportar.")
                 Return False
             End If
-            If Not ds.Tables(0).Columns.Contains("RUTA_PDF") Then ds.Tables(0).Columns.Add("RUTA_PDF", GetType(String))
-            If Not ds.Tables(0).Columns.Contains("NOMBRE_PDF") Then ds.Tables(0).Columns.Add("NOMBRE_PDF", GetType(String))
+
+            If Not ds.Tables(0).Columns.Contains("RUTA_PDF") Then
+                ds.Tables(0).Columns.Add("RUTA_PDF", GetType(String))
+            End If
+            If Not ds.Tables(0).Columns.Contains("NOMBRE_PDF") Then
+                ds.Tables(0).Columns.Add("NOMBRE_PDF", GetType(String))
+            End If
+
             For Each row As DataRow In ds.Tables(0).Rows
                 Dim numeroIdent As String = row("NUMERO_IDENTIFICACION").ToString().Trim()
                 Dim noRadicacion As String = row("NO_RADICACION").ToString().Trim()
@@ -1261,23 +1279,43 @@ Public Class GestionarFormWeb
                 row("RUTA_PDF") = $"rutaServidorHusi/{nombrePDF}"
                 row("NOMBRE_PDF") = nombrePDF
             Next
-            Dim wb As New XLWorkbook()
-            Dim ws = wb.Worksheets.Add("csv_pdfs_husi")
-            Dim currentRow As Integer = 1
-            For colIndex As Integer = 0 To ds.Tables(0).Columns.Count - 1
-                ws.Cell(currentRow, colIndex + 1).Value = ds.Tables(0).Columns(colIndex).ColumnName
-            Next
-            currentRow += 1
-            For Each row As DataRow In ds.Tables(0).Rows
-                For colIndex As Integer = 0 To ds.Tables(0).Columns.Count - 1
-                    ws.Cell(currentRow, colIndex + 1).Value = row(colIndex).ToString()
+
+            ' Crear archivo CSV con separador punto y coma
+            Using writer As New System.IO.StreamWriter(csvFilePath, False, System.Text.Encoding.UTF8)
+                ' Escribir encabezados
+                Dim headers As New List(Of String)
+                For Each col As DataColumn In ds.Tables(0).Columns
+                    headers.Add(col.ColumnName)
                 Next
-                currentRow += 1
-            Next
-            wb.SaveAs(excelFilePath)
+                writer.WriteLine(String.Join(";", headers))
+
+                ' Escribir datos
+                For Each row As DataRow In ds.Tables(0).Rows
+                    Dim values As New List(Of String)
+                    For Each col As DataColumn In ds.Tables(0).Columns
+                        Dim value As String = ""
+
+                        ' Formatear fechas correctamente
+                        If col.DataType Is GetType(DateTime) AndAlso Not IsDBNull(row(col)) Then
+                            Dim fecha As DateTime = CDate(row(col))
+                            value = fecha.ToString("dd/MM/yyyy")
+                        Else
+                            value = row(col).ToString()
+                        End If
+
+                        ' Escapar comillas dobles y envolver en comillas si contiene punto y coma o comillas
+                        If value.Contains(";") OrElse value.Contains("""") OrElse value.Contains(vbCrLf) Then
+                            value = """" & value.Replace("""", """""") & """"
+                        End If
+                        values.Add(value)
+                    Next
+                    writer.WriteLine(String.Join(";", values))
+                Next
+            End Using
+
             Return True
         Catch ex As Exception
-            reportarError("Error al generar Excel: " & ex.Message)
+            reportarError("Error al generar CSV: " & ex.Message)
             Return False
         End Try
     End Function

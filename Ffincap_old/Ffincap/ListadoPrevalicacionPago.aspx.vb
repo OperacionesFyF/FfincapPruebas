@@ -163,7 +163,6 @@ Public Class ListadoPrevalicacionPago
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnLimpiar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnLimpiar.Click
         Try
             txtBusNumRad.Text = String.Empty
@@ -237,7 +236,6 @@ Public Class ListadoPrevalicacionPago
     End Sub
     Private Sub DescargarArchivo(fileClient As ShareFileClient, nombreArchivo As String)
         Try
-
             Dim downloadResponse As ShareFileDownloadInfo = fileClient.Download()
             Using stream As New MemoryStream()
                 downloadResponse.Content.CopyTo(stream)

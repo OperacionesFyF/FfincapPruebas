@@ -4451,6 +4451,16 @@
             <param name="searchInCache">Whether to search in cache.</param>
             <returns>The builder to chain the .With methods</returns>
         </member>
+        <member name="T:Microsoft.Identity.Client.Extensibility.AcquireTokenParameterBuilderExtensions">
+            <summary>
+            Extensibility helpers for acquire token parameter builders.
+            </summary>
+        </member>
+        <member name="M:Microsoft.Identity.Client.Extensibility.AcquireTokenParameterBuilderExtensions.WithExtraHttpHeaders``1(Microsoft.Identity.Client.AbstractAcquireTokenParameterBuilder{``0},System.Collections.Generic.IDictionary{System.String,System.String})">
+            <summary>Adds additional HTTP headers to the token request.</summary>
+            <param name="builder">Parameter builder for acquiring tokens.</param>
+            <param name="extraHttpHeaders">Additional HTTP headers to add to the token request.</param>
+        </member>
         <member name="T:Microsoft.Identity.Client.Extensibility.AppTokenProviderParameters">
             <summary>
             The authentication parameters provided to the app token provider callback.
@@ -6104,14 +6114,6 @@
             <param name="ticket">Kerberos ticket object to save.</param>
             <returns>Byte stream representation of KRB-CRED Kerberos Ticket if it contains valid ticket information.
             Null, otherwise.</returns>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Kerberos.KerberosSupplementalTicketManager.GetKerberosTicketClaim(System.String,Microsoft.Identity.Client.Kerberos.KerberosTicketContainer)">
-            <summary>
-            Generate a Kerberos Ticket Claim string.
-            </summary>
-            <param name="servicePrincipalName">Service principal name to use.</param>
-            <param name="ticketContainer">Ticket container to use.</param>
-            <returns>A Kerberos Ticket Claim string if valid service principal name was given. Empty string, otherwise.</returns>
         </member>
         <member name="T:Microsoft.Identity.Client.Kerberos.KerberosTicketContainer">
             <summary>
@@ -8069,11 +8071,6 @@
             either HTTP 429 or Retry-After header with a different HTTP status.
             Right now, the server side breaks the loops by invalid_grant response, 
             which breaks protocol under some condition and also causes unexplained prompt.
-            </summary>
-        </member>
-        <member name="M:Microsoft.Identity.Client.OAuth2.TokenClient.AddClaims">
-            <summary>
-            Add Claims, including ClientCapabilities, to body parameter for POST request.
             </summary>
         </member>
         <member name="T:Microsoft.Identity.Client.OsCapabilitiesExtensions">
@@ -10187,20 +10184,6 @@
             <summary>
             </summary>
         </member>
-        <member name="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.AcceptContextFlag">
-            <summary>
-            Flags that specify the attributes required by the AcceptSecurityContext (CredSSP) function
-            for a server to establish the context.
-            https://learn.microsoft.com/windows/win32/api/sspi/nf-sspi-acceptsecuritycontext
-            </summary>
-        </member>
-        <member name="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.ContextStatus">
-            <summary>
-            Result of AcceptSecurityContext (CredSSP) function call which  lets the server component of a transport application
-            establish a security context between the server and a remote client. 
-            https://learn.microsoft.com/windows/win32/api/sspi/nf-sspi-acceptsecuritycontext
-            </summary>
-        </member>
         <member name="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.Credential">
             <summary>
             Previously authenticated logon data used by a security principal to establish its own identity, 
@@ -10212,113 +10195,6 @@
             Create a new <see cref="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.Credential"/> object.
             </summary>
             <returns>Newly created <see cref="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.Credential"/> object.</returns>
-        </member>
-        <member name="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.CredentialHandle">
-            <summary>
-            Extension of a wrapper class for operating system handles.
-            </summary>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.CredentialHandle.#ctor(System.Void*)">
-            <summary>
-            Constructor.
-            </summary>
-            <param name="cred">Credential handle to initialize.</param>
-        </member>
-        <member name="P:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.CredentialHandle.IsInvalid">
-            <summary>
-            Checks the current contained handle is valid or not.
-            </summary>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.CredentialHandle.ReleaseHandle">
-            <summary>
-            Release contained internal resource object.
-            </summary>
-            <returns>True always.</returns>
-        </member>
-        <member name="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.InitContextFlag">
-            <summary>
-            Bit flags that indicate requests for the context for InitializeSecurityContext API call.
-            https://learn.microsoft.com/windows/win32/api/sspi/nf-sspi-initializesecuritycontexta
-            </summary>
-        </member>
-        <member name="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.SecStatus">
-            <summary>
-            Status code returned from SSPI functions.
-            https://learn.microsoft.com/windows/win32/api/sspi/nf-sspi-initializesecuritycontexta
-            </summary>
-        </member>
-        <member name="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheReader">
-            <summary>
-            Helper class to check Kerberos Ticket in user's Ticket Cache.
-            </summary>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheReader.#ctor(System.String,System.Int64,System.String)">
-            <summary>
-            Creates a <see cref="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheReader"/> object to read a Kerberos Ticket from Ticket Cache.
-            </summary>
-            <param name="spn">Service principal name of ticket to read out from Ticket Cache.</param>
-            <param name="logonId">The Logon ID of the user owning the ticket cache.
-            The default of 0 represents the currently logged in user.</param>
-            <param name="package">The name of the <see href="https://learn.microsoft.com/windows/win32/secauthn/lsa-authentication">Local Security Authority (LSA)</see> authentication package that will be interacted with.</param>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheReader.RequestToken">
-            <summary>
-            Read out a Kerberos Ticket.
-            </summary>
-            <returns>Byte stream of Kerberos Ticket, if exists. Null otherwise.</returns>
-            <remarks>
-            Throws <see cref="T:System.ComponentModel.Win32Exception"/> if any error occurs while interfacing with Ticket Cache.
-            </remarks>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheReader.Dispose(System.Boolean)">
-            <summary>
-            Clean up all data members used for interaction with Ticket Cache.
-            </summary>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheReader.Dispose">
-            <summary>
-            Clean up all data members used for interaction with Ticket Cache.
-            </summary>
-        </member>
-        <member name="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheWriter">
-            <summary>
-            Provides a layer to interact with the LSA functions used to create logon sessions and manipulate the ticket caches.
-            </summary>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheWriter.Connect(System.String)">
-            <summary>
-            Create a new instance of the interop as a standard unprivileged caller.
-            </summary>
-            <param name="package">The name of the LSA authentication package that will be interacted with.</param>
-            <returns>Returns an instance of the <see cref="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheWriter"/> class.</returns>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheWriter.ImportCredential(System.Byte[],System.Int64)">
-            <summary>
-            Import a kerberos ticket containing one or more tickets into the current user ticket cache.
-            </summary>
-            <param name="ticketBytes">The ticket to import into the cache.</param>
-            <param name="luid">The Logon Id of the user owning the ticket cache. The default of 0 represents the currently logged on user.</param>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheWriter.LsaCallAuthenticationPackage(System.Void*,System.Int32)">
-            <summary>
-            Call Auth package to cache given Kerberos ticket.
-            </summary>
-            <param name="pBuffer">Pointer to Kerberos Ticket to cache.</param>
-            <param name="bufferSize">Length of Kerberos Ticket data.</param>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheWriter.Dispose(System.Boolean)">
-            <summary>
-            Dispose all interment members.
-            </summary>
-            <param name="disposing">True if Dispose() called by the user. False, otherwise.</param>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheWriter.Finalize">
-            <summary>
-            Deletes current object.
-            </summary>
-        </member>
-        <member name="M:Microsoft.Identity.Client.Platforms.Features.DesktopOs.Kerberos.TicketCacheWriter.Dispose">
-            <inheritdoc/>
         </member>
         <member name="T:Microsoft.Identity.Client.Platforms.Features.DesktopOs.StaTaskScheduler">
             <summary>Provides a scheduler that uses STA threads.</summary>

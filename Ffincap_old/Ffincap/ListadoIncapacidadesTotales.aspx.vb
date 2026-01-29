@@ -1,10 +1,8 @@
 ﻿Imports System.Data.SqlClient
 Imports System.IO
 Imports Azure.Storage.Files.Shares
-
 Public Class ListadoIncapacidadesTotales
     Inherits System.Web.UI.Page
-
 #Region "Propiedades Forma"
 
     Dim cls As New clsDatos
@@ -15,7 +13,6 @@ Public Class ListadoIncapacidadesTotales
 
 
 #End Region
-
 #Region "Acciones Forma"
 
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -39,7 +36,6 @@ Public Class ListadoIncapacidadesTotales
     End Sub
 
 #End Region
-
 #Region "Acciones objetos"
     Private Sub CargarEstados()
         Using con As New SqlConnection(connectionString)
@@ -179,7 +175,6 @@ Public Class ListadoIncapacidadesTotales
     End Sub
 
 #End Region
-
 #Region "Funciones usuario"
 
     Protected Sub grdConfi_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
@@ -461,5 +456,4 @@ Public Class ListadoIncapacidadesTotales
     End Sub
 
 #End Region
-
 End Class

@@ -103,12 +103,9 @@ Public Class ListadoIncapacidades
             txtBusNumIdent.Text = String.Empty
             txtBusFecIni.Text = String.Empty
             txtBusFecFF.Text = String.Empty
-
             If ddlEPS.Items.Count > 0 Then ddlEPS.SelectedIndex = 0
             If ddlOrigen.Items.Count > 0 Then ddlOrigen.SelectedIndex = 0
-
             cargarListado()
-
         Catch ex As Exception
             reportarError("Error al limpiar filtros: " & ex.Message)
         End Try
