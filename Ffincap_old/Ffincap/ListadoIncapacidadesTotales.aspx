@@ -17,9 +17,7 @@
         }
         .myButton {
             min-width: 70px;
-        }
-        
-        /* Eliminar bordes no deseados */
+        }      
         .filtrosBusqueda {
             border: none !important;
         }
@@ -52,7 +50,6 @@
         }
     </style>
 </asp:Content>
-
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <table class="datagridListado" width="100%">
         <tr>

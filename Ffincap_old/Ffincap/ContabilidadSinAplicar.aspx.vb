@@ -1,6 +1,5 @@
 ﻿Imports System.Data.SqlClient
 Imports System.IO
-
 Public Class ContabilidadSinAplicar
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -9,7 +8,6 @@ Public Class ContabilidadSinAplicar
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
 #End Region
-
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
@@ -24,7 +22,6 @@ Public Class ContabilidadSinAplicar
         End Try
     End Sub
 #End Region
-
 #Region "Acciones objetos"
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try
@@ -33,7 +30,6 @@ Public Class ContabilidadSinAplicar
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnExportarExcel_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnExportarExcel.Click
         Try
             ExportarAExcel()
@@ -41,7 +37,6 @@ Public Class ContabilidadSinAplicar
             reportarError("Error al exportar a Excel: " & ex.Message)
         End Try
     End Sub
-
     Protected Sub grdConfi_RowCommand(ByVal sender As Object, ByVal e As GridViewCommandEventArgs) Handles grdConfi.RowCommand
         Try
             If e.CommandName = "Asociar" Then
@@ -59,7 +54,6 @@ Public Class ContabilidadSinAplicar
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
             Me.grdConfi.EditIndex = -1
@@ -69,7 +63,6 @@ Public Class ContabilidadSinAplicar
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub grdConfi_RowEditing(ByVal sender As Object, ByVal e As GridViewEditEventArgs)
         Try
             inicializarError()
@@ -81,7 +74,6 @@ Public Class ContabilidadSinAplicar
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub grdConfi_RowCancelingEdit(ByVal sender As Object, ByVal e As GridViewCancelEditEventArgs)
         Try
             inicializarError()
@@ -93,7 +85,6 @@ Public Class ContabilidadSinAplicar
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub grdConfi_RowUpdating(ByVal sender As Object, ByVal e As GridViewUpdateEventArgs)
         Try
             inicializarError()
@@ -107,80 +98,62 @@ Public Class ContabilidadSinAplicar
             Dim observaciones As String = txtObservaciones.Text.Trim()
             Dim txtNumeroIncapacidad As TextBox = CType(row.FindControl("txtNumeroIncapacidad"), TextBox)
             Dim numeroIncapacidad As String = txtNumeroIncapacidad.Text.Trim()
-
             If String.IsNullOrEmpty(secuencialNuevo) Then
                 reportarError("El secuencial no puede estar vacío.")
                 Return
             End If
-
             Dim secuencialNumero As Integer
             If Not Integer.TryParse(secuencialNuevo, secuencialNumero) Then
                 reportarError("El secuencial debe ser un número válido.")
                 Return
             End If
-
             Dim secuencialOriginalNumero As Integer
             If Not Integer.TryParse(secuencialOriginal, secuencialOriginalNumero) Then
                 reportarError("El secuencial original no es válido.")
                 Return
             End If
-
-            ' Actualizar CONTABILIDAD
             Dim sqlUpdate As String = "UPDATE " & database & "..CONTABILIDAD " &
                   "SET OBSERVACIONES = @Observaciones, " &
                   "SECUENCIAL_INCAPACIDAD = @SecuencialNuevo, " &
                   "NUMERO_INCAPACIDAD = @NumeroIncapacidad " &
                   "WHERE SECUENCIAL_INCAPACIDAD = @SecuencialOriginal"
             Dim parametros As New List(Of SqlParameter) From {
-        New SqlParameter("@Observaciones", SqlDbType.VarChar, 500) With {.Value = observaciones},
-        New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-        New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad},
-        New SqlParameter("@SecuencialOriginal", SqlDbType.VarChar, 50) With {.Value = secuencialOriginal}
-    }
-
+                    New SqlParameter("@Observaciones", SqlDbType.VarChar, 500) With {.Value = observaciones},
+                    New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                    New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad},
+                    New SqlParameter("@SecuencialOriginal", SqlDbType.VarChar, 50) With {.Value = secuencialOriginal}}
             Dim resultado As Integer = cls.EjecutarConParametros(sqlUpdate, parametros)
-
             If resultado > 0 Then
-                ' Verificar si existe en HISTORIAL_HUSI
                 Dim sqlCheck As String = "SELECT COUNT(*) AS Existe " &
                         "FROM " & database & "..HISTORIAL_HUSI " &
                         "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
                         "OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
-
                 Dim parametrosCheck As New List(Of SqlParameter) From {
-            New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-            New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
-        }
+                        New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                        New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
+                    }
                 Dim dsCheck As DataSet = cls.CrearDSParametros(sqlCheck, parametrosCheck)
                 Dim existeEnHusi As Integer = 0
                 If dsCheck IsNot Nothing AndAlso dsCheck.Tables.Count > 0 AndAlso dsCheck.Tables(0).Rows.Count > 0 Then
                     existeEnHusi = Convert.ToInt32(dsCheck.Tables(0).Rows(0)("Existe"))
                 End If
-
                 If existeEnHusi > 0 Then
-                    ' Buscar en HISTORIAL_HUSI_NOENCONTRADAS
                     Dim sqlBuscarNoEncontradas As String =
                 "SELECT TOP 1 VALOR_APROBADO, FECHA_PAGO_CONTABILIZACIÓN, " &
                 "DIAS_RECONOCIDOS, RC_HUSI, ESTADO_CARGUE_INICIAL " &
                 "FROM " & database & "..HISTORIAL_HUSI_NOENCONTRADAS " &
                 "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
                 "   OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
-
                     Dim parametrosNoEncontradas As New List(Of SqlParameter) From {
                 New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
-            }
-
+                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}}
                     Dim dsNoEnc As DataSet = cls.CrearDSParametros(sqlBuscarNoEncontradas, parametrosNoEncontradas)
-
                     If dsNoEnc IsNot Nothing AndAlso dsNoEnc.Tables.Count > 0 AndAlso dsNoEnc.Tables(0).Rows.Count > 0 Then
                         Dim valorAprobado_NE As Object = dsNoEnc.Tables(0).Rows(0)("VALOR_APROBADO")
                         Dim fechaPago_NE As Object = dsNoEnc.Tables(0).Rows(0)("FECHA_PAGO_CONTABILIZACIÓN")
                         Dim diasRecon_NE As Object = dsNoEnc.Tables(0).Rows(0)("DIAS_RECONOCIDOS")
                         Dim rcHusi_NE As Object = dsNoEnc.Tables(0).Rows(0)("RC_HUSI")
                         Dim estado_NE As Object = dsNoEnc.Tables(0).Rows(0)("ESTADO_CARGUE_INICIAL")
-
-                        ' Actualizar HISTORIAL_HUSI con datos de NOENCONTRADAS
                         Dim sqlActualizarDesdeNoEnc As String =
                     "UPDATE " & database & "..HISTORIAL_HUSI " &
                     "SET VALOR_APROBADO = @vAprobado, " &
@@ -190,7 +163,6 @@ Public Class ContabilidadSinAplicar
                     "    ESTADO_FINAL_PROCESO = @ESTADO " &
                     "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
                     "   OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
-
                         Dim parametrosActualizarNoEnc As New List(Of SqlParameter) From {
                     New SqlParameter("@vAprobado", SqlDbType.VarChar, 50) With {.Value = valorAprobado_NE},
                     New SqlParameter("@fPago", SqlDbType.DateTime) With {.Value = Date.Parse(fechaPago_NE.ToString())},
@@ -198,13 +170,9 @@ Public Class ContabilidadSinAplicar
                     New SqlParameter("@rcHusi", SqlDbType.VarChar, 50) With {.Value = rcHusi_NE},
                     New SqlParameter("@ESTADO", SqlDbType.VarChar, 50) With {.Value = estado_NE},
                     New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-                    New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
-                }
-
+                    New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}}
                         cls.EjecutarConParametros(sqlActualizarDesdeNoEnc, parametrosActualizarNoEnc)
                     End If
-
-                    ' Actualizar valores calculados en HISTORIAL_HUSI
                     Dim sqlUpdateHusi As String =
                 "DECLARE @totalValorCont DECIMAL(18) = 0; " &
                 "DECLARE @totalValorAjuste DECIMAL(18) = 0; " &
@@ -260,15 +228,12 @@ Public Class ContabilidadSinAplicar
                 "    DIFERENCIA_HUSI_CONTABILIDAD = CAST(FLOOR(@diferenciaHusiCont) AS BIGINT) " &
                 "WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
                 "AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT);"
-
                     Dim parametrosHusi As New List(Of SqlParameter) From {
                 New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
                 New SqlParameter("@SecuencialNuevoStr", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
                 New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
-            }
+               }
                     Dim resultadoHusi As Integer = cls.EjecutarConParametros(sqlUpdateHusi, parametrosHusi)
-
-                    ' Actualizar estados de CONTABILIDAD (CON JOIN CORREGIDO)
                     Dim sqlUpdateEstados As String =
                 ";WITH HUSI_VALIDO AS ( " &
                 "    SELECT " &
@@ -364,15 +329,15 @@ Public Class ContabilidadSinAplicar
                 "        WHEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) < -50000 THEN 'CXC PARCIAL' " &
                 "        ELSE 'CXC' " &
                 "    END, " &
-                    "C.ANTICIPO = " &
-                    "    CASE " &
-                    "        WHEN X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS " &
-                    "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "             AND X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
-                    "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
-                    "        THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) " &
-                    "        ELSE 0 " &
-                    "    END, " &
+                "C.ANTICIPO = " &
+                "    CASE " &
+                "        WHEN X.TOTAL_DIAS_GRUPO < X.DIAS_RECONOCIDOS " &
+                "             AND X.VALOR_APROBADO > X.TOTAL_CONTABILIDAD_GRUPO " &
+                "             AND X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
+                "             AND X.ACUMULADO = X.TOTAL_CONTABILIDAD_GRUPO " &
+                "        THEN (X.VALOR_APROBADO - X.TOTAL_CONTABILIDAD_GRUPO) " &
+                "        ELSE 0 " &
+                "    END, " &
                "C.FALTANTE = " &
                 "    CASE " &
                 "        WHEN X.TIPO_INCAPACIDAD LIKE '%MATERNIDAD%' " &
@@ -407,25 +372,18 @@ Public Class ContabilidadSinAplicar
                 "WHERE " &
                 "    C.SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
                 "    OR C.NUMERO_INCAPACIDAD = @NumeroIncapacidad;"
-
                     Dim parametrosEstados As New List(Of SqlParameter) From {
                 New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
-            }
+                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}}
                     Dim resultadoEstados As Integer = cls.EjecutarConParametros(sqlUpdateEstados, parametrosEstados)
-
-                    ' ELIMINAR REGISTRO EN HISTORIAL_HUSI_NOENCONTRADAS
                     Dim sqlDeleteNoEncontradas As String =
                 "DELETE FROM " & database & "..HISTORIAL_HUSI_NOENCONTRADAS " &
                 "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
                 "   OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
-
                     Dim parametrosDelete As New List(Of SqlParameter) From {
                 New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}
-            }
+                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}}
                     Dim resultadoDelete As Integer = cls.EjecutarConParametros(sqlDeleteNoEncontradas, parametrosDelete)
-
                     If resultadoHusi >= 0 AndAlso resultadoEstados >= 0 Then
                         reportarExito("Registro actualizado correctamente. HISTORIAL_HUSI y estados recalculados.")
                     ElseIf resultadoHusi >= 0 Then
@@ -436,7 +394,6 @@ Public Class ContabilidadSinAplicar
                 Else
                     reportarExito("Registro actualizado correctamente.")
                 End If
-
                 Me.grdConfi.EditIndex = -1
                 cargarListadoOBusqueda()
             Else
@@ -449,7 +406,6 @@ Public Class ContabilidadSinAplicar
         End Try
     End Sub
 #End Region
-
 #Region "Funciones usuario"
     Private Sub cargarListado()
         Try
@@ -473,7 +429,6 @@ Public Class ContabilidadSinAplicar
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub cargarBusqueda()
         Try
             Dim whereConditions As New List(Of String)
@@ -487,52 +442,39 @@ Public Class ContabilidadSinAplicar
             "    WHERE (H.SECUENCIAL_KACTUS = CAST(C.secuencial_incapacidad AS VARCHAR(50)) " &
             "           OR H.SECUENCIAL_KACTUS = CAST(C.numero_incapacidad AS VARCHAR(50))) " &
             ")"
-
             Dim nit As String = ""
             Dim sqlNit As String = "SELECT TOP 1 NIT FROM " & database & "..HISTORIAL_HUSI"
             Dim dsNit As DataSet = cls.CrearDS(sqlNit)
-
             If dsNit.Tables(0).Rows.Count > 0 Then
                 nit = dsNit.Tables(0).Rows(0)("NIT").ToString()
             End If
-
             whereConditions.Add("C.NIT = '" & nit & "'")
-
             If txtBusNumRad.Text.Trim() <> "" Then
                 whereConditions.Add("C.SECUENCIAL_INCAPACIDAD = '" & txtBusNumRad.Text.Trim() & "'")
             End If
-
             If txtBusNumIdent.Text.Trim() <> "" Then
                 whereConditions.Add("C.NUMERO_IDENTIFICACION = '" & txtBusNumIdent.Text.Trim() & "'")
             End If
-
             If txtBusFecIni.Text.Trim() <> "" Then
                 whereConditions.Add("CONVERT(date, C.FECHA_ACUMULA) = '" & txtBusFecIni.Text.Trim() & "'")
             End If
-
             If txtBusFecFF.Text.Trim() <> "" Then
                 whereConditions.Add("C.CONCEPTO = '" & txtBusFecFF.Text.Trim() & "'")
             End If
-
             If whereConditions.Count > 0 Then
                 sql &= " AND " & String.Join(" AND ", whereConditions)
             End If
-
             sql &= " ORDER BY C.fecha_acumula ASC"
-
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
             End If
-
             grdConfi.DataSource = ds
             grdConfi.DataBind()
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub cargarListadoOBusqueda()
         If txtBusNumRad.Text.Trim() <> "" OrElse
            txtBusNumIdent.Text.Trim() <> "" OrElse
@@ -543,32 +485,23 @@ Public Class ContabilidadSinAplicar
             cargarListado()
         End If
     End Sub
-
     Private Sub ExportarAExcel()
         Try
-            ' Obtener los datos actuales (ya sea del listado o de la búsqueda)
             Dim sqlExport As String = ObtenerConsultaActual()
             Dim dsExport As DataSet = cls.CrearDS(sqlExport)
-
             If dsExport Is Nothing OrElse dsExport.Tables.Count = 0 OrElse dsExport.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No hay datos para exportar.")
                 Return
             End If
-
             Response.Clear()
             Response.Buffer = True
             Response.AddHeader("content-disposition", "attachment;filename=ContabilidadSinAplicar_" & DateTime.Now.ToString("yyyyMMdd_HHmmss") & ".xls")
             Response.Charset = ""
             Response.ContentType = "application/vnd.ms-excel"
-
             Dim sw As New StringWriter()
             Dim hw As New HtmlTextWriter(sw)
-
-            ' Crear tabla HTML
             Dim sb As New StringBuilder()
             sb.Append("<table border='1' style='border-collapse:collapse;'>")
-
-            ' Encabezados
             sb.Append("<tr>")
             sb.Append("<th>SECUENCIAL</th>")
             sb.Append("<th>NIT</th>")
@@ -582,8 +515,6 @@ Public Class ContabilidadSinAplicar
             sb.Append("<th>FECHA ACUMULA</th>")
             sb.Append("<th>NUMERO INCAPACIDAD</th>")
             sb.Append("</tr>")
-
-            ' Datos
             For Each row As DataRow In dsExport.Tables(0).Rows
                 sb.Append("<tr>")
                 sb.Append("<td>" & If(IsDBNull(row("SECUENCIAL_INCAPACIDAD")), "", row("SECUENCIAL_INCAPACIDAD").ToString()) & "</td>")
@@ -595,8 +526,6 @@ Public Class ContabilidadSinAplicar
                 sb.Append("<td>" & If(IsDBNull(row("CANTIDAD")), "", row("CANTIDAD").ToString()) & "</td>")
                 sb.Append("<td>" & If(IsDBNull(row("OBSERVACIONES")), "", row("OBSERVACIONES").ToString()) & "</td>")
                 sb.Append("<td>" & If(IsDBNull(row("VALOR")), "", row("VALOR").ToString()) & "</td>")
-
-                ' Formato de fecha
                 Dim fechaAcumula As String = ""
                 If Not IsDBNull(row("FECHA_ACUMULA")) Then
                     Dim fecha As Date = Convert.ToDateTime(row("FECHA_ACUMULA"))
@@ -607,20 +536,15 @@ Public Class ContabilidadSinAplicar
                 sb.Append("<td>" & If(IsDBNull(row("NUMERO_INCAPACIDAD")), "", row("NUMERO_INCAPACIDAD").ToString()) & "</td>")
                 sb.Append("</tr>")
             Next
-
             sb.Append("</table>")
-
             Response.Write(sb.ToString())
             Response.Flush()
             Response.End()
-
         Catch ex As Exception
             reportarError("Error al exportar: " & ex.Message)
         End Try
     End Sub
-
     Private Function ObtenerConsultaActual() As String
-        ' Construir la misma consulta que se está mostrando actualmente
         Dim whereConditions As New List(Of String)
         Dim sql As String =
         "SELECT * " &
@@ -632,53 +556,39 @@ Public Class ContabilidadSinAplicar
         "    WHERE (H.SECUENCIAL_KACTUS = CAST(C.secuencial_incapacidad AS VARCHAR(50)) " &
         "           OR H.SECUENCIAL_KACTUS = CAST(C.numero_incapacidad AS VARCHAR(50))) " &
         ")"
-
-        ' Si hay búsqueda activa, aplicar los mismos filtros
         If txtBusNumRad.Text.Trim() <> "" OrElse
            txtBusNumIdent.Text.Trim() <> "" OrElse
            txtBusFecIni.Text.Trim() <> "" OrElse
            txtBusFecFF.Text.Trim() <> "" Then
-
             Dim nit As String = ""
             Dim sqlNit As String = "SELECT TOP 1 NIT FROM " & database & "..HISTORIAL_HUSI"
             Dim dsNit As DataSet = cls.CrearDS(sqlNit)
-
             If dsNit.Tables(0).Rows.Count > 0 Then
                 nit = dsNit.Tables(0).Rows(0)("NIT").ToString()
             End If
-
             whereConditions.Add("C.NIT = '" & nit & "'")
-
             If txtBusNumRad.Text.Trim() <> "" Then
                 whereConditions.Add("C.SECUENCIAL_INCAPACIDAD = '" & txtBusNumRad.Text.Trim() & "'")
             End If
-
             If txtBusNumIdent.Text.Trim() <> "" Then
                 whereConditions.Add("C.NUMERO_IDENTIFICACION = '" & txtBusNumIdent.Text.Trim() & "'")
             End If
-
             If txtBusFecIni.Text.Trim() <> "" Then
                 whereConditions.Add("CONVERT(date, C.FECHA_ACUMULA) = '" & txtBusFecIni.Text.Trim() & "'")
             End If
-
             If txtBusFecFF.Text.Trim() <> "" Then
                 whereConditions.Add("C.CONCEPTO = '" & txtBusFecFF.Text.Trim() & "'")
             End If
-
             If whereConditions.Count > 0 Then
                 sql &= " AND " & String.Join(" AND ", whereConditions)
             End If
-
             sql &= " ORDER BY C.fecha_acumula ASC"
         Else
             sql &= " ORDER BY C.fecha_acumula DESC"
         End If
-
         Return sql
     End Function
-
 #End Region
-
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
         Try
@@ -691,7 +601,6 @@ Public Class ContabilidadSinAplicar
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub OcultarControles(ByVal controls As System.Web.UI.ControlCollection, ByVal prefijos As String())
         For Each ctrl As System.Web.UI.Control In controls
             If ctrl.ID IsNot Nothing Then
@@ -702,14 +611,12 @@ Public Class ContabilidadSinAplicar
                     End If
                 Next
             End If
-
             If ctrl.HasControls() Then
                 OcultarControles(ctrl.Controls, prefijos)
             End If
         Next
     End Sub
 #End Region
-
 #Region "Control Error - Advertencia"
     Private Sub reportarError(ByVal pi_sError As String)
         Try
@@ -722,7 +629,6 @@ Public Class ContabilidadSinAplicar
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarError()
         Try
             Me.lblError.Visible = False
@@ -733,7 +639,6 @@ Public Class ContabilidadSinAplicar
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje
@@ -745,7 +650,6 @@ Public Class ContabilidadSinAplicar
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarAdvertencia()
         Try
             Me.lblAdvertencia.Visible = False

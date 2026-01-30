@@ -848,7 +848,6 @@ Public Class RegistrarIncapacidades
                         Dim fechaCobro As DateTime
                         Dim fechaPago As DateTime
                         Dim formatos() As String = {"dd/MM/yyyy", "yyyy-MM-dd"}
-
                         If Not DateTime.TryParseExact(Me.txtFechaCobro.Text.Trim(),
                                       formatos,
                                       Globalization.CultureInfo.InvariantCulture,
@@ -857,7 +856,6 @@ Public Class RegistrarIncapacidades
                             reportarError("Formato inválido en Fecha Cobro: " & Me.txtFechaCobro.Text)
                             Exit Sub
                         End If
-
                         If Not DateTime.TryParseExact(Me.txtFechaPagoLis.Text.Trim(),
                                       formatos,
                                       Globalization.CultureInfo.InvariantCulture,

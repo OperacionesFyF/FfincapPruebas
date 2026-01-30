@@ -1,10 +1,8 @@
 ﻿Imports System.Data.SqlClient
 Imports System.Globalization
 Imports ClosedXML.Excel
-
 Public Class ListadoTesoria
     Inherits System.Web.UI.Page
-
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
@@ -14,7 +12,6 @@ Public Class ListadoTesoria
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
 #End Region
-
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
@@ -133,7 +130,6 @@ Public Class ListadoTesoria
             If String.IsNullOrEmpty(ddlEPS.SelectedValue) OrElse ddlEPS.SelectedValue = "" Then
                 Return
             End If
-
             If String.IsNullOrEmpty(ddlEMPRESA.SelectedValue) OrElse ddlEMPRESA.SelectedValue = "" Then
                 Return
             End If

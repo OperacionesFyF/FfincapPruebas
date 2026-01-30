@@ -13,7 +13,6 @@ Public Class DescuadreCaja
             inicializarAdvertencia()
             inicializarError()
             inicializarExito()
-
             If Not IsPostBack Then
                 cargarListadoConTabs()
             End If
@@ -246,10 +245,8 @@ Public Class DescuadreCaja
                     If fechaAcumula Is Nothing OrElse IsDBNull(fechaAcumula) Then
                         fechaAcumula = DBNull.Value
                     End If
-
                     valorContabilidad = 0
                 End If
-                ' --- Determinar estado final ---
                 Dim estadoFinal As String = If(IsDBNull(dr("ESTADO_FINAL_PROCESO")), String.Empty, dr("ESTADO_FINAL_PROCESO").ToString())
                 Dim estadoCargueInicial As String = If(IsDBNull(dr("ESTADO_CARGUE_INICIAL")), String.Empty, dr("ESTADO_CARGUE_INICIAL").ToString())
                 Dim origen As String = "NUEVO"
@@ -275,28 +272,28 @@ Public Class DescuadreCaja
                         estadoFinal = "PAGADA"
                     End If
                     Dim queryInsert As String = "
-                INSERT INTO HISTORIAL_HUSI
-                (EPS, ANO_RECEPCION, NO_RADICACION, SECUENCIAL_KACTUS, NO_IDENTIFICACION, 
-                 APELLIDOS_NOMBRES, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, 
-                 DIAS_INCAPACIDAD, NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, 
-                 VALOR_HUSI, VALOR_AJUSTE, DIAS_RECONOCIDOS, VALOR_APROBADO, 
-                 FECHA_PAGO_CONTABILIZACIÓN, RC_HUSI, DIF_VALOR_EPS_HUSI, 
-                 VALOR_DIFERENCIA_EPS_CONTABILIDAD, ESTADO_FINAL_PROCESO, 
-                 ESTADO_CARGUE_INICIAL, PERIODO_PLANTILLA, OBSERVACIONES, 
-                 NIT, VALOR_CONTABILIDAD, DIAS_CONTABILIDAD, 
-                 DIFERENCIA_HUSI_CONTABILIDAD, FECHA_ACUMULA, 
-                 FECHA_AJUSTE_CONTABILIDAD, ORIGEN)
-                VALUES
-                (@EPS, @ANO_RECEPCION, @NO_RADICACION, @SECUENCIAL_KACTUS, @NO_IDENTIFICACION, 
-                 @APELLIDOS_NOMBRES, @FECHA_INICIO_INCAPACIDAD, @FECHA_FIN_INCAPACIDAD, 
-                 @DIAS_INCAPACIDAD, @NO_INCAPACIDAD, @TIPO_INCAPACIDAD, @CONTINGENCIA, 
-                 @VALOR_HUSI, @VALOR_AJUSTE, @DIAS_RECONOCIDOS, @VALOR_APROBADO, 
-                 @FECHA_PAGO_CONTABILIZACIÓN, @RC_HUSI, @DIF_VALOR_EPS_HUSI, 
-                 @VALOR_DIFERENCIA_EPS_CONTABILIDAD, @ESTADO_FINAL_PROCESO, 
-                 @ESTADO_CARGUE_INICIAL, @PERIODO_PLANTILLA, @OBSERVACIONES, 
-                 @NIT, @VALOR_CONTABILIDAD, @DIAS_CONTABILIDAD, 
-                 @DIFERENCIA_HUSI_CONTABILIDAD, @FECHA_ACUMULA, 
-                 @FECHA_AJUSTE_CONTABILIDAD, @ORIGEN)"
+                                INSERT INTO HISTORIAL_HUSI
+                                (EPS, ANO_RECEPCION, NO_RADICACION, SECUENCIAL_KACTUS, NO_IDENTIFICACION, 
+                                 APELLIDOS_NOMBRES, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, 
+                                 DIAS_INCAPACIDAD, NO_INCAPACIDAD, TIPO_INCAPACIDAD, CONTINGENCIA, 
+                                 VALOR_HUSI, VALOR_AJUSTE, DIAS_RECONOCIDOS, VALOR_APROBADO, 
+                                 FECHA_PAGO_CONTABILIZACIÓN, RC_HUSI, DIF_VALOR_EPS_HUSI, 
+                                 VALOR_DIFERENCIA_EPS_CONTABILIDAD, ESTADO_FINAL_PROCESO, 
+                                 ESTADO_CARGUE_INICIAL, PERIODO_PLANTILLA, OBSERVACIONES, 
+                                 NIT, VALOR_CONTABILIDAD, DIAS_CONTABILIDAD, 
+                                 DIFERENCIA_HUSI_CONTABILIDAD, FECHA_ACUMULA, 
+                                 FECHA_AJUSTE_CONTABILIDAD, ORIGEN)
+                                VALUES
+                                (@EPS, @ANO_RECEPCION, @NO_RADICACION, @SECUENCIAL_KACTUS, @NO_IDENTIFICACION, 
+                                 @APELLIDOS_NOMBRES, @FECHA_INICIO_INCAPACIDAD, @FECHA_FIN_INCAPACIDAD, 
+                                 @DIAS_INCAPACIDAD, @NO_INCAPACIDAD, @TIPO_INCAPACIDAD, @CONTINGENCIA, 
+                                 @VALOR_HUSI, @VALOR_AJUSTE, @DIAS_RECONOCIDOS, @VALOR_APROBADO, 
+                                 @FECHA_PAGO_CONTABILIZACIÓN, @RC_HUSI, @DIF_VALOR_EPS_HUSI, 
+                                 @VALOR_DIFERENCIA_EPS_CONTABILIDAD, @ESTADO_FINAL_PROCESO, 
+                                 @ESTADO_CARGUE_INICIAL, @PERIODO_PLANTILLA, @OBSERVACIONES, 
+                                 @NIT, @VALOR_CONTABILIDAD, @DIAS_CONTABILIDAD, 
+                                 @DIFERENCIA_HUSI_CONTABILIDAD, @FECHA_ACUMULA, 
+                                 @FECHA_AJUSTE_CONTABILIDAD, @ORIGEN)"
                     Using cmdInsert As New SqlCommand(queryInsert, cn)
                         cmdInsert.Parameters.AddWithValue("@EPS", dr("EPS"))
                         cmdInsert.Parameters.AddWithValue("@ANO_RECEPCION", dr("ANO_RECEPCION"))
@@ -351,7 +348,6 @@ Public Class DescuadreCaja
                     End If
                     ScriptManager.RegisterStartupScript(Me, Me.GetType(), "ok", "alert('Registro insertado correctamente en HISTORIAL_HUSI');", True)
                 Else
-                    ' El registro ya existe - aquí sabemos que ya se confirmó si era necesario
                     If esGasto OrElse esSinContabilizacion Then
                         Dim queryUpdate As String = "
                     UPDATE HISTORIAL_HUSI SET
@@ -488,7 +484,6 @@ Public Class DescuadreCaja
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje

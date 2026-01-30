@@ -13,6 +13,12 @@
           background-color: rgba(0, 0, 0, 0.7);
           z-index: 1000;
         }
+        .nowrap-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px; 
+        }
         .modal-content {
           background-color: #fff;
           position: absolute;
@@ -48,7 +54,7 @@
         <tr>
             <td align="center"> 
                 <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="ID,NO_RADICACION" 
-                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="15" Width="50%" AllowPaging="True" 
+                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="12" Width="50%" AllowPaging="True" 
                     OnPageIndexChanging="grdConfi_PageIndexChanging">
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
@@ -99,12 +105,12 @@
                         </asp:BoundField>
                         <asp:BoundField DataField="RC_NO_COMPROBANTE_PAGO" HeaderText="Comprobante pago">
                             <HeaderStyle HorizontalAlign="Center" />
-                            <ItemStyle HorizontalAlign="Center" />
+                            <ItemStyle HorizontalAlign="Center"  />
                         </asp:BoundField>
-                        <asp:BoundField DataField="ESTADO_CARGA" HeaderText="Estado carga">
-                            <HeaderStyle HorizontalAlign="Center" />
-                            <ItemStyle HorizontalAlign="Center" />
-                        </asp:BoundField>
+                   <asp:BoundField DataField="ESTADO_CARGA" HeaderText="Estado carga">
+                    <HeaderStyle HorizontalAlign="Center" />
+                    <ItemStyle HorizontalAlign="Center" CssClass="nowrap-text" />
+                </asp:BoundField>
                         <asp:TemplateField HeaderText="Selec">
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttCorregirFechas" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 

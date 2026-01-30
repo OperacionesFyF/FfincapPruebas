@@ -4,17 +4,13 @@ Imports Azure.Storage.Files.Shares
 Public Class ListadoIncapacidadesTotales
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
-
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
-
-
 #End Region
 #Region "Acciones Forma"
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Request.QueryString("vistaPDF") = "true" Then
             MostrarPdfDesdeAzure()
@@ -34,7 +30,6 @@ Public Class ListadoIncapacidadesTotales
             reportarError(ex.Message)
         End Try
     End Sub
-
 #End Region
 #Region "Acciones objetos"
     Private Sub CargarEstados()
@@ -50,8 +45,6 @@ Public Class ListadoIncapacidadesTotales
         End Using
         ddlEstados.Items.Insert(0, New ListItem("Estado", ""))
     End Sub
-
-
     Private Sub CargarEPS()
         Using con As New SqlConnection(connectionString)
             Dim sql As String = "SELECT NOMBRE_EPS FROM EPSS"
@@ -65,7 +58,6 @@ Public Class ListadoIncapacidadesTotales
         End Using
         ddlEPS.Items.Insert(0, New ListItem("EPS", ""))
     End Sub
-
     Private Sub CargarOrigen()
         Using con As New SqlConnection(connectionString)
 
@@ -123,7 +115,6 @@ Public Class ListadoIncapacidadesTotales
             Else
                 Response.Write("<script>alert('El archivo PDF no se encontró.'); window.close();</script>")
             End If
-
         Catch ex As Exception
             Response.Write("<script>alert('Error al mostrar el PDF: " & ex.Message.Replace("'", "\'") & "'); window.close();</script>")
         End Try
@@ -132,7 +123,6 @@ Public Class ListadoIncapacidadesTotales
         Try
             Dim boton As ImageButton = CType(sender, ImageButton)
             Dim fila As GridViewRow = CType(boton.NamingContainer, GridViewRow)
-
             If fila.RowIndex < 0 OrElse grdConfi.DataKeys Is Nothing OrElse grdConfi.DataKeys.Count <= fila.RowIndex Then
                 Throw New Exception("No se pudo obtener la fila seleccionada o los DataKeys.")
             End If
@@ -142,16 +132,12 @@ Public Class ListadoIncapacidadesTotales
                 reportarAdvertencia("No se encontró la empresa.")
                 Exit Sub
             End If
-
             Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
-
             Dim numeroRadicacion As String = fila.Cells(2).Text.Trim()
             Dim numeroIdent As String = fila.Cells(3).Text.Trim()
-
             If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroRadicacion) OrElse String.IsNullOrEmpty(numeroIdent) Then
                 Throw New Exception("Los valores NIT, NUM_RADICACION o NUMERO_IDENTIFICACION están vacíos o nulos.")
             End If
-
             Dim url As String = $"{Request.Url.AbsolutePath}?vistaPDF=true&nit={nit}&numeroIdent={numeroIdent}&radicacion={numeroRadicacion}"
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirPDF", $"window.open('{url}', '_blank');", True)
 
@@ -173,10 +159,8 @@ Public Class ListadoIncapacidadesTotales
             reportarError(ex.Message)
         End Try
     End Sub
-
 #End Region
 #Region "Funciones usuario"
-
     Protected Sub grdConfi_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
             Try
@@ -196,7 +180,6 @@ Public Class ListadoIncapacidadesTotales
                 Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
                 Dim btnUnirYDescargarPdfs As ImageButton = CType(e.Row.FindControl("UnirYDescargarPdfs"), ImageButton)
                 If btnUnirYDescargarPdfs IsNot Nothing Then
-
                     Try
                         btnUnirYDescargarPdfs.Visible = fileClient.Exists()
                     Catch ex As Exception
@@ -207,7 +190,6 @@ Public Class ListadoIncapacidadesTotales
             End Try
         End If
     End Sub
-
     Private Sub ConfigurarColumnaCondicional(ByRef query As String, ByVal nit As String)
         If nit = "860015536" Then
             query = query.Replace("R.NIT,", "R.TXTMEDTELCTO AS VALOR_DINAMICO,")
@@ -215,7 +197,6 @@ Public Class ListadoIncapacidadesTotales
             query = query.Replace("R.NIT,", "R.NIT AS VALOR_DINAMICO,")
         End If
     End Sub
-
     Private Sub cargarListado()
         Try
             Using conn As New SqlConnection(connectionString)
@@ -230,24 +211,19 @@ Public Class ListadoIncapacidadesTotales
                     cmd.Parameters.AddWithValue("@NombreEPS", DBNull.Value)
                     cmd.Parameters.AddWithValue("@TipoContingencia", DBNull.Value)
                     cmd.Parameters.AddWithValue("@OrigenEnfermedad", DBNull.Value)
-
                     Dim adapter As New SqlDataAdapter(cmd)
                     ds = New DataSet()
                     adapter.Fill(ds)
-
                     If ds.Tables(0).Rows.Count = 0 Then
                         reportarAdvertencia("No existen radicaciones registradas.")
                         Exit Sub
                     End If
-
                     grdConfi.DataSource = ds
                     grdConfi.DataBind()
-
                     Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
                     ConfigurarEncabezadoDinamico(nit)
                 End Using
             End Using
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -257,45 +233,37 @@ Public Class ListadoIncapacidadesTotales
             Using conn As New SqlConnection(connectionString)
                 Using cmd As New SqlCommand(database & "..SP_ListadoTotal", conn)
                     cmd.CommandType = CommandType.StoredProcedure
-
                     cmd.Parameters.AddWithValue("@CODEMP", Session("empresa"))
-
                     If Me.txtBusNumRad.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@NumeroRadicacion", Me.txtBusNumRad.Text.Trim())
                     Else
                         cmd.Parameters.AddWithValue("@NumeroRadicacion", DBNull.Value)
                     End If
-
                     If Me.txtBusNumIdent.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@NumeroIdentificacion", Me.txtBusNumIdent.Text.Trim())
                     Else
                         cmd.Parameters.AddWithValue("@NumeroIdentificacion", DBNull.Value)
                     End If
-
                     If Me.txtBusFecIni.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@FechaInicioIncapacidad", Convert.ToDateTime(Me.txtBusFecIni.Text.Trim()))
                     Else
                         cmd.Parameters.AddWithValue("@FechaInicioIncapacidad", DBNull.Value)
                     End If
-
                     If Me.txtBusFecFF.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@FechaRecepcion", Convert.ToDateTime(Me.txtBusFecFF.Text.Trim()))
                     Else
                         cmd.Parameters.AddWithValue("@FechaRecepcion", DBNull.Value)
                     End If
-
                     If ddlEstados.SelectedValue <> "" Then
                         cmd.Parameters.AddWithValue("@EstadoIncapacidad", Convert.ToInt32(ddlEstados.SelectedValue))
                     Else
                         cmd.Parameters.AddWithValue("@EstadoIncapacidad", DBNull.Value)
                     End If
-
                     If ddlEPS.SelectedValue <> "" Then
                         cmd.Parameters.AddWithValue("@NombreEPS", ddlEPS.SelectedValue)
                     Else
                         cmd.Parameters.AddWithValue("@NombreEPS", DBNull.Value)
                     End If
-
                     If ddlOrigen.SelectedValue <> "" Then
                         cmd.Parameters.AddWithValue("@TipoContingencia", Convert.ToInt32(ddlOrigen.SelectedValue))
                         cmd.Parameters.AddWithValue("@OrigenEnfermedad", Convert.ToInt32(ddlOrigen.SelectedValue))
@@ -303,24 +271,19 @@ Public Class ListadoIncapacidadesTotales
                         cmd.Parameters.AddWithValue("@TipoContingencia", DBNull.Value)
                         cmd.Parameters.AddWithValue("@OrigenEnfermedad", DBNull.Value)
                     End If
-
                     Dim adapter As New SqlDataAdapter(cmd)
                     ds = New DataSet()
                     adapter.Fill(ds)
-
                     If ds.Tables(0).Rows.Count = 0 Then
                         reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
                         Exit Sub
                     End If
-
                     Me.grdConfi.DataSource = ds
                     Me.grdConfi.DataBind()
-
                     Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
                     ConfigurarEncabezadoDinamico(nit)
                 End Using
             End Using
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -339,23 +302,18 @@ Public Class ListadoIncapacidadesTotales
     End Sub
     Protected Sub btnLimpiar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnLimpiar.Click
         Try
-
             txtBusNumRad.Text = String.Empty
             txtBusNumIdent.Text = String.Empty
             txtBusFecIni.Text = String.Empty
             txtBusFecFF.Text = String.Empty
-
             If ddlEstados.Items.Count > 0 Then ddlEstados.SelectedIndex = 0
             If ddlEPS.Items.Count > 0 Then ddlEPS.SelectedIndex = 0
             If ddlOrigen.Items.Count > 0 Then ddlOrigen.SelectedIndex = 0
-
             cargarListado()
-
         Catch ex As Exception
             reportarError("Error al limpiar filtros: " & ex.Message)
         End Try
     End Sub
-
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
@@ -397,7 +355,6 @@ Public Class ListadoIncapacidadesTotales
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarError()
         Try
             Me.lblError.Visible = False
@@ -408,7 +365,6 @@ Public Class ListadoIncapacidadesTotales
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje
@@ -420,7 +376,6 @@ Public Class ListadoIncapacidadesTotales
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarAdvertencia()
         Try
             Me.lblAdvertencia.Visible = False
@@ -431,7 +386,6 @@ Public Class ListadoIncapacidadesTotales
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub reportarExito(ByVal pi_sMensaje As String)
         Try
             Me.lblExito.Text = pi_sMensaje
@@ -443,7 +397,6 @@ Public Class ListadoIncapacidadesTotales
             Me.imgExito.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarExito()
         Try
             Me.lblExito.Visible = False
@@ -454,6 +407,5 @@ Public Class ListadoIncapacidadesTotales
             Me.imgExito.Visible = True
         End Try
     End Sub
-
 #End Region
 End Class

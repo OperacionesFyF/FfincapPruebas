@@ -8,7 +8,6 @@ Imports Azure.Storage.Files.Shares.Models
 Imports ClosedXML.Excel
 Imports iText.Kernel.Pdf
 Imports iText.Kernel.Utils
-
 Public Class GestionarFormWeb
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -21,10 +20,8 @@ Public Class GestionarFormWeb
     Dim correo As New Correo
     Dim database As String = ConfigurationManager.ConnectionStrings("databaseAzure").ConnectionString
     Dim databaseo As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
-
     Private Const AZURE_CONNECTION_STRING As String =
     "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-
 #End Region
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As EventArgs) Handles Me.Load
         If Not IsPostBack Then
@@ -44,55 +41,41 @@ Public Class GestionarFormWeb
             If String.IsNullOrWhiteSpace(txtFecDesde.Text) OrElse String.IsNullOrWhiteSpace(txtFecHasta.Text) Then
                 Throw New Exception("Debe ingresar un rango de fechas válido.")
             End If
-
             Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
             Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
-
             Dim parametros As New List(Of SqlParameter)()
             parametros.Add(New SqlParameter("@CODEMP", Session("empresa").ToString()))
             parametros.Add(New SqlParameter("@FechaInicio", fechaIniSelec))
             parametros.Add(New SqlParameter("@FechaFin", fechaFinSelec))
             parametros.Add(New SqlParameter("@Usuario", Session("usuario").ToString()))
-
-
             ds = cls.EjecutarSPConResultado("SP_GestionarHusi", parametros)
-
             If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                 Dim stats As DataRow = ds.Tables(0).Rows(0)
-
                 Dim registrosEliminados As Integer = CInt(stats("RegistrosEliminados"))
                 Dim registrosInsertados As Integer = CInt(stats("RegistrosInsertados"))
                 Dim registrosYaExistian As Integer = CInt(stats("RegistrosYaExistian"))
                 Dim registrosDuplicados As Integer = CInt(stats("RegistrosDuplicados"))
                 Dim registrosEmpleadoNoExiste As Integer = CInt(stats("RegistrosEmpleadoNoExiste"))
-
                 Dim mensaje As New System.Text.StringBuilder()
-
                 If registrosEliminados > 0 Then
                     mensaje.AppendLine($" Se eliminaron {registrosEliminados} registros fuera del rango de fechas.")
                 End If
-
                 If registrosInsertados > 0 Then
                     mensaje.AppendLine($" {registrosInsertados} registros insertados correctamente.")
                 End If
-
                 If registrosYaExistian > 0 Then
                     mensaje.AppendLine($"{registrosYaExistian} registros ya existían.")
                 End If
-
                 If registrosDuplicados > 0 Then
                     mensaje.AppendLine($" {registrosDuplicados} registros duplicados.")
                 End If
-
                 If registrosEmpleadoNoExiste > 0 Then
                     mensaje.AppendLine($"{registrosEmpleadoNoExiste} registros con empleado no existente.")
                 End If
-
                 If mensaje.Length > 0 Then
                     reportarExito(mensaje.ToString())
                 End If
             End If
-
             If ds.Tables.Count > 1 Then
                 Dim dtResultado As DataTable = ds.Tables(1)
 
@@ -100,7 +83,6 @@ Public Class GestionarFormWeb
                     reportarError("No se encontraron registros.")
                     Exit Sub
                 End If
-
                 GridView1.DataSource = dtResultado
                 GridView1.DataBind()
                 Session("DatosGrid") = dtResultado
@@ -235,7 +217,6 @@ Public Class GestionarFormWeb
     Protected Sub btnActualizarModal_Click(sender As Object, e As EventArgs)
         Try
             Dim parametros As New List(Of SqlParameter)()
-
             parametros.Add(New SqlParameter("@NO_RADICACION", hfNoRadicacion.Value))
             parametros.Add(New SqlParameter("@NIT", txtModalNIT.Text.Trim()))
             parametros.Add(New SqlParameter("@NUMERO_IDENTIFICACION", txtIDENTIFICACION.Text.Trim()))
@@ -243,18 +224,15 @@ Public Class GestionarFormWeb
             parametros.Add(New SqlParameter("@OBSERV", If(String.IsNullOrWhiteSpace(txtObservacionfyf.Text), "", txtObservacionfyf.Text.Trim())))
             parametros.Add(New SqlParameter("@TXTMEDRM", If(String.IsNullOrWhiteSpace(txtTXTMEDRM.Text), "", txtTXTMEDRM.Text.Trim())))
             parametros.Add(New SqlParameter("@USUARIO_CARGA", Session("usuario").ToString()))
-
             parametros.Add(New SqlParameter("@FECHA_RECEPCION", SqlDbType.Date) With {.Value = ParseFechaSeguro(txtFECHA_RECEPCION.Text)})
             parametros.Add(New SqlParameter("@FECHA_INICIO_INCAPACIDAD", SqlDbType.Date) With {.Value = ParseFechaSeguro(txtModalFechaIni.Text)})
             parametros.Add(New SqlParameter("@FECHA_FIN_INCAPACIDAD", SqlDbType.Date) With {.Value = ParseFechaSeguro(txtModalFechaFin.Text)})
             parametros.Add(New SqlParameter("@FECCAU", SqlDbType.Date) With {.Value = ParseFechaSeguro(txtFECCAU.Text)})
-
             parametros.Add(New SqlParameter("@DIAS_INCAPACIDAD", If(String.IsNullOrWhiteSpace(txtModalDias.Text), 0, CInt(txtModalDias.Text))))
             parametros.Add(New SqlParameter("@ORIGEN_ENFERMEDAD", If(String.IsNullOrWhiteSpace(txtORIGEN_ENFERMEDAD.Text), 0, CInt(txtORIGEN_ENFERMEDAD.Text))))
             parametros.Add(New SqlParameter("@TIPO_CONTINGENCIA", If(String.IsNullOrWhiteSpace(txtTIPO_CONTINGENCIA.Text), 0, CInt(txtTIPO_CONTINGENCIA.Text))))
             parametros.Add(New SqlParameter("@TIPO_ATENCION", If(String.IsNullOrWhiteSpace(txtTIPO_ATENCION.Text), 0, CInt(txtTIPO_ATENCION.Text))))
             parametros.Add(New SqlParameter("@TRAMITE", If(String.IsNullOrWhiteSpace(txtTRAMITE.Text), 0, CInt(txtTRAMITE.Text))))
-
             parametros.Add(New SqlParameter("@CODEPS", If(String.IsNullOrWhiteSpace(txtCODEPS.Text), "", txtCODEPS.Text.Trim())))
             parametros.Add(New SqlParameter("@FECHA_CAUSACION", SqlDbType.DateTime) With {.Value = ParseFechaSeguro(txtFECCAU.Text)})
             parametros.Add(New SqlParameter("@FEC_RADICACION_SIST", SqlDbType.DateTime) With {.Value = ParseFechaSeguro(txtFEC_RADICACION_SIST.Text)})
@@ -264,27 +242,18 @@ Public Class GestionarFormWeb
             parametros.Add(New SqlParameter("@DOC_FOTO_CEDULA", If(String.IsNullOrWhiteSpace(txtDOC_FOTO_CEDULA.Text), "", txtDOC_FOTO_CEDULA.Text.Trim())))
             parametros.Add(New SqlParameter("@DOC_REG_CIV_NACIMIENTO", If(String.IsNullOrWhiteSpace(txtDOC_REG_CIV_NACIMIENTO.Text), "", txtDOC_REG_CIV_NACIMIENTO.Text.Trim())))
             parametros.Add(New SqlParameter("@DOC_FURIPS", If(String.IsNullOrWhiteSpace(txtDOC_FURIPS.Text), "", txtDOC_FURIPS.Text.Trim())))
-
             Dim dsResultado = cls.EjecutarSPConResultado("SP_ActualizarRegistroCarga", parametros)
-
             If dsResultado.Tables.Count > 0 AndAlso dsResultado.Tables(0).Rows.Count > 0 Then
                 Dim resultado As DataRow = dsResultado.Tables(0).Rows(0)
                 Dim exito As Boolean = CBool(resultado("Exito"))
                 Dim mensaje As String = resultado("Mensaje").ToString()
-
                 If exito Then
-
                     Dim script As String = String.Format(
                     "document.getElementById('modalEditar').classList.remove('show'); " &
                     "alert(' {0}');",
-                    mensaje.Replace("'", "\'"))
-
+                   mensaje.Replace("'", "\'"))
                     ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alertaExito", script, True)
-
-
                     CargarGridFormularios(CDate(txtFecDesde.Text), CDate(txtFecHasta.Text), txtModalNIT.Text)
-
-
                     RegistrarLog($"Registro actualizado exitosamente: {hfNoRadicacion.Value} - {txtIDENTIFICACION.Text}",
                        "INFO",
                        Session("usuario").ToString(),
@@ -295,9 +264,7 @@ Public Class GestionarFormWeb
                     Dim script As String = String.Format(
                     "alert(' Error: {0}');",
                     mensaje.Replace("'", "\'"))
-
                     ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alertaError", script, True)
-
                     RegistrarLog($"Error al actualizar {hfNoRadicacion.Value}: {mensaje}",
                        "ERROR",
                        Session("usuario").ToString(),
@@ -308,15 +275,10 @@ Public Class GestionarFormWeb
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alertaNoRespuesta",
                 "alert(' No se obtuvo respuesta del procedimiento almacenado');", True)
             End If
-
         Catch ex As Exception
-
             Dim mensajeError As String = ex.Message.Replace("'", "\'").Replace(vbCrLf, " ").Replace(vbLf, " ")
             Dim script As String = String.Format("alert(' Error al actualizar registro: {0}');", mensajeError)
-
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alertaExcepcion", script, True)
-
-
             RegistrarLog($"Error crítico en btnActualizarModal_Click: {ex.Message} | StackTrace: {ex.StackTrace}",
                "ERROR",
                Session("usuario").ToString(),
@@ -408,10 +370,8 @@ Public Class GestionarFormWeb
                     resultadoCargados.Add(numRadicacion & " (" & numIdenti & ")")
                 End If
             Next
-
             Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
             Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
-
             sql = $"SELECT * FROM RADICACIONES_RESULTADO_CARGA WHERE  NIT='{nit}' AND FECHA_RECEPCION BETWEEN '{fechaIniSelec}' AND '{fechaFinSelec}' ORDER BY NO_RADICACION ASC "
             ds = cls.CrearDS(sql)
             GridView1.DataSource = If(ds.Tables(0).Rows.Count > 0, ds, Nothing)
@@ -431,7 +391,6 @@ Public Class GestionarFormWeb
         If String.IsNullOrWhiteSpace(texto) Then
             Return DBNull.Value
         End If
-
         Dim fecha As Date
         If Date.TryParseExact(texto.Trim(), "yyyy-MM-dd", Globalization.CultureInfo.InvariantCulture,
                           Globalization.DateTimeStyles.None, fecha) Then
@@ -454,16 +413,13 @@ Public Class GestionarFormWeb
         Dim remoteDir As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
         Dim share = New ShareClient(AZURE_CONNECTION_STRING, shareName)
         Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
-
         If Not dirClient.Exists().Value Then
             lblMensaje.Text = $"No existe la carpeta: {remoteDir} en el File Share."
             lblMensaje.ForeColor = System.Drawing.Color.Red
             Exit Sub
         End If
-
         Dim pdfStreams As New List(Of MemoryStream)
         Dim archivosProblematicos As New List(Of String)
-
         For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
             If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
                 Dim fileClient = dirClient.GetFileClient(item.Name)
@@ -474,7 +430,6 @@ Public Class GestionarFormWeb
                             stream.CopyTo(tmpStream)
                         End Using
                         tmpStream.Position = 0
-
                         Dim unlockedBytes As Byte()
                         Try
                             unlockedBytes = DesbloquearPdfParaFusion(tmpStream.ToArray(), numeroIdent, item.Name)
@@ -493,7 +448,6 @@ Public Class GestionarFormWeb
                 End Try
             End If
         Next
-
         If pdfStreams.Count = 0 Then
             Dim mensaje As String = "No se encontraron archivos PDF válidos para unir."
             If archivosProblematicos.Count > 0 Then
@@ -503,20 +457,16 @@ Public Class GestionarFormWeb
             lblMensaje.ForeColor = System.Drawing.Color.Red
             Exit Sub
         End If
-
         Using mergedStream As New MemoryStream()
             Dim pdfWriter As New iText.Kernel.Pdf.PdfWriter(mergedStream)
             pdfWriter.SetCloseStream(False)
-
             Using mergedDoc As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
                 Dim pdfMerger As New iText.Kernel.Utils.PdfMerger(mergedDoc)
                 Dim pdfsProcesados As Integer = 0
-
                 For Each msStream In pdfStreams
                     Try
                         msStream.Position = 0
                         Dim reader As New iText.Kernel.Pdf.PdfReader(msStream)
-
                         Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(reader)
                             pdfMerger.Merge(pdfDoc, 1, pdfDoc.GetNumberOfPages())
                             pdfsProcesados += 1
@@ -527,17 +477,14 @@ Public Class GestionarFormWeb
                         Continue For
                     End Try
                 Next
-
                 If pdfsProcesados = 0 Then
                     lblMensaje.Text = "Error: No se pudo fusionar ningún PDF."
                     lblMensaje.ForeColor = System.Drawing.Color.Red
                     Exit Sub
                 End If
             End Using
-
             mergedStream.Position = 0
             Dim mergedName = $"{numRadicacion}.pdf"
-
             Response.Clear()
             Response.ContentType = "application/pdf"
             Response.AddHeader("Content-Disposition", $"attachment; filename={mergedName}")
@@ -545,13 +492,11 @@ Public Class GestionarFormWeb
             Response.Flush()
             Response.End()
         End Using
-
         If archivosProblematicos.Count > 0 Then
             RegistrarLog($"PDFs fusionados con advertencias. Archivos omitidos: {String.Join(", ", archivosProblematicos)}",
                    "WARNING", Session("usuario"), "UnirPDFs", numRadicacion)
         End If
     End Sub
-
     Private Function DesbloquearPdfParaFusion(pdfBytes As Byte(), password As String, nombreArchivo As String) As Byte()
         Try
             Using msTest As New MemoryStream(pdfBytes)
@@ -564,17 +509,14 @@ Public Class GestionarFormWeb
             End Using
         Catch
         End Try
-
         Try
             Using msInput As New MemoryStream(pdfBytes)
                 Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
                 readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(password))
-
                 Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
                     Using msOutput As New MemoryStream()
                         Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
                             pdfWriter.SetCloseStream(False)
-
                             Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
                                 Dim numPages = pdfDoc.GetNumberOfPages()
                                 For i = 1 To numPages
@@ -583,7 +525,6 @@ Public Class GestionarFormWeb
                                 Next
                             End Using
                         End Using
-
                         Return msOutput.ToArray()
                     End Using
                 End Using
@@ -597,14 +538,11 @@ Public Class GestionarFormWeb
                 Dim inputDoc = PdfSharp.Pdf.IO.PdfReader.Open(msInput,
                 password,
                 PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
-
                 Using msOutput As New MemoryStream()
                     Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
-
                     For i = 0 To inputDoc.PageCount - 1
                         outputDoc.AddPage(inputDoc.Pages(i))
                     Next
-
                     outputDoc.Save(msOutput, False)
                     Return msOutput.ToArray()
                 End Using
@@ -613,12 +551,10 @@ Public Class GestionarFormWeb
             RegistrarLog($"Método 3 (PdfSharp) falló para {nombreArchivo}: {ex.Message}",
                    "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
-
         Try
             Using msInput As New MemoryStream(pdfBytes)
                 Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
                 readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(""))
-
                 Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
                     Using msOutput As New MemoryStream()
                         Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
@@ -634,17 +570,14 @@ Public Class GestionarFormWeb
             RegistrarLog($"Método 4 falló para {nombreArchivo}: {ex.Message}",
                    "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
-
         Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible")
     End Function
-
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
         Try
             Dim sql As String = "SELECT NIT FROM [" & databaseo & "]..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             Dim ds As DataSet = cls.CrearDS(sql)
             Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
             Dim fechaIniSelec As String = CDate(Me.txtFecDesde.Text).ToString("yyyy-MM-dd")
-
             sql = $"SELECT 
             R.NO_RADICACION,
             R.NIT,
@@ -682,13 +615,11 @@ Public Class GestionarFormWeb
             [{databaseo}]..TRAMITES I ON R.TRAMITE = I.TRAMITE
             WHERE
             R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.NIT = '{nit}'"
-
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros para exportar.")
                 Return
             End If
-
             Dim wb As New ClosedXML.Excel.XLWorkbook()
             Dim ws = wb.Worksheets.Add("Incapacidades_gestionadas")
             ws.Cell(1, 1).InsertTable(ds.Tables(0), False)
@@ -697,7 +628,6 @@ Public Class GestionarFormWeb
             Dim carpetaTemporal = Path.GetDirectoryName(filePath)
             If Not Directory.Exists(carpetaTemporal) Then Directory.CreateDirectory(carpetaTemporal)
             wb.SaveAs(filePath)
-
             Response.Clear()
             Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
@@ -819,42 +749,33 @@ Public Class GestionarFormWeb
             Dim query As String = "SELECT NUM_RADICACION_WEB, NUMERO_IDENTIFICACION, NIT 
                            FROM RADICACIONES_FORMULARIOS 
                            WHERE CAST(FEC_RADICACION_SIST AS DATE) = @fecha"
-
             Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
                 Using cmd As New SqlCommand(query, conn)
                     cmd.Parameters.AddWithValue("@fecha", fechaIniSelec)
                     conn.Open()
-
                     Using rdr As SqlDataReader = cmd.ExecuteReader()
                         While rdr.Read()
                             Dim numRadicacion As String = rdr("NUM_RADICACION_WEB").ToString().Trim()
                             Dim numeroIdent As String = rdr("NUMERO_IDENTIFICACION").ToString().Trim()
                             Dim nit As String = rdr("NIT").ToString().Trim()
-
                             If String.IsNullOrWhiteSpace(numRadicacion) OrElse
                        String.IsNullOrWhiteSpace(numeroIdent) OrElse
                        String.IsNullOrWhiteSpace(nit) Then
                                 errores.Add($"Faltan datos - Rad:{numRadicacion}, ID:{numeroIdent}, NIT:{nit}")
                                 Continue While
                             End If
-
                             Dim remoteDir As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
-
                             Dim share = New ShareClient(AZURE_CONNECTION_STRING, shareName)
                             Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
-
                             If Not dirClient.Exists().Value Then
                                 errores.Add($"No existe carpeta en Azure: {remoteDir}")
                                 Continue While
                             End If
-
                             Dim pdfStreams As New List(Of MemoryStream)
                             Dim archivosProblematicos As New List(Of String)
-
                             For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
                                 If Not item.IsDirectory AndAlso
                            item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
-
                                     Dim fileClient = dirClient.GetFileClient(item.Name)
                                     Try
                                         Using tmp As New MemoryStream()
@@ -863,11 +784,8 @@ Public Class GestionarFormWeb
                                                 stream.CopyTo(tmp)
                                             End Using
                                             tmp.Position = 0
-
                                             Dim pdfBytes As Byte() = tmp.ToArray()
-
                                             Try
-                                                ' USAR LA FUNCIÓN CON 4 MÉTODOS
                                                 pdfBytes = DesbloquearPdfParaFusion(pdfBytes, numeroIdent, item.Name)
                                                 pdfStreams.Add(New MemoryStream(pdfBytes))
                                             Catch ex As Exception
@@ -881,7 +799,6 @@ Public Class GestionarFormWeb
                                     End Try
                                 End If
                             Next
-
                             If pdfStreams.Count = 0 Then
                                 errores.Add($"No hay PDFs válidos en {remoteDir}")
                                 If archivosProblematicos.Count > 0 Then
@@ -889,17 +806,13 @@ Public Class GestionarFormWeb
                                 End If
                                 Continue While
                             End If
-
                             Try
-                                ' Usar PdfSharp para la unión final (más compatible)
                                 Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
-
                                 For Each msStream In pdfStreams
                                     Try
                                         msStream.Position = 0
                                         Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msStream,
                                     PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
-
                                         For i = 0 To input.PageCount - 1
                                             outputDoc.AddPage(input.Pages(i))
                                         Next
@@ -907,24 +820,19 @@ Public Class GestionarFormWeb
                                         errores.Add($"Error procesando PDF en {numRadicacion}: {ex.Message}")
                                     End Try
                                 Next
-
                                 If outputDoc.PageCount > 0 Then
                                     Dim rutaIdent As String = Path.Combine(rutaBaseLocal, numeroIdent)
                                     If Not Directory.Exists(rutaIdent) Then
                                         Directory.CreateDirectory(rutaIdent)
                                     End If
-
                                     Dim rutaPDF As String = Path.Combine(rutaIdent, $"{numRadicacion}.pdf")
                                     outputDoc.Save(rutaPDF)
                                     totalUnidos += 1
-
-                                    ' Registrar advertencias si hubo archivos problemáticos
                                     If archivosProblematicos.Count > 0 Then
                                         RegistrarLog($"PDF {numRadicacion} unido con advertencias: {String.Join(", ", archivosProblematicos)}",
                                                "WARNING", Session("usuario"), "DescargarPdfs", numRadicacion)
                                     End If
                                 End If
-
                             Catch ex As Exception
                                 errores.Add($"Error uniendo PDF {numRadicacion}: {ex.Message}")
                             End Try
@@ -932,8 +840,6 @@ Public Class GestionarFormWeb
                     End Using
                 End Using
             End Using
-
-            ' Validar que hay archivos antes de comprimir
             If totalUnidos = 0 Then
                 reportarError("No se pudo procesar ningún PDF. Verifica los datos y la conexión a Azure.")
                 If errores.Count > 0 Then
@@ -941,37 +847,30 @@ Public Class GestionarFormWeb
                 End If
                 Return
             End If
-
             Dim zipPath As String = rutaBaseLocal & ".zip"
             If File.Exists(zipPath) Then
                 File.Delete(zipPath)
             End If
-
             ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath)
-
             If Not File.Exists(zipPath) OrElse New FileInfo(zipPath).Length = 0 Then
                 reportarError("Error: El archivo ZIP está vacío o no se creó correctamente.")
                 Return
             End If
-
             Response.Clear()
             Response.ContentType = "application/zip"
             Response.AddHeader("Content-Disposition", $"attachment; filename={fechaStr}.zip")
             Response.WriteFile(zipPath)
             Response.Flush()
             Response.End()
-
             Try
                 Directory.Delete(rutaBaseLocal, True)
                 File.Delete(zipPath)
             Catch
             End Try
-
             If errores.Count > 0 Then
                 RegistrarLog($"Procesados: {totalUnidos}. Errores: {String.Join("; ", errores)}",
                     "WARNING", Session("usuario"), "DescargarPdfs", "")
             End If
-
         Catch ex As Exception
             reportarError($"Error general: {ex.Message}")
             RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "DescargarPdfs", "")
@@ -1201,13 +1100,10 @@ Public Class GestionarFormWeb
             Dim sqlNIT As String = "SELECT NIT FROM " & databaseo & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
             Dim nit As String = dsNIT.Tables(0).Rows(0)("NIT").ToString()
-
             Dim rutaBaseLocal As String = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())
             Directory.CreateDirectory(rutaBaseLocal)
-
             Dim totalUnidos As Integer = 0
             Dim errores As New List(Of String)
-
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType = DataControlRowType.DataRow Then
                     If ProcesarFila(row, nit, rutaBaseLocal, errores, fechaIniSelec) Then
@@ -1215,31 +1111,24 @@ Public Class GestionarFormWeb
                     End If
                 End If
             Next
-
             If totalUnidos = 0 Then
                 reportarError("No se generaron PDFs.")
                 Return
             End If
-
             Dim csvFilePath As String = Path.Combine(rutaBaseLocal, $"csv_pdfs_husi_{fechaIniSelec.Replace("-", "")}.csv")
-
             If Not GenerarExcelRadicaciones(fechaIniSelec, nit, csvFilePath) Then
                 reportarError("Error al generar CSV.")
                 Return
             End If
-
             Dim zipPath As String = Path.Combine(Path.GetTempPath(), $"{fechaIniSelec.Replace("-", "")}.zip")
             If File.Exists(zipPath) Then File.Delete(zipPath)
-
             ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath)
-
             Response.Clear()
             Response.ContentType = "application/zip"
             Response.AppendHeader("Content-Disposition", $"attachment; filename=Radicaciones_{fechaIniSelec.Replace("-", "")}.zip")
             Response.TransmitFile(zipPath)
             Response.Flush()
             Response.End()
-
             Directory.Delete(rutaBaseLocal, True)
             If File.Exists(zipPath) Then File.Delete(zipPath)
         Catch ex As Exception
@@ -1249,7 +1138,6 @@ Public Class GestionarFormWeb
     Private Function GenerarExcelRadicaciones(fechaIniSelec As String, nit As String, csvFilePath As String) As Boolean
         Try
             Dim fechaYyyymmdd As String = CDate(fechaIniSelec).ToString("yyyyMMdd")
-
             Dim sql As String = $"SELECT 
                            R.FECHA_RECEPCION,
                            T.DESCRIPCION_TRAMITE,
@@ -1259,19 +1147,16 @@ Public Class GestionarFormWeb
                          LEFT JOIN {databaseo}..TRAMITES T ON R.TRAMITE = T.TRAMITE
                          WHERE R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.NIT = '{nit}'"
             Dim ds As DataSet = cls.CrearDS(sql)
-
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros para exportar.")
                 Return False
             End If
-
             If Not ds.Tables(0).Columns.Contains("RUTA_PDF") Then
                 ds.Tables(0).Columns.Add("RUTA_PDF", GetType(String))
             End If
             If Not ds.Tables(0).Columns.Contains("NOMBRE_PDF") Then
                 ds.Tables(0).Columns.Add("NOMBRE_PDF", GetType(String))
             End If
-
             For Each row As DataRow In ds.Tables(0).Rows
                 Dim numeroIdent As String = row("NUMERO_IDENTIFICACION").ToString().Trim()
                 Dim noRadicacion As String = row("NO_RADICACION").ToString().Trim()
@@ -1279,31 +1164,22 @@ Public Class GestionarFormWeb
                 row("RUTA_PDF") = $"rutaServidorHusi/{nombrePDF}"
                 row("NOMBRE_PDF") = nombrePDF
             Next
-
-            ' Crear archivo CSV con separador punto y coma
             Using writer As New System.IO.StreamWriter(csvFilePath, False, System.Text.Encoding.UTF8)
-                ' Escribir encabezados
                 Dim headers As New List(Of String)
                 For Each col As DataColumn In ds.Tables(0).Columns
                     headers.Add(col.ColumnName)
                 Next
                 writer.WriteLine(String.Join(";", headers))
-
-                ' Escribir datos
                 For Each row As DataRow In ds.Tables(0).Rows
                     Dim values As New List(Of String)
                     For Each col As DataColumn In ds.Tables(0).Columns
                         Dim value As String = ""
-
-                        ' Formatear fechas correctamente
                         If col.DataType Is GetType(DateTime) AndAlso Not IsDBNull(row(col)) Then
                             Dim fecha As DateTime = CDate(row(col))
                             value = fecha.ToString("dd/MM/yyyy")
                         Else
                             value = row(col).ToString()
                         End If
-
-                        ' Escapar comillas dobles y envolver en comillas si contiene punto y coma o comillas
                         If value.Contains(";") OrElse value.Contains("""") OrElse value.Contains(vbCrLf) Then
                             value = """" & value.Replace("""", """""") & """"
                         End If
@@ -1312,7 +1188,6 @@ Public Class GestionarFormWeb
                     writer.WriteLine(String.Join(";", values))
                 Next
             End Using
-
             Return True
         Catch ex As Exception
             reportarError("Error al generar CSV: " & ex.Message)
@@ -1326,13 +1201,10 @@ Public Class GestionarFormWeb
         If Not Directory.Exists(rutaBaseLocal) Then
             Directory.CreateDirectory(rutaBaseLocal)
         End If
-
         Return rutaBaseLocal
     End Function
-
     Private Function ProcesarFila(row As GridViewRow, nit As String, rutaBaseLocal As String, ByRef errores As List(Of String), fechaIniSelec As String) As Boolean
         Const shareName As String = "soportes"
-
         Try
             Dim numeroIdent As String = GridView1.DataKeys(row.RowIndex)("NUMERO_IDENTIFICACION").ToString().Trim()
             Dim numRadicacion As String = GridView1.DataKeys(row.RowIndex)("NO_RADICACION").ToString().Trim()
@@ -1359,7 +1231,6 @@ Public Class GestionarFormWeb
                                 stream.CopyTo(tmp)
                             End Using
                             tmp.Position = 0
-
                             Dim pdfBytes As Byte() = tmp.ToArray()
                             Dim unlockedBytes As Byte()
                             Try
@@ -1367,7 +1238,6 @@ Public Class GestionarFormWeb
                             Catch
                                 unlockedBytes = pdfBytes
                             End Try
-
                             pdfStreams.Add(New MemoryStream(unlockedBytes))
                         End Using
                     Catch ex As Exception
@@ -1447,7 +1317,6 @@ Public Class GestionarFormWeb
             Dim registrosMovidos As Integer = 0
             Dim erroresEliminacion As New List(Of String)
             Dim registrosSeleccionados As New List(Of Dictionary(Of String, String))
-
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType = DataControlRowType.DataRow Then
                     Dim chk As CheckBox = TryCast(row.FindControl("chkSeleccionar"), CheckBox)
@@ -1461,12 +1330,10 @@ Public Class GestionarFormWeb
                     End If
                 End If
             Next
-
             If registrosSeleccionados.Count = 0 Then
                 reportarAdvertencia("No hay registros seleccionados para eliminar.")
                 Exit Sub
             End If
-
             For Each registro In registrosSeleccionados
                 Try
                     Dim parametros As New List(Of SqlParameter)()
@@ -1474,29 +1341,24 @@ Public Class GestionarFormWeb
                     parametros.Add(New SqlParameter("@NumeroIdentificacion", registro("NumeroIdent")))
                     parametros.Add(New SqlParameter("@NIT", registro("NIT")))
                     parametros.Add(New SqlParameter("@Usuario", Session("usuario").ToString()))
-
                     Dim dsResultado = cls.EjecutarSPConResultado("SP_EliminarRegistroCarga", parametros)
-
                     If dsResultado.Tables.Count > 0 AndAlso dsResultado.Tables(0).Rows.Count > 0 Then
                         Dim resultado As DataRow = dsResultado.Tables(0).Rows(0)
                         Dim exito As Boolean = CBool(resultado("Exito"))
                         Dim mensaje As String = resultado("Mensaje").ToString()
                         Dim registroMovido As Boolean = CBool(resultado("RegistroMovido"))
                         Dim registroEliminado As Boolean = CBool(resultado("RegistroEliminado"))
-
                         Dim estadoVerificado As String = If(resultado.Table.Columns.Contains("EstadoVerificado"),
                                                         resultado("EstadoVerificado").ToString(),
                                                         "N/A")
                         Dim debugInfo As String = If(resultado.Table.Columns.Contains("DebugInfo"),
                                                  resultado("DebugInfo").ToString(),
                                                  "N/A")
-
                         If exito Then
                             registrosEliminados += 1
                             If registroMovido Then
                                 registrosMovidos += 1
                             End If
-
                             RegistrarLog($"Registro eliminado: {registro("NoRadicacion")} - {registro("NumeroIdent")} | " &
                                    $"Estado: {estadoVerificado} | Movido: {registroMovido} | " &
                                    $"Eliminado: {registroEliminado} | Debug: {debugInfo}",
@@ -1506,7 +1368,6 @@ Public Class GestionarFormWeb
                                registro("NoRadicacion"))
                         Else
                             erroresEliminacion.Add($"{registro("NoRadicacion")} ({registro("NumeroIdent")}) - {mensaje}")
-
                             RegistrarLog($"Error al eliminar {registro("NoRadicacion")}: {mensaje} | " &
                                    $"Estado: {estadoVerificado} | Debug: {debugInfo}",
                                "ERROR",
@@ -1517,10 +1378,8 @@ Public Class GestionarFormWeb
                     Else
                         erroresEliminacion.Add($"{registro("NoRadicacion")} ({registro("NumeroIdent")}) - No se obtuvo respuesta del SP")
                     End If
-
                 Catch ex As Exception
                     erroresEliminacion.Add($"{registro("NoRadicacion")} ({registro("NumeroIdent")}) - Error: {ex.Message}")
-
                     RegistrarLog($"Error al eliminar {registro("NoRadicacion")}: {ex.Message} | StackTrace: {ex.StackTrace}",
                        "ERROR",
                        Session("usuario").ToString(),
@@ -1528,29 +1387,21 @@ Public Class GestionarFormWeb
                        registro("NoRadicacion"))
                 End Try
             Next
-
-            ' Recargar grid si hubo eliminaciones exitosas
             If registrosEliminados > 0 Then
                 Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
                 Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
-
                 Dim parametrosNIT As New List(Of SqlParameter)()
                 parametrosNIT.Add(New SqlParameter("@CODEMP", Session("empresa")))
                 Dim dsNIT = cls.EjecutarSPConResultado("SP_ObtenerNITEmpresa", parametrosNIT)
                 Dim nit As String = dsNIT.Tables(0).Rows(0)("NIT").ToString()
-
                 CargarGridFormularios(fechaIniSelec, fechaFinSelec, nit)
             End If
-
-            ' Construir mensaje de resultado
             If registrosEliminados > 0 Then
                 Dim mensaje As New System.Text.StringBuilder()
                 mensaje.AppendLine($" {registrosEliminados} registro(s) eliminado(s) correctamente.")
-
                 If registrosMovidos > 0 Then
                     mensaje.AppendLine($" {registrosMovidos} registro(s) duplicado(s) movido(s) a RADICACIONES_REPETIDAS.")
                 End If
-
                 If erroresEliminacion.Count > 0 Then
                     mensaje.AppendLine("<br/><br/> Errores encontrados:<br/>" & String.Join("<br/>", erroresEliminacion))
                     reportarAdvertencia(mensaje.ToString())
@@ -1564,7 +1415,6 @@ Public Class GestionarFormWeb
                     reportarAdvertencia(" No hay registros seleccionados para eliminar.")
                 End If
             End If
-
         Catch ex As Exception
             reportarError("Error al eliminar registros: " & ex.Message)
             RegistrarLog($"Error general en btnEliminar_Click: {ex.Message} | StackTrace: {ex.StackTrace}",
@@ -1631,8 +1481,6 @@ Public Class GestionarFormWeb
     Protected Sub GridView1_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs) Handles GridView1.PageIndexChanging
         Try
             GridView1.PageIndex = e.NewPageIndex
-
-
             If Session("DatosGrid") IsNot Nothing Then
                 GridView1.DataSource = Session("DatosGrid")
                 GridView1.DataBind()
@@ -1641,7 +1489,6 @@ Public Class GestionarFormWeb
             reportarError("Error al cambiar de página: " & ex.Message)
         End Try
     End Sub
-
 #End Region
 #Region "Funciones empleado"
     Private Sub descargarPdfs()

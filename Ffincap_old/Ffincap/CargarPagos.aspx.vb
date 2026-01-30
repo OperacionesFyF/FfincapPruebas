@@ -146,7 +146,6 @@ Public Class CargarPagos
                 Dim valorTotalPagado As Decimal = 0
                 Dim registrosConsolidados As Integer = 0
                 Dim detalleConsolidados As String = "Ninguno"
-
                 Try
                     If row.Table.Columns.Contains("ValorTotalPagado") Then
                         valorTotalPagado = CDec(row("ValorTotalPagado"))
@@ -812,7 +811,6 @@ Public Class CargarPagos
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub OcultarControles(ByVal controls As ControlCollection, ByVal prefijos As String())
         For Each ctrl As Control In controls
             If ctrl.ID IsNot Nothing Then
@@ -841,7 +839,6 @@ Public Class CargarPagos
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarError()
         Try
             Me.lblError.Visible = False
@@ -852,7 +849,6 @@ Public Class CargarPagos
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje
@@ -864,7 +860,6 @@ Public Class CargarPagos
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarAdvertencia()
         Try
             Me.lblAdvertencia.Visible = False
@@ -875,7 +870,6 @@ Public Class CargarPagos
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub reportarExito(ByVal pi_sMensaje As String)
         Try
             Me.lblExito.Text = pi_sMensaje
@@ -887,7 +881,6 @@ Public Class CargarPagos
             Me.imgExito.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarExito()
         Try
             Me.lblExito.Visible = False

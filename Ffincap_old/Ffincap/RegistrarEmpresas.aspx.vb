@@ -1,6 +1,5 @@
 ﻿Public Class RegistrarEmpresas
     Inherits System.Web.UI.Page
-
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
@@ -11,15 +10,12 @@
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
             If Not IsPostBack Then
-
                 Dim sqll As String = "SELECT nit FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
                 Dim dt As DataTable = cls.CrearDS(sqll).Tables(0)
-
                 Dim nitEmpresa As String = String.Empty
                 If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
                     nitEmpresa = dt.Rows(0)("nit").ToString()
                 End If
-
                 sql = "SELECT ha.codarl, a.NOMBRE_ARL " &
                   "FROM " & database & "..HISTORICO_ARLS ha " &
                   "INNER JOIN " & database & "..ARLS a ON ha.codarl = a.ARL " &
@@ -30,53 +26,37 @@
                     lblCodEmpValor.Text = ds.Tables(0).Rows(0)("NOMBRE_ARL").ToString()
                     lblCodEmpValor.Visible = True
                     lblCodEmp.Visible = True
-
-
                 End If
-
-
                 Dim nit As String = Session("emp")
                 inicializarAdvertencia()
                 inicializarError()
                 inicializarExito()
-
                 If Not String.IsNullOrEmpty(nit) Then
                     Me.hdfNit.Value = nit
                     cargardetalle()
                 End If
-
                 Session.Remove("emp")
             End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
-
-
 #End Region
 #Region "Acciones objetos"
-
-
-
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
             Dim nuevoRegistro As Boolean = Me.hdfNit.Value = "0"
-
             If String.IsNullOrWhiteSpace(Me.txtNit.Text) OrElse
            String.IsNullOrWhiteSpace(Me.txtNombreEmpresa.Text) OrElse
            String.IsNullOrWhiteSpace(Me.txtCodEmpresa.Text) Then
-
                 reportarAdvertencia("Todos los campos deben estar completos .")
                 Exit Sub
             End If
-
             If nuevoRegistro Then
                 sql = "INSERT INTO " & database & "..EMPRESAS (NIT, EMPRESA, NOMFIR, DESCAR, CODEMP) " &
                   "VALUES ('" & Me.txtNit.Text & "', '" & Me.txtNombreEmpresa.Text.ToUpper() & "', '" &
                   Me.txtNombreFirma.Text.ToUpper() & "', '" & Me.txtDescar.Text.ToUpper() & "', '" &
                   Me.txtCodEmpresa.Text & "')"
-
                 cls.Ejecutar(sql)
                 reportarExito("Se registró correctamente.")
             Else
@@ -86,20 +66,16 @@
                   "DESCAR = '" & Me.txtDescar.Text.ToUpper() & "', " &
                   "CODEMP = '" & Me.txtCodEmpresa.Text & "' " &
                   "WHERE NIT = '" & Me.hdfNit.Value & "'"
-
                 cls.Ejecutar(sql)
                 reportarExito("Se registró correctamente.")
                 ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoEmpresas.aspx'; }, 3000);", True)
             End If
-
             ocultarProcesamientoOk()
             Session.Remove("emp")
-
         Catch ex As Exception
             reportarError("Error al registrar o actualizar la empresa: " & ex.Message)
         End Try
     End Sub
-
 #End Region
 #Region "Funciones usuario"
     Private Sub cargardetalle()

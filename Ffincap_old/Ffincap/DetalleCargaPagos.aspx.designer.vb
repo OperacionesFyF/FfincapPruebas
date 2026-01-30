@@ -113,6 +113,24 @@ Partial Public Class DetalleCargaPagos
     Protected WithEvents txtFecFFPosExi As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblOriEnfermedadPosExi.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblOriEnfermedadPosExi As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtOriEnfermedadPosExi.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtOriEnfermedadPosExi As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
     '''Control lblFecIniciaPosExi.
     '''</summary>
     '''<remarks>
@@ -165,24 +183,6 @@ Partial Public Class DetalleCargaPagos
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents txtDiasIncPosExi As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblOriEnfermedadPosExi.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblOriEnfermedadPosExi As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtOriEnfermedadPosExi.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtOriEnfermedadPosExi As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
     '''Control lblTipoContinPosExi.

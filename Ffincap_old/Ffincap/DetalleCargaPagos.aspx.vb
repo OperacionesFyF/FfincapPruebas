@@ -92,16 +92,13 @@ Public Class DetalleCargaPagos
                 Dim cmd As New SqlCommand(sql, con)
                 con.Open()
                 Dim reader As SqlDataReader = cmd.ExecuteReader()
-
                 ddlNit.DataSource = reader
                 ddlNit.DataTextField = "EMPRESA"
                 ddlNit.DataValueField = "NIT"
                 ddlNit.DataBind()
                 reader.Close()
             End Using
-
             ddlNit.Items.Insert(0, New ListItem("--Seleccionar Empresa--", ""))
-
         Catch ex As Exception
             reportarError("Error al cargar Empresas: " & ex.Message)
         End Try
@@ -273,10 +270,13 @@ Public Class DetalleCargaPagos
             reportarErrorDos(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnGuardarCambios_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnGuardarCambios.Click
         Try
             Dim numrad = Session("numRadicado")
+            Dim fechaFin As DateTime
+            Dim fechaInicio As DateTime
+            Dim fechaFinStr As String
+            Dim fechaInicioStr As String
             If String.IsNullOrEmpty(numrad) Then
                 reportarError("No se encontró el número de radicado en la sesión.")
                 Exit Sub
@@ -289,27 +289,38 @@ Public Class DetalleCargaPagos
             Dim numeroIdentificacion As String = Me.txtNumIdentificacion.Text.Trim().Replace("'", "''")
             Dim diagnostico As String = Me.txtDiagnostico.Text.Trim().Replace("'", "''")
             Dim fechaRecepcion As String = If(String.IsNullOrEmpty(Me.txtFecFF.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecFF.Text).ToString("yyyy-MM-dd") & "'")
-            Dim fechaInicio As String = If(String.IsNullOrEmpty(Me.txtFecInicia.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecInicia.Text).ToString("yyyy-MM-dd") & "'")
-            Dim fechaFin As String = If(String.IsNullOrEmpty(Me.txtFecFinal.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecFinal.Text).ToString("yyyy-MM-dd") & "'")
+            fechaInicioStr = If(String.IsNullOrEmpty(Me.txtFecInicia.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecInicia.Text).ToString("yyyy-MM-dd") & "'")
+            fechaFinStr = If(String.IsNullOrEmpty(Me.txtFecFinal.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecFinal.Text).ToString("yyyy-MM-dd") & "'")
             Dim diasIncapacidad As String = If(String.IsNullOrEmpty(Me.txtDiasInc.Text), "0", Me.txtDiasInc.Text.Trim())
             Dim valorIncap As String = If(String.IsNullOrEmpty(Me.txtValorIncap.Text), "0", Me.txtValorIncap.Text.Trim())
             Dim prorroga As String = Me.txtProrroga.Text.Trim().Replace("'", "''")
+            If DateTime.TryParse(Me.txtFecInicia.Text, fechaInicio) AndAlso DateTime.TryParse(Me.txtFecFinal.Text, fechaFin) Then
+                Dim diferencia As TimeSpan = fechaFin - fechaInicio
+                Dim diferenciaEnDias As Integer = diferencia.Days + 1
+                diasIncapacidad = diferenciaEnDias.ToString()
+            Else
+                If Not String.IsNullOrEmpty(Me.txtFecInicia.Text) OrElse Not String.IsNullOrEmpty(Me.txtFecFinal.Text) Then
+                    reportarError("No se lograron convertir las fechas")
+                    Exit Sub
+                End If
+            End If
             sql = "UPDATE " & database & "..RADICACIONES SET " &
               "NIT = '" & nitSeleccionado & "', " &
               "NUMERO_IDENTIFICACION = '" & numeroIdentificacion & "', " &
               "DIAGNOSTICO = '" & diagnostico & "', " &
               "FECHA_RECEPCION = " & fechaRecepcion & ", " &
-              "FECHA_INICIO_INCAPACIDAD = " & fechaInicio & ", " &
-              "FECHA_FIN_INCAPACIDAD = " & fechaFin & ", " &
+              "FECHA_INICIO_INCAPACIDAD = " & fechaInicioStr & ", " &
+              "FECHA_FIN_INCAPACIDAD = " & fechaFinStr & ", " &
               "DIAS_INCAPACIDAD = " & diasIncapacidad & ", " &
               "VALINC = " & valorIncap & ", " &
               "PRORGA = '" & prorroga & "' " &
               "WHERE NUMRAD = '" & numrad & "'"
             cls.Ejecutar(sql)
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           "VALUES ('Actualización de radicación - NUMRAD: " & numrad & "', " &
-                           "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
-                           "'INFO', '" & Session("usuario") & "', 'Modificar Radicación')"
+                       "VALUES ('Actualización de radicación - NUMRAD: " & numrad & "', " &
+                       "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
+                       "'INFO', '" & Session("usuario") & "', 'Modificar Radicación')"
+
             cls.Ejecutar(logSql)
             cargardetalle()
             ocultarMensajes()

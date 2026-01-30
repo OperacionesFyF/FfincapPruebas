@@ -173,15 +173,20 @@
                 <td width="21%">
                     <asp:TextBox ID="txtFecFFPosExi" runat="server" type="date" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
                 </td>
-                <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblFecIniciaPosExi" runat="server" Text="Fecha inicio:" CssClass="SeguFijoLabel"/>
+              <td class="primeraColumna" width="13%">
+                    <asp:Label ID="lblOriEnfermedadPosExi" runat="server" Text="Comprobante pago:" CssClass="SeguFijoLabel"/>
                 </td>
                 <td width="21%">
-                    <asp:TextBox ID="txtFecIniciaPosExi" runat="server" type="date" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+                    <asp:TextBox class="seleccion" ID="txtOriEnfermedadPosExi" runat="server" CssClass="textBoxIngresoDatos" Enabled="False" />
                 </td>
              </tr>
             <tr >
-            
+              <td class="primeraColumna" width="13%">
+                      <asp:Label ID="lblFecIniciaPosExi" runat="server" Text="Fecha inicio:" CssClass="SeguFijoLabel"/>
+                  </td>
+                  <td width="21%">
+                      <asp:TextBox ID="txtFecIniciaPosExi" runat="server" type="date" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+                  </td>
                 <td class="primeraColumna" width="13%">
                     <asp:Label ID="lblFecFinalPosExi" runat="server" Text="Fecha final:" CssClass="SeguFijoLabel"/>
                 </td>
@@ -194,12 +199,7 @@
                 <td width="21%">
                     <asp:TextBox ID="txtDiasIncPosExi" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
                 </td>
-                  <td class="primeraColumna" width="13%">
-                      <asp:Label ID="lblOriEnfermedadPosExi" runat="server" Text="Comprobante pago:" CssClass="SeguFijoLabel"/>
-                  </td>
-                  <td width="21%">
-                      <asp:TextBox class="seleccion" ID="txtOriEnfermedadPosExi" runat="server" CssClass="textBoxIngresoDatos" Enabled="False" />
-                  </td>
+                  
             </tr>    
 
             <tr >

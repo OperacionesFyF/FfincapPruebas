@@ -4681,6 +4681,24 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.DetalleCargaPagos._lblOriEnfermedadPosExi">
+<summary>
+Control lblOriEnfermedadPosExi.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DetalleCargaPagos._txtOriEnfermedadPosExi">
+<summary>
+Control txtOriEnfermedadPosExi.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.DetalleCargaPagos._lblFecIniciaPosExi">
 <summary>
 Control lblFecIniciaPosExi.
@@ -4729,24 +4747,6 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.DetalleCargaPagos._txtDiasIncPosExi">
 <summary>
 Control txtDiasIncPosExi.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.DetalleCargaPagos._lblOriEnfermedadPosExi">
-<summary>
-Control lblOriEnfermedadPosExi.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.DetalleCargaPagos._txtOriEnfermedadPosExi">
-<summary>
-Control txtOriEnfermedadPosExi.
 </summary>
 <remarks>
 Campo generado automáticamente.
