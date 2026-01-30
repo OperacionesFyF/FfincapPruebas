@@ -110,7 +110,6 @@ Public Class DescuadreCaja
         Dim grupos As New Dictionary(Of String, List(Of DataRow))
         For Each row As DataRow In ds.Tables(0).Rows
             Dim rcHusi As String = If(IsDBNull(row("RC_HUSI")), "SIN RC", row("RC_HUSI").ToString())
-
             If Not grupos.ContainsKey(rcHusi) Then
                 grupos(rcHusi) = New List(Of DataRow)
             End If

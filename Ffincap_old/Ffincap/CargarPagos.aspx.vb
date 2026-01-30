@@ -101,7 +101,6 @@ Public Class CargarPagos
                     totalArchivos += 1
                     Dim fileClient As ShareFileClient = directoryClient.GetFileClient(archivoItem.Name)
                     Dim nit As String = ExtraerNitDeNombreArchivo(archivoItem.Name)
-
                     If String.IsNullOrWhiteSpace(nit) Then
                         InsertarLog("WARNING", $"No se pudo extraer NIT del archivo: {archivoItem.Name}", usuario, "CargarPagos")
                         Continue For
@@ -154,14 +153,12 @@ Public Class CargarPagos
                     If row.Table.Columns.Contains("RegistrosConsolidados") Then
                         registrosConsolidados = CInt(row("RegistrosConsolidados"))
                     End If
-
                     If row.Table.Columns.Contains("DetalleConsolidados") Then
                         detalleConsolidados = row("DetalleConsolidados").ToString()
                     End If
                 Catch ex As Exception
                     InsertarLog("WARNING", "No se pudieron leer campos adicionales del resumen: " & ex.Message, Session("usuario"), "CargarPagos")
                 End Try
-
                 If existioDato Then
                     ocultarProcesamientoOk()
                     reportarExito($"Se procesaron {archivosExitosos} de {totalArchivos} archivos para {If(epsSeleccionada, "EPS", "ARL")}: {entidadSeleccionada}.")

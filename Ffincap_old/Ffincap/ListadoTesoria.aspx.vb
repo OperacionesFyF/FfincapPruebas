@@ -140,7 +140,7 @@ Public Class ListadoTesoria
                 cmdNit.Parameters.AddWithValue("@Empresa", ddlEMPRESA.SelectedValue)
                 Dim nit As Object = cmdNit.ExecuteScalar()
                 If nit Is Nothing Then Return
-                Dim nitsEspeciales As String() = {"8600023043", "860002554", "900279810"}
+                Dim nitsEspeciales As String() = {"8600023043", "860002554", "900279810", "860015536"}
                 Dim usarDropDown As Boolean = nitsEspeciales.Contains(nit.ToString().Trim())
                 txtValor.Visible = Not usarDropDown
                 ddlValor.Visible = usarDropDown
@@ -220,6 +220,14 @@ Public Class ListadoTesoria
                     ddlRecibocaja.Items.Insert(0, New ListItem("NIT no encontrado", ""))
                     Return
                 End If
+                If nit.ToString().Trim() = "860015536" Then
+                    ddlRecibocaja.Visible = False
+                    txtReciboCaja.Visible = True
+                    Return
+                Else
+                    ddlRecibocaja.Visible = True
+                    txtReciboCaja.Visible = False
+                End If
                 Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
                 Dim fechaPago As DateTime
                 Dim hayFecha As Boolean = False
@@ -239,44 +247,44 @@ Public Class ListadoTesoria
                 Dim sql As String
                 If hayFecha And hayValor Then
                     sql = "SELECT TOP 1 RT.NUMCOMPAG, " &
-                        "MIN(ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago))) AS DiferenciaMinima, " &
-                        "SUM(RT.VALAPR) AS TotalVALAPR " &
-                        "FROM HISPAGOS RT " &
-                        "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-                        "WHERE R.NIT = @Nit " &
-                        "AND R.ESTADO_INCAPACIDAD = '14' " &
-                        "AND RT.OBSERV = @Entidad " &
-                        "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
-                        "GROUP BY RT.NUMCOMPAG " &
-                        "ORDER BY ABS(SUM(RT.VALAPR) - @ValorSeleccionado) ASC, DiferenciaMinima ASC, RT.NUMCOMPAG"
+                    "MIN(ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago))) AS DiferenciaMinima, " &
+                    "SUM(RT.VALAPR) AS TotalVALAPR " &
+                    "FROM HISPAGOS RT " &
+                    "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                    "WHERE R.NIT = @Nit " &
+                    "AND R.ESTADO_INCAPACIDAD = '14' " &
+                    "AND RT.OBSERV = @Entidad " &
+                    "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
+                    "GROUP BY RT.NUMCOMPAG " &
+                    "ORDER BY ABS(SUM(RT.VALAPR) - @ValorSeleccionado) ASC, DiferenciaMinima ASC, RT.NUMCOMPAG"
                 ElseIf hayFecha Then
                     sql = "SELECT DISTINCT RT.NUMCOMPAG, " &
-                      "MIN(ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago))) AS DiferenciaMinima " &
-                      "FROM HISPAGOS RT " &
-                      "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-                      "WHERE R.NIT = @Nit " &
-                      "AND R.ESTADO_INCAPACIDAD = '14' " &
-                      "AND RT.OBSERV = @Entidad " &
-                      "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
-                      "GROUP BY RT.NUMCOMPAG " &
-                      "ORDER BY DiferenciaMinima ASC, RT.NUMCOMPAG"
+                  "MIN(ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago))) AS DiferenciaMinima " &
+                  "FROM HISPAGOS RT " &
+                  "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                  "WHERE R.NIT = @Nit " &
+                  "AND R.ESTADO_INCAPACIDAD = '14' " &
+                  "AND RT.OBSERV = @Entidad " &
+                  "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
+                  "GROUP BY RT.NUMCOMPAG " &
+                  "ORDER BY DiferenciaMinima ASC, RT.NUMCOMPAG"
                 ElseIf hayValor Then
                     sql = "SELECT TOP 1 RT.NUMCOMPAG, SUM(RT.VALAPR) AS TotalVALAPR " &
-                         "FROM HISPAGOS RT " &
-                         "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-                         "WHERE R.NIT = @Nit " &
-                         "AND R.ESTADO_INCAPACIDAD = '14' " &
-                         "AND RT.OBSERV = @Entidad " &
-                         "GROUP BY RT.NUMCOMPAG " &
-                         "ORDER BY ABS(SUM(RT.VALAPR) - @ValorSeleccionado) ASC, RT.NUMCOMPAG"
+                     "FROM HISPAGOS RT " &
+                     "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                     "WHERE R.NIT = @Nit " &
+                     "AND R.ESTADO_INCAPACIDAD = '14' " &
+                     "AND RT.OBSERV = @Entidad " &
+                     "GROUP BY RT.NUMCOMPAG " &
+                     "ORDER BY ABS(SUM(RT.VALAPR) - @ValorSeleccionado) ASC, RT.NUMCOMPAG"
                 Else
                     sql = "SELECT DISTINCT RT.NUMCOMPAG " &
-                      "FROM HISPAGOS RT " &
-                      "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-                      "WHERE R.NIT = @Nit " &
-                      "AND R.ESTADO_INCAPACIDAD = '14' " &
-                      "AND RT.OBSERV = @Entidad " &
-                      "ORDER BY RT.NUMCOMPAG"
+                  "FROM HISPAGOS RT " &
+                  "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                  "WHERE R.NIT = @Nit " &
+                  "AND R.ESTADO_INCAPACIDAD = '14' " &
+                  "AND RT.OBSERV = @Entidad " &
+                  "ORDER BY RT.NUMCOMPAG"
                 End If
                 Dim cmd As New SqlCommand(sql, con)
                 cmd.Parameters.AddWithValue("@Nit", nit)
@@ -352,13 +360,23 @@ Public Class ListadoTesoria
                     Return
                 End If
                 Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
-                Dim reciboCaja As String = ddlRecibocaja.SelectedValue.Trim()
+                Dim reciboCaja As String = ""
+                If nit.ToString().Trim() = "860015536" Then
+                    reciboCaja = txtReciboCaja.Text.Trim()
+                    If String.IsNullOrEmpty(reciboCaja) Then
+                        reportarError("Debe ingresar el NUMCOMPAG")
+                        Return
+                    End If
+                    ActualizarNumCompag(con, nit, entidad, reciboCaja, fechaPago)
+                Else
+                    reciboCaja = ddlRecibocaja.SelectedValue.Trim()
+                End If
                 Dim sqlSuma As String = "SELECT ISNULL(SUM(CAST(RT.VALAPR AS DECIMAL(18,2))), 0) AS TOTAL_HISPAGOS " &
-                           "FROM HISPAGOS RT " &
-                           "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-                           "WHERE RT.NUMCOMPAG = @ReciboCaja " &
-                           "AND R.NIT = @Nit " &
-                           "AND RT.OBSERV = @Entidad"
+                       "FROM HISPAGOS RT " &
+                       "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                       "WHERE RT.NUMCOMPAG = @ReciboCaja " &
+                       "AND R.NIT = @Nit " &
+                       "AND RT.OBSERV = @Entidad"
                 Dim cmdSuma As New SqlCommand(sqlSuma, con)
                 cmdSuma.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
                 cmdSuma.Parameters.AddWithValue("@Nit", nit)
@@ -371,7 +389,7 @@ Public Class ListadoTesoria
                     Return
                 End If
                 Dim sqlInsert As String = "INSERT INTO TESORERIA (RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO) " &
-                             "VALUES (@ReciboCaja, @Nit, @FechaPago, @NombreEntidad, @ValorPagado)"
+                         "VALUES (@ReciboCaja, @Nit, @FechaPago, @NombreEntidad, @ValorPagado)"
                 Dim cmdInsert As New SqlCommand(sqlInsert, con)
                 cmdInsert.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
                 cmdInsert.Parameters.AddWithValue("@Nit", nit)
@@ -384,6 +402,47 @@ Public Class ListadoTesoria
             End Using
         Catch ex As Exception
             reportarError("Error al guardar en TESORERIA: " & ex.Message)
+        End Try
+    End Sub
+    Private Sub ActualizarNumCompag(con As SqlConnection, nit As Object, entidad As String, numCompag As String, fechaPago As DateTime)
+        Try
+            Dim sqlUpdateHispagos As String = "UPDATE HISPAGOS " &
+                                         "SET NUMCOMPAG = @NumCompag " &
+                                         "FROM HISPAGOS RT " &
+                                         "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                                         "WHERE R.NIT = @Nit " &
+                                         "AND RT.OBSERV = @Entidad " &
+                                         "AND R.ESTADO_INCAPACIDAD = '14' " &
+                                         "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
+                                         "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '')"
+            Dim cmdHispagos As New SqlCommand(sqlUpdateHispagos, con)
+            cmdHispagos.Parameters.AddWithValue("@NumCompag", numCompag)
+            cmdHispagos.Parameters.AddWithValue("@Nit", nit)
+            cmdHispagos.Parameters.AddWithValue("@Entidad", entidad)
+            cmdHispagos.Parameters.AddWithValue("@FechaPago", fechaPago)
+            Dim rowsAffectedHispagos As Integer = cmdHispagos.ExecuteNonQuery()
+            Dim sqlUpdateRtaeps As String = "UPDATE RTAEPS " &
+                                       "SET NUMCOMPAG = @NumCompag " &
+                                       "FROM RTAEPS RT " &
+                                       "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                                       "WHERE R.NIT = @Nit " &
+                                       "AND RT.OBSERV = @Entidad " &
+                                       "AND R.ESTADO_INCAPACIDAD = '14' " &
+                                       "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
+                                       "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '')"
+            Dim cmdRtaeps As New SqlCommand(sqlUpdateRtaeps, con)
+            cmdRtaeps.Parameters.AddWithValue("@NumCompag", numCompag)
+            cmdRtaeps.Parameters.AddWithValue("@Nit", nit)
+            cmdRtaeps.Parameters.AddWithValue("@Entidad", entidad)
+            cmdRtaeps.Parameters.AddWithValue("@FechaPago", fechaPago)
+            Dim rowsAffectedRtaeps As Integer = cmdRtaeps.ExecuteNonQuery()
+            InsertarLog("INFO",
+           $"NUMCOMPAG {numCompag} asignado a {rowsAffectedHispagos} registros en HISPAGOS y {rowsAffectedRtaeps} registros en RTAEPS para NIT {nit}",
+           Session("usuario").ToString(),
+           "ActualizarNumCompag",
+           Nothing)
+        Catch ex As Exception
+            reportarError("Error al actualizar NUMCOMPAG: " & ex.Message)
         End Try
     End Sub
     Private Sub ValidarContraHispagos(con As SqlConnection, reciboCaja As String, nit As Object, entidad As String, valorPagadoTesoreria As Decimal)

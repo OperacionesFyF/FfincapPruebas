@@ -47,6 +47,7 @@
                 <td>
                     <asp:Label ID="lblRecibocaja" runat="server" Text="Recibo caja: *" CssClass="SeguFijoLabel" />
                      <asp:DropDownList ID="ddlRecibocaja" runat="server" CssClass="textBoxDatosIngreso" Width="100px" />
+                    <asp:TextBox ID="txtReciboCaja" runat="server" Visible="false" MaxLength="50"></asp:TextBox>
                 </td>
             </tr>
                <tr>

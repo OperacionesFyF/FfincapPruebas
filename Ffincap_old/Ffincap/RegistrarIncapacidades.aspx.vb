@@ -284,20 +284,16 @@ Public Class RegistrarIncapacidades
         Catch ex As Exception
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Error al subir el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
         End Try
-
     End Sub
     Private Sub cargarListadoCargaPagos()
         Try
             bloquearCampos()
             Dim numrad = Session("numRadicado")
-
             sql = "SELECT NUMRAD, IDPAGO, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB, OBSERV, FECPAG, NUMCOMPAG " &
           "FROM " & database & "..HISPAGOS " &
           "WHERE NUMRAD = '" & numrad & "' " &
           "ORDER BY FECPAG DESC"
-
             ds = cls.CrearDS(sql)
-
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertenciaDos("No existe ningún pago registrado para esta incapacidad: " & Me.hdfNumRadicado.Value)
                 Me.grdConfi.Visible = False
@@ -306,16 +302,12 @@ Public Class RegistrarIncapacidades
                 Me.lblAdvertenciaDos.Visible = False
                 Me.grdConfi.Visible = True
             End If
-
             Me.grdConfi.DataSource = ds.Tables(0)
             Me.grdConfi.DataBind()
-
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
             Me.btnRegresar.Visible = True
-
             Debug.WriteLine("Filas en GridView: " & ds.Tables(0).Rows.Count.ToString())
-
         Catch ex As Exception
             reportarError("Error en cargarListadoCargaPagos: " & ex.Message)
             Me.grdConfi.Visible = False
@@ -1752,7 +1744,6 @@ Public Class RegistrarIncapacidades
                     Me.txtArl.Text = arl.ToString
                 End If
             End If
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -1915,7 +1906,6 @@ Public Class RegistrarIncapacidades
 #Region "Funciones empleado"
     Private Sub cargardetalle()
         Try
-
             Dim parametros As New List(Of SqlParameter)()
             parametros.Add(New SqlParameter("@NUMRAD", Session("numRadicado")))
             ds = cls.EjecutarSPConResultado("SP_DetalleRadicacion", parametros)
