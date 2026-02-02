@@ -1243,8 +1243,7 @@ FROM HistorialFinal HF;
                             ISNULL(VS.ValorContabilidad,0) AS ValorSinRelacion,
                             ISNULL(VS.RegistrosNoRelacionados,0) AS TotalSinRelacion
                         FROM ValoresConRelacion VR
-                        CROSS JOIN ValoresSinRelacion VS;
-                                "
+                        CROSS JOIN ValoresSinRelacion VS; "
                     ds = cls.CrearDS(sql)
                     If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                         Dim row = ds.Tables(0).Rows(0)

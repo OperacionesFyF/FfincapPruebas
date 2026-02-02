@@ -91,6 +91,7 @@ Public Class GestionarFormWeb
                 btnAzure.Visible = True
                 btnDescargarPdfs.Visible = True
                 btnEnvairCorreo.Visible = True
+                imgbttActualizar_Click.Visible = True
                 btnExcelVpn.Visible = True
                 btnEliminar.Visible = True
             Else
@@ -729,6 +730,77 @@ Public Class GestionarFormWeb
             End Try
         Next
         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Proceso completado. PDFs desbloqueados, unidos y subidos en bloques.');", True)
+    End Sub
+    Protected Sub btnActualizar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles imgbttActualizar_Click.Click
+        Try
+            Dim numRadicacion As String = ""
+            Dim numeroIdentificacion As String = ""
+            Dim nitEmpresa As String = ""
+            For Each row As GridViewRow In GridView1.Rows
+                If row.RowType = DataControlRowType.DataRow Then
+                    Dim chk As CheckBox = TryCast(row.FindControl("chkSeleccionar"), CheckBox)
+                    If chk IsNot Nothing AndAlso chk.Checked Then
+                        numRadicacion = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
+                        numeroIdentificacion = GridView1.DataKeys(row.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
+                        nitEmpresa = GridView1.DataKeys(row.RowIndex).Values("NIT").ToString().Trim()
+                        Exit For
+                    End If
+                End If
+            Next
+            If String.IsNullOrEmpty(numRadicacion) Then
+                reportarAdvertencia("Debe seleccionar un registro para actualizar.")
+                Exit Sub
+            End If
+            sql = $"SELECT ESTADO_CARGA, NUMERO_IDENTIFICACION, NIT 
+            FROM RADICACIONES_RESULTADO_CARGA 
+            WHERE NO_RADICACION = '{numRadicacion}' 
+            AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
+            ds = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarError("No se encontró la radicación")
+                Exit Sub
+            End If
+            Dim estado As String = ds.Tables(0).Rows(0)("ESTADO_CARGA").ToString()
+            If estado = "EMPLEADO NO EXISTE" Then
+                sql = $"SELECT * FROM {databaseo}..EMPLEADO 
+                WHERE NUMERO_IDENTIFICACION = '{numeroIdentificacion}' 
+                AND NIT_EMPRESA = '{nitEmpresa}'"
+                dsDos = cls.CrearDS(sql)
+
+                If dsDos.Tables(0).Rows.Count > 0 Then
+                    sql = $"UPDATE RADICACIONES_RESULTADO_CARGA 
+                    SET ESTADO_CARGA = 'OK' 
+                    WHERE NO_RADICACION = '{numRadicacion}' 
+                    AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
+                    cls.Ejecutar(sql)
+                    reportarExito($"Empleado encontrado. Estado actualizado a OK para radicación {numRadicacion}")
+                    Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
+                    Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
+                    CargarGridFormularios(fechaIniSelec, fechaFinSelec, nitEmpresa)
+                    RegistrarLog($"Estado actualizado de 'EMPLEADO NO EXISTE' a 'OK' para radicación {numRadicacion}",
+                    "INFO",
+                    Session("usuario").ToString(),
+                    "ActualizarEstado",
+                    numRadicacion)
+                Else
+                    reportarAdvertencia($"El empleado con identificación {numeroIdentificacion} aún no existe en el sistema")
+                    RegistrarLog($"Empleado {numeroIdentificacion} no encontrado para radicación {numRadicacion}",
+                    "WARNING",
+                    Session("usuario").ToString(),
+                    "ActualizarEstado",
+                    numRadicacion)
+                End If
+                Exit Sub
+            End If
+            reportarAdvertencia($"El registro tiene estado '{estado}'. Esta función solo actualiza registros con estado 'EMPLEADO NO EXISTE'.")
+        Catch ex As Exception
+            reportarError("Error al actualizar estado: " & ex.Message)
+            RegistrarLog($"Error en btnActualizar_Click: {ex.Message} | StackTrace: {ex.StackTrace}",
+            "ERROR",
+            Session("usuario").ToString(),
+            "ActualizarEstado",
+            "")
+        End Try
     End Sub
     Protected Sub btnDescargarPdfs_Click(sender As Object, e As EventArgs) Handles btnDescargarPdfs.Click
         Const shareName As String = "soportes"

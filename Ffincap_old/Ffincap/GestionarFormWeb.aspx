@@ -401,6 +401,11 @@
             CssClass="btn-accion" 
             OnClick="btnExcelVpn_Click" 
             Visible="false" />
+          <asp:Button ID="imgbttActualizar_Click" runat="server" 
+              Text="Actualizar" 
+              CssClass="btn-accion" 
+              OnClick="btnActualizar_Click" 
+              Visible="false" />
         <asp:Button ID="btnEliminar" runat="server" 
             Text="Eliminar Seleccionados" 
             CssClass="btn-accion" 

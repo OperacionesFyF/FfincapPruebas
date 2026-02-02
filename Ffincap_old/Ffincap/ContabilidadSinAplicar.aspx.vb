@@ -139,14 +139,14 @@ Public Class ContabilidadSinAplicar
                 End If
                 If existeEnHusi > 0 Then
                     Dim sqlBuscarNoEncontradas As String =
-                "SELECT TOP 1 VALOR_APROBADO, FECHA_PAGO_CONTABILIZACIÓN, " &
-                "DIAS_RECONOCIDOS, RC_HUSI, ESTADO_CARGUE_INICIAL " &
-                "FROM " & database & "..HISTORIAL_HUSI_NOENCONTRADAS " &
-                "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
-                "   OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
+                        "SELECT TOP 1 VALOR_APROBADO, FECHA_PAGO_CONTABILIZACIÓN, " &
+                        "DIAS_RECONOCIDOS, RC_HUSI, ESTADO_CARGUE_INICIAL " &
+                        "FROM " & database & "..HISTORIAL_HUSI_NOENCONTRADAS " &
+                        "WHERE SECUENCIAL_KACTUS = @SecuencialNuevo " &
+                        "   OR SECUENCIAL_KACTUS = @NumeroIncapacidad"
                     Dim parametrosNoEncontradas As New List(Of SqlParameter) From {
-                New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
-                New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}}
+                    New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
+                    New SqlParameter("@NumeroIncapacidad", SqlDbType.VarChar, 50) With {.Value = numeroIncapacidad}}
                     Dim dsNoEnc As DataSet = cls.CrearDSParametros(sqlBuscarNoEncontradas, parametrosNoEncontradas)
                     If dsNoEnc IsNot Nothing AndAlso dsNoEnc.Tables.Count > 0 AndAlso dsNoEnc.Tables(0).Rows.Count > 0 Then
                         Dim valorAprobado_NE As Object = dsNoEnc.Tables(0).Rows(0)("VALOR_APROBADO")
@@ -174,60 +174,60 @@ Public Class ContabilidadSinAplicar
                         cls.EjecutarConParametros(sqlActualizarDesdeNoEnc, parametrosActualizarNoEnc)
                     End If
                     Dim sqlUpdateHusi As String =
-                "DECLARE @totalValorCont DECIMAL(18) = 0; " &
-                "DECLARE @totalValorAjuste DECIMAL(18) = 0; " &
-                "DECLARE @fechaAjusteMax DATE = NULL; " &
-                "DECLARE @fechaContabilidadMax DATE = NULL; " &
-                "DECLARE @tieneOtrosConceptos BIT = 0; " &
-                "DECLARE @valorAprobado DECIMAL(18); " &
-                "DECLARE @valorHusi DECIMAL(18); " &
-                "DECLARE @diferenciaEPSCont DECIMAL(18); " &
-                "DECLARE @diferenciaHusiCont DECIMAL(18); " &
-                "DECLARE @numIdentificacion VARCHAR(50); " &
-                "DECLARE @DiasContabilidad DECIMAL(18) = 0; " &
-                "" &
-                "SELECT @numIdentificacion = NUMERO_IDENTIFICACION " &
-                "FROM " & database & "..CONTABILIDAD " &
-                "WHERE SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
-                "OR NUMERO_INCAPACIDAD = @NumeroIncapacidad; " &
-                "" &
-                "SELECT " &
-                "    @DiasContabilidad = ISNULL(MAX(TRY_CAST(CANTIDAD AS DECIMAL(18))), 0), " &
-                "    @totalValorCont = ISNULL(SUM(TRY_CAST(VALOR AS DECIMAL(18))), 0), " &
-                "    @totalValorAjuste = ISNULL(SUM(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN TRY_CAST(VALOR AS DECIMAL(18)) ELSE 0 END), 0), " &
-                "    @fechaAjusteMax = MAX(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
-                "    @fechaContabilidadMax = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
-                "    @tieneOtrosConceptos = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN 1 ELSE 0 END) " &
-                "FROM " & database & "..CONTABILIDAD " &
-                "WHERE (SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
-                "OR NUMERO_INCAPACIDAD = @NumeroIncapacidad) " &
-                "AND NUMERO_IDENTIFICACION = @numIdentificacion; " &
-                "" &
-                "IF @tieneOtrosConceptos = 0 AND @fechaAjusteMax IS NOT NULL " &
-                "    SET @fechaContabilidadMax = @fechaAjusteMax; " &
-                "" &
-                "SELECT " &
-                "    @valorAprobado = ISNULL(TRY_CAST(VALOR_APROBADO AS DECIMAL(18)), 0), " &
-                "    @valorHusi = ISNULL(TRY_CAST(VALOR_HUSI AS DECIMAL(18)), 0) " &
-                "FROM " & database & "..HISTORIAL_HUSI " &
-                "WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
-                "AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT); " &
-                "" &
-                "SET @diferenciaEPSCont = @valorAprobado - @totalValorCont; " &
-                "SET @diferenciaHusiCont = @valorHusi - @totalValorCont; " &
-                "" &
-                "UPDATE " & database & "..HISTORIAL_HUSI " &
-                "SET " &
-                "    VALOR_CONTABILIDAD = CAST(FLOOR(@totalValorCont) AS BIGINT), " &
-                "    VALOR_AJUSTE = CAST(@totalValorAjuste AS VARCHAR(50)), " &
-                "    DIAS_CONTABILIDAD = CAST(@DiasContabilidad AS VARCHAR(50)), " &
-                "    FECHA_AJUSTE_CONTABILIDAD = CASE WHEN @fechaAjusteMax IS NOT NULL THEN @fechaAjusteMax ELSE FECHA_AJUSTE_CONTABILIDAD END, " &
-                "    FECHA_ACUMULA = CASE WHEN @fechaContabilidadMax IS NOT NULL THEN @fechaContabilidadMax ELSE FECHA_ACUMULA END, " &
-                "    VALOR_DIFERENCIA_EPS_CONTABILIDAD = CAST(FLOOR(@diferenciaEPSCont) AS BIGINT), " &
-                "    DIF_VALOR_EPS_HUSI = CAST(@diferenciaHusiCont AS VARCHAR(50)), " &
-                "    DIFERENCIA_HUSI_CONTABILIDAD = CAST(FLOOR(@diferenciaHusiCont) AS BIGINT) " &
-                "WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
-                "AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT);"
+                    "DECLARE @totalValorCont DECIMAL(18) = 0; " &
+                    "DECLARE @totalValorAjuste DECIMAL(18) = 0; " &
+                    "DECLARE @fechaAjusteMax DATE = NULL; " &
+                    "DECLARE @fechaContabilidadMax DATE = NULL; " &
+                    "DECLARE @tieneOtrosConceptos BIT = 0; " &
+                    "DECLARE @valorAprobado DECIMAL(18); " &
+                    "DECLARE @valorHusi DECIMAL(18); " &
+                    "DECLARE @diferenciaEPSCont DECIMAL(18); " &
+                    "DECLARE @diferenciaHusiCont DECIMAL(18); " &
+                    "DECLARE @numIdentificacion VARCHAR(50); " &
+                    "DECLARE @DiasContabilidad DECIMAL(18) = 0; " &
+                    "" &
+                    "SELECT @numIdentificacion = NUMERO_IDENTIFICACION " &
+                    "FROM " & database & "..CONTABILIDAD " &
+                    "WHERE SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
+                    "OR NUMERO_INCAPACIDAD = @NumeroIncapacidad; " &
+                    "" &
+                    "SELECT " &
+                    "    @DiasContabilidad = ISNULL(MAX(TRY_CAST(CANTIDAD AS DECIMAL(18))), 0), " &
+                    "    @totalValorCont = ISNULL(SUM(TRY_CAST(VALOR AS DECIMAL(18))), 0), " &
+                    "    @totalValorAjuste = ISNULL(SUM(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN TRY_CAST(VALOR AS DECIMAL(18)) ELSE 0 END), 0), " &
+                    "    @fechaAjusteMax = MAX(CASE WHEN CONCEPTO IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
+                    "    @fechaContabilidadMax = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN FECHA_ACUMULA ELSE NULL END), " &
+                    "    @tieneOtrosConceptos = MAX(CASE WHEN CONCEPTO NOT IN ('223', '224', '225') THEN 1 ELSE 0 END) " &
+                    "FROM " & database & "..CONTABILIDAD " &
+                    "WHERE (SECUENCIAL_INCAPACIDAD = @SecuencialNuevo " &
+                    "OR NUMERO_INCAPACIDAD = @NumeroIncapacidad) " &
+                    "AND NUMERO_IDENTIFICACION = @numIdentificacion; " &
+                    "" &
+                    "IF @tieneOtrosConceptos = 0 AND @fechaAjusteMax IS NOT NULL " &
+                    "    SET @fechaContabilidadMax = @fechaAjusteMax; " &
+                    "" &
+                    "SELECT " &
+                    "    @valorAprobado = ISNULL(TRY_CAST(VALOR_APROBADO AS DECIMAL(18)), 0), " &
+                    "    @valorHusi = ISNULL(TRY_CAST(VALOR_HUSI AS DECIMAL(18)), 0) " &
+                    "FROM " & database & "..HISTORIAL_HUSI " &
+                    "WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
+                    "AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT); " &
+                    "" &
+                    "SET @diferenciaEPSCont = @valorAprobado - @totalValorCont; " &
+                    "SET @diferenciaHusiCont = @valorHusi - @totalValorCont; " &
+                    "" &
+                    "UPDATE " & database & "..HISTORIAL_HUSI " &
+                    "SET " &
+                    "    VALOR_CONTABILIDAD = CAST(FLOOR(@totalValorCont) AS BIGINT), " &
+                    "    VALOR_AJUSTE = CAST(@totalValorAjuste AS VARCHAR(50)), " &
+                    "    DIAS_CONTABILIDAD = CAST(@DiasContabilidad AS VARCHAR(50)), " &
+                    "    FECHA_AJUSTE_CONTABILIDAD = CASE WHEN @fechaAjusteMax IS NOT NULL THEN @fechaAjusteMax ELSE FECHA_AJUSTE_CONTABILIDAD END, " &
+                    "    FECHA_ACUMULA = CASE WHEN @fechaContabilidadMax IS NOT NULL THEN @fechaContabilidadMax ELSE FECHA_ACUMULA END, " &
+                    "    VALOR_DIFERENCIA_EPS_CONTABILIDAD = CAST(FLOOR(@diferenciaEPSCont) AS BIGINT), " &
+                    "    DIF_VALOR_EPS_HUSI = CAST(@diferenciaHusiCont AS VARCHAR(50)), " &
+                    "    DIFERENCIA_HUSI_CONTABILIDAD = CAST(FLOOR(@diferenciaHusiCont) AS BIGINT) " &
+                    "WHERE (SECUENCIAL_KACTUS = @SecuencialNuevoStr OR SECUENCIAL_KACTUS = @NumeroIncapacidad) " &
+                    "AND NO_IDENTIFICACION = TRY_CAST(@numIdentificacion AS BIGINT);"
                     Dim parametrosHusi As New List(Of SqlParameter) From {
                 New SqlParameter("@SecuencialNuevo", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
                 New SqlParameter("@SecuencialNuevoStr", SqlDbType.VarChar, 50) With {.Value = secuencialNuevo},
