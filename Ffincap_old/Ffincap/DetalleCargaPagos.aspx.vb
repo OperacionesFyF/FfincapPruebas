@@ -218,9 +218,40 @@ Public Class DetalleCargaPagos
                 Me.txtTramite.Text = ObtenerDescripcion("TRAMITES", "DESCRIPCION_TRAMITE", "TRAMITE", row("TRAMITE"))
                 Me.btnRegresar.Visible = True
                 cargarListadoCargaPagos()
+                CargarContabilidad()
             End If
         Catch ex As Exception
             reportarError(ex.Message)
+        End Try
+    End Sub
+    Private Sub CargarContabilidad()
+        Try
+            Dim numeroIdentificacion As String = Me.txtNumIdentificacion.Text.Trim().Replace("'", "''")
+            Dim FechaInicio As String = Me.txtFecInicia.Text.Trim()
+            Dim FechaFin As String = Me.txtFecFinal.Text.Trim()
+            Dim numrad = Session("numRadicado")
+            Dim sql As String = "SELECT R.NO_RADICACION, R.DIAGNOSTICO,R.DIAS_INCAPACIDAD, R.VALINC,R.FECHA_INICIO_INCAPACIDAD, R.FECHA_FIN_INCAPACIDAD, " &
+            "R.FECHA_RECEPCION, R.ESTADO_INCAPACIDAD, RT.VALAPR " &
+            "FROM " & database & "..RADICACIONES R " &
+            "LEFT JOIN " & database & "..RTAEPS RT ON R.NUMRAD=RT.NUMRAD " &
+            "WHERE R.NUMRAD<> '" & numrad & "' AND R.NUMERO_IDENTIFICACION = '" & numeroIdentificacion & "' "
+            If Not String.IsNullOrEmpty(FechaInicio) AndAlso Not String.IsNullOrEmpty(FechaFin) Then
+                sql &= "AND ( " &
+                   "(R.FECHA_INICIO_INCAPACIDAD BETWEEN DATEADD(DAY, -5, '" & FechaInicio & "') AND DATEADD(DAY, 5, '" & FechaFin & "')) " &
+                   "OR " &
+                   "(R.FECHA_FIN_INCAPACIDAD BETWEEN DATEADD(DAY, -5, '" & FechaInicio & "') AND DATEADD(DAY, 5, '" & FechaFin & "')) " &
+                   "OR " &
+                   "('" & FechaInicio & "' BETWEEN R.FECHA_INICIO_INCAPACIDAD AND R.FECHA_FIN_INCAPACIDAD) " &
+                   "OR " &
+                   "('" & FechaFin & "' BETWEEN R.FECHA_INICIO_INCAPACIDAD AND R.FECHA_FIN_INCAPACIDAD) " &
+                   ") "
+            End If
+            sql &= "ORDER BY R.FECHA_RECEPCION ASC"
+            Dim ds As DataSet = cls.CrearDS(sql)
+            gvContabilidad.DataSource = ds
+            gvContabilidad.DataBind()
+        Catch ex As Exception
+            reportarError("Error al cargar historial: " & ex.Message)
         End Try
     End Sub
     Private Sub cargarListadoCargaPagos()
@@ -320,7 +351,6 @@ Public Class DetalleCargaPagos
                        "VALUES ('Actualización de radicación - NUMRAD: " & numrad & "', " &
                        "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
                        "'INFO', '" & Session("usuario") & "', 'Modificar Radicación')"
-
             cls.Ejecutar(logSql)
             cargardetalle()
             ocultarMensajes()

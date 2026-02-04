@@ -776,7 +776,6 @@ Public Class RegistrarIncapacidades
                                     " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
                                     " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
                                 cls.Ejecutar(sql)
-
                                 RegistrarLog(
                                     $"Se realizó el cambio de estado a '10' para la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()} , para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text} se  ",
                                     "INFO",

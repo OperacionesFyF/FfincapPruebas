@@ -98,8 +98,7 @@ Public Class ListadoTramites
             Dim fila As GridViewRow
             Dim estado As String
             If obtenerFilaEstado(sender, fila, estado) Then
-                Dim valorIncap As Integer = Integer.Parse(fila.Cells(11).Text)
-                If (estado = "2" Or estado = "12") And valorIncap > 0 Then
+                If (estado = "2" Or estado = "12") Then
                     Session("numRadicado") = fila.Cells(1).Text
                     Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=autorizaPago", False)
                 Else

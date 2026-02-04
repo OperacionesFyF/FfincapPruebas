@@ -130,6 +130,75 @@
     .BotonModerno i {
         font-size: 18px;
     }
+    /* === TABLAS DE DATOS (HISTÓRICO, ETC.) === */
+.modern-grids {
+    width: 90%;
+    margin: 25px auto;
+    border-collapse: collapse;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.modern-grids th {
+    background-color: #3498db;
+    color: white;
+    font-weight: 600;
+    padding: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.modern-grids td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #eee;
+    font-size: 13px;
+}
+
+.modern-grids tr:hover {
+    background-color: #f8faff;
+    transition: 0.2s ease;
+}
+
+/* === CONTENEDOR PRINCIPAL === */
+.SegundaCajaOpacaA {
+    background-color: #f7f9fc;
+    padding: 40px 50px;
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    width: 70%;
+    max-width: 1200px;
+    margin: 40px auto; /* centra horizontalmente */
+    display: flex;
+    flex-direction: column;
+    align-items: center; /* centra el contenido interno */
+}
+
+        .primeraColumna {
+        text-align:center;
+        }
+.titulo-moderno {
+  text-align: center;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #2c3e50;
+  margin-bottom: 0.5rem;
+  width: 100%;       
+  position: relative;
+}
+
+.titulo-moderno::after {
+  content: "";
+  display: block;
+  width: 80px;
+  height: 4px;
+  background-color: #3498db;
+  margin: 0.5rem auto 0; 
+  border-radius: 2px;
+}
 </style>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
@@ -168,7 +237,7 @@
                     <asp:TextBox class="seleccion" ID="txtDiagnosticoPosExi" runat="server" CssClass="textBoxIngresoDatos" Enabled="False"/>
                 </td>
                 <td class="primeraColumna" width="13%">
-                    <asp:Label ID="lblFecFFPosExi" runat="server" Text="Fecha Recepcion:" CssClass="SeguFijoLabel"/>
+                    <asp:Label ID="lblFecFFPosExi" runat="server" Text="Fecha pago:" CssClass="SeguFijoLabel"/>
                 </td>
                 <td width="21%">
                     <asp:TextBox ID="txtFecFFPosExi" runat="server" type="date" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
@@ -201,9 +270,7 @@
                 </td>
                   
             </tr>    
-
-            <tr >
-              
+            <tr>       
                 <td class="primeraColumna" width="13%">
                     <asp:Label ID="lblTipoContinPosExi" runat="server" Text="Numero Autorizador:" CssClass="SeguFijoLabel"/>
                 </td>
@@ -453,7 +520,68 @@
      </table>
 
     </div>
+    <script type="text/javascript">
+        function toggleDetalle() {
+            var grid = document.getElementById("gridDetalleContainer");
+            var icon = document.getElementById("toggleDetalleIcon");
 
+            if (grid.style.display === "none") {
+                grid.style.display = "block";
+                icon.textContent = "▼";
+            } else {
+                grid.style.display = "none";
+                icon.textContent = "►";
+            }
+        }
+    </script>
+
+<div class="d-flex justify-content-center w-100 flex-column align-items-center">
+    <br />
+    <div id="toggleContainer" style="cursor: pointer;" onclick="toggleGrid()">
+        <h1 class="titulo-moderno">
+            HISTORIAL INCAPACIDADES
+            <span id="toggleIcon" style="font-size: 20px;">▼</span>
+        </h1>
+    </div>
+    <br />
+    <div id="gridContainer">
+       <asp:GridView 
+    ID="gvContabilidad" 
+    runat="server" 
+    CssClass="modern-grids"
+    GridLines="None"
+    AutoGenerateColumns="False"
+    ShowFooter="True"
+    style="margin: 0 auto; width: auto;">
+
+            <Columns>
+               <asp:BoundField DataField="NO_RADICACION" HeaderText="NO_RADICACION" />
+               <asp:BoundField DataField="DIAGNOSTICO" HeaderText="DIAG" />           
+               <asp:BoundField DataField="VALINC" HeaderText="Valor" DataFormatString="{0:N0}" />
+               <asp:BoundField DataField="FECHA_INICIO_INCAPACIDAD" HeaderText="FECHA INICIO" DataFormatString="{0:dd/MM/yyyy}" />
+               <asp:BoundField DataField="FECHA_FIN_INCAPACIDAD" HeaderText="FECHA FIN" DataFormatString="{0:dd/MM/yyyy}" /> 
+               <asp:BoundField DataField="FECHA_RECEPCION" HeaderText="FECHA RECEPCION" DataFormatString="{0:dd/MM/yyyy}" />
+               <asp:BoundField DataField="DIAS_INCAPACIDAD" HeaderText="DIAS" />
+               <asp:BoundField DataField="ESTADO_INCAPACIDAD" HeaderText="ESTADO" />
+               <asp:BoundField DataField="VALAPR" HeaderText="VALOR PAGADO" />
+            </Columns>
+        </asp:GridView>
+    </div>
+</div>
+    <script type="text/javascript">
+        function toggleGrid() {
+            var grid = document.getElementById("gridContainer");
+            var icon = document.getElementById("toggleIcon");
+
+            if (grid.style.display === "none") {
+                grid.style.display = "block";
+                icon.textContent = "▼";
+            } else {
+                grid.style.display = "none";
+                icon.textContent = "►";
+            }
+        }
+    </script>
 <div id="modalObservacion" class="modal-overlay">
   <div class="modal-box">
     <div class="modal-header">

@@ -129,7 +129,6 @@ Public Class ListadoHistoricoHusi
         Dim ds As DataSet = cls.CrearDSParametros(sql, parametros)
         Return If(ds IsNot Nothing AndAlso ds.Tables.Count > 0, ds.Tables(0), Nothing)
     End Function
-
     Private Function ObtenerValoresCarteraHusi() As DataRow
         sql = "EXEC sp_ObtenerValoresCarteraHusi"
         Dim ds As DataSet = cls.CrearDS(sql)
@@ -620,6 +619,8 @@ Public Class ListadoHistoricoHusi
 
                     Select Case estadoSel
     '====================== CXC ======================
+
+
                         Case "2" ' CXC
                             divCXC.Visible = True
                             lblCxcc.Visible = True
@@ -628,42 +629,49 @@ Public Class ListadoHistoricoHusi
                             lblValPagaDD.Visible = False
 
                             sqlSum = "
-            SELECT 
-                SUM(total_valor) AS TOTAL,
-                SUM(total_registros) AS TotalRegistros
-            FROM (
-                SELECT 
-                    SUM(TRY_CAST(VALOR_CONTABILIDAD AS DECIMAL(18,2))) AS total_valor,
-                    COUNT(*) AS total_registros
-                FROM " & database & "..HISTORIAL_HUSI
-                WHERE ESTADO_FINAL_PROCESO = 'CXC'
-                  AND NIT = '" & nit.Replace("'", "''") & "'
-            "
-
+                                SELECT 
+                                    SUM(total_valor) AS TOTAL,
+                                    SUM(total_registros) AS TotalRegistros
+                                FROM (
+                                    SELECT 
+                                        SUM(TRY_CAST(VALOR_CONTABILIDAD AS DECIMAL(18,2))) AS total_valor,
+                                        COUNT(*) AS total_registros
+                                    FROM " & database & "..HISTORIAL_HUSI
+                                    WHERE ESTADO_FINAL_PROCESO = 'CXC'
+                                      AND NIT = '" & nit.Replace("'", "''") & "'"
                             If fecI <> "" AndAlso fecF <> "" Then
                                 sqlSum &= $" AND FECHA_ACUMULA BETWEEN '{fecI}' AND '{fecF}'"
                             End If
 
                             sqlSum &= "
-            UNION ALL
-            SELECT 
-                SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS total_valor,
-                COUNT(*) AS total_registros
-            FROM " & database & "..CONTABILIDAD
-            WHERE 1=1
-            "
-
+                                UNION ALL
+                                SELECT 
+                                    SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS total_valor,
+                                    COUNT(*) AS total_registros
+                                FROM " & database & "..CONTABILIDAD WHERE 1=1 "
                             If subestadoSel <> "" Then
                                 sqlSum &= " AND ESTADO_PROCESO_INICIAL = '" & subestadoSel.Replace("'", "''") & "'"
                             Else
                                 sqlSum &= " AND ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'"
                             End If
-
                             If fecI <> "" AndAlso fecF <> "" Then
                                 sqlSum &= $" AND FECHA_ACUMULA BETWEEN '{fecI}' AND '{fecF}'"
                             End If
-
                             sqlSum &= " ) AS combined_totals "
+                            ds = cls.CrearDS(sqlSum)
+                            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                                Dim row = ds.Tables(0).Rows(0)
+                                Dim sumaValor As Decimal = If(IsDBNull(row("TOTAL")), 0, Convert.ToDecimal(row("TOTAL")))
+                                Dim totalRegistrosE As Integer = If(IsDBNull(row("TotalRegistros")), 0, Convert.ToInt32(row("TotalRegistros")))
+                                lblTTcxc.Text = totalRegistrosE.ToString()
+                                lblCXC.Text = String.Format("{0:n0}", sumaValor)
+                                lblSumc.Text = String.Format("{0:n0}", sumaValor)
+                            Else
+                                lblCXC.Text = "0"
+                                lblTTcxc.Text = "0"
+                                lblSumc.Text = "0"
+                            End If
+
 
                         '====================== PAGADA ======================
                         Case "1" ' PAGADA
@@ -678,68 +686,62 @@ Public Class ListadoHistoricoHusi
                             If subestadoSel <> "" AndAlso subestadoSel.ToUpper() = "CASTIGADA" Then
                                 ' ============ CASO ESPECIAL CASTIGADA ============
                                 sqlSum = "
-SELECT 
-    SUM(CAST(H.VALOR_APROBADO AS FLOAT)) AS TOTAL_APROBADO,
-    SUM(CAST(H.VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CONTABILIDAD,
-    SUM(ISNULL(CASTIGADOS.TOTAL_FALTANTE, 0)) AS TOTAL_CASTIGADO,
-    COUNT(DISTINCT H.SECUENCIAL_KACTUS) AS TotalRegistros
-FROM " & database & "..HISTORIAL_HUSI H
-LEFT JOIN (
-    SELECT 
-        C.SECUENCIAL_INCAPACIDAD,
-        SUM(TRY_CAST(C.FALTANTE AS DECIMAL(18,2))) AS TOTAL_FALTANTE
-    FROM " & database & "..CONTABILIDAD C
-    WHERE C.ESTADO_PROCESO_INICIAL = 'CASTIGADA'
-    GROUP BY C.SECUENCIAL_INCAPACIDAD
-) CASTIGADOS 
-    ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = CASTIGADOS.SECUENCIAL_INCAPACIDAD
-    AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
-WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
-  AND H.NIT = '" & nit.Replace("'", "''") & "'
-  AND EXISTS (
-      SELECT 1 
-      FROM " & database & "..CONTABILIDAD C2
-      WHERE TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C2.SECUENCIAL_INCAPACIDAD
-        AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
-        AND C2.ESTADO_PROCESO_INICIAL = 'CASTIGADA'
-  )
-"
+                                SELECT 
+                                    SUM(CAST(H.VALOR_APROBADO AS FLOAT)) AS TOTAL_APROBADO,
+                                    SUM(CAST(H.VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CONTABILIDAD,
+                                    SUM(ISNULL(CASTIGADOS.TOTAL_FALTANTE, 0)) AS TOTAL_CASTIGADO,
+                                    COUNT(DISTINCT H.SECUENCIAL_KACTUS) AS TotalRegistros
+                                FROM " & database & "..HISTORIAL_HUSI H
+                                LEFT JOIN (
+                                    SELECT 
+                                        C.SECUENCIAL_INCAPACIDAD,
+                                        SUM(TRY_CAST(C.FALTANTE AS DECIMAL(18,2))) AS TOTAL_FALTANTE
+                                    FROM " & database & "..CONTABILIDAD C
+                                    WHERE C.ESTADO_PROCESO_INICIAL = 'CASTIGADA'
+                                    GROUP BY C.SECUENCIAL_INCAPACIDAD
+                                ) CASTIGADOS 
+                                    ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = CASTIGADOS.SECUENCIAL_INCAPACIDAD
+                                    AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
+                                WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
+                                  AND H.NIT = '" & nit.Replace("'", "''") & "'
+                                  AND EXISTS (
+                                      SELECT 1 
+                                      FROM " & database & "..CONTABILIDAD C2
+                                      WHERE TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C2.SECUENCIAL_INCAPACIDAD
+                                        AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
+                                        AND C2.ESTADO_PROCESO_INICIAL = 'CASTIGADA' )"
                                 If fecI <> "" AndAlso fecF <> "" Then
                                     sqlSum &= $" AND EXISTS (
-            SELECT 1 
-            FROM " & database & "..CONTABILIDAD C3
-            WHERE TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C3.SECUENCIAL_INCAPACIDAD
-              AND C3.ESTADO_PROCESO_INICIAL = 'CASTIGADA'
-              AND C3.FECHA_ACUMULA BETWEEN '{fecI}' AND '{fecF}'
-        )"
+                                        SELECT 1 
+                                        FROM " & database & "..CONTABILIDAD C3
+                                        WHERE TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C3.SECUENCIAL_INCAPACIDAD
+                                          AND C3.ESTADO_PROCESO_INICIAL = 'CASTIGADA'
+                                          AND C3.FECHA_ACUMULA BETWEEN '{fecI}' AND '{fecF}')"
                                 End If
 
                             Else
                                 sqlSum = "
-SELECT 
-    SUM(CAST(H.VALOR_APROBADO AS FLOAT)) AS TOTAL_APROBADO,
-    SUM(CAST(H.VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CONTABILIDAD,
-    COUNT(DISTINCT H.SECUENCIAL_KACTUS) AS TotalRegistros
-FROM " & database & "..HISTORIAL_HUSI H
-WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
-  AND H.NIT = '" & nit.Replace("'", "''") & "'
-"
+                                SELECT 
+                                    SUM(CAST(H.VALOR_APROBADO AS FLOAT)) AS TOTAL_APROBADO,
+                                    SUM(CAST(H.VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CONTABILIDAD,
+                                    COUNT(DISTINCT H.SECUENCIAL_KACTUS) AS TotalRegistros
+                                FROM " & database & "..HISTORIAL_HUSI H
+                                WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
+                                  AND H.NIT = '" & nit.Replace("'", "''") & "'"
 
                                 If conAnticipo OrElse subestadoSel <> "" Then
                                     sqlSum &= "
-  AND EXISTS (
-      SELECT 1 
-      FROM " & database & "..CONTABILIDAD C
-      WHERE TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
-        AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
-"
+                                      AND EXISTS (
+                                          SELECT 1 
+                                          FROM " & database & "..CONTABILIDAD C
+                                          WHERE TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
+                                            AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'"
                                     If conAnticipo Then
                                         sqlSum &= "
-        AND H.CONTINGENCIA LIKE '%maternidad%'
-        AND C.ANTICIPO > 0
-        AND TRY_CAST(H.VALOR_APROBADO AS BIGINT) > ISNULL(H.VALOR_CONTABILIDAD, 0)
-        AND ISNULL(H.DIAS_CONTABILIDAD, 0) < TRY_CAST(H.DIAS_RECONOCIDOS AS BIGINT)
-"
+                                        AND H.CONTINGENCIA LIKE '%maternidad%'
+                                        AND C.ANTICIPO > 0
+                                        AND TRY_CAST(H.VALOR_APROBADO AS BIGINT) > ISNULL(H.VALOR_CONTABILIDAD, 0)
+                                        AND ISNULL(H.DIAS_CONTABILIDAD, 0) < TRY_CAST(H.DIAS_RECONOCIDOS AS BIGINT)"
                                     End If
 
                                     If subestadoSel <> "" Then
@@ -768,29 +770,26 @@ WHERE H.ESTADO_FINAL_PROCESO = 'PAGADA'
                             lblCastigadoDD.Visible = False
 
                             sqlSum = "
-        SELECT 
-            SUM(TRY_CAST(H.VALOR_CONTABILIDAD AS DECIMAL(18,2))) AS TOTAL,
-            COUNT(DISTINCT H.SECUENCIAL_KACTUS) AS TotalRegistros
-        FROM " & database & "..HISTORIAL_HUSI H
-    "
+                            SELECT 
+                                SUM(TRY_CAST(H.VALOR_CONTABILIDAD AS DECIMAL(18,2))) AS TOTAL,
+                                COUNT(DISTINCT H.SECUENCIAL_KACTUS) AS TotalRegistros
+                            FROM " & database & "..HISTORIAL_HUSI H"
 
                             If subestadoSel <> "" Then
                                 sqlSum &= "
-        WHERE H.ESTADO_FINAL_PROCESO = 'CASTIGADA'
-          AND H.NIT = '" & nit.Replace("'", "''") & "'
-          AND EXISTS (
-              SELECT 1 
-              FROM " & database & "..CONTABILIDAD C
-              WHERE TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
-                AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
-                AND C.ESTADO_PROCESO_INICIAL = '" & subestadoSel.Replace("'", "''") & "'
-          )
-        "
+                                    WHERE H.ESTADO_FINAL_PROCESO = 'CASTIGADA'
+                                      AND H.NIT = '" & nit.Replace("'", "''") & "'
+                                      AND EXISTS (
+                                          SELECT 1 
+                                          FROM " & database & "..CONTABILIDAD C
+                                          WHERE TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
+                                            AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
+                                            AND C.ESTADO_PROCESO_INICIAL = '" & subestadoSel.Replace("'", "''") & "'
+                                      )"
                             Else
                                 sqlSum &= "
-        WHERE H.ESTADO_FINAL_PROCESO = 'CASTIGADA'
-          AND H.NIT = '" & nit.Replace("'", "''") & "'
-        "
+                                    WHERE H.ESTADO_FINAL_PROCESO = 'CASTIGADA'
+                                      AND H.NIT = '" & nit.Replace("'", "''") & "'"
                             End If
 
                             If fecI <> "" AndAlso fecF <> "" Then

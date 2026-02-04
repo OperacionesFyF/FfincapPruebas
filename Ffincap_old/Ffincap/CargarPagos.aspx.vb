@@ -69,11 +69,23 @@ Public Class CargarPagos
             Dim usuario As String = Session("usuario")
             Dim rutaAzure As String = ""
             Dim entidadSeleccionada As String = ""
+            Dim entidadParaSP As String = ""
+
             If epsSeleccionada Then
                 entidadSeleccionada = ddlEPS.SelectedValue.Trim().ToUpper()
+                entidadParaSP = entidadSeleccionada
                 rutaAzure = $"PAGOS/{mesSeleccionado}/{entidadSeleccionada}"
             Else
                 entidadSeleccionada = ddlARL.SelectedValue.Trim().ToUpper()
+                If entidadSeleccionada = "SEGUROS BOLIVAR" Then
+                    entidadParaSP = "ARL BOLIVAR"
+                ElseIf entidadSeleccionada = "COLMENA SEGUROS" Then
+                    entidadParaSP = "ARL COLMENA"
+                ElseIf entidadSeleccionada = "SURA ARL" Then
+                    entidadParaSP = "ARL SURA"
+                ElseIf entidadSeleccionada = "POSITIVA" Then
+                    entidadParaSP = "ARL POSITIVA"
+                End If
                 rutaAzure = $"PAGOS/{mesSeleccionado}/{entidadSeleccionada}"
             End If
             Dim shareClient As New ShareClient(AZURE_CONNECTION_STRING, SHARE_NAME)
@@ -133,7 +145,7 @@ Public Class CargarPagos
             parametros.Add(New SqlParameter("@Usuario", SqlDbType.VarChar, 100) With {.Value = usuario})
             parametros.Add(New SqlParameter("@FechaActual", SqlDbType.DateTime) With {.Value = Date.Now})
             parametros.Add(New SqlParameter("@DatosCSV", SqlDbType.NVarChar, -1) With {.Value = jsonString})
-            parametros.Add(New SqlParameter("@EPS", SqlDbType.VarChar, 100) With {.Value = entidadSeleccionada})
+            parametros.Add(New SqlParameter("@EPS", SqlDbType.VarChar, 100) With {.Value = entidadParaSP})
             Dim ds As DataSet = cls.EjecutarSPConResultado("sp_ProcesarCargaPagos", parametros)
             If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = ds.Tables(0).Rows(0)
@@ -149,7 +161,6 @@ Public Class CargarPagos
                     If row.Table.Columns.Contains("ValorTotalPagado") Then
                         valorTotalPagado = CDec(row("ValorTotalPagado"))
                     End If
-
                     If row.Table.Columns.Contains("RegistrosConsolidados") Then
                         registrosConsolidados = CInt(row("RegistrosConsolidados"))
                     End If
@@ -223,6 +234,16 @@ Public Class CargarPagos
                         filaInicio = 2
                     Case "SANITAS"
                         filaInicio = 2
+                    Case "FAMISANAR"
+                        filaInicio = 2
+                    Case "POSITIVA"
+                        filaInicio = 2
+                    Case "NUEVA EPS"
+                        filaInicio = 2
+                    Case "SEGUROS BOLIVAR"
+                        filaInicio = 4
+                    Case "SURA ARL"
+                        filaInicio = 11
                     Case "COLMENA SEGUROS"
                         filaInicio = 5
                         Dim contenidoCol1 As String = worksheet.Cell(5, 1).GetString().Trim().ToUpper()
@@ -237,7 +258,8 @@ Public Class CargarPagos
                         filaInicio = 1
                 End Select
                 Dim filaActual As Integer = filaInicio
-                Dim columnaControl As Integer = If(epsUpper = "COLMENA SEGUROS", 2, 1)
+                Dim columnaControl As Integer =
+                    If(epsUpper = "COLMENA SEGUROS", 2, 1)
                 While Not worksheet.Cell(filaActual, columnaControl).IsEmpty()
                     Try
                         If epsUpper = "COLMENA SEGUROS" Then
@@ -275,6 +297,16 @@ Public Class CargarPagos
                                 registro = ProcesarFilaSURA(worksheet, filaActual, nit, eps)
                             Case "COLMENA SEGUROS"
                                 registro = ProcesarFilaCOLMENA(worksheet, filaActual, nit, eps)
+                            Case "FAMISANAR"
+                                registro = ProcesarFilaFamisanar(worksheet, filaActual, nit, eps)
+                            Case "SURA ARL"
+                                registro = ProcesarFilaSURAARL(worksheet, filaActual, nit, eps)
+                            Case "POSITIVA"
+                                registro = ProcesarFilaPOSTIVO(worksheet, filaActual, nit, eps)
+                            Case "NUEVA EPS"
+                                registro = ProcesarFilaNUEVAEPS(worksheet, filaActual, nit, eps)
+                            Case "SEGUROS BOLIVAR"
+                                registro = ProcesarFilaSEGUROSBOLIVAR(worksheet, filaActual, nit, eps)
                             Case Else
                                 registro = ProcesarFilaGenerica(worksheet, filaActual, nit, eps)
                         End Select
@@ -292,11 +324,182 @@ Public Class CargarPagos
         End Try
         Return datos
     End Function
+    Private Function ProcesarFilaSEGUROSBOLIVAR(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 3).GetString())
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 16))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 17))
+            Dim ibc As String = LimpiarValorMonetario(worksheet.Cell(fila, 20))
+            Dim nroIncapRaw As String = worksheet.Cell(fila, 15).GetString().Trim()
+            Dim diasRec As String = worksheet.Cell(fila, 19).GetString().Trim()
+            Dim diasIncap As String = worksheet.Cell(fila, 18).GetString().Trim()
+            Dim valorPagado As Decimal = 0
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 24))
+            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 9))
+            Dim fechaPago As String = fechaCobro
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim iniciales As String = ObtenerInicialesEPS(eps)
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    noComprobantePago = iniciales & fechaFormateada
+                End If
+            End If
+            Return New With
+                {
+                    .NIT = nit,
+                    .NumeroIdentificacion = numId,
+                    .FechaInicio = fecInicio,
+                    .FechaFin = fecFin,
+                    .ObservacionEPS = eps.ToUpper(),
+                    .DiasReconocidos = diasRec,
+                    .NroIncapacidad = nroIncapRaw,
+                    .FechaCobro = fechaCobro,
+                    .ValorPagado = valorPagado.ToString(),
+                    .NoComprobantePago = noComprobantePago,
+                    .FechaPago = fechaPago,
+                    .IBC = "",
+                    .DiasIncap = diasIncap,
+                    .ValorIncap = ""
+                }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarFilaSURA ARL fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
+    Private Function ProcesarFilaNUEVAEPS(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 5))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 6))
+            Dim nroIncapRaw As String = worksheet.Cell(fila, 4).GetString().Trim()
+            Dim diasRec As String = worksheet.Cell(fila, 11).GetString().Trim()
+            Dim diasIncap As String = worksheet.Cell(fila, 7).GetString().Trim()
+            Dim valorPagado As Decimal = 0
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 12))
+            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 13))
+            Dim fechaPago As String = fechaCobro
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim iniciales As String = ObtenerInicialesEPS(eps)
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    noComprobantePago = iniciales & fechaFormateada
+                End If
+            End If
+            Return New With
+                {
+                    .NIT = nit,
+                    .NumeroIdentificacion = numId,
+                    .FechaInicio = fecInicio,
+                    .FechaFin = fecFin,
+                    .ObservacionEPS = eps.ToUpper(),
+                    .DiasReconocidos = diasRec,
+                    .NroIncapacidad = nroIncapRaw,
+                    .FechaCobro = fechaCobro,
+                    .ValorPagado = valorPagado.ToString(),
+                    .NoComprobantePago = noComprobantePago,
+                    .FechaPago = fechaPago,
+                    .IBC = "",
+                    .DiasIncap = diasIncap,
+                    .ValorIncap = ""
+                }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarFilaNUEVAEPS ARL fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
+    Private Function ProcesarFilaPOSTIVO(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 5).GetString())
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 7))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 8))
+            Dim ibc As String = LimpiarValorMonetario(worksheet.Cell(fila, 14))
+            Dim diasRec As String = worksheet.Cell(fila, 9).GetString().Trim()
+            Dim valorPagado As Decimal = 0
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 15))
+            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 18))
+            Dim fechaPago As String = fechaCobro
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim iniciales As String = ObtenerInicialesEPS(eps)
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    noComprobantePago = iniciales & fechaFormateada
+                End If
+            End If
+            Return New With {
+            .NIT = nit,
+            .NumeroIdentificacion = numId,
+            .FechaInicio = fecInicio,
+            .FechaFin = fecFin,
+            .ObservacionEPS = eps.ToUpper(),
+            .DiasReconocidos = diasRec,
+            .NroIncapacidad = "",
+            .FechaCobro = fechaCobro,
+            .ValorPagado = valorPagado.ToString(),
+            .NoComprobantePago = noComprobantePago,
+            .FechaPago = fechaPago,
+            .IBC = ibc,
+            .DiasIncap = "",
+            .ValorIncap = ""
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarPOSITIVA fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
+    Private Function ProcesarFilaSURAARL(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 1).GetString())
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 4))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 5))
+            Dim nroIncapRaw As String = worksheet.Cell(fila, 9).GetString().Trim()
+            Dim diasRec As String = worksheet.Cell(fila, 10).GetString().Trim()
+            Dim diasIncap As String = worksheet.Cell(fila, 11).GetString().Trim()
+            Dim valorPagado As Decimal = 0
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 12))
+            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 7))
+            Dim fechaPago As String = fechaCobro
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim iniciales As String = ObtenerInicialesEPS(eps)
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    noComprobantePago = iniciales & fechaFormateada
+                End If
+            End If
+            Return New With
+                {
+                    .NIT = nit,
+                    .NumeroIdentificacion = numId,
+                    .FechaInicio = fecInicio,
+                    .FechaFin = fecFin,
+                    .ObservacionEPS = eps.ToUpper(),
+                    .DiasReconocidos = diasRec,
+                    .NroIncapacidad = nroIncapRaw,
+                    .FechaCobro = fechaCobro,
+                    .ValorPagado = valorPagado.ToString(),
+                    .NoComprobantePago = noComprobantePago,
+                    .FechaPago = fechaPago,
+                    .IBC = "",
+                    .DiasIncap = diasIncap,
+                    .ValorIncap = ""
+                }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarFilaSURA ARL fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
     Private Function ProcesarFilaSURA(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Try
             Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
             Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 6))
-            Dim nroIncapRaw As String = ParseFechaExcel(worksheet.Cell(fila, 1))
+            Dim nroIncapRaw As String = worksheet.Cell(fila, 1).GetString().Trim()
             Dim NroIncapacidad As String = ""
             If Not String.IsNullOrWhiteSpace(nroIncapRaw) AndAlso nroIncapRaw.Contains("-") Then
                 NroIncapacidad = nroIncapRaw.Split("-"c)(1).Trim()
@@ -580,6 +783,48 @@ Public Class CargarPagos
             Return Nothing
         End Try
     End Function
+    Private Function ProcesarFilaFamisanar(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 8).GetString())
+            Dim nroIncap As String = worksheet.Cell(fila, 3).GetString().Trim()
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 9))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 10))
+            Dim diasRec As String = worksheet.Cell(fila, 7).GetString().Trim()
+            Dim diasIncap As String = worksheet.Cell(fila, 6).GetString().Trim()
+            Dim valorPagado As Decimal = 0
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 2))
+            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 5))
+            Dim fechaPago As String = fechaCobro
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim iniciales As String = ObtenerInicialesEPS(eps)
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    noComprobantePago = iniciales & fechaFormateada
+                End If
+            End If
+            Return New With {
+            .NIT = nit,
+            .NumeroIdentificacion = numId,
+            .FechaInicio = fecInicio,
+            .FechaFin = fecFin,
+            .ObservacionEPS = eps.ToUpper(),
+            .DiasReconocidos = diasRec,
+            .NroIncapacidad = nroIncap,
+            .FechaCobro = fechaCobro,
+            .ValorPagado = valorPagado.ToString(),
+            .NoComprobantePago = noComprobantePago,
+            .FechaPago = fechaPago,
+            .IBC = "",
+            .DiasIncap = diasIncap,
+            .ValorIncap = ""
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarFilaAliansalud fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
     Private Function ProcesarFilaGenerica(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Return Nothing
     End Function
@@ -781,6 +1026,16 @@ Public Class CargarPagos
             Case "SALUD TOTAL"
                 iniciales = "SALUDT"
             Case "COLMENA SEGUROS"
+                iniciales = "ARL"
+            Case "FAMISANAR"
+                iniciales = "FAMI"
+            Case "SURA ARL"
+                iniciales = "ARL"
+            Case "POSITIVA"
+                iniciales = "ARL"
+            Case "NUEVA EPS"
+                iniciales = "NUEVA"
+            Case "SEGUROS BOLIVAR"
                 iniciales = "ARL"
             Case Else
                 iniciales = entidad.Substring(0, Math.Min(5, entidad.Length)).Replace(" ", "")

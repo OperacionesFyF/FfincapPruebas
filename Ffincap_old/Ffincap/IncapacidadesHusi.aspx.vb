@@ -455,13 +455,9 @@ Public Class IncapacidadesHusi
                     Case Else
                         colorFondo = "#DCDCDC"
                 End Select
-
-
                 e.Row.Cells(indexEstado).Attributes("style") =
                 $"background-color:{colorFondo}; color:black; font-weight:bold; text-align:center; border-radius:20px; padding:4px 8px; border:1px solid #ccc;"
-
             End If
-
         ElseIf e.Row.RowType = DataControlRowType.Footer Then
             e.Row.Cells(2).Text = "TOTALES:"
             e.Row.Cells(3).Text = totalCantidad.ToString()
@@ -469,7 +465,6 @@ Public Class IncapacidadesHusi
             e.Row.Font.Bold = True
         End If
     End Sub
-
 
     Private Function GetSafeString(obj As Object) As String
         If obj Is Nothing OrElse IsDBNull(obj) Then Return String.Empty
