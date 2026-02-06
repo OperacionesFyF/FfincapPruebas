@@ -187,13 +187,11 @@ Public Class RegistrarIncapacidades
                                 " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
                                 " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
             cls.Ejecutar(sql)
-            RegistrarLog(
-                    $"Se elimino la radicación: No_radicacion={Me.hdfNumRadicado.Value}, NIT={ Me.hdfNitSesion.Value.Trim()}, cedula={Me.txtNumIdentificacion.Text}, FechaInicio={Me.txtFecInicia.Text}, FechaFin={ Me.txtFecFinal.Text},Estado =6, NUMRAD={Me.hdfNumRad.Value.Trim() }",
+            RegistrarLog($"Se elimino la radicación: No_radicacion={Me.hdfNumRadicado.Value}, NIT={ Me.hdfNitSesion.Value.Trim()}, cedula={Me.txtNumIdentificacion.Text}, FechaInicio={Me.txtFecInicia.Text}, FechaFin={ Me.txtFecFinal.Text},Estado =6, NUMRAD={Me.hdfNumRad.Value.Trim() }",
                     "INFO",
                     If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "FormularioWebHusi"),
                     "ELIMINAR REGISTRO",
-                    Me.hdfNumRadicado.Value
-                )
+                    Me.hdfNumRadicado.Value)
             mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
             ocultarProcesamientoOk()
             Me.imgErrorDos.Visible = False

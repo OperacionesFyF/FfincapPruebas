@@ -52,6 +52,7 @@ Public Class DetalleCargaPagos
         Try
             Dim observacion As String = Me.ObservacionHidden.Value.Trim().Replace("'", "''")
             Dim numrad = Session("numRadicado")
+            Dim CAUDEV As String
             If String.IsNullOrWhiteSpace(observacion) Then
                 reportarError("Debe seleccionar una observación válida.")
                 Exit Sub
@@ -61,7 +62,6 @@ Public Class DetalleCargaPagos
               " ESTADO_CARGA = '" & valorErrorCarga & "' " &
               " WHERE NO_RADICACION = '" & Me.hdfSecuancial.Value & "' "
             cls.Ejecutar(sql)
-            Dim CAUDEV As String
             Dim numRadicado As String = Me.txtNumRadicado.Text.Trim()
             Dim numeroIdentificacion As String = Me.hdfNumeroIdenti.Value.Trim()
             sql = $"SELECT CAUPAG  FROM {database}..TIPOSPAG WHERE DESCRIPCION_CAUPAG = '{observacion}'"
@@ -237,9 +237,9 @@ Public Class DetalleCargaPagos
             "WHERE R.NUMRAD<> '" & numrad & "' AND R.NUMERO_IDENTIFICACION = '" & numeroIdentificacion & "' "
             If Not String.IsNullOrEmpty(FechaInicio) AndAlso Not String.IsNullOrEmpty(FechaFin) Then
                 sql &= "AND ( " &
-                   "(R.FECHA_INICIO_INCAPACIDAD BETWEEN DATEADD(DAY, -5, '" & FechaInicio & "') AND DATEADD(DAY, 5, '" & FechaFin & "')) " &
+                   "(R.FECHA_INICIO_INCAPACIDAD BETWEEN DATEADD(DAY, -10, '" & FechaInicio & "') AND DATEADD(DAY, 10, '" & FechaFin & "')) " &
                    "OR " &
-                   "(R.FECHA_FIN_INCAPACIDAD BETWEEN DATEADD(DAY, -5, '" & FechaInicio & "') AND DATEADD(DAY, 5, '" & FechaFin & "')) " &
+                   "(R.FECHA_FIN_INCAPACIDAD BETWEEN DATEADD(DAY, -10, '" & FechaInicio & "') AND DATEADD(DAY, 10, '" & FechaFin & "')) " &
                    "OR " &
                    "('" & FechaInicio & "' BETWEEN R.FECHA_INICIO_INCAPACIDAD AND R.FECHA_FIN_INCAPACIDAD) " &
                    "OR " &

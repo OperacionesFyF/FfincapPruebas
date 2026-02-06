@@ -244,6 +244,8 @@ Public Class CargarPagos
                         filaInicio = 4
                     Case "SURA ARL"
                         filaInicio = 11
+                    Case "SALUD TOTAL"
+                        filaInicio = 11
                     Case "COLMENA SEGUROS"
                         filaInicio = 5
                         Dim contenidoCol1 As String = worksheet.Cell(5, 1).GetString().Trim().ToUpper()
@@ -307,6 +309,8 @@ Public Class CargarPagos
                                 registro = ProcesarFilaNUEVAEPS(worksheet, filaActual, nit, eps)
                             Case "SEGUROS BOLIVAR"
                                 registro = ProcesarFilaSEGUROSBOLIVAR(worksheet, filaActual, nit, eps)
+                            Case "SALUD TOTAL"
+                                registro = ProcesarFilaSALUDTOTAL(worksheet, filaActual, nit, eps)
                             Case Else
                                 registro = ProcesarFilaGenerica(worksheet, filaActual, nit, eps)
                         End Select
@@ -323,6 +327,57 @@ Public Class CargarPagos
             InsertarLog("ERROR", $"Error al procesar Excel {rutaArchivo}: {ex.Message}", Session("usuario"), "ProcesarExcel")
         End Try
         Return datos
+    End Function
+    Private Function ProcesarFilaSALUDTOTAL(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 3).GetString())
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 9))
+            Dim diasRec As String = worksheet.Cell(fila, 11).GetString().Trim()
+            Dim diasIncap As String = worksheet.Cell(fila, 10).GetString().Trim()
+            Dim valorPagado As Decimal = 0
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 14))
+            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 26))
+            Dim fechaPago As String = fechaCobro
+            Dim fecInicio As String = ""
+            If Not String.IsNullOrWhiteSpace(fecFin) AndAlso IsNumeric(diasIncap) Then
+                Dim fechaFinDate As DateTime
+                If DateTime.TryParse(fecFin, fechaFinDate) Then
+                    Dim diasInt As Integer = Convert.ToInt32(diasIncap)
+                    Dim fecInicioDate As DateTime = fechaFinDate.AddDays(-(diasInt - 1))
+                    fecInicio = fecInicioDate.ToString("yyyy-MM-dd")
+                    fecFin = fechaFinDate.ToString("yyyy-MM-dd")
+                End If
+            End If
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim iniciales As String = ObtenerInicialesEPS(eps)
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    noComprobantePago = iniciales & fechaFormateada
+                End If
+            End If
+
+            Return New With {
+                    .NIT = nit,
+                    .NumeroIdentificacion = numId,
+                    .FechaInicio = fecInicio,
+                    .FechaFin = fecFin,
+                    .ObservacionEPS = eps.ToUpper(),
+                    .DiasReconocidos = diasRec,
+                    .NroIncapacidad = "",
+                    .FechaCobro = fechaCobro,
+                    .ValorPagado = valorPagado.ToString(),
+                    .NoComprobantePago = noComprobantePago,
+                    .FechaPago = fechaPago,
+                    .IBC = "",
+                    .DiasIncap = diasIncap,
+                    .ValorIncap = ""
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarCompensar fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
     End Function
     Private Function ProcesarFilaSEGUROSBOLIVAR(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Try
@@ -849,8 +904,8 @@ Public Class CargarPagos
                 If numValue > 10000000 AndAlso numValue < 99999999 Then
                     Dim strFecha As String = numValue.ToString("00000000")
                     If DateTime.TryParseExact(strFecha, "yyyyMMdd",
-                                         CultureInfo.InvariantCulture,
-                                         DateTimeStyles.None, fecha) Then
+                                     CultureInfo.InvariantCulture,
+                                     DateTimeStyles.None, fecha) Then
                         Return fecha.ToString("yyyy-MM-dd")
                     End If
                 End If
@@ -863,23 +918,28 @@ Public Class CargarPagos
             If String.IsNullOrWhiteSpace(valor) Then Return String.Empty
             If valor.Length = 8 AndAlso IsNumeric(valor) Then
                 If DateTime.TryParseExact(valor, "yyyyMMdd",
-                                     CultureInfo.InvariantCulture,
-                                     DateTimeStyles.None, fecha) Then
+                             CultureInfo.InvariantCulture,
+                             DateTimeStyles.None, fecha) Then
                     Return fecha.ToString("yyyy-MM-dd")
                 End If
             End If
             valor = Regex.Replace(valor, "\s+\d{1,2}:\d{2}:\d{2}.*$", "")
-            If DateTime.TryParseExact(valor, {"dd/MM/yyyy", "d/M/yyyy", "yyyy-MM-dd"},
-                                 CultureInfo.GetCultureInfo("es-CO"),
-                                 DateTimeStyles.None, fecha) Then
+            If DateTime.TryParseExact(valor, {"dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "d-M-yyyy"},
+                         CultureInfo.InvariantCulture,
+                         DateTimeStyles.None, fecha) Then
                 Return fecha.ToString("yyyy-MM-dd")
             End If
             If DateTime.TryParse(valor, CultureInfo.GetCultureInfo("es-CO"),
-                            DateTimeStyles.None, fecha) Then
+                    DateTimeStyles.None, fecha) Then
                 Return fecha.ToString("yyyy-MM-dd")
             End If
             Return String.Empty
-        Catch
+        Catch ex As Exception
+            Try
+                InsertarLog("ERROR", $"Error parseando fecha '{cell.GetString()}': {ex.Message}",
+                       Session("usuario"), "ParseFechaExcel")
+            Catch
+            End Try
             Return String.Empty
         End Try
     End Function
@@ -1023,8 +1083,6 @@ Public Class CargarPagos
                 iniciales = "FAMI"
             Case "NUEVA EPS"
                 iniciales = "NUEVA"
-            Case "SALUD TOTAL"
-                iniciales = "SALUDT"
             Case "COLMENA SEGUROS"
                 iniciales = "ARL"
             Case "FAMISANAR"
@@ -1037,6 +1095,8 @@ Public Class CargarPagos
                 iniciales = "NUEVA"
             Case "SEGUROS BOLIVAR"
                 iniciales = "ARL"
+            Case "SALUD TOTAL"
+                iniciales = "SALUDT"
             Case Else
                 iniciales = entidad.Substring(0, Math.Min(5, entidad.Length)).Replace(" ", "")
         End Select
