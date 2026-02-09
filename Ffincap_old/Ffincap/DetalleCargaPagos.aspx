@@ -266,7 +266,7 @@
                     <asp:Label ID="lblDiasIncPosExi" runat="server" Text="Dias Pagados:" CssClass="SeguFijoLabel"/>
                 </td>
                 <td width="21%">
-                    <asp:TextBox ID="txtDiasIncPosExi" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+                    <asp:TextBox ID="txtDiasIncPosExi" runat="server" type="text" CssClass="SeguTextBoxIngresoDatos"  />
                 </td>
                   
             </tr>    
@@ -401,6 +401,15 @@
             <asp:TextBox ID="txtProrroga" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
         </td>
     </tr>
+            <tr>
+     <td class="primeraColumna">
+         <asp:Label ID="lblObservaciones" runat="server" Text="Observaciones:" CssClass="SeguFijoLabel" />
+     </td>
+     <td>
+         <asp:TextBox ID="txtObservaciones" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
+     </td>
+   
+ </tr>
     <tr>
         <td colspan="6" style="text-align:center;">
             <asp:LinkButton ID="Button1" runat="server" CssClass="BotonModerno" OnClick="btnDescargarPDF_Click">

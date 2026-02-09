@@ -84,9 +84,11 @@ Public Class ListadoCargaPagos
                     P.OBSERVACION_EPS_ARL,
                     P.RC_NO_COMPROBANTE_PAGO,
                     P.ESTADO_CARGA,
+                    R.ORIGEN_ENFERMEDAD,
                     R.ESTADO_INCAPACIDAD " &
                 " FROM " & database & "..PAGOS_RESULTADO_CARGA   P " &
-                " LEFT JOIN RADICACIONES R  ON  P.NO_RADICACION= R.NO_RADICACION "
+                " LEFT JOIN RADICACIONES R  ON  P.NO_RADICACION= R.NO_RADICACION " &
+                 "WHERE P.NIT = R.NIT "
             ds = cls.CrearDS(sql)
             grdConfi.DataSource = ds
             grdConfi.DataBind()
@@ -139,10 +141,11 @@ Public Class ListadoCargaPagos
                 P.OBSERVACION_EPS_ARL,
                 P.RC_NO_COMPROBANTE_PAGO,
                 P.ESTADO_CARGA,
+                R.ORIGEN_ENFERMEDAD,
                 R.ESTADO_INCAPACIDAD 
             FROM " & database & "..PAGOS_RESULTADO_CARGA P 
             LEFT JOIN " & database & "..RADICACIONES R ON P.NO_RADICACION = R.NO_RADICACION 
-            WHERE 1=1 "
+            WHERE 1=1 AND P.NIT = R.NIT "
             queryInicioBase = queryInicio
             If nitEmpresa <> "" Then
                 queryInicio = queryInicio & palabraAnd & " P.NIT = '" & nitEmpresa & "' "
@@ -592,7 +595,7 @@ Public Class ListadoCargaPagos
     Private Sub descargarExcelPAGOS_RESULTADO_CARGA()
         Try
             Dim sql As String = $"SELECT P.NO_RADICACION, P.NIT, E.EMPRESA,P.NUMERO_IDENTIFICACION,P.FECHA_INICIO,P.FECHA_FIN,R.DIAS_INCAPACIDAD,R.TIPO_CONTINGENCIA,P.OBSERVACION_EPS_ARL,P.DIAS_RECONOCIDOS,P.NO_AUTORIZADOR,P.VALOR_PAGADO,P.RC_NO_COMPROBANTE_PAGO,
-             P.FECHA_PAGO,P.ESTADO_CARGA FROM {database}..PAGOS_RESULTADO_CARGA P LEFT JOIN RADICACIONES R ON P.NO_RADICACION=R.NO_RADICACION LEFT JOIN EMPRESAS E ON P.NIT=E.NIT ORDER BY P.NO_RADICACION DESC"
+             P.FECHA_PAGO,P.ESTADO_CARGA FROM {database}..PAGOS_RESULTADO_CARGA P LEFT JOIN RADICACIONES R ON P.NO_RADICACION=R.NO_RADICACION LEFT JOIN EMPRESAS E ON P.NIT=E.NIT  WHERE P.NIT = R.NIT  ORDER BY P.NO_RADICACION DESC"
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros en PAGOS_RESULTADO_CARGA para exportar.")

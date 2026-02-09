@@ -201,6 +201,7 @@ Public Class DetalleCargaPagos
                     item.Selected = True
                 End If
                 Me.txtDiagnostico.Text = row("DIAGNOSTICO").ToString()
+                Me.txtObservaciones.Text = row("OBSERV").ToString()
                 Me.txtFecFF.Text = Convert.ToDateTime(row("FECHA_RECEPCION")).ToString("yyyy-MM-dd")
                 Me.txtFecInicia.Text = Convert.ToDateTime(row("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM-dd")
                 Me.txtFecFinal.Text = Convert.ToDateTime(row("FECHA_FIN_INCAPACIDAD")).ToString("yyyy-MM-dd")
@@ -323,7 +324,10 @@ Public Class DetalleCargaPagos
             fechaInicioStr = If(String.IsNullOrEmpty(Me.txtFecInicia.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecInicia.Text).ToString("yyyy-MM-dd") & "'")
             fechaFinStr = If(String.IsNullOrEmpty(Me.txtFecFinal.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecFinal.Text).ToString("yyyy-MM-dd") & "'")
             Dim diasIncapacidad As String = If(String.IsNullOrEmpty(Me.txtDiasInc.Text), "0", Me.txtDiasInc.Text.Trim())
+            Dim NoRadicacion As String = If(String.IsNullOrEmpty(Me.txtNumRadicado.Text), "0", Me.txtNumRadicado.Text.Trim())
+            Dim diasIncapacidadp As String = If(String.IsNullOrEmpty(Me.txtDiasIncPosExi.Text), "0", Me.txtDiasIncPosExi.Text.Trim())
             Dim valorIncap As String = If(String.IsNullOrEmpty(Me.txtValorIncap.Text), "0", Me.txtValorIncap.Text.Trim())
+            Dim Observaciones As String = If(String.IsNullOrEmpty(Me.txtObservaciones.Text), "0", Me.txtObservaciones.Text.Trim())
             Dim prorroga As String = Me.txtProrroga.Text.Trim().Replace("'", "''")
             If DateTime.TryParse(Me.txtFecInicia.Text, fechaInicio) AndAlso DateTime.TryParse(Me.txtFecFinal.Text, fechaFin) Then
                 Dim diferencia As TimeSpan = fechaFin - fechaInicio
@@ -343,10 +347,16 @@ Public Class DetalleCargaPagos
               "FECHA_INICIO_INCAPACIDAD = " & fechaInicioStr & ", " &
               "FECHA_FIN_INCAPACIDAD = " & fechaFinStr & ", " &
               "DIAS_INCAPACIDAD = " & diasIncapacidad & ", " &
+             "OBSERV = '" & Observaciones & "', " &
               "VALINC = " & valorIncap & ", " &
               "PRORGA = '" & prorroga & "' " &
               "WHERE NUMRAD = '" & numrad & "'"
             cls.Ejecutar(sql)
+            sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
+              "DIAS_RECONOCIDOS = " & diasIncapacidadp & " " &
+              "WHERE NO_RADICACION = '" & NoRadicacion & "'"
+            cls.Ejecutar(sql)
+
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
                        "VALUES ('Actualización de radicación - NUMRAD: " & numrad & "', " &
                        "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &

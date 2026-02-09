@@ -107,6 +107,10 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center"  />
                         </asp:BoundField>
+                           <asp:BoundField DataField="ORIGEN_ENFERMEDAD" HeaderText="Origen">
+                           <HeaderStyle HorizontalAlign="Center" />
+                           <ItemStyle HorizontalAlign="Center"  />
+                       </asp:BoundField>
                    <asp:BoundField DataField="ESTADO_CARGA" HeaderText="Estado carga">
                     <HeaderStyle HorizontalAlign="Center" />
                     <ItemStyle HorizontalAlign="Center" CssClass="nowrap-text" />

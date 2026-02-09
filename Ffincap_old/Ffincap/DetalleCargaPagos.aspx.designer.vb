@@ -518,6 +518,24 @@ Partial Public Class DetalleCargaPagos
     Protected WithEvents txtProrroga As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblObservaciones.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblObservaciones As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtObservaciones.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtObservaciones As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
     '''Control Button1.
     '''</summary>
     '''<remarks>
