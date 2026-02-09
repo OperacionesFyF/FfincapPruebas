@@ -1,4 +1,5 @@
 ﻿Imports System.Data.SqlClient
+Imports System.IO
 Imports Microsoft.Reporting.WebForms
 
 Public Class ListadoCargaPagos
@@ -583,6 +584,35 @@ Public Class ListadoCargaPagos
             Next
         Catch ex As Exception
             reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
+        descargarExcelPAGOS_RESULTADO_CARGA()
+    End Sub
+    Private Sub descargarExcelPAGOS_RESULTADO_CARGA()
+        Try
+            Dim sql As String = $"SELECT P.NO_RADICACION, P.NIT, E.EMPRESA,P.NUMERO_IDENTIFICACION,P.FECHA_INICIO,P.FECHA_FIN,R.DIAS_INCAPACIDAD,R.TIPO_CONTINGENCIA,P.OBSERVACION_EPS_ARL,P.DIAS_RECONOCIDOS,P.NO_AUTORIZADOR,P.VALOR_PAGADO,P.RC_NO_COMPROBANTE_PAGO,
+             P.FECHA_PAGO,P.ESTADO_CARGA FROM {database}..PAGOS_RESULTADO_CARGA P LEFT JOIN RADICACIONES R ON P.NO_RADICACION=R.NO_RADICACION LEFT JOIN EMPRESAS E ON P.NIT=E.NIT ORDER BY P.NO_RADICACION DESC"
+            Dim ds As DataSet = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarError("No hay registros en PAGOS_RESULTADO_CARGA para exportar.")
+                Return
+            End If
+            Dim wb As New ClosedXML.Excel.XLWorkbook()
+            Dim ws = wb.Worksheets.Add("PAGOS_RESULTADO_CARGA")
+            ws.Cell(1, 1).InsertTable(ds.Tables(0))
+            Dim fileName = $"PAGOS_RESULTADO_CARGA_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx"
+            Dim filePath = Server.MapPath("~/TempExcel/" & fileName)
+            Dim carpetaTemporal = Path.GetDirectoryName(filePath)
+            If Not Directory.Exists(carpetaTemporal) Then Directory.CreateDirectory(carpetaTemporal)
+            wb.SaveAs(filePath)
+            Response.Clear()
+            Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
+            Response.TransmitFile(filePath)
+            Response.End()
+        Catch ex As Exception
+            reportarError("Error al generar Excel: " & ex.Message)
         End Try
     End Sub
 #End Region

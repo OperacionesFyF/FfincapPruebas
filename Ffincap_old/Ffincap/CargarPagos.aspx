@@ -144,20 +144,16 @@
             Enabled="false" 
             Visible="false"
             style="resize: vertical; min-height: 80px; white-space: pre-wrap; overflow-y: auto;" />
-    </td>
-</tr>
-
-
+                </td>
+            </tr>
             <tr>
                 <td>&nbsp;</td>
             </tr>
-
             <tr>
                 <td colspan="2">
                     <asp:Button ID="btnCargar" runat="server" Text="Cargar desde Azure" CssClass="miBoton btnRegistrar" />
                 </td>
             </tr>
-
             <tr>
                 <td colspan="2">
                     <asp:Button ID="btnResultado" runat="server" Text="Ver Resultado" CssClass="miBoton btnRegistrar" Visible="false"/>
@@ -166,7 +162,7 @@
 
             <tr>
                 <td>&nbsp;</td>
-            </tr>
+          </tr>
 
             <tr>
                 <td>

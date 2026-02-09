@@ -140,6 +140,15 @@ Partial Public Class ListadoCargaPagos
     Protected WithEvents btnActualizar As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Control btnDescargarExcel.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnDescargarExcel As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
     '''Control imgError.
     '''</summary>
     '''<remarks>

@@ -70,7 +70,6 @@ Public Class CargarPagos
             Dim rutaAzure As String = ""
             Dim entidadSeleccionada As String = ""
             Dim entidadParaSP As String = ""
-
             If epsSeleccionada Then
                 entidadSeleccionada = ddlEPS.SelectedValue.Trim().ToUpper()
                 entidadParaSP = entidadSeleccionada

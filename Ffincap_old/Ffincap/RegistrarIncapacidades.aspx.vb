@@ -288,9 +288,9 @@ Public Class RegistrarIncapacidades
             bloquearCampos()
             Dim numrad = Session("numRadicado")
             sql = "SELECT NUMRAD, IDPAGO, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB, OBSERV, FECPAG, NUMCOMPAG " &
-          "FROM " & database & "..HISPAGOS " &
-          "WHERE NUMRAD = '" & numrad & "' " &
-          "ORDER BY FECPAG DESC"
+                      "FROM " & database & "..HISPAGOS " &
+                      "WHERE NUMRAD = '" & numrad & "' " &
+                      "ORDER BY FECPAG DESC"
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertenciaDos("No existe ningún pago registrado para esta incapacidad: " & Me.hdfNumRadicado.Value)
@@ -659,7 +659,6 @@ Public Class RegistrarIncapacidades
                                 " WHERE DESREC = '" & Me.ddlCausalRechazo.SelectedValue.Trim() & "'"
                         ds = cls.CrearDS(sql)
                         rechazo = ds.Tables(0).Rows(0)("CODREC").ToString()
-
                         sql = " UPDATE " & database & "..RTAEPS SET " &
                                 " CAUDEV = '" & rechazo & "', " &
                                 " OBSERV = '" & Me.txtOservacionesDos.Text.Trim() & "' " &
@@ -963,7 +962,6 @@ Public Class RegistrarIncapacidades
                             "VALUES ('Estado de incapacidad actualizado a 3 en RADICACIONES la incapacidad con numero de radicacion web : " & Me.hdfNumRad.Value.Trim() &
                             "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarEstadoIncapacidad', '" & Me.hdfNumRadicado.Value & "')"
                         cls.Ejecutar(logSql2)
-
                         Me.hdfNombreGestion.Value = "ActualizadoEstadoTres"
                         ocultarProcesamientoOk()
                         reportarExito("Se actualizó correctamente")

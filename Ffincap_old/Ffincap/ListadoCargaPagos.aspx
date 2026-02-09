@@ -168,6 +168,16 @@
                 <asp:Button ID="btnActualizar" runat="server" Text="Actualizar" CssClass="miBoton btnRegistrar" style="background: #1AAD00;" />
             </td>
         </tr>
+         <tr>
+      
+           <td colspan="6" style="text-align: center; padding: 40px 0;">
+             <asp:Button ID="btnDescargarExcel" runat="server" 
+                         Text="Excel" 
+                         CssClass="miBoton btnRegistrar btn-modern" 
+                         OnClick="btnDescargarExcel_Click" 
+                         style="width: 10%; height: auto;" />
+           </td>
+         </tr>
         <tr>
             <td>&nbsp;</td>
         </tr>
