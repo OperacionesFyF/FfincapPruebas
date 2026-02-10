@@ -104,6 +104,24 @@ Partial Public Class ListadoCargaPagos
     Protected WithEvents ddlEMPRESA As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
+    '''Control lblentidad.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblentidad As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlentidad.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlentidad As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control btnBusqueda.
     '''</summary>
     '''<remarks>

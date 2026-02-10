@@ -22,6 +22,7 @@ Public Class ListadoCargaPagos
                 cargarListado()
                 CargarEstado()
                 CargarNI()
+                CargarEntidad()
             End If
         Catch ex As Exception
             reportarError(ex.Message)
@@ -87,8 +88,7 @@ Public Class ListadoCargaPagos
                     R.ORIGEN_ENFERMEDAD,
                     R.ESTADO_INCAPACIDAD " &
                 " FROM " & database & "..PAGOS_RESULTADO_CARGA   P " &
-                " LEFT JOIN RADICACIONES R  ON  P.NO_RADICACION= R.NO_RADICACION " &
-                 "WHERE P.NIT = R.NIT "
+                " LEFT JOIN RADICACIONES R  ON  P.NO_RADICACION= R.NO_RADICACION "
             ds = cls.CrearDS(sql)
             grdConfi.DataSource = ds
             grdConfi.DataBind()
@@ -111,7 +111,25 @@ Public Class ListadoCargaPagos
             End Using
             ddlEstado.Items.Insert(0, New ListItem("--Seleccionar ESTADO--", ""))
         Catch ex As Exception
-            reportarError("Error al cargar ESTADO: " & ex.Message)
+            reportarError("Error al cargar ESTADO " & ex.Message)
+        End Try
+    End Sub
+    Private Sub CargarEntidad()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT OBSERVACION_EPS_ARL FROM PAGOS_RESULTADO_CARGA GROUP BY OBSERVACION_EPS_ARL ORDER BY COUNT(*) DESC"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlentidad.DataSource = reader
+                ddlentidad.DataTextField = "OBSERVACION_EPS_ARL"
+                ddlentidad.DataValueField = "OBSERVACION_EPS_ARL"
+                ddlentidad.DataBind()
+                reader.Close()
+            End Using
+            ddlentidad.Items.Insert(0, New ListItem("--Seleccionar Entidad--", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar EntidadO: " & ex.Message)
         End Try
     End Sub
     Private Sub cargarBusqueda()
@@ -145,7 +163,7 @@ Public Class ListadoCargaPagos
                 R.ESTADO_INCAPACIDAD 
             FROM " & database & "..PAGOS_RESULTADO_CARGA P 
             LEFT JOIN " & database & "..RADICACIONES R ON P.NO_RADICACION = R.NO_RADICACION 
-            WHERE 1=1 AND P.NIT = R.NIT "
+            WHERE 1=1  "
             queryInicioBase = queryInicio
             If nitEmpresa <> "" Then
                 queryInicio = queryInicio & palabraAnd & " P.NIT = '" & nitEmpresa & "' "
@@ -156,11 +174,15 @@ Public Class ListadoCargaPagos
             If Me.txtBusNumIdent.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " P.NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
             End If
+
             If Me.txtBusFecIni.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " P.FECHA_INICIO = '" & Me.txtBusFecIni.Text.Trim() & "' "
             End If
             If Me.ddlEstado.SelectedValue.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " P.ESTADO_CARGA = '" & Me.ddlEstado.SelectedValue.Trim() & "' "
+            End If
+            If Me.ddlentidad.SelectedValue.Trim() <> "" Then
+                queryInicio = queryInicio & palabraAnd & " P.OBSERVACION_EPS_ARL = '" & Me.ddlentidad.SelectedValue.Trim() & "' "
             End If
             ds = cls.CrearDS(queryInicio)
             If ds.Tables(0).Rows.Count = 0 Then
@@ -208,7 +230,7 @@ Public Class ListadoCargaPagos
         Dim boton As ImageButton = CType(sender, ImageButton)
         Dim celda As TableCell = boton.Parent
         fila = CType(celda.Parent, GridViewRow)
-        estado = fila.Cells(13).Text
+        estado = fila.Cells(14).Text
         Return True
     End Function
     Protected Sub imgbttCargar_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)

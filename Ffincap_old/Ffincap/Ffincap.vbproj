@@ -458,6 +458,7 @@
     <Content Include="CargaContabilidad.aspx" />
     <Content Include="CargaFormulario.aspx" />
     <Content Include="CargaPagosAntiguo.aspx" />
+    <Content Include="CargarCaja.aspx" />
     <Content Include="CargaRecursosHumanos.aspx" />
     <Content Include="CargarAutSinPago.aspx" />
     <Content Include="CargarEmpleadosForm.aspx" />
@@ -695,6 +696,13 @@
     </Compile>
     <Compile Include="CargaPagosAntiguo.aspx.vb">
       <DependentUpon>CargaPagosAntiguo.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="CargarCaja.aspx.designer.vb">
+      <DependentUpon>CargarCaja.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CargarCaja.aspx.vb">
+      <DependentUpon>CargarCaja.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="CargaRecursosHumanos.aspx.designer.vb">
@@ -1216,7 +1224,7 @@
     </Compile>
     <Compile Include="ListadoTesoria.aspx.vb">
       <DependentUpon>ListadoTesoria.aspx</DependentUpon>
-      <SubType>ASPXCodebehind</SubType>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ListadoTipoContingencia.aspx.designer.vb">
       <DependentUpon>ListadoTipoContingencia.aspx</DependentUpon>

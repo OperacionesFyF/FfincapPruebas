@@ -41,13 +41,15 @@
                 <asp:Label ID="lblBusNumRad" runat="server" Text="Núm radicado: " CssClass="SeguFijoLabel" />
                 <asp:TextBox ID="txtBusNumRad" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
                 <asp:Label ID="lblBusNumIdent" runat="server" Text="Núm identificación: " CssClass="SeguFijoLabel" />
-                <asp:TextBox ID="txtBusNumIdent" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
+                <asp:TextBox ID="txtBusNumIdent" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />           
                 <asp:Label ID="lblBusFecIni" runat="server" Text="Fecha inicio: " CssClass="SeguFijoLabel" />
                 <asp:TextBox ID="txtBusFecIni" runat="server" type="date" Format="yyyy-MM-dd" CssClass="textBoxDatosIngreso" Width="7%" />
                 <asp:Label ID="lblEstado" runat="server" Text="estado: *" CssClass="SeguFijoLabel" />
                 <asp:DropDownList ID="ddlEstado" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
                  <asp:Label ID="lblEmpresa" runat="server" Text="Empresa: *" CssClass="SeguFijoLabel" />
                 <asp:DropDownList ID="ddlEMPRESA" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
+                 <asp:Label ID="lblentidad" runat="server" Text="Entidad: *" CssClass="SeguFijoLabel" />
+                <asp:DropDownList ID="ddlentidad" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
                 <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
             </td>                       
         </tr>

@@ -12,20 +12,18 @@
         <div class="fila-completa" id="titulo-caja">
             <h2 class="titulo-form">REPORTE INGRESOS</h2>
         </div>
-    
+  
         <table id="tblExcepcion"  runat="server" width="100%">
             <tr>
                 <td>&nbsp;</td>
             </tr>
         </table>
-
         <table class="bloque-form" width="100%">
             <tr>
                <td>
                     <asp:Label ID="lblEPS" runat="server" Text="Eps: *" CssClass="SeguFijoLabel" />
                    <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
                 </td>
-
                 <td>
                     <asp:Label ID="lblEmpresa" runat="server" Text="Empresa: *" CssClass="SeguFijoLabel" />
                    <asp:DropDownList ID="ddlEMPRESA" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
@@ -47,7 +45,6 @@
                 <td>
                     <asp:Label ID="lblRecibocaja" runat="server" Text="Recibo caja: *" CssClass="SeguFijoLabel" />
                      <asp:DropDownList ID="ddlRecibocaja" runat="server" CssClass="textBoxDatosIngreso" Width="100px" />
-                    <asp:TextBox ID="txtReciboCaja" runat="server" Visible="false" MaxLength="50"></asp:TextBox>
                 </td>
             </tr>
                <tr>
