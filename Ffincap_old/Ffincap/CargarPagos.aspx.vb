@@ -696,6 +696,7 @@ Public Class CargarPagos
             Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
             Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 13))
             Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 14))
+            Dim nroIncap As String = worksheet.Cell(fila, 11).GetString().Trim()
             Dim ibc As String = LimpiarValorMonetario(worksheet.Cell(fila, 19))
             Dim diasRec As String = worksheet.Cell(fila, 20).GetString().Trim()
             Dim diasIncap As String = worksheet.Cell(fila, 16).GetString().Trim()
@@ -721,7 +722,7 @@ Public Class CargarPagos
             .FechaFin = fecFin,
             .ObservacionEPS = eps.ToUpper(),
             .DiasReconocidos = diasRec,
-            .NroIncapacidad = "",
+            .NroIncapacidad = nroIncap,
             .FechaCobro = fechaCobro,
             .ValorPagado = valorPagado.ToString(),
             .NoComprobantePago = noComprobantePago,

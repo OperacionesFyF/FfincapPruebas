@@ -156,7 +156,6 @@ Public Class ListadoTesoria
                     End If
                 End If
                 Dim sql As String
-
                 If nit = "860015536" And hayFecha Then
                     sql = "SELECT DISTINCT C.VALOR_PAGADO AS TOTAL_HISPAGOS " &
                       "FROM CAJA C " &
@@ -240,7 +239,6 @@ Public Class ListadoTesoria
                     ddlRecibocaja.Items.Insert(0, New ListItem("NIT no encontrado", ""))
                     Return
                 End If
-
                 Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
                 Dim fechaPago As DateTime
                 Dim hayFecha As Boolean = False
@@ -352,7 +350,6 @@ Public Class ListadoTesoria
                 Else
                     ddlRecibocaja.Items.Insert(0, New ListItem("-- Seleccione --", ""))
                 End If
-
             End Using
         Catch ex As Exception
             reportarError("Error al cargar Comprobantes: " & ex.Message)
@@ -390,61 +387,49 @@ Public Class ListadoTesoria
                 Dim cmdNit As New SqlCommand(sqlNit, con)
                 cmdNit.Parameters.AddWithValue("@Empresa", ddlEMPRESA.SelectedValue)
                 Dim nit As Object = cmdNit.ExecuteScalar()
-
                 If nit Is Nothing Then
                     reportarError("No se encontró el NIT de la empresa seleccionada")
                     Return
                 End If
-
                 Dim fechaPago As DateTime
                 If Not DateTime.TryParse(txtFechaPago.Text.Trim(), fechaPago) Then
                     reportarError("La Fecha de Pago no es válida")
                     Return
                 End If
-
                 Dim valorPagado As Decimal
                 Dim valorTexto As String = If(ddlValor.Visible, ddlValor.SelectedValue, txtValor.Text).Trim()
                 If Not Decimal.TryParse(valorTexto, valorPagado) Then
                     reportarError("El Valor Pagado debe ser un número válido")
                     Return
                 End If
-
                 Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
                 Dim reciboCaja As String = ddlRecibocaja.SelectedValue.Trim()
-
                 If String.IsNullOrEmpty(reciboCaja) Then
                     reportarError("Debe seleccionar un Recibo de Caja")
                     Return
                 End If
-
                 If nit.ToString().Trim() = "860015536" Then
                     ActualizarNumCompagParaNit860015536(con, nit, entidad, reciboCaja, fechaPago, valorPagado)
                 End If
-
                 Dim sqlSuma As String = "SELECT ISNULL(SUM(CAST(RT.VALAPR AS DECIMAL(18,2))), 0) AS TOTAL_HISPAGOS " &
                    "FROM HISPAGOS RT " &
                    "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
                    "WHERE RT.NUMCOMPAG = @ReciboCaja " &
                    "AND R.NIT = @Nit " &
                    "AND RT.OBSERV = @Entidad"
-
                 Dim cmdSuma As New SqlCommand(sqlSuma, con)
                 cmdSuma.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
                 cmdSuma.Parameters.AddWithValue("@Nit", nit)
                 cmdSuma.Parameters.AddWithValue("@Entidad", entidad)
                 Dim totalHispagos As Decimal = Convert.ToDecimal(cmdSuma.ExecuteScalar())
-
                 Dim diferencia As Decimal = valorPagado - totalHispagos
-
                 If diferencia <> 0 Then
                     MostrarResultadosValidacion(reciboCaja, valorPagado, totalHispagos, diferencia)
                     reportarError($"No se puede guardar el registro. Los valores no coinciden. Diferencia: ${Math.Abs(diferencia):N2}")
                     Return
                 End If
-
                 Dim sqlInsert As String = "INSERT INTO TESORERIA (RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO) " &
-                     "VALUES (@ReciboCaja, @Nit, @FechaPago, @NombreEntidad, @ValorPagado)"
-
+                    "VALUES (@ReciboCaja, @Nit, @FechaPago, @NombreEntidad, @ValorPagado)"
                 Dim cmdInsert As New SqlCommand(sqlInsert, con)
                 cmdInsert.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
                 cmdInsert.Parameters.AddWithValue("@Nit", nit)
@@ -452,98 +437,90 @@ Public Class ListadoTesoria
                 cmdInsert.Parameters.AddWithValue("@NombreEntidad", entidad)
                 cmdInsert.Parameters.AddWithValue("@ValorPagado", valorPagado)
                 cmdInsert.ExecuteNonQuery()
-
                 ActualizarEstadosIncapacidades(con, reciboCaja, nit, entidad)
                 MostrarResultadosValidacion(reciboCaja, valorPagado, totalHispagos, diferencia)
-
             End Using
         Catch ex As Exception
             reportarError("Error al guardar en TESORERIA: " & ex.Message)
         End Try
     End Sub
-
     Private Sub ActualizarNumCompagParaNit860015536(con As SqlConnection, nit As Object, entidad As String, reciboCaja As String, fechaPago As DateTime, valorPagado As Decimal)
         Try
-
+            Dim sqlBuscarFechaConSuma As String =
+            "SELECT FECPAG " &
+            "FROM HISPAGOS RT " &
+            "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+            "WHERE R.NIT = @Nit " &
+            "AND UPPER(RT.OBSERV) = UPPER(@Entidad) " &
+            "AND RT.FECPAG BETWEEN DATEADD(DAY, -3, @FechaPago) AND DATEADD(DAY, 3, @FechaPago) " &
+            "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
+            "GROUP BY FECPAG " &
+            "HAVING SUM(CAST(RT.VALAPR AS DECIMAL(18,2))) = @ValorPagado"
+            Dim cmdBuscarFecha As New SqlCommand(sqlBuscarFechaConSuma, con)
+            cmdBuscarFecha.Parameters.AddWithValue("@Nit", nit)
+            cmdBuscarFecha.Parameters.AddWithValue("@Entidad", entidad)
+            cmdBuscarFecha.Parameters.AddWithValue("@FechaPago", fechaPago)
+            cmdBuscarFecha.Parameters.AddWithValue("@ValorPagado", valorPagado)
+            Dim fechaEncontrada As Object = cmdBuscarFecha.ExecuteScalar()
+            If fechaEncontrada Is Nothing Then
+                reportarAdvertencia($"No se encontró ninguna fecha donde la suma de incapacidades sea exactamente ${valorPagado:N2} (rango ±3 días desde {fechaPago:dd/MM/yyyy})")
+                Return
+            End If
             Dim sqlBuscarIncapacidades As String =
-            "WITH IncapacidadesCandidatas AS ( " &
-            "    SELECT RT.NUMRAD, RT.VALAPR, RT.FECPAG " &
-            "    FROM HISPAGOS RT " &
-            "    INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-            "    WHERE R.NIT = @Nit " &
-            "    AND RT.OBSERV = @Entidad " &
-            "    AND R.ESTADO_INCAPACIDAD = '14' " &
-            "    AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
-            "    AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
-            ") " &
-            "SELECT NUMRAD " &
-            "FROM IncapacidadesCandidatas " &
-            "WHERE NUMRAD IN ( " &
-            "    SELECT NUMRAD " &
-            "    FROM IncapacidadesCandidatas " &
-            "    GROUP BY NUMRAD " &
-            "    HAVING ABS(SUM(CAST(VALAPR AS DECIMAL(18,2))) - @ValorPagado) < 0.01 " &
-            ")"
-
+            "SELECT RT.NUMRAD " &
+            "FROM HISPAGOS RT " &
+            "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+            "WHERE R.NIT = @Nit " &
+            "AND UPPER(RT.OBSERV) = UPPER(@Entidad) " &
+            "AND RT.FECPAG = @FechaEncontrada " &
+            "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '')"
             Dim cmdBuscar As New SqlCommand(sqlBuscarIncapacidades, con)
             cmdBuscar.Parameters.AddWithValue("@Nit", nit)
             cmdBuscar.Parameters.AddWithValue("@Entidad", entidad)
-            cmdBuscar.Parameters.AddWithValue("@FechaPago", fechaPago)
-            cmdBuscar.Parameters.AddWithValue("@ValorPagado", valorPagado)
-
-            ' Obtener lista de NUMRAD que coinciden
+            cmdBuscar.Parameters.AddWithValue("@FechaEncontrada", fechaEncontrada)
             Dim numradsCoincidentes As New List(Of String)
             Dim reader As SqlDataReader = cmdBuscar.ExecuteReader()
             While reader.Read()
                 numradsCoincidentes.Add(reader("NUMRAD").ToString())
             End While
             reader.Close()
-
             If numradsCoincidentes.Count = 0 Then
-                reportarAdvertencia($"No se encontraron incapacidades que sumen exactamente ${valorPagado:N2} con fecha cercana a {fechaPago:dd/MM/yyyy}")
+                reportarAdvertencia($"No se encontraron registros para actualizar en la fecha {CDate(fechaEncontrada):dd/MM/yyyy}")
                 Return
             End If
-
             For Each numrad As String In numradsCoincidentes
                 Dim sqlUpdateHispagos As String =
                 "UPDATE HISPAGOS " &
                 "SET NUMCOMPAG = @ReciboCaja " &
                 "WHERE NUMRAD = @NumRad " &
                 "AND (NUMCOMPAG IS NULL OR NUMCOMPAG = '')"
-
                 Dim cmdHispagos As New SqlCommand(sqlUpdateHispagos, con)
                 cmdHispagos.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
                 cmdHispagos.Parameters.AddWithValue("@NumRad", numrad)
                 cmdHispagos.ExecuteNonQuery()
             Next
-
             For Each numrad As String In numradsCoincidentes
                 Dim sqlUpdateRtaeps As String =
                 "UPDATE RTAEPS " &
                 "SET NUMCOMPAG = @ReciboCaja " &
                 "WHERE NUMRAD = @NumRad " &
                 "AND (NUMCOMPAG IS NULL OR NUMCOMPAG = '')"
-
                 Dim cmdRtaeps As New SqlCommand(sqlUpdateRtaeps, con)
                 cmdRtaeps.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
                 cmdRtaeps.Parameters.AddWithValue("@NumRad", numrad)
                 cmdRtaeps.ExecuteNonQuery()
             Next
-
             InsertarLog("INFO",
-            $"RECIBO_CAJA {reciboCaja} asignado a {numradsCoincidentes.Count} radicaciones en HISPAGOS y RTAEPS para NIT {nit}. NUMRADS: {String.Join(", ", numradsCoincidentes)}",
+            $"RECIBO_CAJA {reciboCaja} asignado a {numradsCoincidentes.Count} radicaciones (suma=${valorPagado:N2}, fecha={CDate(fechaEncontrada):dd/MM/yyyy}) para NIT {nit}. NUMRADS: {String.Join(", ", numradsCoincidentes)}",
             Session("usuario").ToString(),
             "ActualizarNumCompagParaNit860015536",
             Nothing)
-
         Catch ex As Exception
             reportarError("Error al actualizar NUMCOMPAG para NIT 860015536: " & ex.Message)
         End Try
     End Sub
     Private Sub ActualizarNumCompag(con As SqlConnection, nit As Object, entidad As String, numCompag As String, fechaPago As DateTime)
         Try
-
-
             Dim sqlUpdateHispagos As String = "UPDATE HISPAGOS " &
                                      "SET NUMCOMPAG = @NumCompag " &
                                      "FROM HISPAGOS RT " &
@@ -560,12 +537,12 @@ Public Class ListadoTesoria
             cmdHispagos.Parameters.AddWithValue("@Entidad", entidad)
             cmdHispagos.Parameters.AddWithValue("@FechaPago", fechaPago)
             Dim rowsAffectedHispagos As Integer = cmdHispagos.ExecuteNonQuery()
-
-            ' ... resto del código igual
         Catch ex As Exception
             reportarError("Error al actualizar NUMCOMPAG: " & ex.Message)
         End Try
     End Sub
+
+
     Private Sub ValidarContraHispagos(con As SqlConnection, reciboCaja As String, nit As Object, entidad As String, valorPagadoTesoreria As Decimal)
         Try
             Dim sqlSuma As String = "SELECT ISNULL(SUM(CAST(RT.VALAPR AS DECIMAL(18,2))), 0) AS TOTAL_HISPAGOS " &

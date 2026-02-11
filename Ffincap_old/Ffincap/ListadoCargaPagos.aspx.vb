@@ -218,7 +218,7 @@ Public Class ListadoCargaPagos
             Dim lbttEditar As ImageButton = sender
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
-            Dim estadoCarga As String = filaSeleccionar.Cells(13).Text
+            Dim estadoCarga As String = filaSeleccionar.Cells(14).Text
             If estadoCarga = "No existe incap" Or estadoCarga = "Doble Pago" Then
                 Response.Redirect("~/RegistrarIncapacidades.aspx", False)
             End If
@@ -309,7 +309,6 @@ Public Class ListadoCargaPagos
                 Session("numRadicado") = numRad
                 Session("nitSel") = Nit
                 Response.Redirect("~/DetalleCargaPagos.aspx", False)
-                ' Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=listadoCargaPagos", False)'
             Else
                 reportarError("No se encontró la radicación en la base de datos.")
             End If
@@ -616,8 +615,12 @@ Public Class ListadoCargaPagos
     End Sub
     Private Sub descargarExcelPAGOS_RESULTADO_CARGA()
         Try
-            Dim sql As String = $"SELECT P.NO_RADICACION, P.NIT, E.EMPRESA,P.NUMERO_IDENTIFICACION,P.FECHA_INICIO,P.FECHA_FIN,R.DIAS_INCAPACIDAD,R.TIPO_CONTINGENCIA,P.OBSERVACION_EPS_ARL,P.DIAS_RECONOCIDOS,P.NO_AUTORIZADOR,P.VALOR_PAGADO,P.RC_NO_COMPROBANTE_PAGO,
-             P.FECHA_PAGO,P.ESTADO_CARGA FROM {database}..PAGOS_RESULTADO_CARGA P LEFT JOIN RADICACIONES R ON P.NO_RADICACION=R.NO_RADICACION LEFT JOIN EMPRESAS E ON P.NIT=E.NIT  WHERE P.NIT = R.NIT  ORDER BY P.NO_RADICACION DESC"
+            Dim sql As String = $"SELECT P.NO_RADICACION, P.NIT, E.EMPRESA, P.NUMERO_IDENTIFICACION, P.FECHA_INICIO, P.FECHA_FIN, R.DIAS_INCAPACIDAD, R.TIPO_CONTINGENCIA, P.OBSERVACION_EPS_ARL, P.DIAS_RECONOCIDOS, P.NO_AUTORIZADOR, P.VALOR_PAGADO, P.RC_NO_COMPROBANTE_PAGO,
+                     P.FECHA_PAGO, P.ESTADO_CARGA 
+                     FROM {database}..PAGOS_RESULTADO_CARGA P 
+                     LEFT JOIN RADICACIONES R ON P.NO_RADICACION = R.NO_RADICACION AND P.NIT = R.NIT
+                     LEFT JOIN EMPRESAS E ON P.NIT = E.NIT  
+                     ORDER BY P.NO_RADICACION DESC"
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros en PAGOS_RESULTADO_CARGA para exportar.")
