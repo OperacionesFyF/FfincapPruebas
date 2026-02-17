@@ -113,8 +113,12 @@ Public Class CargarPagos
                     Dim fileClient As ShareFileClient = directoryClient.GetFileClient(archivoItem.Name)
                     Dim nit As String = ExtraerNitDeNombreArchivo(archivoItem.Name)
                     If String.IsNullOrWhiteSpace(nit) Then
-                        InsertarLog("WARNING", $"No se pudo extraer NIT del archivo: {archivoItem.Name}", usuario, "CargarPagos")
-                        Continue For
+                        If entidadSeleccionada <> "SIN DEFINIR" Then
+                            InsertarLog("WARNING", $"No se pudo extraer NIT del archivo: {archivoItem.Name}", usuario, "CargarPagos")
+                            Continue For
+                        End If
+                        InsertarLog("INFO", $"SIN DEFINIR: NIT no encontrado en nombre '{archivoItem.Name}', se leerá del Excel", usuario, "CargarPagos")
+                        nit = ""
                     End If
                     Dim tempPath As String = Path.Combine(Path.GetTempPath(), archivoItem.Name)
                     Dim downloadInfo As ShareFileDownloadInfo = fileClient.Download()
@@ -237,6 +241,8 @@ Public Class CargarPagos
                         filaInicio = 2
                     Case "POSITIVA"
                         filaInicio = 2
+                    Case "SIN DEFINIR"
+                        filaInicio = 2
                     Case "NUEVA EPS"
                         filaInicio = 2
                     Case "SEGUROS BOLIVAR"
@@ -310,7 +316,7 @@ Public Class CargarPagos
                                 registro = ProcesarFilaSEGUROSBOLIVAR(worksheet, filaActual, nit, eps)
                             Case "SALUD TOTAL"
                                 registro = ProcesarFilaSALUDTOTAL(worksheet, filaActual, nit, eps)
-                            Case Else
+                            Case "SIN DEFINIR"
                                 registro = ProcesarFilaGenerica(worksheet, filaActual, nit, eps)
                         End Select
                         If registro IsNot Nothing Then
@@ -332,6 +338,7 @@ Public Class CargarPagos
             Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 3).GetString())
             Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 9))
             Dim diasRec As String = worksheet.Cell(fila, 11).GetString().Trim()
+            Dim nroIncapRaw As String = worksheet.Cell(fila, 2).GetString().Trim()
             Dim diasIncap As String = worksheet.Cell(fila, 10).GetString().Trim()
             Dim valorPagado As Decimal = 0
             valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 14))
@@ -364,7 +371,7 @@ Public Class CargarPagos
                     .FechaFin = fecFin,
                     .ObservacionEPS = eps.ToUpper(),
                     .DiasReconocidos = diasRec,
-                    .NroIncapacidad = "",
+                    .NroIncapacidad = nroIncapRaw,
                     .FechaCobro = fechaCobro,
                     .ValorPagado = valorPagado.ToString(),
                     .NoComprobantePago = noComprobantePago,
@@ -859,7 +866,8 @@ Public Class CargarPagos
                     noComprobantePago = iniciales & fechaFormateada
                 End If
             End If
-            Return New With {
+            Return New With
+         {
             .NIT = nit,
             .NumeroIdentificacion = numId,
             .FechaInicio = fecInicio,
@@ -881,7 +889,65 @@ Public Class CargarPagos
         End Try
     End Function
     Private Function ProcesarFilaGenerica(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
-        Return Nothing
+        Try
+            Dim nitFila As String = worksheet.Cell(fila, 2).GetString().Trim()
+            Dim nitFinal As String = If(Not String.IsNullOrWhiteSpace(nit), nit, nitFila)
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 1).GetString())
+            Dim nroIncap As String = worksheet.Cell(fila, 6).GetString().Trim()
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 3))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 4))
+            Dim diasRec As String = worksheet.Cell(fila, 5).GetString().Trim()
+            Dim observaciones As String = worksheet.Cell(fila, 10).GetString().Trim()
+            Dim diasIncap As String = worksheet.Cell(fila, 7).GetString().Trim()
+            Dim valorPagado As Decimal = 0
+            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 8))
+            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 9))
+            Dim fechaPago As String = fechaCobro
+            Dim observacionesc As String = ""
+            If observaciones = "ARL BOLIVAR" Then
+                observacionesc = "ARL"
+            ElseIf observaciones = "ARL COLMENA" Then
+                observacionesc = "ARL"
+            ElseIf observaciones = "ARL SURA" Then
+                observacionesc = "ARL"
+            ElseIf observaciones = "ARL POSITIVA" Then
+                observacionesc = "ARL"
+            ElseIf observaciones = "ARL AXA COLPATRIA" Then
+                observacionesc = "ARL"
+            End If
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    Dim prefijoComprobante As String = If(Not String.IsNullOrWhiteSpace(observacionesc), observacionesc, observaciones)
+                    noComprobantePago = prefijoComprobante & fechaFormateada
+                End If
+            End If
+            If String.IsNullOrWhiteSpace(numId) OrElse String.IsNullOrWhiteSpace(nitFinal) Then
+                InsertarLog("WARNING", $"SIN DEFINIR fila {fila}: cédula='{numId}' nit='{nitFinal}' - fila omitida", Session("usuario"), "ProcesarExcel")
+                Return Nothing
+            End If
+            Return New With {
+            .NIT = nitFinal,
+            .NumeroIdentificacion = numId,
+            .FechaInicio = fecInicio,
+            .FechaFin = fecFin,
+            .ObservacionEPS = observaciones,
+            .DiasReconocidos = diasRec,
+            .NroIncapacidad = nroIncap,
+            .FechaCobro = fechaCobro,
+            .ValorPagado = valorPagado.ToString(),
+            .NoComprobantePago = noComprobantePago,
+            .FechaPago = fechaPago,
+            .IBC = "",
+            .DiasIncap = diasIncap,
+            .ValorIncap = ""
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
     End Function
     Private Function LimpiarNumeroIdentificacion(valor As String) As String
         If String.IsNullOrWhiteSpace(valor) Then Return String.Empty

@@ -30,7 +30,6 @@
             <tr>
                 <td colspan="2" style="padding-top: 15px;">
                     <asp:Button ID="btnBuscar" runat="server" Text="Buscar" CssClass="miBoton btnRegistrar" />
-                    <asp:Button ID="btnHistorico" runat="server" Text="Histórico" CssClass="miBoton btnRegistrar" style="margin-left: 10px;" />
                 </td>
             </tr>
             <tr><td colspan="2">&nbsp;</td></tr>

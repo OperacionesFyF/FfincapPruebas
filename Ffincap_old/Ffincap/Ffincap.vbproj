@@ -453,6 +453,7 @@
     <Content Include="App_Themes\Tema1\NuevoEstilos.css" />
     <Content Include="App_Themes\Tema1\reporte.css" />
     <Content Include="Azure.aspx" />
+    <Content Include="BasePagos.aspx" />
     <Content Include="CargaCastigada.aspx" />
     <Content Include="CargaCastigadaFaltante.aspx" />
     <Content Include="CargaContabilidad.aspx" />
@@ -656,6 +657,13 @@
     </Compile>
     <Compile Include="AzureFile.vb" />
     <Content Include="CargaCartera.aspx" />
+    <Compile Include="BasePagos.aspx.designer.vb">
+      <DependentUpon>BasePagos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="BasePagos.aspx.vb">
+      <DependentUpon>BasePagos.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="CargaCartera.aspx.designer.vb">
       <DependentUpon>CargaCartera.aspx</DependentUpon>
     </Compile>

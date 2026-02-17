@@ -82,8 +82,7 @@ Public Class CargaPagosAntiguo
             Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             Dim fechaActual As Date = Date.Now
-            sql = $"DELETE FROM {database}..PAGOS_RESULTADO_CARGA WHERE USUARIO_CARGA = '{usuario}'"
-            ds = cls.CrearDS(sql)
+
             FileUploader.SaveAs(csvFilePath)
             Dim totalPagLeidos As Integer = 0
             Dim pagCargaExitosos As Integer = 0

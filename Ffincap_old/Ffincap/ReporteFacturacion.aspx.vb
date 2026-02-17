@@ -29,13 +29,7 @@
         End Try
     End Sub
 
-    Protected Sub btnHistorico_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnHistorico.Click
-        Try
-            GenerarReporte(True)
-        Catch ex As Exception
-            reportarError(ex.Message)
-        End Try
-    End Sub
+
     Private Sub GenerarReporte(ByVal esHistorico As Boolean)
         Try
             If Not esHistorico Then
@@ -64,42 +58,39 @@
             If esHistorico Then
                 parametros("FI") = DBNull.Value
                 parametros("FF") = DBNull.Value
-                parametros("Historico") = "True"
-                parametros("Facturacion") = "True"
+                parametros("facturacion") = "True"
+
             Else
                 parametros("FI") = txtFechaInicial.Text.Trim()
                 parametros("FF") = txtFechaFinal.Text.Trim()
-                parametros("Historico") = "False"
-                parametros("Facturacion") = "True"
+                parametros("facturacion") = "True"
+
             End If
             Dim codempresaFinal As String = ""
-            Dim esNitFundacion As Boolean = (nit = "99" OrElse nit = "1")
+            Dim esNitFundacion As Boolean = (nit = "99" OrElse nit = "2")
             Dim esFundacion As Boolean = esNitFundacion AndAlso codempU.Contains(",10,") OrElse codempU.StartsWith("10,") OrElse codempU.EndsWith(",10") OrElse codempU = "10"
             If esFundacion Then
                 parametros("Fundacion") = "True"
             Else
                 parametros("Fundacion") = "False"
             End If
-            If esNitFundacion AndAlso esFundacion Then
-                codempresaFinal = "10"
-            ElseIf esNitFundacion AndAlso Not esFundacion Then
+            If nit = "1" Then
                 codempresaFinal = ""
             Else
                 codempresaFinal = codemp
             End If
+            parametros("facturacion") = "True"
             parametros("CODEMPRESA") = codempresaFinal
+            Debug.WriteLine("parametros: " & String.Join(", ", parametros.Select(Function(kvp) kvp.Key & "=" & If(kvp.Value Is DBNull.Value, "NULL", kvp.Value.ToString()))))
             Session("ParametrosReporte") = parametros
             Response.Redirect("~/frmReporte.aspx", False)
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
 #End Region
-
 #Region "Funciones usuario"
 #End Region
-
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
         Try
@@ -129,7 +120,6 @@
         Next
     End Sub
 #End Region
-
 #Region "Control Error - Advertencia"
     Private Sub reportarError(ByVal pi_sError As String)
         Try
@@ -200,5 +190,4 @@
         End Try
     End Sub
 #End Region
-
 End Class

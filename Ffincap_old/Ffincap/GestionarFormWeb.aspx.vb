@@ -287,6 +287,8 @@ Public Class GestionarFormWeb
             btnEnvairCorreo.Visible = True
             btnExcelVpn.Visible = True
             btnEliminar.Visible = True
+            imgbttActualizar_Click.Visible = True
+
 
         Catch ex As Exception
             reportarError("Error al descargar e insertar la base de datos: " & ex.Message)
@@ -1401,13 +1403,13 @@ Public Class GestionarFormWeb
         Try
             Dim fechaYyyymmdd As String = CDate(fechaIniSelec).ToString("yyyyMMdd")
             Dim sql As String = $"SELECT 
-                           R.FECHA_RECEPCION,
-                           T.DESCRIPCION_TRAMITE,
-                           R.NUMERO_IDENTIFICACION,
-                           R.NO_RADICACION
-                         FROM {databaseo}..RADICACIONES R
-                         LEFT JOIN {databaseo}..TRAMITES T ON R.TRAMITE = T.TRAMITE
-                         WHERE R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.NIT = '{nit}'"
+                       R.FECRECEMP,
+                       T.DESCRIPCION_TRAMITE,
+                       R.NUMERO_IDENTIFICACION,
+                       R.NO_RADICACION
+                     FROM {databaseo}..RADICACIONES_RESULTADO_CARGA R
+                     LEFT JOIN {databaseo}..TRAMITES T ON R.TRAMITE = T.TRAMITE
+                     WHERE R.FECRECEMP = '{fechaIniSelec}' AND R.NIT = '{nit}'"
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros para exportar.")
@@ -1427,11 +1429,6 @@ Public Class GestionarFormWeb
                 row("NOMBRE_PDF") = nombrePDF
             Next
             Using writer As New System.IO.StreamWriter(csvFilePath, False, System.Text.Encoding.UTF8)
-                Dim headers As New List(Of String)
-                For Each col As DataColumn In ds.Tables(0).Columns
-                    headers.Add(col.ColumnName)
-                Next
-                writer.WriteLine(String.Join(";", headers))
                 For Each row As DataRow In ds.Tables(0).Rows
                     Dim values As New List(Of String)
                     For Each col As DataColumn In ds.Tables(0).Columns

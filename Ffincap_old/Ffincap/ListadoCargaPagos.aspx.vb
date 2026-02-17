@@ -162,8 +162,11 @@ Public Class ListadoCargaPagos
                 R.ORIGEN_ENFERMEDAD,
                 R.ESTADO_INCAPACIDAD 
             FROM " & database & "..PAGOS_RESULTADO_CARGA P 
-            LEFT JOIN " & database & "..RADICACIONES R ON P.NO_RADICACION = R.NO_RADICACION 
-            WHERE 1=1  "
+            LEFT JOIN " & database & "..RADICACIONES R 
+                ON P.NO_RADICACION = R.NO_RADICACION 
+                AND P.NIT = R.NIT
+                AND P.NUMERO_IDENTIFICACION = R.NUMERO_IDENTIFICACION
+            WHERE 1=1 "
             queryInicioBase = queryInicio
             If nitEmpresa <> "" Then
                 queryInicio = queryInicio & palabraAnd & " P.NIT = '" & nitEmpresa & "' "
@@ -581,19 +584,42 @@ Public Class ListadoCargaPagos
                     ds = cls.CrearDS(sql)
                 ElseIf estadoCargaInicial = "No existe incap" Then
                     sql = " SELECT * FROM " & database & "..RADICACIONES " &
-                    " WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' AND NIT = '" & nit & "' AND " &
-                    " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal & "' "
+                          " WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' AND NIT = '" & nit & "' AND " &
+                          " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal & "' "
                     ds = cls.CrearDS(sql)
+
                     If ds.Tables(0).Rows.Count > 0 Then
                         numRadicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
                         estadoCarga = "Ok"
                         sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
-                          "NO_RADICACION = '" & numRadicacion.Trim() & "' " &
-                          "WHERE  NUMERO_IDENTIFICACION = '" & numIdentificacion.Trim() & "' AND " &
-                          "FECHA_INICIO = '" & fechaInicio & "' AND " &
-                          "FECHA_FIN = '" & fechaFinal & "' AND " &
-                          "USUARIO_CARGA = '" & Session("usuario") & "' "
+                             "NO_RADICACION = '" & numRadicacion.Trim() & "' " &
+                              "ESTADO_CARGA = '" & estadoCarga.Trim() & "' " &
+                              "WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion.Trim() & "' AND " &
+                              "FECHA_INICIO = '" & fechaInicio & "' AND " &
+                              "FECHA_FIN = '" & fechaFinal & "' AND " &
+                              "USUARIO_CARGA = '" & Session("usuario") & "' "
                         cls.Ejecutar(sql)
+                    Else
+                        sql = " SELECT * FROM " & database & "..RADICACIONES " &
+                              " WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' AND NIT = '" & nit & "' AND " &
+                              " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' "
+                        ds = cls.CrearDS(sql)
+
+                        If ds.Tables(0).Rows.Count > 0 Then
+                            numRadicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
+                            Dim nuevaFechaFin As String = CDate(ds.Tables(0).Rows(0)("FECHA_FIN_INCAPACIDAD").ToString()).ToString("yyyy-MM-dd")
+                            estadoCarga = "Ok"
+
+                            sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
+                                  "ESTADO_CARGA = '" & estadoCarga.Trim() & "' " &
+                                  "NO_RADICACION = '" & numRadicacion.Trim() & "', " &
+                                  "FECHA_FIN = '" & nuevaFechaFin & "' " &
+                                  "WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion.Trim() & "' AND " &
+                                  "FECHA_INICIO = '" & fechaInicio & "' AND " &
+                                  "FECHA_FIN = '" & fechaFinal & "' AND " &
+                                  "USUARIO_CARGA = '" & Session("usuario") & "' "
+                            cls.Ejecutar(sql)
+                        End If
                     End If
                 End If
                 If estadoCarga <> estadoCargaInicial Then

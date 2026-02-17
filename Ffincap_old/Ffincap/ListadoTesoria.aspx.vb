@@ -446,6 +446,8 @@ Public Class ListadoTesoria
     End Sub
     Private Sub ActualizarNumCompagParaNit860015536(con As SqlConnection, nit As Object, entidad As String, reciboCaja As String, fechaPago As DateTime, valorPagado As Decimal)
         Try
+            ' Paso 1: Buscar la fecha exacta donde la suma de registros SIN NUMCOMPAG
+            ' coincida exactamente con el valor del recibo, dentro del rango ±3 días
             Dim sqlBuscarFechaConSuma As String =
             "SELECT FECPAG " &
             "FROM HISPAGOS RT " &
@@ -454,18 +456,57 @@ Public Class ListadoTesoria
             "AND UPPER(RT.OBSERV) = UPPER(@Entidad) " &
             "AND RT.FECPAG BETWEEN DATEADD(DAY, -3, @FechaPago) AND DATEADD(DAY, 3, @FechaPago) " &
             "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
+            "AND R.ESTADO_INCAPACIDAD = '14' " &
             "GROUP BY FECPAG " &
             "HAVING SUM(CAST(RT.VALAPR AS DECIMAL(18,2))) = @ValorPagado"
+
             Dim cmdBuscarFecha As New SqlCommand(sqlBuscarFechaConSuma, con)
             cmdBuscarFecha.Parameters.AddWithValue("@Nit", nit)
             cmdBuscarFecha.Parameters.AddWithValue("@Entidad", entidad)
             cmdBuscarFecha.Parameters.AddWithValue("@FechaPago", fechaPago)
             cmdBuscarFecha.Parameters.AddWithValue("@ValorPagado", valorPagado)
             Dim fechaEncontrada As Object = cmdBuscarFecha.ExecuteScalar()
+
+            ' Paso 2: Si no hay suma por fecha, intentar match por registro individual exacto
+            ' Esto maneja el caso donde cada recibo corresponde a UN solo NUMRAD
             If fechaEncontrada Is Nothing Then
-                reportarAdvertencia($"No se encontró ninguna fecha donde la suma de incapacidades sea exactamente ${valorPagado:N2} (rango ±3 días desde {fechaPago:dd/MM/yyyy})")
+                Dim sqlBuscarIndividual As String =
+                "SELECT TOP 1 RT.NUMRAD, RT.FECPAG " &
+                "FROM HISPAGOS RT " &
+                "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                "WHERE R.NIT = @Nit " &
+                "AND UPPER(RT.OBSERV) = UPPER(@Entidad) " &
+                "AND RT.FECPAG BETWEEN DATEADD(DAY, -3, @FechaPago) AND DATEADD(DAY, 3, @FechaPago) " &
+                "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
+                "AND R.ESTADO_INCAPACIDAD = '14' " &
+                "AND CAST(RT.VALAPR AS DECIMAL(18,2)) = @ValorPagado " &
+                "ORDER BY ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) ASC"
+
+                Dim cmdIndividual As New SqlCommand(sqlBuscarIndividual, con)
+                cmdIndividual.Parameters.AddWithValue("@Nit", nit)
+                cmdIndividual.Parameters.AddWithValue("@Entidad", entidad)
+                cmdIndividual.Parameters.AddWithValue("@FechaPago", fechaPago)
+                cmdIndividual.Parameters.AddWithValue("@ValorPagado", valorPagado)
+
+                Dim readerInd As SqlDataReader = cmdIndividual.ExecuteReader()
+                Dim numradIndividual As String = Nothing
+                If readerInd.Read() Then
+                    numradIndividual = readerInd("NUMRAD").ToString()
+                    fechaEncontrada = readerInd("FECPAG")
+                End If
+                readerInd.Close()
+
+                If numradIndividual Is Nothing Then
+                    reportarAdvertencia($"No se encontró ningún registro con valor exacto ${valorPagado:N2} (rango ±3 días desde {fechaPago:dd/MM/yyyy})")
+                    Return
+                End If
+
+                ' Actualizar solo ese NUMRAD específico
+                AsignarReciboCajaANumrad(con, reciboCaja, numradIndividual, valorPagado, nit, entidad, fechaEncontrada)
                 Return
             End If
+
+            ' Paso 3: Hay fecha con suma exacta — buscar todos los NUMRAD de esa fecha
             Dim sqlBuscarIncapacidades As String =
             "SELECT RT.NUMRAD " &
             "FROM HISPAGOS RT " &
@@ -473,51 +514,59 @@ Public Class ListadoTesoria
             "WHERE R.NIT = @Nit " &
             "AND UPPER(RT.OBSERV) = UPPER(@Entidad) " &
             "AND RT.FECPAG = @FechaEncontrada " &
-            "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '')"
+            "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
+            "AND R.ESTADO_INCAPACIDAD = '14'"
+
             Dim cmdBuscar As New SqlCommand(sqlBuscarIncapacidades, con)
             cmdBuscar.Parameters.AddWithValue("@Nit", nit)
             cmdBuscar.Parameters.AddWithValue("@Entidad", entidad)
             cmdBuscar.Parameters.AddWithValue("@FechaEncontrada", fechaEncontrada)
+
             Dim numradsCoincidentes As New List(Of String)
-            Dim reader As SqlDataReader = cmdBuscar.ExecuteReader()
-            While reader.Read()
-                numradsCoincidentes.Add(reader("NUMRAD").ToString())
+            Dim readerFecha As SqlDataReader = cmdBuscar.ExecuteReader()
+            While readerFecha.Read()
+                numradsCoincidentes.Add(readerFecha("NUMRAD").ToString())
             End While
-            reader.Close()
+            readerFecha.Close()
+
             If numradsCoincidentes.Count = 0 Then
                 reportarAdvertencia($"No se encontraron registros para actualizar en la fecha {CDate(fechaEncontrada):dd/MM/yyyy}")
                 Return
             End If
+
             For Each numrad As String In numradsCoincidentes
-                Dim sqlUpdateHispagos As String =
-                "UPDATE HISPAGOS " &
-                "SET NUMCOMPAG = @ReciboCaja " &
-                "WHERE NUMRAD = @NumRad " &
-                "AND (NUMCOMPAG IS NULL OR NUMCOMPAG = '')"
-                Dim cmdHispagos As New SqlCommand(sqlUpdateHispagos, con)
-                cmdHispagos.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
-                cmdHispagos.Parameters.AddWithValue("@NumRad", numrad)
-                cmdHispagos.ExecuteNonQuery()
+                AsignarReciboCajaANumrad(con, reciboCaja, numrad, valorPagado, nit, entidad, fechaEncontrada)
             Next
-            For Each numrad As String In numradsCoincidentes
-                Dim sqlUpdateRtaeps As String =
-                "UPDATE RTAEPS " &
-                "SET NUMCOMPAG = @ReciboCaja " &
-                "WHERE NUMRAD = @NumRad " &
-                "AND (NUMCOMPAG IS NULL OR NUMCOMPAG = '')"
-                Dim cmdRtaeps As New SqlCommand(sqlUpdateRtaeps, con)
-                cmdRtaeps.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
-                cmdRtaeps.Parameters.AddWithValue("@NumRad", numrad)
-                cmdRtaeps.ExecuteNonQuery()
-            Next
-            InsertarLog("INFO",
-            $"RECIBO_CAJA {reciboCaja} asignado a {numradsCoincidentes.Count} radicaciones (suma=${valorPagado:N2}, fecha={CDate(fechaEncontrada):dd/MM/yyyy}) para NIT {nit}. NUMRADS: {String.Join(", ", numradsCoincidentes)}",
-            Session("usuario").ToString(),
-            "ActualizarNumCompagParaNit860015536",
-            Nothing)
+
         Catch ex As Exception
             reportarError("Error al actualizar NUMCOMPAG para NIT 860015536: " & ex.Message)
         End Try
+    End Sub
+
+    ' Método auxiliar para no repetir el UPDATE en HISPAGOS y RTAEPS
+    Private Sub AsignarReciboCajaANumrad(con As SqlConnection, reciboCaja As String, numrad As String,
+                                     valorPagado As Decimal, nit As Object, entidad As String, fecha As Object)
+        Dim sqlUpdateHispagos As String =
+        "UPDATE HISPAGOS SET NUMCOMPAG = @ReciboCaja " &
+        "WHERE NUMRAD = @NumRad AND (NUMCOMPAG IS NULL OR NUMCOMPAG = '')"
+        Dim cmdH As New SqlCommand(sqlUpdateHispagos, con)
+        cmdH.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
+        cmdH.Parameters.AddWithValue("@NumRad", numrad)
+        cmdH.ExecuteNonQuery()
+
+        Dim sqlUpdateRtaeps As String =
+        "UPDATE RTAEPS SET NUMCOMPAG = @ReciboCaja " &
+        "WHERE NUMRAD = @NumRad AND (NUMCOMPAG IS NULL OR NUMCOMPAG = '')"
+        Dim cmdR As New SqlCommand(sqlUpdateRtaeps, con)
+        cmdR.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
+        cmdR.Parameters.AddWithValue("@NumRad", numrad)
+        cmdR.ExecuteNonQuery()
+
+        InsertarLog("INFO",
+        $"RECIBO_CAJA {reciboCaja} asignado a NUMRAD {numrad} (valor=${valorPagado:N2}, fecha={CDate(fecha):dd/MM/yyyy}) para NIT {nit} / {entidad}",
+        Session("usuario").ToString(),
+        "AsignarReciboCajaANumrad",
+        Nothing)
     End Sub
     Private Sub ActualizarNumCompag(con As SqlConnection, nit As Object, entidad As String, numCompag As String, fechaPago As DateTime)
         Try

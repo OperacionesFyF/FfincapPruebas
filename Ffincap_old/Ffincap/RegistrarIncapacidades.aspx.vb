@@ -764,7 +764,7 @@ Public Class RegistrarIncapacidades
                                 reportarExito("Se actualizó correctamente")
                                 Me.btnRegresar.Visible = True
                             ElseIf valorReconocidoEps < (valorEsperado - variacionCincoPorc) Then
-                                sql = " UPDATE " & database & "..RADICACIONES SET " &
+                                sql = "UPDATE " & database & "..RADICACIONES SET " &
                                     " ESTADO_INCAPACIDAD = '10'" &
                                     " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
                                     " NO_RADICACION = '" & Me.txtNumRadicado.Text & "' AND " &
@@ -1199,7 +1199,8 @@ Public Class RegistrarIncapacidades
             reportarAdvertencia("La petición debe tener NIT y número de radicado.")
             Exit Sub
         End If
-        Dim camposObligatorios = {
+        Dim camposObligatorios =
+            {
         txtNumRadicado.Text, ddlDiagnostico.SelectedValue, txtNumIdentificacion.Text,
         txtFecFF.Text, ddlOriEnfermedad.SelectedValue, txtFecRecEmp.Text,
         ddlTipoContin.SelectedValue, txtFecInicia.Text, ddlTipoAte.SelectedValue,
