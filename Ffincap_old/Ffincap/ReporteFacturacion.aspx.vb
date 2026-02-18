@@ -28,8 +28,6 @@
             reportarError(ex.Message)
         End Try
     End Sub
-
-
     Private Sub GenerarReporte(ByVal esHistorico As Boolean)
         Try
             If Not esHistorico Then
@@ -81,7 +79,6 @@
             End If
             parametros("facturacion") = "True"
             parametros("CODEMPRESA") = codempresaFinal
-            Debug.WriteLine("parametros: " & String.Join(", ", parametros.Select(Function(kvp) kvp.Key & "=" & If(kvp.Value Is DBNull.Value, "NULL", kvp.Value.ToString()))))
             Session("ParametrosReporte") = parametros
             Response.Redirect("~/frmReporte.aspx", False)
         Catch ex As Exception

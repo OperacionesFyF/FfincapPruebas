@@ -7,6 +7,7 @@ Public Class ReporteIncapacidadesPagos
     Dim ds, ds2 As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
 #End Region
+
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
@@ -18,6 +19,7 @@ Public Class ReporteIncapacidadesPagos
         End Try
     End Sub
 #End Region
+
 #Region "Acciones objetos"
     Protected Sub btnBuscar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBuscar.Click
         Try
@@ -26,6 +28,7 @@ Public Class ReporteIncapacidadesPagos
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub btnHistorico_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnHistorico.Click
         Try
             GenerarReporte(True)
@@ -68,7 +71,7 @@ Public Class ReporteIncapacidadesPagos
                 parametros("Historico") = "False"
             End If
             Dim codempresaFinal As String = ""
-            Dim esNitFundacion As Boolean = (nit = "99" OrElse nit = "2")
+            Dim esNitFundacion As Boolean = (nit = "99" OrElse nit = "1")
             Dim esFundacion As Boolean = esNitFundacion AndAlso codempU.Contains(",10,") OrElse codempU.StartsWith("10,") OrElse codempU.EndsWith(",10") OrElse codempU = "10"
             If esFundacion Then
                 parametros("Fundacion") = "True"
@@ -77,7 +80,7 @@ Public Class ReporteIncapacidadesPagos
             End If
             If esNitFundacion AndAlso esFundacion Then
                 codempresaFinal = "10"
-            ElseIf nit = "1" Then
+            ElseIf esNitFundacion AndAlso Not esFundacion Then
                 codempresaFinal = ""
             Else
                 codempresaFinal = codemp
@@ -90,8 +93,10 @@ Public Class ReporteIncapacidadesPagos
         End Try
     End Sub
 #End Region
+
 #Region "Funciones usuario"
 #End Region
+
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
         Try
@@ -121,6 +126,7 @@ Public Class ReporteIncapacidadesPagos
         Next
     End Sub
 #End Region
+
 #Region "Control Error - Advertencia"
     Private Sub reportarError(ByVal pi_sError As String)
         Try
@@ -191,4 +197,5 @@ Public Class ReporteIncapacidadesPagos
         End Try
     End Sub
 #End Region
+
 End Class
