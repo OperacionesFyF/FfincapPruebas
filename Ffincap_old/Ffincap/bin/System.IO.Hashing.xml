@@ -14,6 +14,10 @@
       <summary>Appends the contents of <paramref name="source" /> to the data already processed for the current hash computation.</summary>
       <param name="source">The data to process.</param>
     </member>
+    <member name="M:System.IO.Hashing.Crc32.Clone">
+      <summary>Creates a clone of the current instance with a copy of the current instance's internal state.</summary>
+      <returns>A new instance that will produce the same sequence of values as the current instance.</returns>
+    </member>
     <member name="M:System.IO.Hashing.Crc32.GetCurrentHashAsUInt32">
       <summary>Gets the current computed hash value without modifying accumulated state.</summary>
       <returns>The hash value for the data already provided.</returns>
@@ -25,16 +29,16 @@
         <paramref name="source" /> is <see langword="null" />.</exception>
       <returns>The CRC-32 hash of the provided data.</returns>
     </member>
-    <member name="M:System.IO.Hashing.Crc32.Hash(System.ReadOnlySpan{System.Byte})">
-      <summary>Computes the CRC-32 hash of the provided data.</summary>
-      <param name="source">The data to hash.</param>
-      <returns>The CRC-32 hash of the provided data.</returns>
-    </member>
     <member name="M:System.IO.Hashing.Crc32.Hash(System.ReadOnlySpan{System.Byte},System.Span{System.Byte})">
       <summary>Computes the CRC-32 hash of the provided data into the provided destination.</summary>
       <param name="source">The data to hash.</param>
       <param name="destination">The buffer that receives the computed hash value.</param>
       <returns>The number of bytes written to <paramref name="destination" />.</returns>
+    </member>
+    <member name="M:System.IO.Hashing.Crc32.Hash(System.ReadOnlySpan{System.Byte})">
+      <summary>Computes the CRC-32 hash of the provided data.</summary>
+      <param name="source">The data to hash.</param>
+      <returns>The CRC-32 hash of the provided data.</returns>
     </member>
     <member name="M:System.IO.Hashing.Crc32.HashToUInt32(System.ReadOnlySpan{System.Byte})">
       <summary>Computes the CRC-32 hash of the provided data.</summary>
@@ -62,6 +66,10 @@
       <summary>Appends the contents of <paramref name="source" /> to the data already processed for the current hash computation.</summary>
       <param name="source">The data to process.</param>
     </member>
+    <member name="M:System.IO.Hashing.Crc64.Clone">
+      <summary>Creates a clone of the current instance with a copy of the current instance's internal state.</summary>
+      <returns>A new instance that will produce the same sequence of values as the current instance.</returns>
+    </member>
     <member name="M:System.IO.Hashing.Crc64.GetCurrentHashAsUInt64">
       <summary>Gets the current computed hash value without modifying accumulated state.</summary>
       <returns>The hash value for the data already provided.</returns>
@@ -73,16 +81,16 @@
         <paramref name="source" /> is <see langword="null" />.</exception>
       <returns>The CRC-64 hash of the provided data.</returns>
     </member>
-    <member name="M:System.IO.Hashing.Crc64.Hash(System.ReadOnlySpan{System.Byte})">
-      <summary>Computes the CRC-64 hash of the provided data.</summary>
-      <param name="source">The data to hash.</param>
-      <returns>The CRC-64 hash of the provided data.</returns>
-    </member>
     <member name="M:System.IO.Hashing.Crc64.Hash(System.ReadOnlySpan{System.Byte},System.Span{System.Byte})">
       <summary>Computes the CRC-64 hash of the provided data into the provided destination.</summary>
       <param name="source">The data to hash.</param>
       <param name="destination">The buffer that receives the computed hash value.</param>
       <returns>The number of bytes written to <paramref name="destination" />.</returns>
+    </member>
+    <member name="M:System.IO.Hashing.Crc64.Hash(System.ReadOnlySpan{System.Byte})">
+      <summary>Computes the CRC-64 hash of the provided data.</summary>
+      <param name="source">The data to hash.</param>
+      <returns>The CRC-64 hash of the provided data.</returns>
     </member>
     <member name="M:System.IO.Hashing.Crc64.HashToUInt64(System.ReadOnlySpan{System.Byte})">
       <summary>Computes the CRC-64 hash of the provided data.</summary>
@@ -132,6 +140,7 @@
               The default value is <see cref="P:System.Threading.CancellationToken.None" />.</param>
       <exception cref="T:System.ArgumentNullException">
         <paramref name="stream" /> is <see langword="null" />.</exception>
+      <exception cref="T:System.OperationCanceledException">The cancellation token was canceled. This exception is stored into the returned task.</exception>
       <returns>A task that represents the asynchronous append operation.</returns>
     </member>
     <member name="M:System.IO.Hashing.NonCryptographicHashAlgorithm.GetCurrentHash">
@@ -206,21 +215,25 @@
       <summary>Appends the contents of <paramref name="source" /> to the data already processed for the current hash computation.</summary>
       <param name="source">The data to process.</param>
     </member>
+    <member name="M:System.IO.Hashing.XxHash128.Clone">
+      <summary>Returns a clone of the current instance, with a copy of the current instance's internal state.</summary>
+      <returns>A new instance that will produce the same sequence of values as the current instance.</returns>
+    </member>
     <member name="M:System.IO.Hashing.XxHash128.GetCurrentHashAsUInt128">
       <summary>Gets the current computed hash value without modifying accumulated state.</summary>
       <returns>The hash value for the data already provided.</returns>
-    </member>
-    <member name="M:System.IO.Hashing.XxHash128.Hash(System.Byte[])">
-      <summary>Computes the XXH128 hash of the provided <paramref name="source" /> data.</summary>
-      <param name="source">The data to hash.</param>
-      <exception cref="T:System.ArgumentNullException">
-        <paramref name="source" /> is <see langword="null" />.</exception>
-      <returns>The XXH128 128-bit hash code of the provided data.</returns>
     </member>
     <member name="M:System.IO.Hashing.XxHash128.Hash(System.Byte[],System.Int64)">
       <summary>Computes the XXH128 hash of the provided data using the provided seed.</summary>
       <param name="source">The data to hash.</param>
       <param name="seed">The seed value for this hash computation.</param>
+      <exception cref="T:System.ArgumentNullException">
+        <paramref name="source" /> is <see langword="null" />.</exception>
+      <returns>The XXH128 128-bit hash code of the provided data.</returns>
+    </member>
+    <member name="M:System.IO.Hashing.XxHash128.Hash(System.Byte[])">
+      <summary>Computes the XXH128 hash of the provided <paramref name="source" /> data.</summary>
+      <param name="source">The data to hash.</param>
       <exception cref="T:System.ArgumentNullException">
         <paramref name="source" /> is <see langword="null" />.</exception>
       <returns>The XXH128 128-bit hash code of the provided data.</returns>
@@ -256,7 +269,7 @@
       <param name="bytesWritten">When this method returns, contains the number of bytes written to <paramref name="destination" />.</param>
       <param name="seed">The seed value for this hash computation. The default is zero.</param>
       <returns>
-        <see langword="true" /> if <paramref name="destination" /> is long enough to receive the computed hash value (8 bytes); otherwise, <see langword="false" />.</returns>
+        <see langword="true" /> if <paramref name="destination" /> is long enough to receive the computed hash value (16 bytes); otherwise, <see langword="false" />.</returns>
     </member>
     <member name="T:System.IO.Hashing.XxHash3">
       <summary>Provides an implementation of the XXH3 hash algorithm for generating a 64-bit hash.</summary>
@@ -272,21 +285,25 @@
       <summary>Appends the contents of <paramref name="source" /> to the data already processed for the current hash computation.</summary>
       <param name="source">The data to process.</param>
     </member>
+    <member name="M:System.IO.Hashing.XxHash3.Clone">
+      <summary>Returns a clone of the current instance, with a copy of the current instance's internal state.</summary>
+      <returns>A new instance that will produce the same sequence of values as the current instance.</returns>
+    </member>
     <member name="M:System.IO.Hashing.XxHash3.GetCurrentHashAsUInt64">
       <summary>Gets the current computed hash value without modifying accumulated state.</summary>
       <returns>The hash value for the data already provided.</returns>
-    </member>
-    <member name="M:System.IO.Hashing.XxHash3.Hash(System.Byte[])">
-      <summary>Computes the XXH3 hash of the provided <paramref name="source" /> data.</summary>
-      <param name="source">The data to hash.</param>
-      <exception cref="T:System.ArgumentNullException">
-        <paramref name="source" /> is <see langword="null" />.</exception>
-      <returns>The XXH3 64-bit hash code of the provided data.</returns>
     </member>
     <member name="M:System.IO.Hashing.XxHash3.Hash(System.Byte[],System.Int64)">
       <summary>Computes the XXH3 hash of the provided data using the provided seed.</summary>
       <param name="source">The data to hash.</param>
       <param name="seed">The seed value for this hash computation.</param>
+      <exception cref="T:System.ArgumentNullException">
+        <paramref name="source" /> is <see langword="null" />.</exception>
+      <returns>The XXH3 64-bit hash code of the provided data.</returns>
+    </member>
+    <member name="M:System.IO.Hashing.XxHash3.Hash(System.Byte[])">
+      <summary>Computes the XXH3 hash of the provided <paramref name="source" /> data.</summary>
+      <param name="source">The data to hash.</param>
       <exception cref="T:System.ArgumentNullException">
         <paramref name="source" /> is <see langword="null" />.</exception>
       <returns>The XXH3 64-bit hash code of the provided data.</returns>
@@ -338,21 +355,25 @@
       <summary>Appends the contents of <paramref name="source" /> to the data already processed for the current hash computation.</summary>
       <param name="source">The data to process.</param>
     </member>
+    <member name="M:System.IO.Hashing.XxHash32.Clone">
+      <summary>Returns a clone of the current instance, with a copy of the current instance's internal state.</summary>
+      <returns>A new instance that will produce the same sequence of values as the current instance.</returns>
+    </member>
     <member name="M:System.IO.Hashing.XxHash32.GetCurrentHashAsUInt32">
       <summary>Gets the current computed hash value without modifying accumulated state.</summary>
       <returns>The hash value for the data already provided.</returns>
-    </member>
-    <member name="M:System.IO.Hashing.XxHash32.Hash(System.Byte[])">
-      <summary>Computes the XxHash32 hash of the provided data.</summary>
-      <param name="source">The data to hash.</param>
-      <exception cref="T:System.ArgumentNullException">
-        <paramref name="source" /> is <see langword="null" />.</exception>
-      <returns>The XxHash32 hash of the provided data.</returns>
     </member>
     <member name="M:System.IO.Hashing.XxHash32.Hash(System.Byte[],System.Int32)">
       <summary>Computes the XxHash32 hash of the provided data using the provided seed.</summary>
       <param name="source">The data to hash.</param>
       <param name="seed">The seed value for this hash computation.</param>
+      <exception cref="T:System.ArgumentNullException">
+        <paramref name="source" /> is <see langword="null" />.</exception>
+      <returns>The XxHash32 hash of the provided data.</returns>
+    </member>
+    <member name="M:System.IO.Hashing.XxHash32.Hash(System.Byte[])">
+      <summary>Computes the XxHash32 hash of the provided data.</summary>
+      <param name="source">The data to hash.</param>
       <exception cref="T:System.ArgumentNullException">
         <paramref name="source" /> is <see langword="null" />.</exception>
       <returns>The XxHash32 hash of the provided data.</returns>
@@ -402,21 +423,25 @@
       <summary>Appends the contents of <paramref name="source" /> to the data already processed for the current hash computation.</summary>
       <param name="source">The data to process.</param>
     </member>
+    <member name="M:System.IO.Hashing.XxHash64.Clone">
+      <summary>Returns a clone of the current instance, with a copy of the current instance's internal state.</summary>
+      <returns>A new instance that will produce the same sequence of values as the current instance.</returns>
+    </member>
     <member name="M:System.IO.Hashing.XxHash64.GetCurrentHashAsUInt64">
       <summary>Gets the current computed hash value without modifying accumulated state.</summary>
       <returns>The hash value for the data already provided.</returns>
-    </member>
-    <member name="M:System.IO.Hashing.XxHash64.Hash(System.Byte[])">
-      <summary>Computes the XxHash64 hash of the provided data.</summary>
-      <param name="source">The data to hash.</param>
-      <exception cref="T:System.ArgumentNullException">
-        <paramref name="source" /> is <see langword="null" />.</exception>
-      <returns>The XxHash64 hash of the provided data.</returns>
     </member>
     <member name="M:System.IO.Hashing.XxHash64.Hash(System.Byte[],System.Int64)">
       <summary>Computes the XxHash64 hash of the provided data using the provided seed.</summary>
       <param name="source">The data to hash.</param>
       <param name="seed">The seed value for this hash computation.</param>
+      <exception cref="T:System.ArgumentNullException">
+        <paramref name="source" /> is <see langword="null" />.</exception>
+      <returns>The XxHash64 hash of the provided data.</returns>
+    </member>
+    <member name="M:System.IO.Hashing.XxHash64.Hash(System.Byte[])">
+      <summary>Computes the XxHash64 hash of the provided data.</summary>
+      <param name="source">The data to hash.</param>
       <exception cref="T:System.ArgumentNullException">
         <paramref name="source" /> is <see langword="null" />.</exception>
       <returns>The XxHash64 hash of the provided data.</returns>
@@ -450,7 +475,7 @@
       <param name="bytesWritten">When this method returns, contains the number of bytes written to <paramref name="destination" />.</param>
       <param name="seed">The seed value for this hash computation. The default is zero.</param>
       <returns>
-        <see langword="true" /> if <paramref name="destination" /> is long enough to receive the computed hash value (4 bytes); otherwise, <see langword="false" />.</returns>
+        <see langword="true" /> if <paramref name="destination" /> is long enough to receive the computed hash value (8 bytes); otherwise, <see langword="false" />.</returns>
     </member>
   </members>
 </doc>

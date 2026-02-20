@@ -44,25 +44,19 @@
 
             Dim sql As String
             sql = "SELECT * " &
-      "FROM " & database & "..HISTORIAL_HUSI " &
-      "WHERE FECHA_ACUMULA IS NULL AND ESTADO_FINAL_PROCESO <> 'GASTO'"
-
+                  "FROM " & database & "..HISTORIAL_HUSI " &
+                  "WHERE FECHA_ACUMULA IS NULL AND ESTADO_FINAL_PROCESO <> 'GASTO'"
             Dim ds As DataSet
             ds = cls.CrearDS(sql)
-
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen radicaciones registradas.")
             End If
             grdConfi.DataSource = ds
             grdConfi.DataBind()
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
-
-
     Private Sub cargarBusqueda()
         Try
             Dim nit As String

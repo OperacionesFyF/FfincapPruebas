@@ -719,6 +719,14 @@
             Gets the Encryption Scope associated with the shared access signature.
             </summary>
         </member>
+        <member name="P:Azure.Storage.Sas.SasQueryParameters.DelegatedUserObjectId">
+            <summary>
+            Gets the Delegated User Object Id associated with the shared access signature.
+            Optional. Beginning in version 2025-07-05, this value  specifies the Entra ID of the user would is authorized to
+            use the resulting SAS URL.  The resulting SAS URL must be used in conjunction with an Entra ID token that has been
+            issued to the user specified in this value.
+            </summary>
+        </member>
         <member name="P:Azure.Storage.Sas.SasQueryParameters.Signature">
             <summary>
             Gets the string-to-sign, a unique string constructed from the
@@ -746,6 +754,11 @@
             </summary>
             <param name="values">URI query parameters</param>
         </member>
+        <member name="M:Azure.Storage.Sas.SasQueryParameters.#ctor(System.String,System.Nullable{Azure.Storage.Sas.AccountSasServices},System.Nullable{Azure.Storage.Sas.AccountSasResourceTypes},Azure.Storage.Sas.SasProtocol,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Sas.SasIPRange,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Nullable{System.Int32},System.String,System.String)">
+            <summary>
+            Creates a new SasQueryParameters instance.
+            </summary>
+        </member>
         <member name="M:Azure.Storage.Sas.SasQueryParameters.#ctor(System.String,System.Nullable{Azure.Storage.Sas.AccountSasServices},System.Nullable{Azure.Storage.Sas.AccountSasResourceTypes},Azure.Storage.Sas.SasProtocol,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Sas.SasIPRange,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Nullable{System.Int32},System.String)">
             <summary>
             Creates a new SasQueryParameters instance.
@@ -769,6 +782,11 @@
             <paramref name="values" />.
             </summary>
             <param name="values">URI query parameters</param>
+        </member>
+        <member name="M:Azure.Storage.Sas.SasQueryParameters.Create(System.String,System.Nullable{Azure.Storage.Sas.AccountSasServices},System.Nullable{Azure.Storage.Sas.AccountSasResourceTypes},Azure.Storage.Sas.SasProtocol,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Sas.SasIPRange,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Nullable{System.Int32},System.String,System.String)">
+            <summary>
+            Creates a new SasQueryParameters instance.
+            </summary>
         </member>
         <member name="M:Azure.Storage.Sas.SasQueryParameters.Create(System.String,System.Nullable{Azure.Storage.Sas.AccountSasServices},System.Nullable{Azure.Storage.Sas.AccountSasResourceTypes},Azure.Storage.Sas.SasProtocol,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Sas.SasIPRange,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Nullable{System.Int32},System.String)">
             <summary>
@@ -885,6 +903,18 @@
             <param name="sb">StringBuilder instance</param>
             <param name="key">query key</param>
             <param name="value">query value</param>
+        </member>
+        <member name="M:Azure.Storage.Sas.SasExtensions.ComputeHMACSHA256(System.String,System.String)">
+            <summary>
+            ComputeHMACSHA256 generates a base-64 hash signature string for an
+            HTTP request or for a SAS.
+            </summary>
+            <param name="userDelegationKeyValue">
+            A UserDelegationKey.Value used to sign with a key
+            representing AD credentials.
+            </param>
+            <param name="message">The message to sign.</param>
+            <returns>The signed message.</returns>
         </member>
         <member name="T:Azure.Storage.Sas.SasQueryParametersInternals">
             <summary>
@@ -1260,6 +1290,11 @@
             <summary>
             The default format we use for block names.  There are 50,000
             maximum blocks so we pad the size with up to 4 leading zeros.
+            </summary>
+        </member>
+        <member name="T:Azure.Storage.Constants.Errors">
+            <summary>
+            Error string constant values.
             </summary>
         </member>
         <member name="T:Azure.Storage.Constants.ConnectionStrings">
@@ -2173,6 +2208,11 @@
             </list>
             </returns>
         </member>
+        <member name="M:Azure.Core.IOperation.GetRehydrationToken">
+            <summary>
+            Get a token that can be used to rehydrate the operation.
+            </summary>
+        </member>
         <member name="T:Azure.Core.OperationState">
             <summary>
             A helper structure passed to <see cref="T:Azure.Core.OperationInternal" /> to indicate the current operation state. This structure must be
@@ -2555,6 +2595,11 @@
             </list>
             </returns>
         </member>
+        <member name="M:Azure.Core.IOperation`1.GetRehydrationToken">
+            <summary>
+            Get a token that can be used to rehydrate the operation.
+            </summary>
+        </member>
         <member name="T:Azure.Core.OperationState`1">
             <summary>
             A helper structure passed to <see cref="T:Azure.Core.OperationInternal`1" /> to indicate the current operation state. This structure must be
@@ -2607,6 +2652,11 @@
             Gets an ID representing the operation that can be used to poll for
             the status of the long-running operation.
             There are cases that operation id is not available, we return "NOT_SET" for unavailable operation id.
+            </summary>
+        </member>
+        <member name="M:Azure.Core.ProtocolOperation`1.GetRehydrationToken">
+            <summary>
+            Get a token that can be used to rehydrate the operation.
             </summary>
         </member>
         <member name="P:Azure.Core.ProtocolOperation`1.Value">

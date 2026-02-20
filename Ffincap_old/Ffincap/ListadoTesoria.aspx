@@ -6,9 +6,9 @@
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/forms.css"/>
 </asp:Content>
 
-<asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
+<asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server" >
     <div class="contenedorCentro">
-    <div class="cajaOpaca">
+    <div class="cajaOpaca" >
         <div class="fila-completa" id="titulo-caja">
             <h2 class="titulo-form">REPORTE INGRESOS</h2>
         </div>
@@ -24,6 +24,10 @@
                     <asp:Label ID="lblEPS" runat="server" Text="Eps: *" CssClass="SeguFijoLabel" />
                    <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
                 </td>
+                <td>
+                     <asp:Label ID="lblArl" runat="server" Text="Arl: *" CssClass="SeguFijoLabel" />
+                    <asp:DropDownList ID="ddlARL" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
+                 </td>
                 <td>
                     <asp:Label ID="lblEmpresa" runat="server" Text="Empresa: *" CssClass="SeguFijoLabel" />
                    <asp:DropDownList ID="ddlEMPRESA" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />

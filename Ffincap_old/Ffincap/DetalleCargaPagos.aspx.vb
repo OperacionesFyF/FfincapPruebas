@@ -74,7 +74,7 @@ Public Class DetalleCargaPagos
                                       $"WHERE NUMRAD = '{numrad}'"
             cls.Ejecutar(sqlUpdate)
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                               "VALUES ('Actualización en Recursos Humanos - SECUENCIAL_INCAPACIDAD: " & Me.hdfSecuancial.Value & "', " &
+                               "VALUES ('Actualización - SECUENCIAL_INCAPACIDAD: " & Me.hdfSecuancial.Value & "', " &
                                "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'Actualizar Recursos H')"
             cls.Ejecutar(logSql)
             ocultarProcesamientoOk()

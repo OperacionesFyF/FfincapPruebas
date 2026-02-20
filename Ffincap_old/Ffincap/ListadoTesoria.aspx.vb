@@ -19,6 +19,7 @@ Public Class ListadoTesoria
         Try
             If Not IsPostBack Then
                 CargarEPS()
+                CargarARL()
                 CargarNI()
                 CargarComprobante()
             End If
@@ -91,6 +92,24 @@ Public Class ListadoTesoria
             Return Nothing
         End Try
     End Function
+    Private Sub CargarARL()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT UPPER(NOMBRE_ARL) AS NOMBRE_ARL FROM ARLS ORDER BY NOMBRE_ARL"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlARL.DataSource = reader
+                ddlARL.DataTextField = "NOMBRE_ARL"
+                ddlARL.DataValueField = "NOMBRE_ARL"
+                ddlARL.DataBind()
+                reader.Close()
+            End Using
+            ddlARL.Items.Insert(0, New ListItem("ARL", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar EPS: " & ex.Message)
+        End Try
+    End Sub
     Private Sub CargarEPS()
         Try
             Using con As New SqlConnection(connectionString)
@@ -106,7 +125,7 @@ Public Class ListadoTesoria
             End Using
             ddlEPS.Items.Insert(0, New ListItem("EPS", ""))
         Catch ex As Exception
-            reportarError("Error al cargar EPS: " & ex.Message)
+            reportarError("Error al cargar ARL: " & ex.Message)
         End Try
     End Sub
     Private Sub CargarNI()
@@ -129,7 +148,7 @@ Public Class ListadoTesoria
     End Sub
     Private Sub CargarValores()
         Try
-            If String.IsNullOrEmpty(ddlEPS.SelectedValue) OrElse ddlEPS.SelectedValue = "" Then
+            If String.IsNullOrEmpty(ddlEPS.SelectedValue) OrElse ddlEPS.SelectedValue = "" OrElse String.IsNullOrEmpty(ddlARL.SelectedValue) OrElse ddlARL.SelectedValue = "" Then
                 Return
             End If
             If String.IsNullOrEmpty(ddlEMPRESA.SelectedValue) OrElse ddlEMPRESA.SelectedValue = "" Then
@@ -147,7 +166,12 @@ Public Class ListadoTesoria
                 txtValor.Visible = Not usarDropDown
                 ddlValor.Visible = usarDropDown
                 If Not usarDropDown Then Return
-                Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
+                Dim entidad As String
+                If Not String.IsNullOrEmpty(ddlARL.SelectedValue) Then
+                    entidad = ObtenerNombreARLParaBusqueda(ddlARL.SelectedValue)
+                Else
+                    entidad = ddlEPS.SelectedValue.Trim().ToUpper()
+                End If
                 Dim fechaPago As DateTime
                 Dim hayFecha As Boolean = False
                 If Not String.IsNullOrEmpty(txtFechaPago.Text.Trim()) Then
@@ -179,7 +203,7 @@ Public Class ListadoTesoria
                       "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
                       "WHERE R.NIT = @Nit " &
                       "AND R.ESTADO_INCAPACIDAD = '14' " &
-                      "AND RT.OBSERV = @Entidad " &
+                      "AND RT.OBSERV LIKE '%' + @Entidad + '%' " &
                       "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 1 " &
                       "GROUP BY RT.NUMCOMPAG " &
                       "ORDER BY TOTAL_HISPAGOS"
@@ -189,7 +213,7 @@ Public Class ListadoTesoria
                         "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
                         "WHERE R.NIT = @Nit " &
                         "AND R.ESTADO_INCAPACIDAD = '14' " &
-                        "AND RT.OBSERV = @Entidad " &
+                        "AND RT.OBSERV LIKE '%' + @Entidad + '%' " &
                         "GROUP BY RT.NUMCOMPAG " &
                         "ORDER BY TOTAL_HISPAGOS"
                 End If
@@ -218,9 +242,9 @@ Public Class ListadoTesoria
     End Sub
     Private Sub CargarComprobante()
         Try
-            If String.IsNullOrEmpty(ddlEPS.SelectedValue) OrElse ddlEPS.SelectedValue = "" Then
+            If String.IsNullOrEmpty(ddlEPS.SelectedValue) AndAlso String.IsNullOrEmpty(ddlARL.SelectedValue) Then
                 ddlRecibocaja.Items.Clear()
-                ddlRecibocaja.Items.Insert(0, New ListItem("Seleccione Empresa y EPS primero", ""))
+                ddlRecibocaja.Items.Insert(0, New ListItem("Seleccione una EPS o ARL primero", ""))
                 Return
             End If
             If String.IsNullOrEmpty(ddlEMPRESA.SelectedValue) OrElse ddlEMPRESA.SelectedValue = "" Then
@@ -239,7 +263,12 @@ Public Class ListadoTesoria
                     ddlRecibocaja.Items.Insert(0, New ListItem("NIT no encontrado", ""))
                     Return
                 End If
-                Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
+                Dim entidad As String
+                If Not String.IsNullOrEmpty(ddlARL.SelectedValue) Then
+                    entidad = ObtenerNombreARLParaBusqueda(ddlARL.SelectedValue)
+                Else
+                    entidad = ddlEPS.SelectedValue.Trim().ToUpper()
+                End If
                 Dim fechaPago As DateTime
                 Dim hayFecha As Boolean = False
                 If Not String.IsNullOrEmpty(txtFechaPago.Text.Trim()) Then
@@ -296,7 +325,7 @@ Public Class ListadoTesoria
                     "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
                     "WHERE R.NIT = @Nit " &
                     "AND R.ESTADO_INCAPACIDAD = '14' " &
-                    "AND RT.OBSERV = @Entidad " &
+                    "AND RT.OBSERV LIKE '%' + @Entidad + '%' " &
                     "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
                     "GROUP BY RT.NUMCOMPAG " &
                     "ORDER BY ABS(SUM(RT.VALAPR) - @ValorSeleccionado) ASC, DiferenciaMinima ASC, RT.NUMCOMPAG"
@@ -307,7 +336,7 @@ Public Class ListadoTesoria
                   "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
                   "WHERE R.NIT = @Nit " &
                   "AND R.ESTADO_INCAPACIDAD = '14' " &
-                  "AND RT.OBSERV = @Entidad " &
+                  "AND RT.OBSERV LIKE '%' + @Entidad + '%' " &
                   "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
                   "GROUP BY RT.NUMCOMPAG " &
                   "ORDER BY DiferenciaMinima ASC, RT.NUMCOMPAG"
@@ -317,7 +346,7 @@ Public Class ListadoTesoria
                      "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
                      "WHERE R.NIT = @Nit " &
                      "AND R.ESTADO_INCAPACIDAD = '14' " &
-                     "AND RT.OBSERV = @Entidad " &
+                     "AND RT.OBSERV LIKE '%' + @Entidad + '%' " &
                      "GROUP BY RT.NUMCOMPAG " &
                      "ORDER BY ABS(SUM(RT.VALAPR) - @ValorSeleccionado) ASC, RT.NUMCOMPAG"
                 Else
@@ -326,7 +355,7 @@ Public Class ListadoTesoria
                   "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
                   "WHERE R.NIT = @Nit " &
                   "AND R.ESTADO_INCAPACIDAD = '14' " &
-                  "AND RT.OBSERV = @Entidad " &
+                  "AND RT.OBSERV LIKE '%' + @Entidad + '%' " &
                   "ORDER BY RT.NUMCOMPAG"
                 End If
                 Dim cmd As New SqlCommand(sql, con)
@@ -356,6 +385,31 @@ Public Class ListadoTesoria
             ddlRecibocaja.Items.Clear()
             ddlRecibocaja.Items.Insert(0, New ListItem("Error al cargar", ""))
         End Try
+    End Sub
+    ' Agregar esta función de mapeo
+    Private Function ObtenerNombreARLParaBusqueda(valorARL As String) As String
+        Dim nombreARL As String = valorARL.Trim().ToUpper()
+
+        Select Case True
+            Case nombreARL.Contains("COLMENA")
+                Return "ARL COLMENA"
+            Case nombreARL.Contains("SURA ARL")
+                Return "ARL SURA"
+            Case nombreARL.Contains("POSITIVA")
+                Return "ARL POSITIVA"
+            Case nombreARL.Contains("LIBERTY")
+                Return "ARL LIBERTY"
+            Case nombreARL.Contains("BOLIVAR")
+                Return "ARL BOLIVAR"
+            Case nombreARL.Contains("AXXA") OrElse nombreARL.Contains("AXA")
+                Return "AXA COLPATRIA"
+            Case Else
+                Return nombreARL
+        End Select
+    End Function
+    Protected Sub ddlARL_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles ddlARL.SelectedIndexChanged
+        CargarValores()
+        CargarComprobante()
     End Sub
     Protected Sub ddlValor_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs) Handles txtValor.TextChanged
         CargarComprobante()
@@ -402,7 +456,12 @@ Public Class ListadoTesoria
                     reportarError("El Valor Pagado debe ser un número válido")
                     Return
                 End If
-                Dim entidad As String = ddlEPS.SelectedValue.Trim().ToUpper()
+                Dim entidad As String
+                If Not String.IsNullOrEmpty(ddlARL.SelectedValue) Then
+                    entidad = ObtenerNombreARLParaBusqueda(ddlARL.SelectedValue)
+                Else
+                    entidad = ddlEPS.SelectedValue.Trim().ToUpper()
+                End If
                 Dim reciboCaja As String = ddlRecibocaja.SelectedValue.Trim()
                 If String.IsNullOrEmpty(reciboCaja) Then
                     reportarError("Debe seleccionar un Recibo de Caja")
@@ -416,7 +475,7 @@ Public Class ListadoTesoria
                    "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
                    "WHERE RT.NUMCOMPAG = @ReciboCaja " &
                    "AND R.NIT = @Nit " &
-                   "AND RT.OBSERV = @Entidad"
+                   "AND RT.OBSERV LIKE '%' + @Entidad + '%'"
                 Dim cmdSuma As New SqlCommand(sqlSuma, con)
                 cmdSuma.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
                 cmdSuma.Parameters.AddWithValue("@Nit", nit)
@@ -575,7 +634,7 @@ Public Class ListadoTesoria
                                      "FROM HISPAGOS RT " &
                                      "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
                                      "WHERE R.NIT = @Nit " &
-                                     "AND RT.OBSERV = @Entidad " &
+                                     "AND RT.OBSERV LIKE '%' + @Entidad + '%' " &
                                      "AND R.ESTADO_INCAPACIDAD = '14' " &
                                      "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
                                      "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '')"
@@ -599,7 +658,7 @@ Public Class ListadoTesoria
                            "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
                            "WHERE RT.NUMCOMPAG = @ReciboCaja " &
                            "AND R.NIT = @Nit " &
-                           "AND RT.OBSERV = @Entidad"
+                           "AND RT.OBSERV LIKE '%' + @Entidad + '%'"
             Dim cmdSuma As New SqlCommand(sqlSuma, con)
             cmdSuma.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
             cmdSuma.Parameters.AddWithValue("@Nit", nit)
@@ -622,7 +681,7 @@ Public Class ListadoTesoria
                          "WHERE RT.NUMCOMPAG = @ReciboCaja " &
                          "AND R.NIT = @Nit " &
                          "AND R.ESTADO_INCAPACIDAD = '14' " &
-                         "AND RT.OBSERV = @Entidad"
+                         "AND RT.OBSERV LIKE '%' + @Entidad + '%'"
             Dim cmdSelect As New SqlCommand(sqlSelect, con)
             cmdSelect.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
             cmdSelect.Parameters.AddWithValue("@Nit", nit)

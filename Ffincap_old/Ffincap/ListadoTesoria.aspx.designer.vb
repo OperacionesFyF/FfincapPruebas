@@ -41,6 +41,24 @@ Partial Public Class ListadoTesoria
     Protected WithEvents ddlEPS As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
+    '''Control lblArl.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblArl As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlARL.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlARL As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control lblEmpresa.
     '''</summary>
     '''<remarks>
