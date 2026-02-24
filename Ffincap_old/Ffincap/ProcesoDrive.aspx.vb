@@ -102,7 +102,6 @@ Public Class ProcesoDrive
                     Return
                 End If
 
-                ' ← Recolectar TODOS los adjuntos del correo por separado
                 Dim archivosZip As New List(Of MemoryStream)()
                 Dim archivosExcel As New List(Of MemoryStream)()
 
@@ -129,7 +128,6 @@ Public Class ProcesoDrive
 
                 client.Disconnect(True)
 
-                ' ← Verificar que tenemos ambos
                 If archivosExcel.Count = 0 Then
                     MostrarAdvertencia("No se encontró archivo Excel en los adjuntos del correo.")
                     Return
@@ -139,7 +137,6 @@ Public Class ProcesoDrive
                     Return
                 End If
 
-                ' ← Usar el primer Excel y procesar cada ZIP
                 Dim excelStream As MemoryStream = archivosExcel(0)
 
                 For Each zipStream In archivosZip
@@ -268,9 +265,6 @@ Public Class ProcesoDrive
         End Try
     End Sub
 
-    ' ============================================================
-    '  MOVER PDFs A AZURE SEGÚN CÉDULA DEL EXCEL
-    ' ============================================================
     Private Sub MoverArchivosPdfSaiAzure(archivosEnMemoria As Dictionary(Of String, MemoryStream),
                                       excelStream As MemoryStream,
                                       fechaSeleccionada As Date)
@@ -280,12 +274,23 @@ Public Class ProcesoDrive
                 Dim worksheet = workbook.Workbook.Worksheets(0)
                 Dim rowCount As Integer = worksheet.Dimension.End.Row
 
-                Dim fechaFormateada As String = fechaSeleccionada.ToString("dd MMMM",
-                New Globalization.CultureInfo("es-ES")).ToUpper()
                 Dim fechaCarpeta As String = fechaSeleccionada.ToString("yyyyMMdd")
 
+                ' PRE-CARGAR cédulas del Excel para comparar eficientemente
+                Dim registrosExcel As New List(Of (fila As Integer, cedula As String))
+                For row As Integer = 4 To rowCount   ' ← consistente en fila 4
+                    Dim motivo As String = If(worksheet.Cells(row, 16).Text?.Trim(), "")
+                    If motivo.Equals("INCAPACIDAD ENTREGA DOCUMENTOS FISICOS",
+                                StringComparison.OrdinalIgnoreCase) Then Continue For
+                    Dim cedula As String = Text.RegularExpressions.Regex.Replace(
+                    If(worksheet.Cells(row, 2).Text?.Trim(), ""), "\D", "")
+                    If Not String.IsNullOrEmpty(cedula) Then
+                        registrosExcel.Add((row, cedula))
+                    End If
+                Next
+
                 Dim archivosPdf = archivosEnMemoria.Where(
-                     Function(kv) kv.Key.ToLower().EndsWith(".pdf")).ToList()
+                 Function(kv) kv.Key.ToLower().EndsWith(".pdf")).ToList()
 
                 If archivosPdf.Count = 0 Then
                     MostrarAdvertencia("No se encontraron PDFs dentro del ZIP.")
@@ -299,45 +304,48 @@ Public Class ProcesoDrive
                     pdfStream.Position = 0
                     Dim cedulasEncontradas = ExtraerCedulasDesdePdfStreamSai(pdfStream, nombreArchivo)
 
-                    If cedulasEncontradas.Count = 0 Then Continue For
+                    ' LOG para diagnóstico
+                    System.Diagnostics.Debug.WriteLine($"PDF: {nombreArchivo} → cédulas encontradas: {String.Join(", ", cedulasEncontradas)}")
 
-                    For row As Integer = 3 To rowCount
-                        Dim columna16 As String = If(worksheet.Cells(row, 16).Text?.Trim(), "")
-                        If columna16.Equals("INCAPACIDAD ENTREGA DOCUMENTOS FISICOS",
-                                        StringComparison.OrdinalIgnoreCase) Then Continue For
+                    If cedulasEncontradas.Count = 0 Then
+                        MostrarAdvertencia($"PDF '{nombreArchivo}': no se extrajeron cédulas (¿PDF escaneado?).")
+                        Continue For
+                    End If
 
-                        Dim cedulaExcel As String = Text.RegularExpressions.Regex.Replace(
-                        If(worksheet.Cells(row, 2).Text?.Trim(), ""), "\D", "")
-                        If String.IsNullOrEmpty(cedulaExcel) Then Continue For
+                    Dim coincidio As Boolean = False
+                    For Each reg In registrosExcel
+                        If cedulasEncontradas.Any(Function(c) CedulaCoincideSai(reg.cedula, c)) Then
+                            Dim row As Integer = reg.fila
 
-                        If cedulasEncontradas.Any(Function(c) CedulaCoincideSai(cedulaExcel, c)) Then
+                            Dim fechaInicioStr As String = ""
+                            Try
+                                fechaInicioStr = DateTime.Parse(worksheet.Cells(row, 8).Text).ToString("ddMMyy")
+                            Catch
+                                fechaInicioStr = fechaSeleccionada.ToString("ddMMyy")
+                            End Try
 
-                            Dim fechaInicioStr As String = DateTime.Parse(
-                            worksheet.Cells(row, 8).Text).ToString("ddMMyy")
-                            Dim ultimos4 As String = If(cedulaExcel.Length >= 4,
-                            cedulaExcel.Substring(cedulaExcel.Length - 4), cedulaExcel)
-                            ultimos4 = ultimos4.TrimStart("0"c)
+                            Dim ultimos4 As String = If(reg.cedula.Length >= 4,
+                            reg.cedula.Substring(reg.cedula.Length - 4), reg.cedula).TrimStart("0"c)
                             If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
 
-                            ' Ruta final en Azure:
-                            ' soportes/PROCESOS_RADICACION/892400643/yyyyMMdd/cedula/XXXX ddMMyy.pdf
                             Dim nuevoNombre As String = $"{ultimos4}{fechaInicioStr}.pdf"
-                            Dim rutaBlob As String = AZURE_RUTA_BASE &
-                                                 fechaCarpeta & "/" &
-                                                 cedulaExcel & "/" &
-                                                 nuevoNombre
-
-                            ' Verificar si ya existe y ajustar nombre
+                            Dim rutaBlob As String = AZURE_RUTA_BASE & fechaCarpeta & "/" &
+                                                 reg.cedula & "/" & nuevoNombre
                             rutaBlob = ObtenerRutaBlobDisponible(rutaBlob)
 
                             pdfStream.Position = 0
                             SubirArchivoAzure(pdfStream, rutaBlob)
+                            coincidio = True
                             Exit For
                         End If
                     Next
+
+                    If Not coincidio Then
+                        MostrarAdvertencia($"PDF '{nombreArchivo}': ninguna cédula coincidió con el Excel.")
+                    End If
                 Next
 
-                ' Generar y subir Excel de incapacidades a Azure
+                excelStream.Position = 0
                 GenerarExcelIncapacidadAzure(excelStream, fechaSeleccionada, fechaCarpeta)
             End Using
 
@@ -345,9 +353,6 @@ Public Class ProcesoDrive
             MostrarError("Error al procesar PDFs hacia Azure: " & ex.Message)
         End Try
     End Sub
-    ' ============================================================
-    '  COINCIDENCIA DE CÉDULAS
-    ' ============================================================
     Private Function CedulaCoincideSai(cedulaExcel As String, cedulaOCR As String) As Boolean
         If String.IsNullOrWhiteSpace(cedulaExcel) OrElse String.IsNullOrWhiteSpace(cedulaOCR) Then
             Return False
@@ -376,6 +381,7 @@ Public Class ProcesoDrive
         Next
         Return d(s.Length, t.Length)
     End Function
+
     Private Function ExtraerCedulasDesdePdfStreamSai(pdfStream As Stream, nombreArchivo As String) As List(Of String)
         Dim cedulas As New List(Of String)
         Try
@@ -383,31 +389,96 @@ Public Class ProcesoDrive
             Dim bytes(CInt(pdfStream.Length) - 1) As Byte
             pdfStream.Read(bytes, 0, bytes.Length)
 
-            ' Calificación completa para evitar conflicto con iText
+            Dim tieneTexto As Boolean = False
+
+            ' ── 1. PdfPig: texto digital ──────────────────────────────
             Using pdf As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(bytes)
                 For Each pagina In pdf.GetPages()
-                    Dim texto As String = pagina.Text?.Trim()   ' ← 'pagina' en lugar de 'Page' (palabra reservada)
+                    Dim texto As String = pagina.Text?.Trim()
                     If Not String.IsNullOrWhiteSpace(texto) Then
-                        Dim matches = Text.RegularExpressions.Regex.Matches(texto, "\d{6,13}")
-                        For Each m As Text.RegularExpressions.Match In matches
+                        tieneTexto = True
+                        Dim matches = Regex.Matches(texto, "\d{6,13}")
+                        For Each m As Match In matches
                             cedulas.Add(m.Value)
                         Next
                     End If
                 Next
             End Using
 
+            ' ── 2. Tesseract OCR: PDF escaneado ──────────────────────
+            If Not tieneTexto OrElse cedulas.Count = 0 Then
+                MostrarAdvertencia($"PDF '{nombreArchivo}': sin texto, aplicando OCR con Tesseract...")
+
+                Try
+                    ' Ruta al tessdata (ajusta según tu servidor)
+                    Dim tessDataPath As String = Server.MapPath("~/tessdata")
+
+                    ' Convertir PDF a imágenes con PdfiumViewer
+                    Using pdfStream2 As New MemoryStream(bytes)
+                        Using pdfDoc As PdfiumViewer.PdfDocument = PdfiumViewer.PdfDocument.Load(pdfStream2)
+
+                            For pageIndex As Integer = 0 To pdfDoc.PageCount - 1
+
+                                ' Renderizar página a 300 DPI para mejor OCR
+                                Dim dpi As Integer = 300
+                                Dim size = pdfDoc.PageSizes(pageIndex)
+                                Dim width As Integer = CInt(size.Width * dpi / 72)
+                                Dim height As Integer = CInt(size.Height * dpi / 72)
+
+                                Using image As System.Drawing.Image = pdfDoc.Render(
+                                pageIndex, width, height, dpi, dpi, False)
+
+                                    Using ms As New MemoryStream()
+                                        image.Save(ms, System.Drawing.Imaging.ImageFormat.Png)
+                                        ms.Position = 0
+
+                                        ' Tesseract solo números
+                                        Using engine As New Tesseract.TesseractEngine(
+                                        tessDataPath, "spa",
+                                        Tesseract.EngineMode.Default)
+
+                                            engine.SetVariable("tessedit_char_whitelist",
+                                                       "0123456789")
+
+                                            Using img As Tesseract.Pix =
+                                            Tesseract.Pix.LoadFromMemory(ms.ToArray())
+                                                Using page As Tesseract.Page = engine.Process(img)
+
+                                                    Dim textoOcr As String = page.GetText()?.Trim()
+                                                    If Not String.IsNullOrWhiteSpace(textoOcr) Then
+                                                        Dim matchesOcr = Regex.Matches(textoOcr, "\d{6,13}")
+                                                        For Each m As Match In matchesOcr
+                                                            cedulas.Add(m.Value)
+                                                        Next
+                                                    End If
+
+                                                End Using
+                                            End Using
+                                        End Using
+                                    End Using
+                                End Using
+                            Next
+
+                        End Using
+                    End Using
+
+                Catch exOcr As Exception
+                    MostrarAdvertencia($"Error OCR Tesseract '{nombreArchivo}': " & exOcr.Message)
+                End Try
+            End If
+
         Catch ex As Exception
-            MostrarAdvertencia("Error leyendo PDF en memoria: " & nombreArchivo)
+            MostrarAdvertencia("Error leyendo PDF: " & nombreArchivo & " → " & ex.Message)
         End Try
 
-        Return cedulas.Select(Function(c) Text.RegularExpressions.Regex.Replace(c, "\D", "")) _
-                  .Where(Function(c) c.Length >= 6 AndAlso c.Length <= 13) _
-                  .Distinct().ToList()
+        Return cedulas _
+        .Select(Function(c) Regex.Replace(c, "\D", "")) _
+        .Where(Function(c) c.Length >= 6 AndAlso c.Length <= 13) _
+        .Distinct() _
+        .ToList()
     End Function
-
     Private Function ObtenerRutaBlobDisponible(rutaBlob As String) As String
         Try
-            ' Usar BlobServiceClient directamente (ya importado con Imports Azure.Storage.Blobs)
             Dim serviceClient As New BlobServiceClient(AZURE_CONNECTION_STRING)
             Dim containerClient As BlobContainerClient = serviceClient.GetBlobContainerClient(AZURE_CONTAINER)
 
@@ -432,10 +503,6 @@ Public Class ProcesoDrive
             Return rutaBlob
         End Try
     End Function
-
-    ' ============================================================
-    '  GENERAR EXCEL DE INCAPACIDADES Y SUBIR A AZURE
-    ' ============================================================
     Private Sub GenerarExcelIncapacidadAzure(excelStream As MemoryStream,
                                           fechaSeleccionada As Date,
                                           fechaCarpeta As String)

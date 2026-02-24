@@ -386,7 +386,6 @@ Public Class ListadoTesoria
             ddlRecibocaja.Items.Insert(0, New ListItem("Error al cargar", ""))
         End Try
     End Sub
-    ' Agregar esta función de mapeo
     Private Function ObtenerNombreARLParaBusqueda(valorARL As String) As String
         Dim nombreARL As String = valorARL.Trim().ToUpper()
 
@@ -437,70 +436,353 @@ Public Class ListadoTesoria
         Try
             Using con As New SqlConnection(connectionString)
                 con.Open()
-                Dim sqlNit As String = "SELECT NIT FROM EMPRESAS WHERE EMPRESA = @Empresa"
-                Dim cmdNit As New SqlCommand(sqlNit, con)
+
+                ' ── Obtener el nit de la empresa ────────────────────────────────────
+                Dim cmdNit As New SqlCommand("SELECT NIT FROM EMPRESAS WHERE EMPRESA = @Empresa", con)
                 cmdNit.Parameters.AddWithValue("@Empresa", ddlEMPRESA.SelectedValue)
                 Dim nit As Object = cmdNit.ExecuteScalar()
                 If nit Is Nothing Then
                     reportarError("No se encontró el NIT de la empresa seleccionada")
                     Return
                 End If
+
+                ' ── Valida que la fecha si sea una fecha valida─────────────────────
                 Dim fechaPago As DateTime
                 If Not DateTime.TryParse(txtFechaPago.Text.Trim(), fechaPago) Then
                     reportarError("La Fecha de Pago no es válida")
                     Return
                 End If
+
+                ' ── el valor debe ser un numero vali─────────────────────────────────
                 Dim valorPagado As Decimal
                 Dim valorTexto As String = If(ddlValor.Visible, ddlValor.SelectedValue, txtValor.Text).Trim()
                 If Not Decimal.TryParse(valorTexto, valorPagado) Then
                     reportarError("El Valor Pagado debe ser un número válido")
                     Return
                 End If
+
+                ' ── valida que se selecciono la entidad de la lista ya sea eps o arl ──
                 Dim entidad As String
                 If Not String.IsNullOrEmpty(ddlARL.SelectedValue) Then
                     entidad = ObtenerNombreARLParaBusqueda(ddlARL.SelectedValue)
                 Else
                     entidad = ddlEPS.SelectedValue.Trim().ToUpper()
                 End If
+
+                ' ── se debe seleccionar un recibo de la lista  ───────────────────────
                 Dim reciboCaja As String = ddlRecibocaja.SelectedValue.Trim()
                 If String.IsNullOrEmpty(reciboCaja) Then
                     reportarError("Debe seleccionar un Recibo de Caja")
                     Return
                 End If
+
+                ' ── para cuando es husi se hacer caso especial por se sigue otro proceso ───
                 If nit.ToString().Trim() = "860015536" Then
                     ActualizarNumCompagParaNit860015536(con, nit, entidad, reciboCaja, fechaPago, valorPagado)
                 End If
-                Dim sqlSuma As String = "SELECT ISNULL(SUM(CAST(RT.VALAPR AS DECIMAL(18,2))), 0) AS TOTAL_HISPAGOS " &
-                   "FROM HISPAGOS RT " &
-                   "LEFT JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-                   "WHERE RT.NUMCOMPAG = @ReciboCaja " &
-                   "AND R.NIT = @Nit " &
-                   "AND RT.OBSERV LIKE '%' + @Entidad + '%'"
-                Dim cmdSuma As New SqlCommand(sqlSuma, con)
-                cmdSuma.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
-                cmdSuma.Parameters.AddWithValue("@Nit", nit)
-                cmdSuma.Parameters.AddWithValue("@Entidad", entidad)
-                Dim totalHispagos As Decimal = Convert.ToDecimal(cmdSuma.ExecuteScalar())
-                Dim diferencia As Decimal = valorPagado - totalHispagos
-                If diferencia <> 0 Then
-                    MostrarResultadosValidacion(reciboCaja, valorPagado, totalHispagos, diferencia)
-                    reportarError($"No se puede guardar el registro. Los valores no coinciden. Diferencia: ${Math.Abs(diferencia):N2}")
+
+                ' ── se tiene que obtner el idperfil por que solo el 1 y 8 pueden aceptar ───────
+                Dim idPerfil As Integer = 0
+                Dim cmdPerfil As New SqlCommand("SELECT IDPERFIL FROM USUARIOS WHERE EMAIL = @Email", con)
+                cmdPerfil.Parameters.AddWithValue("@Email", Session("Email").ToString())
+                Dim objPerfil As Object = cmdPerfil.ExecuteScalar()
+                If objPerfil IsNot Nothing Then idPerfil = Convert.ToInt32(objPerfil)
+
+                Dim totalComprobante As Decimal = ObtenerSumaHispagos(con, reciboCaja, nit, entidad, Nothing)
+                Dim totalYaProcesadas As Decimal = ObtenerSumaHispagos(con, reciboCaja, nit, entidad, New String() {"7", "11"})
+                Dim totalEn14 As Decimal = ObtenerSumaHispagos(con, reciboCaja, nit, entidad, New String() {"14"})
+                Dim diferencia As Decimal = valorPagado - totalComprobante
+
+                Dim esSegundoPasoParcial As Boolean =
+                totalYaProcesadas > 0 AndAlso totalEn14 > 0 AndAlso valorPagado = totalEn14
+
+                If esSegundoPasoParcial Then
+                    Dim sqlExiste As String =
+                    "SELECT COUNT(1) FROM TESORERIA " &
+                    "WHERE RECIBO_CAJA=@RC AND NIT=@Nit AND VALOR_PAGADO=@VP"
+                    Dim cmdEx As New SqlCommand(sqlExiste, con)
+                    cmdEx.Parameters.AddWithValue("@RC", reciboCaja)
+                    cmdEx.Parameters.AddWithValue("@Nit", nit)
+                    cmdEx.Parameters.AddWithValue("@VP", valorPagado)
+                    If Convert.ToInt32(cmdEx.ExecuteScalar()) = 0 Then
+                        InsertarTesoreria(con, reciboCaja, nit, fechaPago, entidad, valorPagado)
+                    End If
+                    ActualizarEstadosIncapacidadesFiltradas(con, reciboCaja, nit, entidad, True)
+                    MostrarResultadosValidacion(reciboCaja, valorPagado, totalEn14, 0)
+                    reportarExito($"Segundo pago procesado. {totalEn14:N2} restantes actualizadas correctamente.")
                     Return
                 End If
-                Dim sqlInsert As String = "INSERT INTO TESORERIA (RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO) " &
-                    "VALUES (@ReciboCaja, @Nit, @FechaPago, @NombreEntidad, @ValorPagado)"
-                Dim cmdInsert As New SqlCommand(sqlInsert, con)
-                cmdInsert.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
-                cmdInsert.Parameters.AddWithValue("@Nit", nit)
-                cmdInsert.Parameters.AddWithValue("@FechaPago", fechaPago)
-                cmdInsert.Parameters.AddWithValue("@NombreEntidad", entidad)
-                cmdInsert.Parameters.AddWithValue("@ValorPagado", valorPagado)
-                cmdInsert.ExecuteNonQuery()
-                ActualizarEstadosIncapacidades(con, reciboCaja, nit, entidad)
-                MostrarResultadosValidacion(reciboCaja, valorPagado, totalHispagos, diferencia)
+
+                ' ── SIN DIFERENCIA: flujo normal ──────────────────────────────────
+                If diferencia = 0 Then
+                    InsertarTesoreria(con, reciboCaja, nit, fechaPago, entidad, valorPagado)
+                    ActualizarEstadosIncapacidades(con, reciboCaja, nit, entidad)
+                    MostrarResultadosValidacion(reciboCaja, valorPagado, totalComprobante, 0)
+                    Return
+                End If
+
+                ' ── solo se puede hacer el cambio a 7 u 11 con diferencias si es un administrador o un analista 2─────
+                If idPerfil <> 1 Then
+                    MostrarResultadosValidacion(reciboCaja, valorPagado, totalComprobante, diferencia)
+                    reportarError($"No se puede guardar. Los valores no coinciden. Diferencia: {Math.Abs(diferencia):N2}")
+                    Return
+                End If
+
+                Dim listaEn14 As List(Of DetalleIncapacidad) = ObtenerDetalleEn14(con, reciboCaja, nit, entidad)
+                ' ── Buscar combinación EXACTA con backtracking ───────────────────────────
+                Dim indicesExactos As New HashSet(Of Integer)
+                Dim hayExacto As Boolean = BuscarSubsetSumExacto(listaEn14, valorPagado, indicesExactos)
+
+                If Not hayExacto Then
+                    ' No existe combinación exacta — marcar todas en rojo y mostrar modal bloqueado
+                    For Each item In listaEn14
+                        item.Pasa = False
+                        item.NuevoEstado = "14"
+                        item.Motivo = "No existe combinación de incapacidades que sume exactamente el valor digitado"
+                    Next
+                    Dim jsonNoComb As String = ConstruirJsonModal(reciboCaja, valorPagado, totalComprobante, diferencia, listaEn14)
+                    hfJsonDetalle.Value = jsonNoComb
+                    Dim scriptNoComb As String =
+                    "abrirModal(" & jsonNoComb & ");" &
+                    "document.getElementById('mdlAlertaNoCombinacion').style.display='block';" &
+                    "document.getElementById('btnConfirmarModal').disabled=true;" &
+                    "document.getElementById('btnConfirmarModal').style.opacity='0.4';" &
+                    "document.getElementById('btnConfirmarModal').style.cursor='not-allowed';"
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalDif", scriptNoComb, True)
+                    Return  ' salir sin guardar nada
+                End If
+
+                ' ── Hay combinación exacta: marcar cuáles pasan y cuáles no ──────────────
+                For i As Integer = 0 To listaEn14.Count - 1
+                    Dim item = listaEn14(i)
+                    If indicesExactos.Contains(i) Then
+                        item.Pasa = True
+                        Dim variacion As Decimal = item.Valinc * 0.05D
+                        item.NuevoEstado = If(item.Valapr >= (item.Valinc - variacion), "7", "11")
+                        item.Motivo = $"Incluida en combinación exacta = {valorPagado:N2}"
+                    Else
+                        item.Pasa = False
+                        item.NuevoEstado = "14"
+                        item.Motivo = "No forma parte de la combinación exacta con el valor digitado"
+                    End If
+                Next
+
+                If hfConfirmado.Value = "1" Then
+                    hfConfirmado.Value = "0"
+                    InsertarTesoreria(con, reciboCaja, nit, fechaPago, entidad, valorPagado)
+
+                    For Each item In listaEn14
+                        If item.Pasa Then
+                            Dim sqlUpd As String =
+                            "UPDATE RADICACIONES SET ESTADO_INCAPACIDAD=@Estado WHERE NO_RADICACION=@NoRad"
+                            Dim cmdUpd As New SqlCommand(sqlUpd, con)
+                            cmdUpd.Parameters.AddWithValue("@Estado", item.NuevoEstado)
+                            cmdUpd.Parameters.AddWithValue("@NoRad", item.NoRad)
+                            cmdUpd.ExecuteNonQuery()
+                            InsertarLog("INFO",
+                            $"[PERFIL1] Estado 14→{item.NuevoEstado} para {item.NoRad} - Recibo: {reciboCaja}",
+                            Session("usuario").ToString(), "GuardarCaja-PerfilAdmin", Nothing)
+                        End If
+                    Next
+
+
+                    Dim cantActualizadas As Integer = listaEn14.Where(Function(x) x.Pasa).ToList().Count
+                    Dim cantPendientes As Integer = listaEn14.Where(Function(x) Not x.Pasa).ToList().Count
+                    reportarAdvertencia($"Guardado con diferencia confirmada. " &
+                        $"Actualizadas: {cantActualizadas} | " &
+                        $"Pendientes en 14: {cantPendientes} | " &
+                        $"Diferencia: {Math.Abs(diferencia):N2}")
+                Else
+                    Dim json As String = ConstruirJsonModal(reciboCaja, valorPagado, totalComprobante, diferencia, listaEn14)
+                    hfJsonDetalle.Value = json
+                    Dim script As String = $"abrirModal({json});"
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalDif", script, True)
+                End If
+
             End Using
         Catch ex As Exception
             reportarError("Error al guardar en TESORERIA: " & ex.Message)
+        End Try
+    End Sub
+    Private Function BuscarSubsetSumExacto(lista As List(Of DetalleIncapacidad),
+                                        target As Decimal,
+                                        ByRef indices As HashSet(Of Integer)) As Boolean
+        indices = New HashSet(Of Integer)
+        Dim listaOrdenada As List(Of Tuple(Of Integer, Decimal)) =
+        lista.Select(Function(x, i) New Tuple(Of Integer, Decimal)(i, x.Valapr)) _
+             .OrderBy(Function(x) x.Item2) _
+             .Take(50) _
+             .ToList()
+        Dim resultado As New HashSet(Of Integer)
+        If BacktrackSubset(listaOrdenada, target, 0, 0D, resultado) Then
+            indices = resultado
+            Return True
+        End If
+        Return False
+    End Function
+
+    Private Function BacktrackSubset(lista As List(Of Tuple(Of Integer, Decimal)),
+                                   target As Decimal,
+                                   startIndex As Integer,
+                                   acumulado As Decimal,
+                                   ByRef seleccionados As HashSet(Of Integer)) As Boolean
+        If acumulado = target Then Return True
+        If acumulado > target OrElse startIndex >= lista.Count Then Return False
+
+        For i As Integer = startIndex To lista.Count - 1
+            ' Poda: si sumando todo lo restante no llega al target, no tiene caso seguir
+            Dim sumaRestante As Decimal = lista.Skip(i).Sum(Function(x) x.Item2)
+            If acumulado + sumaRestante < target Then Return False
+
+            seleccionados.Add(lista(i).Item1)
+            If BacktrackSubset(lista, target, i + 1, acumulado + lista(i).Item2, seleccionados) Then
+                Return True
+            End If
+            seleccionados.Remove(lista(i).Item1)
+        Next
+        Return False
+    End Function
+
+    Private Class DetalleIncapacidad
+        Public Property NoRad As String
+        Public Property Valapr As Decimal
+        Public Property Valinc As Decimal
+        Public Property Pasa As Boolean
+        Public Property NuevoEstado As String
+        Public Property Motivo As String
+    End Class
+
+    Private Function ObtenerSumaHispagos(con As SqlConnection, reciboCaja As String,
+                                     nit As Object, entidad As String,
+                                     estados As String()) As Decimal
+        Dim filtro As String = ""
+        If estados IsNot Nothing AndAlso estados.Length > 0 Then
+            Dim lista As String = String.Join(",", estados.Select(Function(e) $"'{e}'"))
+            filtro = $" AND R.ESTADO_INCAPACIDAD IN ({lista})"
+        End If
+        Dim sql As String =
+        "SELECT ISNULL(SUM(CAST(RT.VALAPR AS DECIMAL(18,2))),0) " &
+        "FROM HISPAGOS RT LEFT JOIN RADICACIONES R ON RT.NUMRAD=R.NUMRAD " &
+        "WHERE RT.NUMCOMPAG=@RC AND R.NIT=@Nit " &
+        "AND RT.OBSERV LIKE '%'+@Entidad+'%'" & filtro
+        Dim cmd As New SqlCommand(sql, con)
+        cmd.Parameters.AddWithValue("@RC", reciboCaja)
+        cmd.Parameters.AddWithValue("@Nit", nit)
+        cmd.Parameters.AddWithValue("@Entidad", entidad)
+        Return Convert.ToDecimal(cmd.ExecuteScalar())
+    End Function
+
+    Private Function ObtenerDetalleEn14(con As SqlConnection, reciboCaja As String,
+                                     nit As Object, entidad As String) As List(Of DetalleIncapacidad)
+        Dim lista As New List(Of DetalleIncapacidad)
+        Dim sql As String =
+        "SELECT R.NO_RADICACION, CAST(RT.VALAPR AS DECIMAL(18,2)) AS VALAPR, R.VALINC " &
+        "FROM HISPAGOS RT INNER JOIN RADICACIONES R ON RT.NUMRAD=R.NUMRAD " &
+        "WHERE RT.NUMCOMPAG=@RC AND R.NIT=@Nit " &
+        "AND R.ESTADO_INCAPACIDAD='14' " &
+        "AND RT.OBSERV LIKE '%'+@Entidad+'%' " &
+        "ORDER BY CAST(RT.VALAPR AS DECIMAL(18,2)) DESC"
+        Dim cmd As New SqlCommand(sql, con)
+        cmd.Parameters.AddWithValue("@RC", reciboCaja)
+        cmd.Parameters.AddWithValue("@Nit", nit)
+        cmd.Parameters.AddWithValue("@Entidad", entidad)
+        Dim reader As SqlDataReader = cmd.ExecuteReader()
+        While reader.Read()
+            lista.Add(New DetalleIncapacidad With {
+            .NoRad = If(IsDBNull(reader("NO_RADICACION")), "", reader("NO_RADICACION").ToString()),
+            .Valapr = If(IsDBNull(reader("VALAPR")), 0D, Convert.ToDecimal(reader("VALAPR"))),
+            .Valinc = If(IsDBNull(reader("VALINC")), 0D, Convert.ToDecimal(reader("VALINC")))
+        })
+        End While
+        reader.Close()
+        Return lista
+    End Function
+
+    Private Sub InsertarTesoreria(con As SqlConnection, reciboCaja As String,
+                               nit As Object, fechaPago As DateTime,
+                               entidad As String, valorPagado As Decimal)
+        Dim sql As String =
+        "INSERT INTO TESORERIA (RECIBO_CAJA,NIT,FECHA_PAGO,NOMBRE_ENTIDAD,VALOR_PAGADO) " &
+        "VALUES (@RC,@Nit,@FP,@Ent,@VP)"
+        Dim cmd As New SqlCommand(sql, con)
+        cmd.Parameters.AddWithValue("@RC", reciboCaja)
+        cmd.Parameters.AddWithValue("@Nit", nit)
+        cmd.Parameters.AddWithValue("@FP", fechaPago)
+        cmd.Parameters.AddWithValue("@Ent", entidad)
+        cmd.Parameters.AddWithValue("@VP", valorPagado)
+        cmd.ExecuteNonQuery()
+    End Sub
+
+    Private Function ConstruirJsonModal(reciboCaja As String, valorDigitado As Decimal,
+                                     totalComprobante As Decimal, diferencia As Decimal,
+                                     detalle As List(Of DetalleIncapacidad)) As String
+        Dim sb As New System.Text.StringBuilder()
+        sb.Append("{")
+        sb.Append($"""recibo"":""{reciboCaja}"",")
+        sb.Append($"""valorDigitado"":{valorDigitado.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)},")
+        sb.Append($"""totalComprobante"":{totalComprobante.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)},")
+        sb.Append($"""diferencia"":{diferencia.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)},")
+        sb.Append("""detalle"":[")
+        For i As Integer = 0 To detalle.Count - 1
+            Dim d As DetalleIncapacidad = detalle(i)
+            If i > 0 Then sb.Append(",")
+            sb.Append("{")
+            sb.Append($"""noRad"":""{d.NoRad}"",")
+            sb.Append($"""valapr"":{d.Valapr.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)},")
+            sb.Append($"""valinc"":{d.Valinc.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)},")
+            sb.Append($"""pasa"":{If(d.Pasa, "true", "false")},")
+            sb.Append($"""nuevoEstado"":""{d.NuevoEstado}"",")
+            sb.Append($"""motivo"":""{d.Motivo.Replace("""", "'")}""")
+            sb.Append("}")
+        Next
+        sb.Append("]}")
+        Return sb.ToString()
+    End Function
+    Private Sub ActualizarEstadosIncapacidadesFiltradas(con As SqlConnection, reciboCaja As String,
+                                                     nit As Object, entidad As String,
+                                                     soloEstado14 As Boolean)
+        Try
+            Dim filtroEstado As String = If(soloEstado14, "AND R.ESTADO_INCAPACIDAD = '14'", "AND R.ESTADO_INCAPACIDAD = '14'")
+
+            Dim sqlSelect As String =
+            "SELECT R.NO_RADICACION, RT.VALAPR, R.VALINC " &
+            "FROM HISPAGOS RT " &
+            "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+            "WHERE RT.NUMCOMPAG = @ReciboCaja " &
+            "AND R.NIT = @Nit " &
+            "AND R.ESTADO_INCAPACIDAD = '14' " &
+            "AND RT.OBSERV LIKE '%' + @Entidad + '%'"
+
+            Dim cmdSelect As New SqlCommand(sqlSelect, con)
+            cmdSelect.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
+            cmdSelect.Parameters.AddWithValue("@Nit", nit)
+            cmdSelect.Parameters.AddWithValue("@Entidad", entidad)
+
+            Dim incapacidadesActualizar As New List(Of Tuple(Of String, String))
+            Dim reader As SqlDataReader = cmdSelect.ExecuteReader()
+            While reader.Read()
+                Dim numIncap As String = If(IsDBNull(reader("NO_RADICACION")), "", reader("NO_RADICACION").ToString())
+                Dim valapr As Decimal = If(IsDBNull(reader("VALAPR")), 0D, Convert.ToDecimal(reader("VALAPR")))
+                Dim valinc As Decimal = If(IsDBNull(reader("VALINC")), 0D, Convert.ToDecimal(reader("VALINC")))
+                Dim variacion As Decimal = valinc * 0.05D
+                Dim nuevoEstado As String = If(valapr >= (valinc - variacion), "7", "11")
+                incapacidadesActualizar.Add(New Tuple(Of String, String)(numIncap, nuevoEstado))
+            End While
+            reader.Close()
+
+            For Each item In incapacidadesActualizar
+                Dim sqlUpdate As String =
+                "UPDATE RADICACIONES SET ESTADO_INCAPACIDAD = @NuevoEstado WHERE NO_RADICACION = @NumIncap"
+                Dim cmdUpdate As New SqlCommand(sqlUpdate, con)
+                cmdUpdate.Parameters.AddWithValue("@NuevoEstado", item.Item2)
+                cmdUpdate.Parameters.AddWithValue("@NumIncap", item.Item1)
+                cmdUpdate.ExecuteNonQuery()
+                InsertarLog("INFO",
+                $"[2DO-PAGO] Estado 14→{item.Item2} para NO_RADICACION {item.Item1} - Recibo: {reciboCaja}",
+                Session("usuario").ToString(), "ActualizarEstados-SegundoPago", Nothing)
+            Next
+        Catch ex As Exception
+            reportarError("Error al actualizar estados filtradas: " & ex.Message)
         End Try
     End Sub
     Private Sub ActualizarNumCompagParaNit860015536(con As SqlConnection, nit As Object, entidad As String, reciboCaja As String, fechaPago As DateTime, valorPagado As Decimal)
@@ -602,7 +884,6 @@ Public Class ListadoTesoria
         End Try
     End Sub
 
-    ' Método auxiliar para no repetir el UPDATE en HISPAGOS y RTAEPS
     Private Sub AsignarReciboCajaANumrad(con As SqlConnection, reciboCaja As String, numrad As String,
                                      valorPagado As Decimal, nit As Object, entidad As String, fecha As Object)
         Dim sqlUpdateHispagos As String =
@@ -612,7 +893,6 @@ Public Class ListadoTesoria
         cmdH.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
         cmdH.Parameters.AddWithValue("@NumRad", numrad)
         cmdH.ExecuteNonQuery()
-
         Dim sqlUpdateRtaeps As String =
         "UPDATE RTAEPS SET NUMCOMPAG = @ReciboCaja " &
         "WHERE NUMRAD = @NumRad AND (NUMCOMPAG IS NULL OR NUMCOMPAG = '')"
@@ -620,7 +900,6 @@ Public Class ListadoTesoria
         cmdR.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
         cmdR.Parameters.AddWithValue("@NumRad", numrad)
         cmdR.ExecuteNonQuery()
-
         InsertarLog("INFO",
         $"RECIBO_CAJA {reciboCaja} asignado a NUMRAD {numrad} (valor=${valorPagado:N2}, fecha={CDate(fecha):dd/MM/yyyy}) para NIT {nit} / {entidad}",
         Session("usuario").ToString(),
@@ -649,8 +928,6 @@ Public Class ListadoTesoria
             reportarError("Error al actualizar NUMCOMPAG: " & ex.Message)
         End Try
     End Sub
-
-
     Private Sub ValidarContraHispagos(con As SqlConnection, reciboCaja As String, nit As Object, entidad As String, valorPagadoTesoreria As Decimal)
         Try
             Dim sqlSuma As String = "SELECT ISNULL(SUM(CAST(RT.VALAPR AS DECIMAL(18,2))), 0) AS TOTAL_HISPAGOS " &

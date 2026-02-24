@@ -51,12 +51,17 @@
                  <asp:Label ID="lblentidad" runat="server" Text="Entidad: *" CssClass="SeguFijoLabel" />
                 <asp:DropDownList ID="ddlentidad" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
                 <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
-            </td>                       
+            </td>         
+            <tr>
+                <td align="center" style="padding:5px;">
+                    <asp:Label ID="lblResumen" runat="server" style="font-weight:bold;" />
+                </td>
+            </tr>
         </tr>
         <tr>
             <td align="center"> 
                 <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="ID,NO_RADICACION" 
-                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="12" Width="50%" AllowPaging="True" 
+                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="20" Width="50%" AllowPaging="True" 
                     OnPageIndexChanging="grdConfi_PageIndexChanging">
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
@@ -216,6 +221,8 @@
                 <asp:HiddenField ID="hdfFecInicio" runat="server" Value="0" />
                 <asp:HiddenField ID="hdfNit" runat="server" Value="0" />
                 <asp:HiddenField ID="hdfAccionModal" runat="server" />
+                <asp:HiddenField ID="hdfReciboTesoreria" runat="server" Value="" />
+                <asp:HiddenField ID="hdfObservacion" runat="server" Value="" />
             </td>
         </tr>
     </table>
@@ -225,7 +232,7 @@
             &nbsp;
             <hr class="hrModal"/>
             <br />
-            <p id="textoContenModal" runat="server"></p>
+            <div id="textoContenModal" runat="server"></div>
             &nbsp;
             <hr class="hrModal"/>
             <br />

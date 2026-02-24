@@ -51,7 +51,6 @@ Public Class ListadoCargaPagos
                 Dim sql As String = "SELECT DISTINCT E.EMPRESA " &
                                "FROM " & database & "..EMPRESAS E " &
                                "INNER JOIN " & database & "..PAGOS_RESULTADO_CARGA P ON E.NIT = P.NIT " &
-                               "WHERE P.USUARIO_CARGA = '" & Session("usuario") & "' " &
                                "ORDER BY E.EMPRESA"
                 Dim cmd As New SqlCommand(sql, con)
                 con.Open()
@@ -92,6 +91,8 @@ Public Class ListadoCargaPagos
             ds = cls.CrearDS(sql)
             grdConfi.DataSource = ds
             grdConfi.DataBind()
+            cargarResumen(ds)
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -193,6 +194,8 @@ Public Class ListadoCargaPagos
             End If
             Me.grdConfi.DataSource = ds
             Me.grdConfi.DataBind()
+            Dim whereParaResumen As String = queryInicio.Substring(queryInicio.IndexOf("WHERE"))
+            cargarResumen(ds)
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -222,8 +225,14 @@ Public Class ListadoCargaPagos
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
             Dim estadoCarga As String = filaSeleccionar.Cells(14).Text
+
+            Session("nitempresaC") = filaSeleccionar.Cells(1).Text
+            Session("cargaNumIdentificacion") = filaSeleccionar.Cells(3).Text
+            Session("cargaFecInicia") = filaSeleccionar.Cells(4).Text
+            Session("cargaFecFinal") = filaSeleccionar.Cells(5).Text
+
             If estadoCarga = "No existe incap" Or estadoCarga = "Doble Pago" Then
-                Response.Redirect("~/RegistrarIncapacidades.aspx", False)
+                Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=listadoCargaPagosN", False)
             End If
         Catch ex As Exception
             reportarError(ex.Message)
@@ -261,6 +270,58 @@ Public Class ListadoCargaPagos
                 tituloModal.InnerText = "Fechas diferentes"
                 textoContenModal.InnerText = $"¿Desea conservar las fechas de la incapacidad {numRadicacion}?"
                 hdfNumRadicado.Value = numRadicacion
+                Exit Sub
+            End If
+            If estado = "Pago ya reportado" Then
+                Dim nit As String = fila.Cells(1).Text
+                Dim observacion As String = fila.Cells(11).Text
+
+                sql = $"SELECT TC.RECIBO_CAJA, TC.VALOR_PAGADO, TC.FECHA_PAGO, TC.NOMBRE_ENTIDAD " &
+                      $"FROM {database}..TESORERIA_CONFLICTO TC " &
+                      $"WHERE TC.ACTIVO = 1 " &
+                      $"AND TC.NIT = {nit} " &
+                      $"AND TC.NOMBRE_ENTIDAD = '{observacion}' " &
+                      $"AND ABS(DATEDIFF(DAY, TC.FECHA_PAGO, " &
+                      $"    (SELECT MAX(CAST(P.FECHA_PAGO AS DATE)) " &
+                      $"     FROM {database}..PAGOS_RESULTADO_CARGA P " &
+                      $"     WHERE P.NIT = '{nit}' " &
+                      $"     AND P.OBSERVACION_EPS_ARL = '{observacion}'))) <= 10 "
+                ds = cls.CrearDS(sql)
+
+                Dim infoTesoreria As String = ""
+                If ds.Tables(0).Rows.Count > 0 Then
+                    Dim row = ds.Tables(0).Rows(0)
+                    hdfReciboTesoreria.Value = row("RECIBO_CAJA").ToString()
+                    infoTesoreria = "<table style='width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;'>" &
+                        "<tr style='background:#f0f0f0;'>" &
+                        "<td style='padding:6px;border:1px solid #ccc;font-weight:bold;'>Recibo de Caja</td>" &
+                        $"<td style='padding:6px;border:1px solid #ccc;'>{row("RECIBO_CAJA")}</td>" &
+                        "</tr><tr>" &
+                        "<td style='padding:6px;border:1px solid #ccc;font-weight:bold;'>Entidad</td>" &
+                        $"<td style='padding:6px;border:1px solid #ccc;'>{row("NOMBRE_ENTIDAD")}</td>" &
+                        "</tr><tr style='background:#f0f0f0;'>" &
+                        "<td style='padding:6px;border:1px solid #ccc;font-weight:bold;'>Valor Pagado</td>" &
+                        $"<td style='padding:6px;border:1px solid #ccc;'>${CDec(row("VALOR_PAGADO")):n0}</td>" &
+                        "</tr><tr>" &
+                        "<td style='padding:6px;border:1px solid #ccc;font-weight:bold;'>Fecha Pago</td>" &
+                        $"<td style='padding:6px;border:1px solid #ccc;'>{CDate(row("FECHA_PAGO")):dd/MM/yyyy}</td>" &
+                        "</tr></table>"
+                Else
+                    infoTesoreria = "<p style='color:red;'> No se encontró registro activo en Tesorería para este NIT y entidad.</p>"
+                    hdfReciboTesoreria.Value = ""
+                End If
+
+                hdfNumRadicado.Value = numRadicacion
+                hdfNit.Value = nit
+                hdfObservacion.Value = observacion
+                Me.hdfAccionModal.Value = "PAGO_REPORTADO"
+
+                Dim contenidoModal As String =
+        "<p style='margin-bottom:8px;'>Este pago ya fue reportado en Tesorería.</p>" &
+        infoTesoreria &
+        "<p style='margin-top:12px;font-weight:bold;'>¿Confirma que se trata del mismo reporte?</p>"
+
+                mostrarModal("Pago ya reportado", contenidoModal)
                 Exit Sub
             End If
             If estado = "Nit diferente" Then
@@ -319,10 +380,11 @@ Public Class ListadoCargaPagos
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub mostrarModal(titulo As String, contenido As String)
         myModal.Style("display") = "block"
         tituloModal.InnerText = titulo
-        textoContenModal.InnerText = contenido
+        textoContenModal.InnerHtml = contenido
     End Sub
     Protected Sub btnAceptarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAceptarModal.Click
         Try
@@ -340,6 +402,7 @@ Public Class ListadoCargaPagos
                 Else
                     reportarAdvertencia("No se pudo eliminar el registro")
                 End If
+
             ElseIf Me.hdfAccionModal.Value = "ACTUALIZAR" Then
                 sql = $"SELECT NIT FROM {database}..EMPRESAS WHERE CODEMP = '{Session("empresa")}'"
                 ds = cls.CrearDS(sql)
@@ -354,10 +417,47 @@ Public Class ListadoCargaPagos
                   $"WHERE NO_RADICACION = '{hdfNumRadicado.Value}' "
                 cls.Ejecutar(sql)
                 reportarExito("Se actualizó correctamente la incapacidad: " & hdfNumRadicado.Value)
+
+            ElseIf Me.hdfAccionModal.Value = "PAGO_REPORTADO" Then
+                Dim nitP As String = Me.hdfNit.Value
+                Dim observacion As String = Me.hdfObservacion.Value
+                Dim recibo As String = Me.hdfReciboTesoreria.Value
+
+                ' 1. Actualizar PAGOS_RESULTADO_CARGA a OkTesoreria (solo este registro)
+                sql = $"UPDATE {database}..PAGOS_RESULTADO_CARGA " &
+                      $"SET ESTADO_CARGA = 'OkTesoreria' " &
+                      $"WHERE NO_RADICACION = '{hdfNumRadicado.Value}' "
+                cls.Ejecutar(sql)
+
+                ' 2. Verificar si aún quedan incapacidades con "Pago ya reportado"
+                '    para el mismo NIT y entidad (que aún no han sido confirmadas)
+                sql = $"SELECT COUNT(*) AS PENDIENTES " &
+                      $"FROM {database}..PAGOS_RESULTADO_CARGA " &
+                      $"WHERE NIT = '{nitP}' " &
+                      $"AND OBSERVACION_EPS_ARL = '{observacion}' " &
+                      $"AND ESTADO_CARGA = 'Pago ya reportado' "
+                Dim dsPendientes As DataSet = cls.CrearDS(sql)
+                Dim pendientes As Integer = Convert.ToInt32(dsPendientes.Tables(0).Rows(0)("PENDIENTES"))
+
+                ' 3. Solo desactivar TESORERIA_CONFLICTO cuando ya no queden pendientes
+                If pendientes = 0 Then
+                    sql = $"UPDATE {database}..TESORERIA_CONFLICTO " &
+                          $"SET ACTIVO = 0, " &
+                          $"    FECHA_RESUELTA = CONVERT(DATETIME, SWITCHOFFSET(SYSDATETIMEOFFSET(), '-05:00')) " &
+                          $"WHERE ACTIVO = 1 " &
+                          $"AND NIT = {nitP} " &
+                          $"AND NOMBRE_ENTIDAD = '{observacion}' " &
+                          $"AND RECIBO_CAJA = '{recibo}' "
+                    cls.Ejecutar(sql)
+                    reportarExito("Pago confirmado y Tesorería cerrada. Radicación: " & hdfNumRadicado.Value)
+                Else
+                    reportarExito($"Pago confirmado. Quedan {pendientes} incapacidad(es) pendientes por confirmar para esta entidad. Radicación: " & hdfNumRadicado.Value)
+                End If
             End If
             cargarBusqueda()
             myModal.Style("display") = "none"
             Me.hdfAccionModal.Value = ""
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -410,7 +510,7 @@ Public Class ListadoCargaPagos
         Try
             sql = "SELECT COUNT(*) AS Cargados " &
               "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-              "WHERE  ESTADO_CARGA='Ok'"
+              "WHERE  ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria'"
             ds = cls.CrearDS(sql)
             Dim cargados As Integer = ds.Tables(0).Rows(0)("Cargados")
             If cargados = 0 Then
@@ -419,7 +519,7 @@ Public Class ListadoCargaPagos
             End If
             sql = "SELECT * " &
               "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-              "WHERE USUARIO_CARGA = '" & Session("usuario") & "' AND ESTADO_CARGA='Ok'"
+              "WHERE USUARIO_CARGA = '" & Session("usuario") & "' AND ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria'"
             ds = cls.CrearDS(sql)
             Dim dataTable As DataTable = ds.Tables(0)
             Dim exitosos As Integer = 0
@@ -584,40 +684,38 @@ Public Class ListadoCargaPagos
                     ds = cls.CrearDS(sql)
                 ElseIf estadoCargaInicial = "No existe incap" Then
                     sql = " SELECT * FROM " & database & "..RADICACIONES " &
-                          " WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' AND NIT = '" & nit & "' AND " &
-                          " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal & "' "
+                      " WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' AND NIT = '" & nit & "' AND " &
+                      " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal & "' "
                     ds = cls.CrearDS(sql)
 
                     If ds.Tables(0).Rows.Count > 0 Then
                         numRadicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
                         estadoCarga = "Ok"
                         sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
-                             "NO_RADICACION = '" & numRadicacion.Trim() & "' " &
-                              "ESTADO_CARGA = '" & estadoCarga.Trim() & "' " &
+                              "NO_RADICACION = '" & numRadicacion.Trim() & "', " &
+                              "ESTADO_CARGA = 'Ok' " &
                               "WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion.Trim() & "' AND " &
+                              "NIT = '" & nit.Trim() & "' AND " &
                               "FECHA_INICIO = '" & fechaInicio & "' AND " &
-                              "FECHA_FIN = '" & fechaFinal & "' AND " &
-                              "USUARIO_CARGA = '" & Session("usuario") & "' "
+                              "FECHA_FIN = '" & fechaFinal & "'"
                         cls.Ejecutar(sql)
                     Else
                         sql = " SELECT * FROM " & database & "..RADICACIONES " &
-                              " WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' AND NIT = '" & nit & "' AND " &
-                              " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' "
+                          " WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' AND NIT = '" & nit & "' AND " &
+                          " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' "
                         ds = cls.CrearDS(sql)
 
                         If ds.Tables(0).Rows.Count > 0 Then
                             numRadicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
                             Dim nuevaFechaFin As String = CDate(ds.Tables(0).Rows(0)("FECHA_FIN_INCAPACIDAD").ToString()).ToString("yyyy-MM-dd")
                             estadoCarga = "Ok"
-
                             sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
-                                  "ESTADO_CARGA = '" & estadoCarga.Trim() & "' " &
-                                  "NO_RADICACION = '" & numRadicacion.Trim() & "', " &
-                                  "FECHA_FIN = '" & nuevaFechaFin & "' " &
-                                  "WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion.Trim() & "' AND " &
-                                  "FECHA_INICIO = '" & fechaInicio & "' AND " &
-                                  "FECHA_FIN = '" & fechaFinal & "' AND " &
-                                  "USUARIO_CARGA = '" & Session("usuario") & "' "
+                              "NO_RADICACION = '" & numRadicacion.Trim() & "', " &
+                              "ESTADO_CARGA = 'Ok', " &
+                              "FECHA_FIN = '" & nuevaFechaFin & "' " &
+                              "WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion.Trim() & "' AND " &
+                              "NIT = '" & nit.Trim() & "' AND " &
+                              "FECHA_INICIO = '" & fechaInicio & "'"
                             cls.Ejecutar(sql)
                         End If
                     End If
@@ -636,25 +734,148 @@ Public Class ListadoCargaPagos
             reportarError(ex.Message)
         End Try
     End Sub
+    Private Sub cargarResumen(ds As DataSet)
+        Try
+            Dim dt As DataTable = ds.Tables(0)
+            If dt.Rows.Count = 0 Then
+                lblResumen.Text = ""
+                Exit Sub
+            End If
+
+            Dim total As Integer = dt.Rows.Count
+            Dim valorTotal As Decimal = 0
+            Dim enOk As Integer = 0
+            Dim noOk As Integer = 0
+            Dim estadoConteo As New Dictionary(Of String, Integer)
+            Dim nitConteo As New Dictionary(Of String, Integer)
+
+            For Each row As DataRow In dt.Rows
+                Dim val As Decimal = 0
+                Decimal.TryParse(row("VALOR_PAGADO").ToString(), val)
+                valorTotal += val
+
+                Dim estado As String = row("ESTADO_CARGA").ToString().Trim()
+                If estado = "Ok" Or estado = "OK" Then
+                    enOk += 1
+                Else
+                    noOk += 1
+                    If Not estadoConteo.ContainsKey(estado) Then estadoConteo(estado) = 0
+                    estadoConteo(estado) += 1
+                End If
+
+                Dim nit As String = row("NIT").ToString().Trim()
+                If Not nitConteo.ContainsKey(nit) Then nitConteo(nit) = 0
+                nitConteo(nit) += 1
+            Next
+
+            Dim sb As New System.Text.StringBuilder()
+            sb.Append($"<b>Total:</b> {total} &nbsp;|&nbsp; <b>Valor:</b> ${valorTotal:n0} &nbsp;|&nbsp; <b>OK:</b> {enOk} &nbsp;|&nbsp; <b>No OK:</b> {noOk}")
+            sb.Append("<br/>")
+
+            sb.Append("<b>Por estado:</b> ")
+            For Each kvp In estadoConteo
+                sb.Append($"{kvp.Key}: {kvp.Value} &nbsp;")
+            Next
+
+            sb.Append("&nbsp;|&nbsp; <b>Por NIT:</b> ")
+            For Each kvp In nitConteo
+                sb.Append($"{kvp.Key}: {kvp.Value} &nbsp;")
+            Next
+
+            lblResumen.Text = sb.ToString()
+
+        Catch ex As Exception
+            reportarError("Error resumen: " & ex.Message)
+        End Try
+    End Sub
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
         descargarExcelPAGOS_RESULTADO_CARGA()
     End Sub
     Private Sub descargarExcelPAGOS_RESULTADO_CARGA()
         Try
-            Dim sql As String = $"SELECT P.NO_RADICACION, P.NIT, E.EMPRESA, P.NUMERO_IDENTIFICACION, P.FECHA_INICIO, P.FECHA_FIN, R.DIAS_INCAPACIDAD, R.TIPO_CONTINGENCIA, P.OBSERVACION_EPS_ARL, P.DIAS_RECONOCIDOS, P.NO_AUTORIZADOR, P.VALOR_PAGADO, P.RC_NO_COMPROBANTE_PAGO,
-                     P.FECHA_PAGO, P.ESTADO_CARGA 
-                     FROM {database}..PAGOS_RESULTADO_CARGA P 
-                     LEFT JOIN RADICACIONES R ON P.NO_RADICACION = R.NO_RADICACION AND P.NIT = R.NIT
-                     LEFT JOIN EMPRESAS E ON P.NIT = E.NIT  
-                     ORDER BY P.NO_RADICACION DESC"
+            Dim sql As String = $"SELECT P.NO_RADICACION, P.NIT, E.EMPRESA, P.NUMERO_IDENTIFICACION, 
+                P.FECHA_INICIO, P.FECHA_FIN, R.DIAS_INCAPACIDAD, R.TIPO_CONTINGENCIA, 
+                P.OBSERVACION_EPS_ARL, P.DIAS_RECONOCIDOS, P.NO_AUTORIZADOR, P.VALOR_PAGADO, 
+                P.RC_NO_COMPROBANTE_PAGO, P.FECHA_PAGO, P.ESTADO_CARGA 
+                FROM {database}..PAGOS_RESULTADO_CARGA P 
+                LEFT JOIN RADICACIONES R ON P.NO_RADICACION = R.NO_RADICACION AND P.NIT = R.NIT
+                LEFT JOIN EMPRESAS E ON P.NIT = E.NIT  
+                ORDER BY P.NO_RADICACION DESC"
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros en PAGOS_RESULTADO_CARGA para exportar.")
                 Return
             End If
+
             Dim wb As New ClosedXML.Excel.XLWorkbook()
-            Dim ws = wb.Worksheets.Add("PAGOS_RESULTADO_CARGA")
+
+            Dim ws = wb.Worksheets.Add("Detalle")
             ws.Cell(1, 1).InsertTable(ds.Tables(0))
+
+            Dim wsConsolidado = wb.Worksheets.Add("Consolidado")
+            Dim dt As DataTable = ds.Tables(0)
+            wsConsolidado.Cell(1, 1).Value = "EPS (OBSERVACION_EPS_ARL)"
+            wsConsolidado.Cell(1, 2).Value = "EMPRESA"
+            wsConsolidado.Cell(1, 3).Value = "NIT"
+            wsConsolidado.Cell(1, 4).Value = "CANTIDAD REGISTROS"
+            wsConsolidado.Cell(1, 5).Value = "VALOR TOTAL PAGADO"
+            wsConsolidado.Cell(1, 6).Value = "REGISTROS OK"
+            wsConsolidado.Cell(1, 7).Value = "REGISTROS NO OK"
+            Dim rngHeader = wsConsolidado.Range("A1:G1")
+            rngHeader.Style.Font.Bold = True
+            rngHeader.Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromArgb(91, 155, 213)
+            rngHeader.Style.Font.FontColor = ClosedXML.Excel.XLColor.White
+            rngHeader.Style.Alignment.Horizontal = ClosedXML.Excel.XLAlignmentHorizontalValues.Center
+            Dim grupos = dt.AsEnumerable() _
+            .GroupBy(Function(r) New With {
+                Key .Eps = r("OBSERVACION_EPS_ARL").ToString().Trim(),
+                Key .Empresa = r("EMPRESA").ToString().Trim(),
+                Key .Nit = r("NIT").ToString().Trim()
+            }) _
+            .OrderBy(Function(g) g.Key.Eps) _
+            .ThenBy(Function(g) g.Key.Empresa)
+
+            Dim fila As Integer = 2
+            For Each grupo In grupos
+                Dim cantidad As Integer = grupo.Count()
+                Dim valorTotal As Decimal = 0
+                Dim enOk As Integer = 0
+                Dim noOk As Integer = 0
+                For Each r In grupo
+                    Dim v As Decimal = 0
+                    Decimal.TryParse(r("VALOR_PAGADO").ToString(), v)
+                    valorTotal += v
+                    If r("ESTADO_CARGA").ToString().Trim().ToUpper() = "OK" Then
+                        enOk += 1
+                    Else
+                        noOk += 1
+                    End If
+                Next
+                wsConsolidado.Cell(fila, 1).Value = grupo.Key.Eps
+                wsConsolidado.Cell(fila, 2).Value = grupo.Key.Empresa
+                wsConsolidado.Cell(fila, 3).Value = grupo.Key.Nit
+                wsConsolidado.Cell(fila, 4).Value = cantidad
+                wsConsolidado.Cell(fila, 5).Value = valorTotal
+                wsConsolidado.Cell(fila, 5).Style.NumberFormat.Format = "#,##0"
+                wsConsolidado.Cell(fila, 6).Value = enOk
+                wsConsolidado.Cell(fila, 7).Value = noOk
+                If noOk > 0 Then
+                    wsConsolidado.Cell(fila, 7).Style.Font.FontColor = ClosedXML.Excel.XLColor.Red
+                    wsConsolidado.Cell(fila, 7).Style.Font.Bold = True
+                End If
+
+                fila += 1
+            Next
+            wsConsolidado.Cell(fila, 1).Value = "TOTAL"
+            wsConsolidado.Cell(fila, 1).Style.Font.Bold = True
+            wsConsolidado.Cell(fila, 4).FormulaA1 = $"=SUM(D2:D{fila - 1})"
+            wsConsolidado.Cell(fila, 5).FormulaA1 = $"=SUM(E2:E{fila - 1})"
+            wsConsolidado.Cell(fila, 5).Style.NumberFormat.Format = "#,##0"
+            wsConsolidado.Cell(fila, 6).FormulaA1 = $"=SUM(F2:F{fila - 1})"
+            wsConsolidado.Cell(fila, 7).FormulaA1 = $"=SUM(G2:G{fila - 1})"
+            wsConsolidado.Range($"A{fila}:G{fila}").Style.Fill.BackgroundColor = ClosedXML.Excel.XLColor.FromArgb(217, 217, 217)
+            wsConsolidado.Range($"A{fila}:G{fila}").Style.Font.Bold = True
+            wsConsolidado.Columns().AdjustToContents()
             Dim fileName = $"PAGOS_RESULTADO_CARGA_{DateTime.Now:yyyyMMdd_HHmmss}.xlsx"
             Dim filePath = Server.MapPath("~/TempExcel/" & fileName)
             Dim carpetaTemporal = Path.GetDirectoryName(filePath)

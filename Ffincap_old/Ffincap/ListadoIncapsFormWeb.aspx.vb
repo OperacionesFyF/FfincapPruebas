@@ -53,8 +53,8 @@
     Private Sub cargarListado()
         Try
             sql = "SELECT FEC_RADICACION_SIST AS FECHA_RADICACION, COUNT(*) AS CANTIDAD" &
-                " FROM " & database & "..RADICACIONES_FORMULARIOS" &
-                " GROUP BY FEC_RADICACION_SIST ORDER BY FEC_RADICACION_SIST DESC "
+            " FROM RADICACIONES_FORMULARIOS" &
+            " GROUP BY FEC_RADICACION_SIST ORDER BY FEC_RADICACION_SIST DESC "
             ds = cls.CrearDSFormWeb(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen incapacidades registradas con esas características en el formulario web.")
@@ -68,34 +68,25 @@
 
     Private Sub cargarBusqueda()
         Try
+            Dim queryBase As String = "SELECT FEC_RADICACION_SIST AS FECHA_RADICACION, COUNT(*) AS CANTIDAD" &
+            " FROM RADICACIONES_FORMULARIOS"
 
-            Dim queryInicio As String
-            Dim queryInicioBase As String
-
-            queryInicio = "SELECT FEC_RADICACION_SIST AS FECHA_RADICACION, COUNT(*) AS CANTIDAD" &
-                " FROM " & database & "..RADICACIONES_FORMULARIOS"
-            queryInicioBase = "SELECT FEC_RADICACION_SIST AS FECHA_RADICACION, COUNT(*) AS CANTIDAD" &
-                " FROM " & database & "..RADICACIONES_FORMULARIOS"
+            Dim queryFinal As String = queryBase
 
             If Me.txtBusFecNac.Text.Trim() <> "" Then
-                queryInicio = queryInicio & " WHERE FEC_RADICACION_SIST = '" & Me.txtBusFecNac.Text.Trim() & "' "
+                queryFinal = queryFinal & " WHERE FEC_RADICACION_SIST = '" & Me.txtBusFecNac.Text.Trim() & "' "
             End If
 
-            If queryInicio <> queryInicioBase Then
-                ds = cls.CrearDSFormWeb(queryInicio & " GROUP BY FEC_RADICACION_SIST ORDER BY FEC_RADICACION_SIST DESC ")
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertencia("No existe ningúna incapacidad que cumpla las condiciones de busqueda.")
-                End If
-                Me.grdConfi.DataSource = ds
-                Me.grdConfi.DataBind()
-            Else
-                ds = cls.CrearDSFormWeb(queryInicioBase & " GROUP BY FEC_RADICACION_SIST ORDER BY FEC_RADICACION_SIST DESC ")
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertencia("No existe ningún tipo de empleado que cumpla las condiciones de busqueda.")
-                End If
-                Me.grdConfi.DataSource = ds
-                Me.grdConfi.DataBind()
+            queryFinal = queryFinal & " GROUP BY FEC_RADICACION_SIST ORDER BY FEC_RADICACION_SIST DESC "
+
+            ds = cls.CrearDSFormWeb(queryFinal)
+
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No existe ninguna incapacidad que cumpla las condiciones de búsqueda.")
             End If
+
+            Me.grdConfi.DataSource = ds
+            Me.grdConfi.DataBind()
 
         Catch ex As Exception
             reportarError(ex.Message)

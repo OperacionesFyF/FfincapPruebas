@@ -162,7 +162,6 @@
     transition: 0.2s ease;
 }
 
-/* === CONTENEDOR PRINCIPAL === */
 .SegundaCajaOpacaA {
     background-color: #f7f9fc;
     padding: 40px 50px;
@@ -170,10 +169,10 @@
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
     width: 70%;
     max-width: 1200px;
-    margin: 40px auto; /* centra horizontalmente */
+    margin: 40px auto; 
     display: flex;
     flex-direction: column;
-    align-items: center; /* centra el contenido interno */
+    align-items: center; 
 }
 
         .primeraColumna {

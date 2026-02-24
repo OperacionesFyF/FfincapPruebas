@@ -282,4 +282,22 @@ Partial Public Class ListadoTesoria
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents lblExito As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control hfConfirmado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfConfirmado As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hfJsonDetalle.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfJsonDetalle As Global.System.Web.UI.WebControls.HiddenField
 End Class

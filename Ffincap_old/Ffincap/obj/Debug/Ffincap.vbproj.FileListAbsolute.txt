@@ -1017,3 +1017,12 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Tokenizat
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Tokenization.xml
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Tokens.pdb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Tokens.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\x86\leptonica-1.82.0.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\x86\tesseract50.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\x64\leptonica-1.82.0.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\x64\tesseract50.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\x64\pdfium.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\PdfiumViewer.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Tesseract.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\PdfiumViewer.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\nl\PdfiumViewer.resources.dll

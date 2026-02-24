@@ -131,6 +131,15 @@ Partial Public Class ListadoCargaPagos
     Protected WithEvents btnBusqueda As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Control lblResumen.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblResumen As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
     '''Control grdConfi.
     '''</summary>
     '''<remarks>
@@ -273,6 +282,24 @@ Partial Public Class ListadoCargaPagos
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents hdfAccionModal As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hdfReciboTesoreria.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfReciboTesoreria As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hdfObservacion.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfObservacion As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
     '''Control myModal.

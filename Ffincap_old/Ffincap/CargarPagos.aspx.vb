@@ -914,6 +914,18 @@ Public Class CargarPagos
                 observacionesc = "ARL"
             ElseIf observaciones = "ARL AXA COLPATRIA" Then
                 observacionesc = "ARL"
+            ElseIf observaciones = "ALIANSALUD" Then
+                observacionesc = "ALIAN"
+            ElseIf observaciones = "COMPENSAR" Then
+                observacionesc = "COMP"
+            ElseIf observaciones = "SANITAS" Then
+                observacionesc = "SANIT"
+            ElseIf observaciones = "EPS SURA" Then
+                observacionesc = "SURA"
+            ElseIf observaciones = "FAMISANAR" Then
+                observacionesc = "FAMI"
+            ElseIf observaciones = "NUEVA EPS" Then
+                observacionesc = "NUEVA"
             End If
             Dim noComprobantePago As String = ""
             If Not String.IsNullOrWhiteSpace(fechaPago) Then

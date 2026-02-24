@@ -14,8 +14,6 @@ Imports iText.Kernel.Pdf
 Imports iText.Layout
 Imports iText.Layout.Element
 Imports iText.Layout.Properties
-
-
 Public Class CierreContable
     Inherits System.Web.UI.Page
 
@@ -27,8 +25,6 @@ Public Class CierreContable
 #End Region
 
 #Region "Acciones Forma"
-
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
             inicializarAdvertencia()
@@ -141,7 +137,7 @@ Public Class CierreContable
                         AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
                         AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS
                     )
-                WHERE HI.FECPAG BETWEEN '" & fechaInicioPagadas.ToString("yyyy-MM-dd") & "' 
+                WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '" & fechaInicioPagadas.ToString("yyyy-MM-dd") & "' 
                                     AND '" & fechaFinPagadas.ToString("yyyy-MM-dd") & "'
                   AND H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'DP')"
             Dim dsPagadas = cls.CrearDS(sqlPagadas)
@@ -158,7 +154,6 @@ Public Class CierreContable
                         THEN TRY_CAST(H.DIF_VALOR_EPS_HUSI AS FLOAT) 
                         ELSE 0 
                     END) AS MayoresValores,
-    
                     SUM(CASE 
                         WHEN TRY_CAST(H.DIF_VALOR_EPS_HUSI AS FLOAT) < 0 
                         THEN TRY_CAST(H.DIF_VALOR_EPS_HUSI AS FLOAT) 
@@ -197,7 +192,7 @@ Public Class CierreContable
             RCIM = If(IsDBNull(iRC.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(iRC.Tables(0).Rows(0)(0)))
             Dim sqlAnticipo As String = $"SELECT SUM(TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))) AS total_valor_aprobado 
                               FROM {database}..HISTORIAL_HUSI  WHERE FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'
-                            AND ESTADO_FINAL_PROCESO = 'PAGADA' AND CONTINGENCIA  LIKE '%maternidad%' and DIF_VALOR_EPS_HUSI >0"
+                            AND ESTADO_FINAL_PROCESO = 'PAGADA' AND CONTINGENCIA LIKE '%maternidad%' AND TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2)) > 0"
             Dim dsAn = cls.CrearDS(sqlAnticipo)
             Anticipos = If(IsDBNull(dsAn.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsAn.Tables(0).Rows(0)(0)))
             Dim sqlSrk As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18))) AS total_valor_aprobado 
@@ -361,8 +356,12 @@ Public Class CierreContable
                        total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
                    })
                 Next
-                ' Agregar fila de totales
-                Dim totalRegistros As Integer = dsCXCporEPS.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
+
+                Dim totalRegistros As Integer = dsCXCporEPS.Tables(0).AsEnumerable().Sum(Function(r)
+                                                                                             Dim val As Integer = 0
+                                                                                             Integer.TryParse(r("Cantidad").ToString(), val)
+                                                                                             Return val
+                                                                                         End Function)
                 AgregarFilaTotales(tablaCXCporEPS, {
                    "TOTAL",
                    totalRegistros.ToString(),
@@ -884,7 +883,7 @@ Public Class CierreContable
                          AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
                          AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
                     )
-                WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
                                     AND '{fechaFinPagadas:yyyy-MM-dd}'
                   AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
                   AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
