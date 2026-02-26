@@ -438,7 +438,7 @@ Public Class CargarPagos
             Dim diasRec As String = worksheet.Cell(fila, 11).GetString().Trim()
             Dim diasIncap As String = worksheet.Cell(fila, 7).GetString().Trim()
             Dim valorPagado As Decimal = 0
-            valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 12))
+            valorPagado += LeerValorNUEVAEPS(worksheet.Cell(fila, 12))
             Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 13))
             Dim fechaPago As String = fechaCobro
             Dim noComprobantePago As String = ""
@@ -470,6 +470,18 @@ Public Class CargarPagos
         Catch ex As Exception
             InsertarLog("ERROR", $"Error en ProcesarFilaNUEVAEPS ARL fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
             Return Nothing
+        End Try
+    End Function
+    Private Function LeerValorNUEVAEPS(cell As IXLCell) As Decimal
+        Try
+            If cell.IsEmpty() Then Return 0
+            Dim valor As String = cell.GetFormattedString()
+            valor = valor.Replace("$", "").Replace(".", "").Replace(",", "").Trim()
+            Dim resultado As Decimal = 0
+            Decimal.TryParse(valor, resultado)
+            Return resultado
+        Catch
+            Return 0
         End Try
     End Function
     Private Function ProcesarFilaPOSTIVO(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object

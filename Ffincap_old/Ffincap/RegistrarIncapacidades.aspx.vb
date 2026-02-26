@@ -70,10 +70,13 @@ Public Class RegistrarIncapacidades
                     Dim fecFinal As String = If(Session("cargaFecFinal") IsNot Nothing, Session("cargaFecFinal").ToString(), "")
                     Dim dtInicio As DateTime
                     Dim dtFinal As DateTime
-                    If DateTime.TryParse(fecInicia, dtInicio) Then
+                    Dim formatos() As String = {"dd/MM/yyyy", "yyyy-MM-dd", "d/MM/yyyy", "dd/M/yyyy"}
+                    Dim cultura As Globalization.CultureInfo = Globalization.CultureInfo.InvariantCulture
+
+                    If DateTime.TryParseExact(fecInicia, formatos, cultura, Globalization.DateTimeStyles.None, dtInicio) Then
                         Me.txtFecInicia.Text = dtInicio.ToString("yyyy-MM-dd")
                     End If
-                    If DateTime.TryParse(fecFinal, dtFinal) Then
+                    If DateTime.TryParseExact(fecFinal, formatos, cultura, Globalization.DateTimeStyles.None, dtFinal) Then
                         Me.txtFecFinal.Text = dtFinal.ToString("yyyy-MM-dd")
                     End If
                     If DateTime.TryParse(fecInicia, dtInicio) AndAlso DateTime.TryParse(fecFinal, dtFinal) Then
@@ -1740,6 +1743,8 @@ Public Class RegistrarIncapacidades
             ElseIf tramite = "listadoRechazadas" Then
                 Response.Redirect("~/ListadoRechazadasIncapacidades.aspx", False)
             ElseIf tramite = "listadoCargaPagos" Then
+                Response.Redirect("~/ListadoCargaPagos.aspx", False)
+            ElseIf tramite = "listadoCargaPagosN" Then
                 Response.Redirect("~/ListadoCargaPagos.aspx", False)
             End If
         Catch ex As Exception

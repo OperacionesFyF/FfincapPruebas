@@ -238,9 +238,9 @@ Public Class DetalleCargaPagos
             "WHERE R.NUMRAD<> '" & numrad & "' AND R.NUMERO_IDENTIFICACION = '" & numeroIdentificacion & "' "
             If Not String.IsNullOrEmpty(FechaInicio) AndAlso Not String.IsNullOrEmpty(FechaFin) Then
                 sql &= "AND ( " &
-                   "(R.FECHA_INICIO_INCAPACIDAD BETWEEN DATEADD(DAY, -10, '" & FechaInicio & "') AND DATEADD(DAY, 10, '" & FechaFin & "')) " &
+                   "(R.FECHA_INICIO_INCAPACIDAD BETWEEN DATEADD(DAY, -30, '" & FechaInicio & "') AND DATEADD(DAY, 30, '" & FechaFin & "')) " &
                    "OR " &
-                   "(R.FECHA_FIN_INCAPACIDAD BETWEEN DATEADD(DAY, -10, '" & FechaInicio & "') AND DATEADD(DAY, 10, '" & FechaFin & "')) " &
+                   "(R.FECHA_FIN_INCAPACIDAD BETWEEN DATEADD(DAY, -30, '" & FechaInicio & "') AND DATEADD(DAY, 30, '" & FechaFin & "')) " &
                    "OR " &
                    "('" & FechaInicio & "' BETWEEN R.FECHA_INICIO_INCAPACIDAD AND R.FECHA_FIN_INCAPACIDAD) " &
                    "OR " &

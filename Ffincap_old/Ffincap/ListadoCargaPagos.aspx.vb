@@ -276,16 +276,21 @@ Public Class ListadoCargaPagos
                 Dim nit As String = fila.Cells(1).Text
                 Dim observacion As String = fila.Cells(11).Text
 
-                sql = $"SELECT TC.RECIBO_CAJA, TC.VALOR_PAGADO, TC.FECHA_PAGO, TC.NOMBRE_ENTIDAD " &
-                      $"FROM {database}..TESORERIA_CONFLICTO TC " &
-                      $"WHERE TC.ACTIVO = 1 " &
-                      $"AND TC.NIT = {nit} " &
-                      $"AND TC.NOMBRE_ENTIDAD = '{observacion}' " &
-                      $"AND ABS(DATEDIFF(DAY, TC.FECHA_PAGO, " &
-                      $"    (SELECT MAX(CAST(P.FECHA_PAGO AS DATE)) " &
-                      $"     FROM {database}..PAGOS_RESULTADO_CARGA P " &
-                      $"     WHERE P.NIT = '{nit}' " &
-                      $"     AND P.OBSERVACION_EPS_ARL = '{observacion}'))) <= 10 "
+                sql = $"SELECT TOP 1 TC.RECIBO_CAJA, TC.VALOR_PAGADO, TC.FECHA_PAGO, TC.NOMBRE_ENTIDAD " &
+                        $"FROM {database}..TESORERIA_CONFLICTO TC " &
+                        $"WHERE TC.ACTIVO = 1 " &
+                        $"AND TC.NIT = {nit} " &
+                        $"AND TC.NOMBRE_ENTIDAD = '{observacion}' " &
+                        $"AND ABS(DATEDIFF(DAY, TC.FECHA_PAGO, " &
+                        $"    (SELECT MAX(CAST(P.FECHA_PAGO AS DATE)) " &
+                        $"     FROM {database}..PAGOS_RESULTADO_CARGA P " &
+                        $"     WHERE P.NIT = '{nit}' " &
+                        $"     AND P.OBSERVACION_EPS_ARL = '{observacion}'))) <= 10 " &
+                        $"ORDER BY ABS(DATEDIFF(DAY, TC.FECHA_PAGO, " &
+                        $"    (SELECT MAX(CAST(P.FECHA_PAGO AS DATE)) " &
+                        $"     FROM {database}..PAGOS_RESULTADO_CARGA P " &
+                        $"     WHERE P.NIT = '{nit}' " &
+                        $"     AND P.OBSERVACION_EPS_ARL = '{observacion}'))) ASC "
                 ds = cls.CrearDS(sql)
 
                 Dim infoTesoreria As String = ""
@@ -349,6 +354,13 @@ Public Class ListadoCargaPagos
                 myModal.Style("display") = "block"
                 tituloModal.InnerText = "Menores dias pagados"
                 textoContenModal.InnerText = $"¿Acepta que este  pago con numero de radicacion {numRadicacion} sea menores dias pagados?"
+                hdfNumRadicado.Value = numRadicacion
+                Exit Sub
+            End If
+            If estado = "Mayores dias pagados" Then
+                myModal.Style("display") = "block"
+                tituloModal.InnerText = "Mayores dias pagados"
+                textoContenModal.InnerText = $"¿Acepta que este  pago con numero de radicacion {numRadicacion} sea Mayores dias pagados?"
                 hdfNumRadicado.Value = numRadicacion
                 Exit Sub
             End If
@@ -417,7 +429,6 @@ Public Class ListadoCargaPagos
                   $"WHERE NO_RADICACION = '{hdfNumRadicado.Value}' "
                 cls.Ejecutar(sql)
                 reportarExito("Se actualizó correctamente la incapacidad: " & hdfNumRadicado.Value)
-
             ElseIf Me.hdfAccionModal.Value = "PAGO_REPORTADO" Then
                 Dim nitP As String = Me.hdfNit.Value
                 Dim observacion As String = Me.hdfObservacion.Value
@@ -457,7 +468,6 @@ Public Class ListadoCargaPagos
             cargarBusqueda()
             myModal.Style("display") = "none"
             Me.hdfAccionModal.Value = ""
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -488,7 +498,6 @@ Public Class ListadoCargaPagos
     Protected Sub btnConfirmarEliminar_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim id As String = Me.hdfId.Value
-
             If String.IsNullOrEmpty(id) Then
                 reportarError("No se pudo obtener el ID del registro a eliminar")
                 Return
@@ -687,7 +696,6 @@ Public Class ListadoCargaPagos
                       " WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' AND NIT = '" & nit & "' AND " &
                       " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal & "' "
                     ds = cls.CrearDS(sql)
-
                     If ds.Tables(0).Rows.Count > 0 Then
                         numRadicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
                         estadoCarga = "Ok"
@@ -704,7 +712,6 @@ Public Class ListadoCargaPagos
                           " WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' AND NIT = '" & nit & "' AND " &
                           " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' "
                         ds = cls.CrearDS(sql)
-
                         If ds.Tables(0).Rows.Count > 0 Then
                             numRadicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
                             Dim nuevaFechaFin As String = CDate(ds.Tables(0).Rows(0)("FECHA_FIN_INCAPACIDAD").ToString()).ToString("yyyy-MM-dd")
@@ -741,19 +748,16 @@ Public Class ListadoCargaPagos
                 lblResumen.Text = ""
                 Exit Sub
             End If
-
             Dim total As Integer = dt.Rows.Count
             Dim valorTotal As Decimal = 0
             Dim enOk As Integer = 0
             Dim noOk As Integer = 0
             Dim estadoConteo As New Dictionary(Of String, Integer)
             Dim nitConteo As New Dictionary(Of String, Integer)
-
             For Each row As DataRow In dt.Rows
                 Dim val As Decimal = 0
                 Decimal.TryParse(row("VALOR_PAGADO").ToString(), val)
                 valorTotal += val
-
                 Dim estado As String = row("ESTADO_CARGA").ToString().Trim()
                 If estado = "Ok" Or estado = "OK" Then
                     enOk += 1
@@ -762,28 +766,18 @@ Public Class ListadoCargaPagos
                     If Not estadoConteo.ContainsKey(estado) Then estadoConteo(estado) = 0
                     estadoConteo(estado) += 1
                 End If
-
                 Dim nit As String = row("NIT").ToString().Trim()
                 If Not nitConteo.ContainsKey(nit) Then nitConteo(nit) = 0
                 nitConteo(nit) += 1
             Next
-
             Dim sb As New System.Text.StringBuilder()
             sb.Append($"<b>Total:</b> {total} &nbsp;|&nbsp; <b>Valor:</b> ${valorTotal:n0} &nbsp;|&nbsp; <b>OK:</b> {enOk} &nbsp;|&nbsp; <b>No OK:</b> {noOk}")
             sb.Append("<br/>")
-
             sb.Append("<b>Por estado:</b> ")
             For Each kvp In estadoConteo
                 sb.Append($"{kvp.Key}: {kvp.Value} &nbsp;")
             Next
-
-            sb.Append("&nbsp;|&nbsp; <b>Por NIT:</b> ")
-            For Each kvp In nitConteo
-                sb.Append($"{kvp.Key}: {kvp.Value} &nbsp;")
-            Next
-
             lblResumen.Text = sb.ToString()
-
         Catch ex As Exception
             reportarError("Error resumen: " & ex.Message)
         End Try

@@ -549,7 +549,7 @@ Public Class ListadoTesoria
                     "document.getElementById('btnConfirmarModal').style.opacity='0.4';" &
                     "document.getElementById('btnConfirmarModal').style.cursor='not-allowed';"
                     ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalDif", scriptNoComb, True)
-                    Return  ' salir sin guardar nada
+                    Return
                 End If
 
                 ' ── Hay combinación exacta: marcar cuáles pasan y cuáles no ──────────────
@@ -795,7 +795,7 @@ Public Class ListadoTesoria
             "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
             "WHERE R.NIT = @Nit " &
             "AND UPPER(RT.OBSERV) = UPPER(@Entidad) " &
-            "AND RT.FECPAG BETWEEN DATEADD(DAY, -3, @FechaPago) AND DATEADD(DAY, 3, @FechaPago) " &
+            "AND RT.FECPAG BETWEEN DATEADD(DAY, -10, @FechaPago) AND DATEADD(DAY, 10, @FechaPago) " &
             "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
             "AND R.ESTADO_INCAPACIDAD = '14' " &
             "GROUP BY FECPAG " &
@@ -857,12 +857,10 @@ Public Class ListadoTesoria
             "AND RT.FECPAG = @FechaEncontrada " &
             "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
             "AND R.ESTADO_INCAPACIDAD = '14'"
-
             Dim cmdBuscar As New SqlCommand(sqlBuscarIncapacidades, con)
             cmdBuscar.Parameters.AddWithValue("@Nit", nit)
             cmdBuscar.Parameters.AddWithValue("@Entidad", entidad)
             cmdBuscar.Parameters.AddWithValue("@FechaEncontrada", fechaEncontrada)
-
             Dim numradsCoincidentes As New List(Of String)
             Dim readerFecha As SqlDataReader = cmdBuscar.ExecuteReader()
             While readerFecha.Read()

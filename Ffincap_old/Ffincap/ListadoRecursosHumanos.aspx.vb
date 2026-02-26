@@ -244,17 +244,17 @@ Public Class ListadoRecursosHumanos
                 If dsVerifContab.Tables(0).Rows.Count > 0 AndAlso Convert.ToInt32(dsVerifContab.Tables(0).Rows(0)(0)) > 0 Then
                     ' Buscar pago que SÍ exista en CARTERA
                     Dim sqlPagos As String = $"
-    SELECT TOP 1 
-        HP.NUMCOMPAG, 
-        ISNULL(HP.VALAPR, 0) AS VALAPR, 
-        ISNULL(HP.NUMDIAREC, 0) AS NUMDIAREC,
-        C.FECHA_PAGO
-    FROM {database}..RADICACIONES R
-    LEFT JOIN {database}..HISPAGOS HP ON R.NUMRAD = HP.NUMRAD
-    LEFT JOIN {database}..CARTERA C ON HP.NUMCOMPAG = C.RECIBO_CAJA
-    WHERE R.NO_RADICACION = '{SafeSql(noRad)}'
-      AND HP.NUMCOMPAG IS NOT NULL
-      AND C.RECIBO_CAJA IS NOT NULL"
+SELECT TOP 1 
+    CAST(HP.NUMCOMPAG AS VARCHAR(50)) AS NUMCOMPAG, 
+    ISNULL(HP.VALAPR, 0) AS VALAPR, 
+    ISNULL(HP.NUMDIAREC, 0) AS NUMDIAREC,
+    C.FECHA_PAGO
+FROM {database}..RADICACIONES R
+LEFT JOIN {database}..HISPAGOS HP ON R.NUMRAD = HP.NUMRAD
+LEFT JOIN {database}..CARTERA C ON CAST(HP.NUMCOMPAG AS VARCHAR(50)) = CAST(C.RECIBO_CAJA AS VARCHAR(50))
+WHERE R.NO_RADICACION = '{SafeSql(noRad)}'
+  AND HP.NUMCOMPAG IS NOT NULL
+  AND C.RECIBO_CAJA IS NOT NULL"
                     Dim dsPagos As DataSet = cls.CrearDS(sqlPagos)
 
                     If dsPagos.Tables(0).Rows.Count > 0 Then
