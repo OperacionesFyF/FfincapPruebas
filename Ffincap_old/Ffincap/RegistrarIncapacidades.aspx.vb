@@ -95,6 +95,7 @@ Public Class RegistrarIncapacidades
                     Me.checkIncapacidad.Checked = True
                     btnSubirPDF.Visible = True
                     Button1.Visible = True
+                    Me.btnRegresar.Visible = True
                     Session.Remove("cargaNumIdentificacion")
                     Session.Remove("cargaFecInicia")
                     Session.Remove("cargaFecFinal")
@@ -121,6 +122,12 @@ Public Class RegistrarIncapacidades
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoPago()
+                        btnSubirPDF.Visible = True
+                        Button1.Visible = True
+                    ElseIf tramite = "devuelta" Then
+                        Me.hdfNumRad.Value = numeroRadicado
+                        cargardetalle()
+                        cargarDevuelta()
                         btnSubirPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoPagosTotales" Then
@@ -346,6 +353,11 @@ Public Class RegistrarIncapacidades
     End Sub
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
+            If Request.QueryString.Item("tramite") = "listadoCargaPagosN" Then
+                RegistrarRadicacionCargaPagos()
+                Exit Sub
+            End If
+
             Dim nuevoRegistro As Boolean = Me.hdfNumRadicado.Value = "0"
             Dim nitEmpresa As String = Me.hdfNitSesion.Value
             Dim nombre As String
@@ -1345,6 +1357,9 @@ Public Class RegistrarIncapacidades
                 SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time',
                 'INFO', '{Session("usuario")}', 'InsertarDocumentoAnexo', '{hdfNumRad.Value}')"
         cls.Ejecutar(log)
+        ocultarProcesamientoOk()
+        reportarExito("Se registró correctamente")
+        Me.btnRegresar.Visible = True
     End Sub
     Private Sub RegistrarRadicacion()
         If String.IsNullOrWhiteSpace(hdfNitSesion.Value) OrElse String.IsNullOrWhiteSpace(hdfNumRadicado.Value) Then

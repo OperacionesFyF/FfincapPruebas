@@ -521,13 +521,6 @@ Public Class ListadoTesoria
                     Return
                 End If
 
-                ' ── solo se puede hacer el cambio a 7 u 11 con diferencias si es un administrador o un analista 2─────
-                If idPerfil <> 1 Then
-                    MostrarResultadosValidacion(reciboCaja, valorPagado, totalComprobante, diferencia)
-                    reportarError($"No se puede guardar. Los valores no coinciden. Diferencia: {Math.Abs(diferencia):N2}")
-                    Return
-                End If
-
                 Dim listaEn14 As List(Of DetalleIncapacidad) = ObtenerDetalleEn14(con, reciboCaja, nit, entidad)
                 ' ── Buscar combinación EXACTA con backtracking ───────────────────────────
                 Dim indicesExactos As New HashSet(Of Integer)
@@ -620,7 +613,6 @@ Public Class ListadoTesoria
         End If
         Return False
     End Function
-
     Private Function BacktrackSubset(lista As List(Of Tuple(Of Integer, Decimal)),
                                    target As Decimal,
                                    startIndex As Integer,
@@ -628,12 +620,10 @@ Public Class ListadoTesoria
                                    ByRef seleccionados As HashSet(Of Integer)) As Boolean
         If acumulado = target Then Return True
         If acumulado > target OrElse startIndex >= lista.Count Then Return False
-
         For i As Integer = startIndex To lista.Count - 1
             ' Poda: si sumando todo lo restante no llega al target, no tiene caso seguir
             Dim sumaRestante As Decimal = lista.Skip(i).Sum(Function(x) x.Item2)
             If acumulado + sumaRestante < target Then Return False
-
             seleccionados.Add(lista(i).Item1)
             If BacktrackSubset(lista, target, i + 1, acumulado + lista(i).Item2, seleccionados) Then
                 Return True
@@ -915,7 +905,6 @@ Public Class ListadoTesoria
                                      "AND R.ESTADO_INCAPACIDAD = '14' " &
                                      "AND ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) <= 3 " &
                                      "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '')"
-
             Dim cmdHispagos As New SqlCommand(sqlUpdateHispagos, con)
             cmdHispagos.Parameters.AddWithValue("@NumCompag", numCompag)
             cmdHispagos.Parameters.AddWithValue("@Nit", nit)

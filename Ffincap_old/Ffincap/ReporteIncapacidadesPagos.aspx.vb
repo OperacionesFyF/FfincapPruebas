@@ -44,23 +44,22 @@ Public Class ReporteIncapacidadesPagos
                     Return
                 End If
             End If
-            Dim codemp As String = Session("empresa")?.ToString()
-            Dim Email As String = Session("Email")
-            Dim sql As String
+
+            Dim codemp As String = Session("empresa")?.ToString().Trim()
             Dim nit As String = ""
-            Dim codempU As String = ""
-            sql = "SELECT NIT FROM " & database & "..empresas WHERE CODEMP = '" & codemp & "'"
-            Dim dsNIT As DataSet = cls.CrearDS(sql)
+
+            ' Obtener NIT de la empresa del usuario
+            Dim sqlNIT As String = "SELECT NIT FROM " & database & "..empresas WHERE CODEMP = '" & codemp & "'"
+            Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
             If dsNIT IsNot Nothing AndAlso dsNIT.Tables.Count > 0 AndAlso dsNIT.Tables(0).Rows.Count > 0 Then
-                nit = dsNIT.Tables(0).Rows(0)("NIT").ToString()
+                nit = dsNIT.Tables(0).Rows(0)("NIT").ToString().Trim()
             End If
-            sql = "SELECT CODEMP_SELECCIONADAS FROM " & database & "..USUARIOS WHERE EMAIL = '" & Email & "'"
-            Dim dsUsuario As DataSet = cls.CrearDS(sql)
-            If dsUsuario IsNot Nothing AndAlso dsUsuario.Tables.Count > 0 AndAlso dsUsuario.Tables(0).Rows.Count > 0 Then
-                codempU = dsUsuario.Tables(0).Rows(0)("CODEMP_SELECCIONADAS").ToString()
-            End If
+
             Session("ReportePath") = "/FFincap/InformePagos"
+
             Dim parametros As New Dictionary(Of String, Object)
+
+            ' Parámetros de fecha / histórico
             If esHistorico Then
                 parametros("FI") = DBNull.Value
                 parametros("FF") = DBNull.Value
@@ -70,24 +69,28 @@ Public Class ReporteIncapacidadesPagos
                 parametros("FF") = txtFechaFinal.Text.Trim()
                 parametros("Historico") = "False"
             End If
+
             Dim codempresaFinal As String = ""
-            Dim esNitFundacion As Boolean = (nit = "99" OrElse nit = "1")
-            Dim esFundacion As Boolean = esNitFundacion AndAlso codempU.Contains(",10,") OrElse codempU.StartsWith("10,") OrElse codempU.EndsWith(",10") OrElse codempU = "10"
-            If esFundacion Then
-                parametros("Fundacion") = "True"
-            Else
-                parametros("Fundacion") = "False"
-            End If
-            If esNitFundacion AndAlso esFundacion Then
-                codempresaFinal = "10"
-            ElseIf esNitFundacion AndAlso Not esFundacion Then
-                codempresaFinal = ""
-            Else
-                codempresaFinal = codemp
-            End If
+
+            Select Case nit
+                Case "2"
+                    parametros("Fundacion") = "True"
+                    codempresaFinal = ""
+
+                Case "1"
+                    parametros("Fundacion") = "False"
+                    codempresaFinal = ""
+
+                Case Else
+                    parametros("Fundacion") = "False"
+                    codempresaFinal = codemp
+            End Select
+
             parametros("CODEMPRESA") = codempresaFinal
+
             Session("ParametrosReporte") = parametros
             Response.Redirect("~/frmReporte.aspx", False)
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

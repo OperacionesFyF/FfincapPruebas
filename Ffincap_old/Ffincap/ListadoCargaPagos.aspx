@@ -52,16 +52,12 @@
                 <asp:DropDownList ID="ddlentidad" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
                 <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
             </td>         
-            <tr>
-                <td align="center" style="padding:5px;">
-                    <asp:Label ID="lblResumen" runat="server" style="font-weight:bold;" />
-                </td>
-            </tr>
+           
         </tr>
         <tr>
             <td align="center"> 
                 <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="ID,NO_RADICACION" 
-                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="20" Width="50%" AllowPaging="True" 
+                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="17" Width="50%" AllowPaging="True" 
                     OnPageIndexChanging="grdConfi_PageIndexChanging">
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
@@ -174,21 +170,28 @@
             </td>
         </tr>
         <tr>
-            <td colspan="2" style="text-align: center;">
+            <td colspan="3" style="text-align: center;">
                 <asp:Button ID="btnCargar" runat="server" Text="Cargar" CssClass="miBoton btnRegistrar"/>
                 <asp:Button ID="btnActualizar" runat="server" Text="Actualizar" CssClass="miBoton btnRegistrar" style="background: #1AAD00;" />
+                <asp:Button ID="btnDescargarExcel" runat="server" Text="Excel" CssClass="miBoton btnRegistrar " OnClick="btnDescargarExcel_Click"  />
             </td>
-        </tr>
-         <tr>
-      
-           <td colspan="6" style="text-align: center; padding: 40px 0;">
-             <asp:Button ID="btnDescargarExcel" runat="server" 
-                         Text="Excel" 
-                         CssClass="miBoton btnRegistrar btn-modern" 
-                         OnClick="btnDescargarExcel_Click" 
-                         style="width: 10%; height: auto;" />
-           </td>
          </tr>
+  <tr>
+    <td align="center" style="padding:10px;">
+        <div style="
+            display: inline-block;
+            background-color: #ffffff;
+            border: 1px solid #d0d0d0;
+            border-radius: 10px;
+            padding: 12px 24px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            min-width: 400px;
+            text-align: left;
+        ">
+            <asp:Label ID="lblResumen" runat="server" style="font-weight:bold;" />
+        </div>
+    </td>
+</tr>
         <tr>
             <td>&nbsp;</td>
         </tr>

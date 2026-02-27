@@ -748,36 +748,67 @@ Public Class ListadoCargaPagos
                 lblResumen.Text = ""
                 Exit Sub
             End If
+
             Dim total As Integer = dt.Rows.Count
             Dim valorTotal As Decimal = 0
             Dim enOk As Integer = 0
             Dim noOk As Integer = 0
             Dim estadoConteo As New Dictionary(Of String, Integer)
             Dim nitConteo As New Dictionary(Of String, Integer)
+
             For Each row As DataRow In dt.Rows
                 Dim val As Decimal = 0
                 Decimal.TryParse(row("VALOR_PAGADO").ToString(), val)
                 valorTotal += val
+
                 Dim estado As String = row("ESTADO_CARGA").ToString().Trim()
-                If estado = "Ok" Or estado = "OK" Then
+                If estado = "Ok" Or estado = "OK" Or estado = "OkTesoreria" Then
                     enOk += 1
                 Else
                     noOk += 1
                     If Not estadoConteo.ContainsKey(estado) Then estadoConteo(estado) = 0
                     estadoConteo(estado) += 1
                 End If
+
                 Dim nit As String = row("NIT").ToString().Trim()
                 If Not nitConteo.ContainsKey(nit) Then nitConteo(nit) = 0
                 nitConteo(nit) += 1
             Next
+
+            ' Calcular porcentajes globales
+            Dim pctOk As Decimal = If(total > 0, Math.Round((enOk / total) * 100, 1), 0)
+            Dim pctNoOk As Decimal = If(total > 0, Math.Round((noOk / total) * 100, 1), 0)
+
             Dim sb As New System.Text.StringBuilder()
-            sb.Append($"<b>Total:</b> {total} &nbsp;|&nbsp; <b>Valor:</b> ${valorTotal:n0} &nbsp;|&nbsp; <b>OK:</b> {enOk} &nbsp;|&nbsp; <b>No OK:</b> {noOk}")
-            sb.Append("<br/>")
-            sb.Append("<b>Por estado:</b> ")
-            For Each kvp In estadoConteo
-                sb.Append($"{kvp.Key}: {kvp.Value} &nbsp;")
-            Next
+
+            ' Línea 1: resumen general con porcentajes
+            sb.Append("<div style='margin-bottom:6px;'>")
+            sb.Append($"<b>Total:</b> {total} &nbsp;|&nbsp; ")
+            sb.Append($"<b>Valor:</b> ${valorTotal:n0} &nbsp;|&nbsp; ")
+            sb.Append($"<b style='color:green;'>OK:</b> {enOk} ")
+            sb.Append($"<span style='color:green;font-size:0.9em;'>({pctOk}%)</span> &nbsp;|&nbsp; ")
+            sb.Append($"<b style='color:red;'>No OK:</b> {noOk} ")
+            sb.Append($"<span style='color:red;font-size:0.9em;'>({pctNoOk}%)</span>")
+            sb.Append("</div>")
+
+
+
+            ' Línea 3: detalle por estado con porcentaje sobre el total
+            If estadoConteo.Count > 0 Then
+                sb.Append("<div style='margin-top:4px;'><b>Por estado (No OK):</b> ")
+                For Each kvp In estadoConteo.OrderByDescending(Function(x) x.Value)
+                    Dim pctEstado As Decimal = Math.Round((kvp.Value / total) * 100, 1)
+                    Dim pctSobreNoOk As Decimal = If(noOk > 0, Math.Round((kvp.Value / noOk) * 100, 1), 0)
+                    sb.Append($"<span style='margin-right:12px;'>")
+                    sb.Append($"<b>{kvp.Key}:</b> {kvp.Value} ")
+                    sb.Append($"<span style='color:#c0392b;font-size:0.85em;'>({pctEstado}% del total / {pctSobreNoOk}% del No OK)</span>")
+                    sb.Append("</span>")
+                Next
+                sb.Append("</div>")
+            End If
+
             lblResumen.Text = sb.ToString()
+
         Catch ex As Exception
             reportarError("Error resumen: " & ex.Message)
         End Try

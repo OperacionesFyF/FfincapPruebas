@@ -32,56 +32,46 @@ Public Class ReporteIncapacidadesEstados
 
     Protected Sub btnBuscar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBuscar.Click
         Try
-            Dim codemp As String = Session("empresa")?.ToString()
-            Dim Email As String = Session("Email")
-            Dim sql As String
+            Dim codemp As String = Session("empresa")?.ToString().Trim()
+            Dim Email As String = Session("Email")?.ToString().Trim()
             Dim nit As String = ""
-            Dim codempU As String = ""
 
-            sql = "SELECT NIT FROM " & database & "..empresas WHERE CODEMP = '" & codemp & "'"
-            Dim dsNIT As DataSet = cls.CrearDS(sql)
+            Dim sqlNIT As String = "SELECT NIT FROM " & database & "..empresas WHERE CODEMP = '" & codemp & "'"
+            Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
             If dsNIT IsNot Nothing AndAlso dsNIT.Tables.Count > 0 AndAlso dsNIT.Tables(0).Rows.Count > 0 Then
-                nit = dsNIT.Tables(0).Rows(0)("NIT").ToString()
+                nit = dsNIT.Tables(0).Rows(0)("NIT").ToString().Trim()
             End If
 
-            sql = "SELECT CODEMP FROM " & database & "..USUARIOS WHERE EMAIL = '" & Email & "'"
-            Dim dsUsuario As DataSet = cls.CrearDS(sql)
-            If dsUsuario IsNot Nothing AndAlso dsUsuario.Tables.Count > 0 AndAlso dsUsuario.Tables(0).Rows.Count > 0 Then
-                codempU = dsUsuario.Tables(0).Rows(0)("CODEMP").ToString()
-            End If
-
-            Dim pathReporte As String = "/FFincap/InformeEstados"
             Dim parametros As New Dictionary(Of String, Object)
-
             parametros.Add("FI", txtFechaInicial.Text.Trim())
             parametros.Add("FF", txtFechaFinal.Text.Trim())
             parametros.Add("NUMEROIDENTIFICACION", txtNumeroIdentificacion.Text.Trim())
             parametros.Add("ESTADO", ddlEstado.SelectedValue)
 
             Dim codempresaFinal As String = ""
-            Dim esNitFundacion As Boolean = (nit = "99" OrElse nit = "1")
-            Dim esFundacion As Boolean = esNitFundacion AndAlso codempU = "10"
+            Select Case nit
+                Case "2"
+                    parametros.Add("Fundacion", "True")
+                    codempresaFinal = ""
 
-            parametros.Add("Fundacion", If(esFundacion, "True", "No"))
+                Case "1"
+                    parametros.Add("Fundacion", "False")
+                    codempresaFinal = ""
 
-            If esNitFundacion AndAlso esFundacion Then
-                codempresaFinal = "10"
-            Else
-                codempresaFinal = codemp
-            End If
+                Case Else
+                    parametros.Add("Fundacion", "False")
+                    codempresaFinal = codemp
+            End Select
 
             parametros.Add("CODEMPRESA", codempresaFinal)
-
-            Session("ReportePath") = pathReporte
+            Session("ReportePath") = "/FFincap/InformeEstados"
             Session("ParametrosReporte") = parametros
-
             Response.Redirect("~/frmReporte.aspx", False)
 
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
 
 #End Region
 

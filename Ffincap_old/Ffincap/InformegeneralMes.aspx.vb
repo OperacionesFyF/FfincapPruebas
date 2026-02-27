@@ -40,7 +40,6 @@ Public Class InformegeneralMes
 
             Dim fechaInicio As Date
             Dim fechaFin As Date
-
             If mes = 0 Then
                 fechaInicio = New Date(anio, 1, 1)
                 fechaFin = New Date(anio, 12, 31)
@@ -49,30 +48,43 @@ Public Class InformegeneralMes
                 fechaFin = fechaInicio.AddMonths(1).AddDays(-1)
             End If
 
-            Dim sql As String = "SELECT NIT FROM " & database & "..empresas WHERE CODEMP = '" & Session("empresa") & "'"
-            Dim ds = cls.CrearDS(sql)
+            Dim codemp As String = Session("empresa")?.ToString().Trim()
+            Dim nit As String = ""
 
-            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
-                If nit = "99" OrElse nit = "1" Then
-                    nit = ""
-                End If
+            Dim sqlNIT As String = "SELECT NIT FROM " & database & "..empresas WHERE CODEMP = '" & codemp & "'"
+            Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
 
-                Session("ReportePath") = "/FFincap/InformegeneralMes"
-                Dim parametros As New Dictionary(Of String, Object) From {
-                        {"CODEMPRESA", nit},
-                        {"FI", fechaInicio.ToString("yyyy-MM-dd")},
-                        {"FF", fechaFin.ToString("yyyy-MM-dd")}
-                    }
-
-                Session("ParametrosReporte") = parametros
-
-                Response.Redirect("~/frmReporte.aspx", False)
+            If dsNIT IsNot Nothing AndAlso dsNIT.Tables.Count > 0 AndAlso dsNIT.Tables(0).Rows.Count > 0 Then
+                nit = dsNIT.Tables(0).Rows(0)("NIT").ToString().Trim()
             Else
                 lblAdvertencia.Text = "No se encontró el NIT para la empresa."
                 lblAdvertencia.Visible = True
                 imgAdvertencia.Visible = True
+                Exit Sub
             End If
+
+            Session("ReportePath") = "/FFincap/InformegeneralMes"
+
+            Dim parametros As New Dictionary(Of String, Object)
+            parametros("FI") = fechaInicio.ToString("yyyy-MM-dd")
+            parametros("FF") = fechaFin.ToString("yyyy-MM-dd")
+
+            Select Case nit
+                Case "2"
+                    parametros("Fundacion") = "True"
+                    parametros("CODEMPRESA") = ""
+
+                Case "1"
+                    parametros("Fundacion") = "False"
+                    parametros("CODEMPRESA") = ""
+
+                Case Else
+                    parametros("Fundacion") = "False"
+                    parametros("CODEMPRESA") = nit
+            End Select
+
+            Session("ParametrosReporte") = parametros
+            Response.Redirect("~/frmReporte.aspx", False)
 
         Catch ex As Exception
             lblError.Text = ex.Message
@@ -80,7 +92,6 @@ Public Class InformegeneralMes
             imgError.Visible = True
         End Try
     End Sub
-
 
 
 #End Region

@@ -517,6 +517,7 @@
     <Content Include="Default.aspx" />
     <Content Include="DescargaBdRadicaciones.aspx" />
     <Content Include="DescuadreCaja.aspx" />
+    <Content Include="DescuadreTesoreria.aspx" />
     <Content Include="DetalleCargaPagos.aspx" />
     <Content Include="DetalleIncapacidad.aspx" />
     <Content Include="DobleAutentificacion.aspx" />
@@ -871,6 +872,13 @@
     </Compile>
     <Compile Include="DescuadreCaja.aspx.vb">
       <DependentUpon>DescuadreCaja.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="DescuadreTesoreria.aspx.designer.vb">
+      <DependentUpon>DescuadreTesoreria.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="DescuadreTesoreria.aspx.vb">
+      <DependentUpon>DescuadreTesoreria.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="DetalleCargaPagos.aspx.designer.vb">
