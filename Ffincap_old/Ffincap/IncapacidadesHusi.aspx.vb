@@ -1,4 +1,5 @@
-﻿Imports Azure.Storage.Files.Shares
+﻿Imports System.Security.Cryptography.X509Certificates
+Imports Azure.Storage.Files.Shares
 Public Class IncapacidadesHusi
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -8,6 +9,9 @@ Public Class IncapacidadesHusi
     Dim dsDos As DataSet
     Dim mdIncap As New ModelIncapacidad
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+    Private shareName As String = "soportes"
+
 #End Region
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
@@ -404,9 +408,7 @@ Public Class IncapacidadesHusi
             Dim nit As String = Me.hdfNitSesion.Value
             Dim numIdentificacion As String = Me.txtNumIdentificacion.Text
             Dim numRadicado As String = Me.txtNumRadicado.Text & ".pdf"
-            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-            Dim shareName As String = "soportes"
-            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
             If fileClient.Exists() Then

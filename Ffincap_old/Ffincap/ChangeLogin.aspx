@@ -1,5 +1,4 @@
-﻿<%@ Page Language="vb" AutoEventWireup="true" CodeBehind="ChangeLogin.aspx.vb" Inherits="Ffincap.ChangeLogin" %>
-
+﻿<%@ Page Language="VB" AutoEventWireup="false" CodeBehind="ChangeLogin.aspx.vb" Inherits="Ffincap.ChangeLogin" Async="true" %>
 <!DOCTYPE html>
 <html>
 <head runat="server">

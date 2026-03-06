@@ -5851,9 +5851,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.DetalleCargaPagos._txtOriEnfermedad">
+<member name="F:Ffincap.DetalleCargaPagos._ddlOriEnfermedad">
 <summary>
-Control txtOriEnfermedad.
+Control ddlOriEnfermedad.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -5869,9 +5869,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.DetalleCargaPagos._txtTipoContin">
+<member name="F:Ffincap.DetalleCargaPagos._ddlTipoContin">
 <summary>
-Control txtTipoContin.
+Control ddlTipoContin.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -5887,9 +5887,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.DetalleCargaPagos._txtTipoAte">
+<member name="F:Ffincap.DetalleCargaPagos._ddlTipoAte">
 <summary>
-Control txtTipoAte.
+Control ddlTipoAte.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -13311,6 +13311,32 @@ Control lblExito.
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
+</member>
+<member name="M:Ffincap.ListadoPagosTotales.CargarDropDown(System.Web.UI.WebControls.DropDownList,System.String,System.String,System.String,System.String)">
+ <summary>
+ Carga un DropDownList ejecutando la query indicada.
+ </summary>
+</member>
+<member name="M:Ffincap.ListadoPagosTotales.AgregarParametroTexto(System.Collections.Generic.List{System.Data.SqlClient.SqlParameter},System.String,System.String)">
+ <summary>Agrega parámetro de texto o DBNull si está vacío.</summary>
+</member>
+<member name="M:Ffincap.ListadoPagosTotales.AgregarParametroFecha(System.Collections.Generic.List{System.Data.SqlClient.SqlParameter},System.String,System.String)">
+ <summary>Agrega parámetro de fecha o DBNull si está vacío.</summary>
+</member>
+<member name="M:Ffincap.ListadoPagosTotales.AgregarParametroEntero(System.Collections.Generic.List{System.Data.SqlClient.SqlParameter},System.String,System.String)">
+ <summary>Agrega parámetro entero o DBNull si está vacío.</summary>
+</member>
+<member name="M:Ffincap.ListadoPagosTotales.MostrarMensaje(System.Web.UI.WebControls.Label,System.Web.UI.WebControls.Image,System.String)">
+ <summary>
+ Método unificado para mostrar mensajes en cualquier par Label/Image de la página.
+ Elimina la duplicación entre reportarError, reportarAdvertencia y reportarExito.
+ </summary>
+</member>
+<member name="M:Ffincap.ListadoPagosTotales.OcultarMensaje(System.Web.UI.WebControls.Label,System.Web.UI.WebControls.Image)">
+ <summary>
+ Método unificado para ocultar cualquier par Label/Image de la página.
+ Elimina la duplicación entre inicializarError, inicializarAdvertencia e inicializarExito.
+ </summary>
 </member>
 <member name="F:Ffincap.ListadoPerfiles._txtBusqueda">
 <summary>

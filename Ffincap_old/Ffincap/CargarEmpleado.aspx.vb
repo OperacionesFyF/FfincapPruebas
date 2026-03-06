@@ -66,7 +66,8 @@ Public Class CargarEmpleado
                     sql = $"SELECT count(*) AS NUMERO_IDENTIFICACION FROM {database}..EMPLEADO WHERE NUMERO_IDENTIFICACION='{identificacion}' AND NIT_EMPRESA = '{nit}'"
                     ds = cls.CrearDS(sql)
                     Dim empleadoExiste As Integer = Integer.Parse(ds.Tables(0).Rows(0)("NUMERO_IDENTIFICACION").ToString())
-                    If empleadoExiste = 0 And nitExiste > 0 Then
+                    Dim nitValida As Boolean = nitExiste > 0
+                    If empleadoExiste = 0 AndAlso nitValida Then
                         sql = $"INSERT INTO {database}..EMPLEADO (NIT_EMPRESA,TIPO_EMPLEADO,TIPO_IDENTIFICACION,NUMERO_IDENTIFICACION,APELLIDOS_NOMBRES,FECHA_NACIMIENTO,NO_CARNE,AREA,FECHA_INGRESO,IBC,TURNO,CARGO,CENTRO_COSTO,DIRECCION,TELEFONO,CELULAR,EMAIL,CODEPS,CODAFP,CODARL) VALUES ('{nit}','{dataParts(3).Trim()}','{dataParts(4).Trim()}','{identificacion}','{dataParts(5).Trim()}','{dataParts(6).Trim()}','{dataParts(7).Trim()}','{dataParts(8).Trim()}','{dataParts(9).Trim()}','{dataParts(10).Trim()}','{dataParts(11).Trim()}','{dataParts(12).Trim()}','{dataParts(13).Trim()}','{dataParts(14).Trim()}','{dataParts(15).Trim()}','{dataParts(16).Trim()}','{dataParts(17).Trim()}','{dataParts(18).Trim()}','{dataParts(19).Trim()}','{dataParts(20).Trim()}')"
                         cls.Ejecutar(sql)
                         Dim sqlLog As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES ('Se agrego el empleado {dataParts(5).Trim().Replace("'", "''")} con el siguiente numero de identificacion: {identificacion} para la empresa con NIT {nit} en la fecha {fechaActual}', '{fechaActual}', 'INFO', '{Session("usuario").ToString().Replace("'", "''")}', 'CargaEmpleado', '{identificacion}')"

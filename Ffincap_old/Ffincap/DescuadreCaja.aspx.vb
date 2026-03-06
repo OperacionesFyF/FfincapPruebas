@@ -153,7 +153,7 @@ Public Class DescuadreCaja
                 Throw New Exception("Formato de fecha inválido en FECHA_FIN_INCAPACIDAD: " & textoFin)
             End If
             Dim noRadicacion As String = row.Cells(0).Text.Trim()
-            Using cn As New SqlConnection("server=gestionincapacidadesdb.database.windows.net;User Id=gestiondb;Password=r9#A6vp4;Initial Catalog=bdincapacidades_test_pruebasqa")
+            Using cn As New SqlConnection(ConfigurationManager.ConnectionStrings("database").ConnectionString)
                 cn.Open()
                 Dim querySelect As String = "
                     SELECT TOP 1 * 

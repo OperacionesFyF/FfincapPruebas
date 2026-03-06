@@ -1,14 +1,25 @@
 ﻿C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Azure.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Azure.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\AzureFile.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\BasePage.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\BasePagos.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\BasePagos.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CajaSincuadrar.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CajaSincuadrar.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaCartera.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaCartera.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaCastigada.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaCastigada.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaCastigadaFaltante.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaCastigadaFaltante.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaContabilidad.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaContabilidad.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaFormulario.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaFormulario.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaPagosAntiguo.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaPagosAntiguo.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargarCaja.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargarCaja.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaRecursosHumanos.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaRecursosHumanos.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargarAutSinPago.aspx.designer.vb
@@ -34,11 +45,19 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ChangeLogin.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CierreContable.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CierreContable.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\clsDatos.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ContabilidadSinAplicar.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ContabilidadSinAplicar.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Correo.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Credenciales.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Credenciales.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DescargaBdRadicaciones.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DescargaBdRadicaciones.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DescuadreCaja.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DescuadreCaja.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DescuadreTesoreria.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DescuadreTesoreria.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DetalleCargaPagos.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DetalleCargaPagos.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DetalleIncapacidad.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DetalleIncapacidad.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DobleAutentificacion.aspx.designer.vb
@@ -58,6 +77,8 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeCargaIncapsAzure.aspx.
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeCargaIncapsAzure.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeDetTotalAcumIncapacidad.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeDetTotalAcumIncapacidad.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeGeneralDia.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeGeneralDia.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformegeneralMes.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformegeneralMes.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeGenTotalAcumIncapacidad.aspx.designer.vb
@@ -88,6 +109,8 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCargaIncapacidad.aspx.
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCargaIncapacidad.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCargaPagos.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCargaPagos.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCargaPagosAntiguo.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCargaPagosAntiguo.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCierreContable.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCierreContable.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCredenciales.aspx.designer.vb
@@ -128,6 +151,8 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoPagosTotales.aspx.desi
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoPagosTotales.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoPerfiles.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoPerfiles.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoPrevalicacionPago.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoPrevalicacionPago.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoRechazadas.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoRechazadas.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoRechazadasIncapacidades.aspx.designer.vb
@@ -144,6 +169,10 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoReporteDiario.aspx.des
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoReporteDiario.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoReprocesadas.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoReprocesadas.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoSinContabilizacion.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoSinContabilizacion.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoTesoria.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoTesoria.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoTipoContingencia.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoTipoContingencia.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoTipoIdentificacion.aspx.designer.vb
@@ -152,6 +181,8 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoTramites.aspx.designer
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoTramites.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoUsuarios.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoUsuarios.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoValidacion.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoValidacion.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Login.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Login.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Maestra.Master.designer.vb
@@ -163,6 +194,8 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\MensajeRadicacionMuestra.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ModelIncapacidad.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\My Project\AssemblyInfo.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\My Project\MyExtensions\MyWebExtension.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ProcesoDrive.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ProcesoDrive.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RadicacionIncapacidad.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RadicacionIncapacidad.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RadicacionIncapacidadMuestra.aspx.designer.vb
@@ -221,6 +254,8 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RegistrarUsuarios.aspx.design
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RegistrarUsuarios.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RegistrarValPosibleExiste.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RegistrarValPosibleExiste.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ReporteFacturacion.aspx.designer.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ReporteFacturacion.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ReporteIncapacidades.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ReporteIncapacidades.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ReporteIncapacidadesEstados.aspx.designer.vb
@@ -236,6 +271,7 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\VentanaInicialModal.aspx.desi
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\VentanaInicialModal.aspx.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\VerificarCodigo.aspx.designer.vb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\VerificarCodigo.aspx.vb
+C:\Users\Public\SistemaCentral\Ffincap_old\packages\PdfiumViewer.Native.x86_64.v8-xfa.2018.4.8.256\build\x64\pdfium.dll
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\App_Themes\Tema1\estilos.css
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\App_Themes\Tema1\formExterno.css
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\App_Themes\Tema1\forms.css
@@ -244,9 +280,14 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\App_Themes\Tema1\Listado.css
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\App_Themes\Tema1\NuevoEstilos.css
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\App_Themes\Tema1\reporte.css
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Azure.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\BasePagos.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CajaSincuadrar.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaCastigada.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaCastigadaFaltante.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaContabilidad.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaFormulario.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaPagosAntiguo.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargarCaja.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaRecursosHumanos.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargarAutSinPago.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargarEmpleadosForm.aspx
@@ -258,12 +299,17 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargarManualRecursosHumanos.a
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargarPagos.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargarValorIncap.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ChangeLogin.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\chromedriver.exe
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CierreContable.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ContabilidadSinAplicar.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Credenciales.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\css\main.css
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\css\bootstrap-css.css
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Default.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DescargaBdRadicaciones.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DescuadreCaja.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DescuadreTesoreria.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DetalleCargaPagos.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DetalleIncapacidad.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\DobleAutentificacion.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\EditarDobleAutentificacion.aspx
@@ -279,6 +325,7 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Imagenes\autorizaPago.png
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Imagenes\autorizaSinPago.png
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Imagenes\cargando.gif
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Imagenes\devuelta.png
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Imagenes\editar.png
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Imagenes\emp\blanco.png
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Imagenes\emp\emp_3M.png
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Imagenes\emp\emp_baxter.png
@@ -334,6 +381,7 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Imagenes\seleccionar.png
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Imagenes\tramite.png
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeCargaIncapsAzure.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeDetTotalAcumIncapacidad.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeGeneralDia.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformegeneralMes.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeGenTotalAcumIncapacidad.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\InformeDiario.aspx
@@ -349,6 +397,7 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoAutorizadasSinPago.asp
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCargaAutSinPago.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCargaIncapacidad.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCargaPagos.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCargaPagosAntiguo.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCierreContable.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCredenciales.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoCrucePatologia.aspx
@@ -369,6 +418,7 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoPagos.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoHistoricoHusi.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoPagosTotales.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoPerfiles.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoPrevalicacionPago.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoRechazadas.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoRechazadasIncapacidades.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoRechazos.aspx
@@ -377,13 +427,17 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoReenvioIncapacidades.a
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoRepetidas.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoReporteDiario.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoReprocesadas.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoSinContabilizacion.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoTesoria.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoTipoContingencia.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoTipoIdentificacion.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoTramites.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoUsuarios.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ListadoValidacion.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Login.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\MensajeRadicacion.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\MensajeRadicacionMuestra.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ProcesoDrive.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RadicacionIncapacidad.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RadicacionIncapacidadMuestra.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RecuperarPassword.aspx
@@ -413,6 +467,7 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RegistrarTipoContingencia.asp
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RegistrarTipoIdentificacion.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RegistrarUsuarios.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\RegistrarValPosibleExiste.aspx
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ReporteFacturacion.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ReporteIncapacidades.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ReporteIncapacidadesEstados.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\ReporteIncapacidadesPagos.aspx
@@ -425,6 +480,9 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\XmlConfiguracion.xml
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\CargaCartera.aspx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Maestra.Master
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\libman.json
+C:\Users\Public\SistemaCentral\Ffincap_old\packages\Selenium.WebDriver.4.40.0\runtimes\win\native\selenium-manager.exe
+C:\Users\Public\SistemaCentral\Ffincap_old\packages\Selenium.WebDriver.4.40.0\runtimes\linux\native\selenium-manager
+C:\Users\Public\SistemaCentral\Ffincap_old\packages\Selenium.WebDriver.4.40.0\runtimes\osx\native\selenium-manager
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\My Project\Resources.resx
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\My Project\Application.myapp
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\My Project\PublishProfiles\FolderProfile.pubxml
@@ -434,3 +492,7 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\My Project\Settings.settings
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\packages.config
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Web.Debug.config
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\Web.Release.config
+C:\Users\Public\SistemaCentral\Ffincap_old\packages\Tesseract.5.2.0\x86\leptonica-1.82.0.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\packages\Tesseract.5.2.0\x86\tesseract50.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\packages\Tesseract.5.2.0\x64\leptonica-1.82.0.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\packages\Tesseract.5.2.0\x64\tesseract50.dll

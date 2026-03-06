@@ -1,4 +1,5 @@
 ﻿Imports System.Data.SqlClient
+Imports System.Security.Cryptography.X509Certificates
 Imports Azure.Storage.Files.Shares
 
 Public Class ListadoIncapacidades
@@ -12,6 +13,8 @@ Public Class ListadoIncapacidades
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+    Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+    Private shareName As String = "soportes"
 
 #End Region
 
@@ -221,10 +224,7 @@ Public Class ListadoIncapacidades
                 Throw New Exception("Parámetros inválidos.")
             End If
 
-            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-            Dim shareName As String = "soportes"
-
-            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
 
@@ -255,10 +255,7 @@ Public Class ListadoIncapacidades
                 Dim nit = DataBinder.Eval(e.Row.DataItem, "NIT").ToString()
                 Dim numeroIdent = DataBinder.Eval(e.Row.DataItem, "NUMERO_IDENTIFICACION").ToString()
                 Dim numeroRadicacion = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
-
-                Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-                Dim shareName As String = "soportes"
-                Dim shareClient As New ShareClient(connectionString, shareName)
+                Dim shareClient As New ShareClient(connectionStringAzure, shareName)
                 Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
                 Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
 

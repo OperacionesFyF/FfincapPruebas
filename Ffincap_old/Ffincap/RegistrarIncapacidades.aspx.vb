@@ -1,4 +1,5 @@
 ﻿Imports System.Data.SqlClient
+Imports System.Security.Cryptography.X509Certificates
 Imports Azure
 Imports Azure.Storage.Files.Shares
 Public Class RegistrarIncapacidades
@@ -10,6 +11,9 @@ Public Class RegistrarIncapacidades
     Dim dsDos As DataSet
     Dim mdIncap As New ModelIncapacidad
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+    Private shareName As String = "soportes"
+
 #End Region
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
@@ -18,7 +22,6 @@ Public Class RegistrarIncapacidades
 
             tramite = Request.QueryString.Item("tramite")
 
-            ' NIT: si viene de listadoCargaPagosN usar el NIT de la empresa seleccionada
             If tramite = "listadoCargaPagosN" AndAlso Session("nitempresaC") IsNot Nothing AndAlso Session("nitempresaC").ToString() <> "" Then
                 Me.txtNit.Text = Session("nitempresaC").ToString()
                 Me.hdfNitSesion.Value = Session("nitempresaC").ToString()
@@ -32,7 +35,6 @@ Public Class RegistrarIncapacidades
             If Not IsPostBack Then
                 numeroRadicado = Session("numRadicado")
 
-                ' Cargar catálogos (diagnóstico, origen, contingencia, atención, trámite)
                 sql = "SELECT DIADES FROM " & database & "..DIAGNOSTICOS GROUP BY DIADES"
                 ds = cls.CrearDS(sql)
                 Me.ddlDiagnostico.DataSource = ds
@@ -189,12 +191,12 @@ Public Class RegistrarIncapacidades
                         cargardetalle()
                     Else
                         Me.hdfNumRad.Value = numeroRadicado
-                    cargardetalle()
+                        cargardetalle()
+                    End If
+                ElseIf Request.QueryString.Item("regIncapInterac") = "si" Then
+                    cargarDetalleRegNueEmpl()
                 End If
-            ElseIf Request.QueryString.Item("regIncapInterac") = "si" Then
-                cargarDetalleRegNueEmpl()
-            End If
-            Session.Remove("numRadicado")
+                Session.Remove("numRadicado")
             End If
         Catch ex As Exception
         End Try
@@ -252,9 +254,7 @@ Public Class RegistrarIncapacidades
             Dim nit As String = Me.hdfNitSesion.Value
             Dim numIdentificacion As String = Me.txtNumIdentificacion.Text
             Dim numRadicado As String = Me.hdfNumRadicado.Value & ".pdf"
-            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-            Dim shareName As String = "soportes"
-            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
             If fileClient.Exists() Then
@@ -286,9 +286,7 @@ Public Class RegistrarIncapacidades
                     Dim nit As String = Me.hdfNitSesion.Value
                     Dim numIdentificacion As String = Me.txtNumIdentificacion.Text
                     Dim numRadicado As String = Me.hdfNumRadicado.Value & ".pdf"
-                    Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-                    Dim shareName As String = "soportes"
-                    Dim shareClient As New ShareClient(connectionString, shareName)
+                    Dim shareClient As New ShareClient(connectionStringAzure, shareName)
                     Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
                     directoryClient.CreateIfNotExists()
                     Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)

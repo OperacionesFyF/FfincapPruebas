@@ -60,7 +60,9 @@ Public Class AzureFile
         Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(directorio)
         Dim fileClient As ShareFileClient = directoryClient.GetFileClient(archivo)
         If fileClient.Exists() Then
-            If archivo.EndsWith(".xls", StringComparison.OrdinalIgnoreCase) Or archivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) Then
+            Dim isXls As Boolean = archivo.EndsWith(".xls", StringComparison.OrdinalIgnoreCase)
+            Dim isXlsx As Boolean = archivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase)
+            If isXls OrElse isXlsx Then
                 Return True
             Else
                 Return False

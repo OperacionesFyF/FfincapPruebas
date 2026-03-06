@@ -79,7 +79,7 @@
             Dim CODEMP As String = Session("empresa")
             Dim sql As String
 
-            If CODEMP = "0" Or CODEMP = "99" Or String.IsNullOrEmpty(CODEMP) Then
+            If CODEMP = "0" OrElse CODEMP = "99" OrElse String.IsNullOrEmpty(CODEMP) Then
                 sql = $"SELECT * FROM {database}..EMPRESAS EMP WHERE EMP.NIT NOT IN ('1') "
             Else
                 sql = $"SELECT * FROM {database}..EMPRESAS EMP WHERE EMP.NIT NOT IN ('1') AND EMP.CODEMP = '{CODEMP}'"
@@ -105,7 +105,7 @@
             Dim CODEMP As String = Session("empresa")
             Dim sql As String
 
-            If CODEMP = "0" Or CODEMP = "99" Or String.IsNullOrEmpty(CODEMP) Then
+            If CODEMP = "0" OrElse CODEMP = "99" OrElse String.IsNullOrEmpty(CODEMP) Then
                 sql = "SELECT *" &
                                " FROM " & database & "..EMPRESAS EMP" &
                                " WHERE NIT NOT IN ('1')  AND " &

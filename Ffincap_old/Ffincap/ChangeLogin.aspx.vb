@@ -1,6 +1,9 @@
 ﻿Imports System.Data.SqlClient
 Imports System.Net
 Imports System.Net.Mail
+Imports System.Threading.Tasks
+Imports Azure.Identity
+Imports Microsoft.Graph
 Public Class ChangeLogin
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -15,7 +18,7 @@ Public Class ChangeLogin
     End Sub
 #End Region
 #Region "Acciones objetos"
-    Protected Sub btnLogin_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnLogin.Click
+    Protected Async Sub btnLogin_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnLogin.Click
         Try
             Dim password As String = txtPassword.Text
             Dim passwordConfirm As String = txtPasswordConfirmacion.Text
@@ -37,11 +40,11 @@ Public Class ChangeLogin
                 Exit Sub
             End If
             Dim newPassword As String = ""
-            Dim vl_sError As String = ""
-            Dim vl_sMensaje As String = ""
-            validacionLogin.encriptarCadena(password, newPassword, vl_sError, vl_sMensaje)
-            If vl_sError <> "0" Then
-                Me.lblMensaje.Text = vl_sMensaje
+            Dim vlsError As String = ""
+            Dim vlsMensaje As String = ""
+            validacionLogin.encriptarCadena(password, newPassword, vlsError, vlsMensaje)
+            If vlsError <> "0" Then
+                Me.lblMensaje.Text = vlsMensaje
                 Exit Sub
             End If
             If String.IsNullOrEmpty(newPassword) Then
@@ -65,116 +68,79 @@ Public Class ChangeLogin
                 End Using
             End Using
             System.Diagnostics.Debug.WriteLine("Su contraseña se ha cambiado con éxito.")
-            EnviarCorreo(idUsuario, nombreUsuario)
+
+            Dim errorCorreo As String = Await EnviarCorreo(idUsuario, nombreUsuario)
+
+            If Not String.IsNullOrEmpty(errorCorreo) Then
+                lblMensaje.Text = "⚠️ Contraseña cambiada, pero error al enviar correo: " & errorCorreo
+                lblMensaje.ForeColor = System.Drawing.Color.OrangeRed
+                Exit Sub
+            End If
+
             Session("MostrarMenu") = "1"
             Response.Redirect("~/Login.aspx", False)
         Catch ex As Exception
             Me.lblMensaje.Text = "Error: " & ex.Message
         End Try
     End Sub
-    Private Function ObtenerConfiguracionCorreo() As (String, String, String, Integer)
+    Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
+        Dim querySql As String = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo"
+        Dim dsConfig As DataSet = Await Task.Run(Function() cls.CrearDS(querySql))
+        Dim tenantId As String = ""
+        Dim clientId As String = ""
+        Dim clientSecret As String = ""
         Dim correo As String = ""
-        Dim clave As String = ""
-        Dim host As String = ""
-        Dim puerto As Integer = 587
-        Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
-        Using con As New SqlConnection(connectionString)
-            Dim query As String = "SELECT TOP 1 Correo, Clave, Host, Puerto FROM ConfiguracionCorreo"
-            Using cmd As New SqlCommand(query, con)
-                con.Open()
-                Using reader = cmd.ExecuteReader()
-                    If reader.Read() Then
-                        correo = reader("Correo").ToString()
-                        clave = reader("Clave").ToString()
-                        host = reader("Host").ToString()
-                        If Not IsDBNull(reader("Puerto")) Then
-                            puerto = Convert.ToInt32(reader("Puerto"))
-                        End If
-                    End If
-                End Using
-            End Using
-        End Using
-        Return (correo, clave, host, puerto)
+        If dsConfig IsNot Nothing AndAlso dsConfig.Tables.Count > 0 AndAlso dsConfig.Tables(0).Rows.Count > 0 Then
+            Dim row As DataRow = dsConfig.Tables(0).Rows(0)
+
+            tenantId = row("tenantId").ToString()
+            clientId = row("clientId").ToString()
+            clientSecret = row("clientSecret").ToString()
+
+            correo = row("Correo").ToString()
+        End If
+        Dim clientSecretCredential As New ClientSecretCredential(
+        tenantId,
+        clientId,
+        clientSecret
+    )
+        Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
+        Return graphClient
     End Function
-    Private Sub EnviarCorreo(ByVal correoDestino As String, ByVal nombre As String)
+    Private Async Function EnviarCorreo(ByVal correoDestino As String, ByVal nombre As String) As Task(Of String)
         Try
-            Dim configuracion = ObtenerConfiguracionCorreo()
-            Dim correoOrigen As String = configuracion.Item1
-            Dim clave As String = configuracion.Item2
-            Dim host As String = configuracion.Item3
-            Dim puerto As Integer = configuracion.Item4
+            Dim querySql As String = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo"
+            Dim dsConfig As DataSet = Await Task.Run(Function() cls.CrearDS(querySql))
+            Dim correoOrigen As String = ""
+
+            If dsConfig IsNot Nothing AndAlso dsConfig.Tables.Count > 0 AndAlso dsConfig.Tables(0).Rows.Count > 0 Then
+                correoOrigen = dsConfig.Tables(0).Rows(0)("Correo").ToString()
+            Else
+                Return "No se encontró configuración de correo en la base de datos."
+            End If
+
+            Dim graphClient As GraphServiceClient = Await GetGraphClient()
+
             Dim zonaColombia As TimeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time")
             Dim fechaColombia As DateTime = TimeZoneInfo.ConvertTime(DateTime.UtcNow, zonaColombia)
             Dim fechaExperi As Date = fechaColombia.AddDays(45)
-            Dim smtp As New SmtpClient(host)
-            smtp.Port = puerto
-            smtp.Credentials = New NetworkCredential(correoOrigen, clave)
-            smtp.EnableSsl = True
-            Dim mensaje As New MailMessage()
-            mensaje.From = New MailAddress(correoOrigen, "F Y F Consultores - Notificaciones")
-            mensaje.To.Add(correoDestino)
-            mensaje.IsBodyHtml = True
-            mensaje.Subject = "Servicio de Alertas y Notificaciones  F & F Consultores"
-            mensaje.Body = $" 
-                <html> 
+
+            Dim emailMessage As New Microsoft.Graph.Models.Message() With {
+            .Subject = "Servicio de Alertas y Notificaciones F & F Consultores",
+            .Body = New Microsoft.Graph.Models.ItemBody() With {
+                .ContentType = Microsoft.Graph.Models.BodyType.Html,
+                .Content = $"
+                <html>
                 <head>
                     <style>
-                        body {{
-                            font-family:'Google Sans', Roboto, RobotoDraft, Helvetica, Arial, sans-serif;;
-
-                            line-height: 1.6;
-                            color: #333;
-                            margin: 0;
-                            padding: 0;
-                            background-color: #f8f1f1;
-                        }}
-
-                        .container {{
-                            max-width: 500px;
-                            max-height :500px;
-                            margin: 20px auto;
-                            padding: 20px;
-                            background-color: white;
-                            border: 1px solid #ddd;
-                            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-                        }}
-
-                        .header {{
-                            background-image: radial-gradient(circle at 38.76% 30.53%, #68b6c0 0, #65a3ad 25%, #628f99 50%, #5e7c84 75%, #596a70 100%);
-                            color: white;
-                            padding: 70px;
-                            text-align: center;
-            
-                        }}
-
-                        .content {{
-                            padding: 20px;
-                            font-size: 16px;
-                        }}
-
-                        .footer {{
-                            background-color: #eee;
-                            padding: 10px;
-                            text-align: center;
-                            font-size: 0.9em;
-                            border-radius: 0 0 5px 5px;
-                            color: #666;
-                        }}
-
-                        p {{
-                            margin-bottom: 15px;
-                        }}
-
-                        strong {{
-                            color: black;
-                            font-size: 18px;
-                        }}
-                        .fondo{{
-                
-                            background-color:#f0f0f0;
-                            max-width: 100%;
-                            padding: 20px;
-                            }}
+                        body {{ font-family:'Google Sans', Roboto, Helvetica, Arial, sans-serif; line-height:1.6; color:#333; margin:0; padding:0; background-color:#f8f1f1; }}
+                        .container {{ max-width:500px; margin:20px auto; padding:20px; background-color:white; border:1px solid #ddd; box-shadow:0 2px 5px rgba(0,0,0,0.1); }}
+                        .header {{ background-image:radial-gradient(circle at 38.76% 30.53%, #68b6c0 0, #65a3ad 25%, #628f99 50%, #5e7c84 75%, #596a70 100%); color:white; padding:70px; text-align:center; }}
+                        .content {{ padding:20px; font-size:16px; }}
+                        .footer {{ background-color:#eee; padding:10px; text-align:center; font-size:0.9em; border-radius:0 0 5px 5px; color:#666; }}
+                        p {{ margin-bottom:15px; }}
+                        strong {{ color:black; font-size:18px; }}
+                        .fondo {{ background-color:#f0f0f0; max-width:100%; padding:20px; }}
                     </style>
                 </head>
                 <body>
@@ -183,11 +149,11 @@ Public Class ChangeLogin
                         <div class='header'></div>
                         <div class='content'>
                             <p>¡Hola! {nombre}</p>
-                            <p>Queremos informarte que tu contraseña ha sido cambiada exitosamente. Aquí tienes los detalles de la actualización:</p>
+                            <p>Queremos informarte que tu contraseña ha sido cambiada exitosamente. Aquí tienes los detalles:</p>
                             <ul>
-                            <li>Fecha del cambio: {fechaColombia}</li>
-                            <li>Correo electrónico: {correoDestino}</li>
-                            <li>Su contraseña expirara :{fechaExperi}
+                                <li>Fecha del cambio: {fechaColombia}</li>
+                                <li>Correo electrónico: {correoDestino}</li>
+                                <li>Su contraseña expirará: {fechaExperi}</li>
                             </ul>
                             <p>Cordialmente,</p>
                         </div>
@@ -198,11 +164,28 @@ Public Class ChangeLogin
                 </div>
                 </body>
                 </html>"
-            smtp.Send(mensaje)
+            },
+            .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
+                New Microsoft.Graph.Models.Recipient() With {
+                    .EmailAddress = New Microsoft.Graph.Models.EmailAddress() With {
+                        .Address = correoDestino
+                    }
+                }
+            }
+        }
+
+            Await graphClient.Users(correoOrigen).SendMail.PostAsync(
+            New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody() With {
+                .Message = emailMessage,
+                .SaveToSentItems = True
+            }
+        )
+
+            Return ""
 
         Catch ex As Exception
-            Me.lblMensaje.Text = "Error enviando el correo: " & ex.Message
+            Return "Error enviando correo via Graph: " & ex.Message
         End Try
-    End Sub
+    End Function
 #End Region
 End Class

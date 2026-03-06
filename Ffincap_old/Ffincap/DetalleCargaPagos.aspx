@@ -286,7 +286,7 @@
                         <asp:Label ID="lblvalor" runat="server" Text="Valor Pagado:" CssClass="SeguFijoLabel"/>
                     </td>
                     <td width="21%">
-                        <asp:TextBox class="seleccion" ID="txtValor" runat="server" CssClass="textBoxIngresoDatos" Enabled="False" />
+                        <asp:TextBox class="seleccion" ID="txtValor" runat="server" CssClass="textBoxIngresoDatos" />
                     </td>
               </tr> 
 
@@ -365,19 +365,21 @@
             <asp:Label ID="lblOriEnfermedad" runat="server" Text="Origen enfermedad:" CssClass="SeguFijoLabel" />
         </td>
         <td>
-            <asp:TextBox ID="txtOriEnfermedad" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
+  <asp:DropDownList ID="ddlOriEnfermedad" runat="server" CssClass="SeguTextBoxIngresoDatos"  />
+
         </td>
         <td class="primeraColumna">
             <asp:Label ID="lblTipoContin" runat="server" Text="Tipo contingencia:" CssClass="SeguFijoLabel" />
         </td>
         <td>
-            <asp:TextBox ID="txtTipoContin" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
+         <asp:DropDownList ID="ddlTipoContin" runat="server" CssClass="SeguTextBoxIngresoDatos" />
         </td>
         <td class="primeraColumna">
             <asp:Label ID="lblTipoAte" runat="server" Text="Tipo atención:" CssClass="SeguFijoLabel" />
         </td>
         <td>
-            <asp:TextBox ID="txtTipoAte" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
+     <asp:DropDownList ID="ddlTipoAte" runat="server" CssClass="SeguTextBoxIngresoDatos"  />
+
         </td>
     </tr>
     <tr>

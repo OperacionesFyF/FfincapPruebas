@@ -317,7 +317,7 @@ Public Class ListadoTesoria
                       "AND C.NOMBRE_ENTIDAD LIKE '%' + @Entidad + '%' " &
                       "AND NOT EXISTS (SELECT 1 FROM HISPAGOS H WHERE H.NUMCOMPAG = C.RECIBO_CAJA) " &
                       "AND EXISTS (SELECT 1 FROM RADICACIONES R WHERE R.NIT = C.NIT AND R.ESTADO_INCAPACIDAD = '14') "
-                ElseIf hayFecha And hayValor Then
+                ElseIf hayFecha AndAlso hayValor Then
                     sql = "SELECT TOP 1 RT.NUMCOMPAG, " &
                     "MIN(ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago))) AS DiferenciaMinima, " &
                     "SUM(RT.VALAPR) AS TotalVALAPR " &

@@ -1,3 +1,4 @@
+Imports System.Security.Cryptography.X509Certificates
 Imports Azure
 Imports Azure.Storage.Files.Shares
 Public Class DetalleIncapacida
@@ -8,6 +9,9 @@ Public Class DetalleIncapacida
     Dim dsDos As DataSet
     Dim mdIncap As New ModelIncapacidad
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+    Private shareName As String = "soportes"
+
 #End Region
 
 
@@ -143,10 +147,7 @@ Public Class DetalleIncapacida
             Dim nit As String = Session("nit")
             Dim numIdentificacion As String = Me.txtIdentificacion.Text
             Dim numRadicado As String = Me.txtNomMedico.Text & ".pdf"
-
-            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-            Dim shareName As String = "soportes"
-            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
             If fileClient.Exists() Then
@@ -182,11 +183,7 @@ Public Class DetalleIncapacida
                     Dim nit As String = Session("nit")
                     Dim numIdentificacion As String = Me.txtIdentificacion.Text
                     Dim numRadicado As String = Me.txtNomMedico.Text & ".pdf"
-
-
-                    Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-                    Dim shareName As String = "soportes"
-                    Dim shareClient As New ShareClient(connectionString, shareName)
+                    Dim shareClient As New ShareClient(connectionStringAzure, shareName)
                     Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
                     directoryClient.CreateIfNotExists()
                     Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)

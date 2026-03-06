@@ -93,22 +93,6 @@
       <Key>S3431</Key>
     </Rule>
     <Rule>
-      <Key>S3449</Key>
-    </Rule>
-    <Rule>
-      <Key>S3776</Key>
-      <Parameters>
-        <Parameter>
-          <Key>propertyThreshold</Key>
-          <Value>3</Value>
-        </Parameter>
-        <Parameter>
-          <Key>threshold</Key>
-          <Value>15</Value>
-        </Parameter>
-      </Parameters>
-    </Rule>
-    <Rule>
       <Key>S5856</Key>
     </Rule>
     <Rule>
@@ -128,9 +112,6 @@
     </Rule>
     <Rule>
       <Key>S1125</Key>
-    </Rule>
-    <Rule>
-      <Key>S1155</Key>
     </Rule>
     <Rule>
       <Key>S1172</Key>
@@ -154,9 +135,6 @@
       <Key>S1862</Key>
     </Rule>
     <Rule>
-      <Key>S2368</Key>
-    </Rule>
-    <Rule>
       <Key>S2692</Key>
     </Rule>
     <Rule>
@@ -166,22 +144,23 @@
       <Key>S3358</Key>
     </Rule>
     <Rule>
-      <Key>S3363</Key>
-    </Rule>
-    <Rule>
-      <Key>S3453</Key>
+      <Key>S3449</Key>
     </Rule>
     <Rule>
       <Key>S3598</Key>
     </Rule>
     <Rule>
-      <Key>S3923</Key>
-    </Rule>
-    <Rule>
-      <Key>S3926</Key>
-    </Rule>
-    <Rule>
-      <Key>S3927</Key>
+      <Key>S3776</Key>
+      <Parameters>
+        <Parameter>
+          <Key>propertyThreshold</Key>
+          <Value>3</Value>
+        </Parameter>
+        <Parameter>
+          <Key>threshold</Key>
+          <Value>15</Value>
+        </Parameter>
+      </Parameters>
     </Rule>
     <Rule>
       <Key>S4201</Key>
@@ -190,13 +169,7 @@
       <Key>S4210</Key>
     </Rule>
     <Rule>
-      <Key>S4423</Key>
-    </Rule>
-    <Rule>
       <Key>S4507</Key>
-    </Rule>
-    <Rule>
-      <Key>S4545</Key>
     </Rule>
     <Rule>
       <Key>S5042</Key>
@@ -217,7 +190,67 @@
       <Key>S6931</Key>
     </Rule>
     <Rule>
+      <Key>S1155</Key>
+    </Rule>
+    <Rule>
+      <Key>S2365</Key>
+    </Rule>
+    <Rule>
+      <Key>S2368</Key>
+    </Rule>
+    <Rule>
+      <Key>S2925</Key>
+    </Rule>
+    <Rule>
+      <Key>S3363</Key>
+    </Rule>
+    <Rule>
+      <Key>S3453</Key>
+    </Rule>
+    <Rule>
+      <Key>S3923</Key>
+    </Rule>
+    <Rule>
+      <Key>S3926</Key>
+    </Rule>
+    <Rule>
+      <Key>S3927</Key>
+    </Rule>
+    <Rule>
+      <Key>S4423</Key>
+    </Rule>
+    <Rule>
+      <Key>S4428</Key>
+    </Rule>
+    <Rule>
+      <Key>S4545</Key>
+    </Rule>
+    <Rule>
+      <Key>S4663</Key>
+    </Rule>
+    <Rule>
+      <Key>S5753</Key>
+    </Rule>
+    <Rule>
+      <Key>S6607</Key>
+    </Rule>
+    <Rule>
+      <Key>S6608</Key>
+    </Rule>
+    <Rule>
+      <Key>S6609</Key>
+    </Rule>
+    <Rule>
+      <Key>S6613</Key>
+    </Rule>
+    <Rule>
+      <Key>S927</Key>
+    </Rule>
+    <Rule>
       <Key>S1048</Key>
+    </Rule>
+    <Rule>
+      <Key>S112</Key>
     </Rule>
     <Rule>
       <Key>S1163</Key>
@@ -232,6 +265,9 @@
       </Parameters>
     </Rule>
     <Rule>
+      <Key>S1656</Key>
+    </Rule>
+    <Rule>
       <Key>S2068</Key>
       <Parameters>
         <Parameter>
@@ -242,9 +278,6 @@
     </Rule>
     <Rule>
       <Key>S2257</Key>
-    </Rule>
-    <Rule>
-      <Key>S2365</Key>
     </Rule>
     <Rule>
       <Key>S2372</Key>
@@ -262,9 +295,6 @@
       <Key>S2376</Key>
     </Rule>
     <Rule>
-      <Key>S2925</Key>
-    </Rule>
-    <Rule>
       <Key>S3464</Key>
     </Rule>
     <Rule>
@@ -277,25 +307,16 @@
       <Key>S3904</Key>
     </Rule>
     <Rule>
-      <Key>S4428</Key>
-    </Rule>
-    <Rule>
-      <Key>S4663</Key>
-    </Rule>
-    <Rule>
       <Key>S4790</Key>
     </Rule>
     <Rule>
-      <Key>S5753</Key>
-    </Rule>
-    <Rule>
-      <Key>S6607</Key>
-    </Rule>
-    <Rule>
-      <Key>S6608</Key>
-    </Rule>
-    <Rule>
-      <Key>S6609</Key>
+      <Key>S5693</Key>
+      <Parameters>
+        <Parameter>
+          <Key>fileUploadSizeLimit</Key>
+          <Value>8388608</Value>
+        </Parameter>
+      </Parameters>
     </Rule>
     <Rule>
       <Key>S6610</Key>
@@ -304,13 +325,10 @@
       <Key>S6612</Key>
     </Rule>
     <Rule>
-      <Key>S6613</Key>
-    </Rule>
-    <Rule>
       <Key>S6617</Key>
     </Rule>
     <Rule>
-      <Key>S927</Key>
+      <Key>S907</Key>
     </Rule>
     <Rule>
       <Key>S101</Key>
@@ -335,9 +353,6 @@
     </Rule>
     <Rule>
       <Key>S108</Key>
-    </Rule>
-    <Rule>
-      <Key>S112</Key>
     </Rule>
     <Rule>
       <Key>S114</Key>
@@ -382,9 +397,6 @@
       <Key>S1645</Key>
     </Rule>
     <Rule>
-      <Key>S1656</Key>
-    </Rule>
-    <Rule>
       <Key>S1751</Key>
     </Rule>
     <Rule>
@@ -421,6 +433,9 @@
       <Key>S3603</Key>
     </Rule>
     <Rule>
+      <Key>S3871</Key>
+    </Rule>
+    <Rule>
       <Key>S4136</Key>
     </Rule>
     <Rule>
@@ -439,15 +454,6 @@
       <Key>S5445</Key>
     </Rule>
     <Rule>
-      <Key>S5693</Key>
-      <Parameters>
-        <Parameter>
-          <Key>fileUploadSizeLimit</Key>
-          <Value>8388608</Value>
-        </Parameter>
-      </Parameters>
-    </Rule>
-    <Rule>
       <Key>S6418</Key>
       <Parameters>
         <Parameter>
@@ -461,10 +467,13 @@
       </Parameters>
     </Rule>
     <Rule>
-      <Key>S907</Key>
+      <Key>S6588</Key>
     </Rule>
     <Rule>
       <Key>S1313</Key>
+    </Rule>
+    <Rule>
+      <Key>S2094</Key>
     </Rule>
     <Rule>
       <Key>S2304</Key>
@@ -485,10 +494,10 @@
       <Key>S2761</Key>
     </Rule>
     <Rule>
-      <Key>S3869</Key>
+      <Key>S3063</Key>
     </Rule>
     <Rule>
-      <Key>S3871</Key>
+      <Key>S3869</Key>
     </Rule>
     <Rule>
       <Key>S3878</Key>
@@ -518,6 +527,9 @@
       <Key>S4260</Key>
     </Rule>
     <Rule>
+      <Key>S4275</Key>
+    </Rule>
+    <Rule>
       <Key>S4277</Key>
     </Rule>
     <Rule>
@@ -540,18 +552,6 @@
     </Rule>
     <Rule>
       <Key>S6580</Key>
-    </Rule>
-    <Rule>
-      <Key>S6588</Key>
-    </Rule>
-    <Rule>
-      <Key>S2094</Key>
-    </Rule>
-    <Rule>
-      <Key>S3063</Key>
-    </Rule>
-    <Rule>
-      <Key>S4275</Key>
     </Rule>
   </Rules>
   <Files>

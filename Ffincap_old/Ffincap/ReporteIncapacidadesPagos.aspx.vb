@@ -72,21 +72,19 @@ Public Class ReporteIncapacidadesPagos
 
             Dim codempresaFinal As String = ""
 
+            parametros("Fundacion") = "False"
+            parametros("GrupoGm") = "False"
+            parametros("CODEMPRESA") = ""
+
             Select Case nit
                 Case "2"
                     parametros("Fundacion") = "True"
-                    codempresaFinal = ""
-
                 Case "1"
-                    parametros("Fundacion") = "False"
-                    codempresaFinal = ""
-
+                Case "3"
+                    parametros("GrupoGm") = "True"
                 Case Else
-                    parametros("Fundacion") = "False"
-                    codempresaFinal = codemp
+                    parametros("CODEMPRESA") = codemp
             End Select
-
-            parametros("CODEMPRESA") = codempresaFinal
 
             Session("ParametrosReporte") = parametros
             Response.Redirect("~/frmReporte.aspx", False)

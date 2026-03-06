@@ -87,7 +87,7 @@ Public Class ListadoCargaPagos
                     R.ORIGEN_ENFERMEDAD,
                     R.ESTADO_INCAPACIDAD " &
                 " FROM " & database & "..PAGOS_RESULTADO_CARGA   P " &
-                " LEFT JOIN RADICACIONES R  ON  P.NO_RADICACION= R.NO_RADICACION "
+                " LEFT JOIN RADICACIONES R  ON  P.NO_RADICACION= R.NO_RADICACION WHERE R.ESTADO_INCAPACIDAD NOT IN (8,6)"
             ds = cls.CrearDS(sql)
             grdConfi.DataSource = ds
             grdConfi.DataBind()
@@ -167,7 +167,7 @@ Public Class ListadoCargaPagos
                 ON P.NO_RADICACION = R.NO_RADICACION 
                 AND P.NIT = R.NIT
                 AND P.NUMERO_IDENTIFICACION = R.NUMERO_IDENTIFICACION
-            WHERE 1=1 "
+            WHERE 1=1 AND R.ESTADO_INCAPACIDAD NOT IN (8,6) "
             queryInicioBase = queryInicio
             If nitEmpresa <> "" Then
                 queryInicio = queryInicio & palabraAnd & " P.NIT = '" & nitEmpresa & "' "
@@ -225,13 +225,11 @@ Public Class ListadoCargaPagos
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
             Dim estadoCarga As String = filaSeleccionar.Cells(14).Text
-
             Session("nitempresaC") = filaSeleccionar.Cells(1).Text
             Session("cargaNumIdentificacion") = filaSeleccionar.Cells(3).Text
             Session("cargaFecInicia") = filaSeleccionar.Cells(4).Text
             Session("cargaFecFinal") = filaSeleccionar.Cells(5).Text
-
-            If estadoCarga = "No existe incap" Or estadoCarga = "Doble Pago" Then
+            If estadoCarga = "No existe incap" OrElse estadoCarga = "Doble Pago" Then
                 Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=listadoCargaPagosN", False)
             End If
         Catch ex As Exception
@@ -270,6 +268,8 @@ Public Class ListadoCargaPagos
                 tituloModal.InnerText = "Fechas diferentes"
                 textoContenModal.InnerText = $"¿Desea conservar las fechas de la incapacidad {numRadicacion}?"
                 hdfNumRadicado.Value = numRadicacion
+                hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
+
                 Exit Sub
             End If
             If estado = "Pago ya reportado" Then
@@ -315,17 +315,15 @@ Public Class ListadoCargaPagos
                     infoTesoreria = "<p style='color:red;'> No se encontró registro activo en Tesorería para este NIT y entidad.</p>"
                     hdfReciboTesoreria.Value = ""
                 End If
-
                 hdfNumRadicado.Value = numRadicacion
+                hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
                 hdfNit.Value = nit
                 hdfObservacion.Value = observacion
                 Me.hdfAccionModal.Value = "PAGO_REPORTADO"
-
                 Dim contenidoModal As String =
-        "<p style='margin-bottom:8px;'>Este pago ya fue reportado en Tesorería.</p>" &
-        infoTesoreria &
-        "<p style='margin-top:12px;font-weight:bold;'>¿Confirma que se trata del mismo reporte?</p>"
-
+                    "<p style='margin-bottom:8px;'>Este pago ya fue reportado en Tesorería.</p>" &
+                    infoTesoreria &
+                    "<p style='margin-top:12px;font-weight:bold;'>¿Confirma que se trata del mismo reporte?</p>"
                 mostrarModal("Pago ya reportado", contenidoModal)
                 Exit Sub
             End If
@@ -334,6 +332,8 @@ Public Class ListadoCargaPagos
                 tituloModal.InnerText = "Nit diferentes"
                 textoContenModal.InnerText = $"¿Desea conservar el nit que tiene la incapacidad {numRadicacion}?"
                 hdfNumRadicado.Value = numRadicacion
+                hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
+
                 Exit Sub
             End If
             If estado = "Estado no permitido" AndAlso ESTADO_INCAPACIDAD = "7" Then
@@ -341,6 +341,8 @@ Public Class ListadoCargaPagos
                 tituloModal.InnerText = "Estado no permitido"
                 textoContenModal.InnerText = $"¿Desea agregar un nuevo pago a la incapacidad {numRadicacion} que está en estado 7?"
                 hdfNumRadicado.Value = numRadicacion
+                hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
+
                 Exit Sub
             End If
             If estado = "Doble Pago" AndAlso ESTADO_INCAPACIDAD = "7" Then
@@ -348,6 +350,8 @@ Public Class ListadoCargaPagos
                 tituloModal.InnerText = "Doble Pago"
                 textoContenModal.InnerText = $"¿Acepta este doble pago con numero de radicacion {numRadicacion} que está en estado 7?"
                 hdfNumRadicado.Value = numRadicacion
+                hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
+
                 Exit Sub
             End If
             If estado = "Menores dias pagados" Then
@@ -355,6 +359,8 @@ Public Class ListadoCargaPagos
                 tituloModal.InnerText = "Menores dias pagados"
                 textoContenModal.InnerText = $"¿Acepta que este  pago con numero de radicacion {numRadicacion} sea menores dias pagados?"
                 hdfNumRadicado.Value = numRadicacion
+                hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
+
                 Exit Sub
             End If
             If estado = "Mayores dias pagados" Then
@@ -362,6 +368,17 @@ Public Class ListadoCargaPagos
                 tituloModal.InnerText = "Mayores dias pagados"
                 textoContenModal.InnerText = $"¿Acepta que este  pago con numero de radicacion {numRadicacion} sea Mayores dias pagados?"
                 hdfNumRadicado.Value = numRadicacion
+                hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
+
+                Exit Sub
+            End If
+            If estado = "Prevaladicacion" Then
+                myModal.Style("display") = "block"
+                tituloModal.InnerText = "Prevaladicacion"
+                textoContenModal.InnerText = $"¿Acepta que este  pago con numero de radicacion {numRadicacion} este en Prevaladicacion?"
+                hdfNumRadicado.Value = numRadicacion
+                hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
+
                 Exit Sub
             End If
         Catch ex As Exception
@@ -373,17 +390,22 @@ Public Class ListadoCargaPagos
             Dim lbttEditar As ImageButton = sender
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
+
+            ' ID está en índice 0, NO_RADICACION en índice 1
+            Dim id As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0).ToString()
             Dim noRadicacion As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(1).ToString()
-            Dim estadoCarga As String = filaSeleccionar.Cells(13).Text
             Dim Nit As String = filaSeleccionar.Cells(1).Text
+
             Dim sqlBuscarNumRad As String =
             "SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
-           "WHERE NO_RADICACION = '" & noRadicacion.Trim() & "'"
+            "WHERE NO_RADICACION = '" & noRadicacion.Trim() & "'"
             Dim dsBuscar As DataSet = cls.CrearDS(sqlBuscarNumRad)
+
             If dsBuscar.Tables(0).Rows.Count > 0 Then
                 Dim numRad As String = dsBuscar.Tables(0).Rows(0)("NUMRAD").ToString()
                 Session("numRadicado") = numRad
                 Session("nitSel") = Nit
+                Session("ID") = id  '
                 Response.Redirect("~/DetalleCargaPagos.aspx", False)
             Else
                 reportarError("No se encontró la radicación en la base de datos.")
@@ -392,7 +414,6 @@ Public Class ListadoCargaPagos
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub mostrarModal(titulo As String, contenido As String)
         myModal.Style("display") = "block"
         tituloModal.InnerText = titulo
@@ -414,7 +435,6 @@ Public Class ListadoCargaPagos
                 Else
                     reportarAdvertencia("No se pudo eliminar el registro")
                 End If
-
             ElseIf Me.hdfAccionModal.Value = "ACTUALIZAR" Then
                 sql = $"SELECT NIT FROM {database}..EMPRESAS WHERE CODEMP = '{Session("empresa")}'"
                 ds = cls.CrearDS(sql)
@@ -426,7 +446,7 @@ Public Class ListadoCargaPagos
                 Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
                 sql = $"UPDATE {database}..PAGOS_RESULTADO_CARGA " &
                   $"SET ESTADO_CARGA = 'Ok' " &
-                  $"WHERE NO_RADICACION = '{hdfNumRadicado.Value}' "
+                  $"WHERE ID = '{hdfId.Value}' "
                 cls.Ejecutar(sql)
                 reportarExito("Se actualizó correctamente la incapacidad: " & hdfNumRadicado.Value)
             ElseIf Me.hdfAccionModal.Value = "PAGO_REPORTADO" Then
@@ -437,7 +457,7 @@ Public Class ListadoCargaPagos
                 ' 1. Actualizar PAGOS_RESULTADO_CARGA a OkTesoreria (solo este registro)
                 sql = $"UPDATE {database}..PAGOS_RESULTADO_CARGA " &
                       $"SET ESTADO_CARGA = 'OkTesoreria' " &
-                      $"WHERE NO_RADICACION = '{hdfNumRadicado.Value}' "
+                        $"WHERE ID = '{hdfId.Value}' "
                 cls.Ejecutar(sql)
 
                 ' 2. Verificar si aún quedan incapacidades con "Pago ya reportado"
@@ -611,9 +631,9 @@ Public Class ListadoCargaPagos
             Next
             vertificarCorrecciones()
             cargarListado()
-            If exitosos > 0 And errores = 0 Then
+            If exitosos > 0 AndAlso errores = 0 Then
                 reportarExito("Se cargaron exitosamente " & exitosos & " pago(s)")
-            ElseIf exitosos > 0 And errores > 0 Then
+            ElseIf exitosos > 0 AndAlso errores > 0 Then
                 reportarAdvertencia("Se cargaron " & exitosos & " pago(s) exitosamente. " &
                               errores & " pago(s) con errores. Revisar log para detalles.")
                 For Each msgError As String In mensajesError
@@ -653,7 +673,7 @@ Public Class ListadoCargaPagos
                     " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal &
                     "' AND NO_RADICACION = '" & numRadicacion & "'"
                     ds = cls.CrearDS(sql)
-                    If ds.Tables(0).Rows(0)("VALINC").ToString() = "0" Or ds.Tables(0).Rows(0)("VALINC").ToString() = "1" Then
+                    If ds.Tables(0).Rows(0)("VALINC").ToString() = "0" OrElse ds.Tables(0).Rows(0)("VALINC").ToString() = "1" Then
                     Else
                         estadoCarga = "Ok"
                     End If
@@ -663,12 +683,12 @@ Public Class ListadoCargaPagos
                     " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal &
                     "' AND NO_RADICACION = '" & numRadicacion & "'"
                     ds = cls.CrearDS(sql)
-                    If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" Or
-                   ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "11" Or
+                    If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" OrElse
+                   ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "11" OrElse
                    ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
                         estadoCarga = "Ok"
                     End If
-                ElseIf estadoCargaInicial = "Fechas diferentes" Or estadoCargaInicial = "Nit diferente" Then
+                ElseIf estadoCargaInicial = "Fechas diferentes" OrElse estadoCargaInicial = "Nit diferente" Then
                     sql = "SELECT ESTADO_INCAPACIDAD " &
                       "FROM " & database & "..RADICACIONES " &
                       "WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' " &
@@ -762,7 +782,7 @@ Public Class ListadoCargaPagos
                 valorTotal += val
 
                 Dim estado As String = row("ESTADO_CARGA").ToString().Trim()
-                If estado = "Ok" Or estado = "OK" Or estado = "OkTesoreria" Then
+                If estado = "Ok" OrElse estado = "OK" OrElse estado = "OkTesoreria" Then
                     enOk += 1
                 Else
                     noOk += 1
@@ -790,8 +810,6 @@ Public Class ListadoCargaPagos
             sb.Append($"<b style='color:red;'>No OK:</b> {noOk} ")
             sb.Append($"<span style='color:red;font-size:0.9em;'>({pctNoOk}%)</span>")
             sb.Append("</div>")
-
-
 
             ' Línea 3: detalle por estado con porcentaje sobre el total
             If estadoConteo.Count > 0 Then
@@ -859,7 +877,6 @@ Public Class ListadoCargaPagos
             }) _
             .OrderBy(Function(g) g.Key.Eps) _
             .ThenBy(Function(g) g.Key.Empresa)
-
             Dim fila As Integer = 2
             For Each grupo In grupos
                 Dim cantidad As Integer = grupo.Count()

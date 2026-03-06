@@ -199,41 +199,48 @@ Public Class CargarIncapacidad
         Dim contingencia As String = dataParts(10).Trim()
         Dim atencion As String = dataParts(11).Trim()
         Dim tramite As String = dataParts(12).Trim()
+
         Select Case origen
             Case "1"
                 Select Case contingencia
                     Case "1", "4"
-                        If atencion = "1" Or atencion = "2" Then
+                        If atencion = "1" OrElse atencion = "2" Then
                             Return If(tramite = "1", "ok", "tramiteIncon")
                         Else
                             Return "atencionIncon"
                         End If
+
                     Case "5"
-                        If atencion = "1" Or atencion = "2" Then
+                        If atencion = "1" OrElse atencion = "2" Then
                             Return If(tramite = "2", "ok", "tramiteIncon")
                         Else
                             Return "atencionIncon"
                         End If
+
                     Case "6"
                         If atencion = "1" Then
                             Return If(tramite = "3", "ok", "tramiteIncon")
                         Else
                             Return "atencionIncon"
                         End If
+
                     Case Else
                         Return "contingenciaIncon"
                 End Select
+
             Case "2"
                 Select Case contingencia
                     Case "3", "2"
-                        If atencion = "1" Or atencion = "2" Then
+                        If atencion = "1" OrElse atencion = "2" Then
                             Return If(tramite = "1", "ok", "tramiteIncon")
                         Else
                             Return "atencionIncon"
                         End If
+
                     Case Else
                         Return "contingenciaIncon"
                 End Select
+
             Case Else
                 Return "origenIncon"
         End Select

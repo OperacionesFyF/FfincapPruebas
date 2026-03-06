@@ -20,8 +20,9 @@ Public Class GestionarFormWeb
     Dim correo As New Correo
     Dim database As String = ConfigurationManager.ConnectionStrings("databaseAzure").ConnectionString
     Dim databaseo As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
-    Private Const AZURE_CONNECTION_STRING As String =
-    "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
+    Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+    Private shareName As String = "soportes"
+
 #End Region
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As EventArgs) Handles Me.Load
         If Not IsPostBack Then
@@ -599,12 +600,11 @@ Public Class GestionarFormWeb
         Return DBNull.Value
     End Function
     Private Sub UnirYDescargarPdfs(numeroIdent As String, numRadicacion As String)
-        Const shareName As String = "soportes"
         Const nit As String = "860015536"
         numeroIdent = numeroIdent.Trim()
         numRadicacion = numRadicacion.Trim()
         Dim remoteDir As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
-        Dim share = New ShareClient(AZURE_CONNECTION_STRING, shareName)
+        Dim share As New ShareClient(connectionStringAzure, shareName)
         Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
         If Not dirClient.Exists().Value Then
             lblMensaje.Text = $"No existe la carpeta: {remoteDir} en el File Share."
@@ -857,8 +857,7 @@ Public Class GestionarFormWeb
         End Try
     End Sub
     Protected Sub btnAzure_Click(sender As Object, e As EventArgs) Handles btnAzure.Click
-        Const shareName As String = "soportes"
-        Dim share = New ShareClient(AZURE_CONNECTION_STRING, shareName)
+        Dim share As New ShareClient(connectionStringAzure, shareName)
         For Each row As GridViewRow In GridView1.Rows
             If row.RowType <> DataControlRowType.DataRow Then Continue For
             Dim numRadicacion As String = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
@@ -995,7 +994,6 @@ Public Class GestionarFormWeb
         End Try
     End Sub
     Protected Sub btnDescargarPdfs_Click(sender As Object, e As EventArgs) Handles btnDescargarPdfs.Click
-        Const shareName As String = "soportes"
         Try
             Dim fechaIniSelec As Date = CDate(Me.txtFecDesde.Text)
             Dim fechaStr As String = fechaIniSelec.ToString("yyyy-MM-dd")
@@ -1029,7 +1027,7 @@ Public Class GestionarFormWeb
                                 Continue While
                             End If
                             Dim remoteDir As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
-                            Dim share = New ShareClient(AZURE_CONNECTION_STRING, shareName)
+                            Dim share As New ShareClient(connectionStringAzure, shareName)
                             Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
                             If Not dirClient.Exists().Value Then
                                 errores.Add($"No existe carpeta en Azure: {remoteDir}")
@@ -1228,15 +1226,19 @@ Public Class GestionarFormWeb
                 Dim validDocs As Boolean = False
                 Select Case tipo
                     Case "GENERAL"
-                        validDocs = (docIncMed = "S" And docFotCed = "S" And docResAte = "S")
+                        validDocs = (docIncMed = "S" AndAlso docFotCed = "S" AndAlso docResAte = "S")
+
                     Case "MATERNIDAD"
-                        validDocs = (docIncMed = "S" And docResAte = "S" And docFotCed = "S" And docRegCiv = "S")
+                        validDocs = (docIncMed = "S" AndAlso docResAte = "S" AndAlso docFotCed = "S" AndAlso docRegCiv = "S")
+
                     Case "PATERNIDAD"
-                        validDocs = (docRegCiv = "S" And docFotCed = "S" And docIncMedMad = "S" And docResAte = "S")
+                        validDocs = (docRegCiv = "S" AndAlso docFotCed = "S" AndAlso docIncMedMad = "S" AndAlso docResAte = "S")
+
                     Case "TRANSITO"
-                        validDocs = (docIncMed = "S" And docResAte = "S" And docFotCed = "S" And docFurips = "S")
+                        validDocs = (docIncMed = "S" AndAlso docResAte = "S" AndAlso docFotCed = "S" AndAlso docFurips = "S")
+
                     Case "ACCITRABAJO", "ENFERPROF"
-                        validDocs = (docIncMed = "S" And docFotCed = "S" And docResAte = "S")
+                        validDocs = (docIncMed = "S" AndAlso docFotCed = "S" AndAlso docResAte = "S")
                 End Select
                 Dim correoColaborador As String = ""
                 sql = "SELECT TOP 1 EMAIL FROM EMPLEADOS_FORM 
@@ -1463,7 +1465,6 @@ Public Class GestionarFormWeb
         Return rutaBaseLocal
     End Function
     Private Function ProcesarFila(row As GridViewRow, nit As String, rutaBaseLocal As String, ByRef errores As List(Of String), fechaIniSelec As String) As Boolean
-        Const shareName As String = "soportes"
         Try
             Dim numeroIdent As String = GridView1.DataKeys(row.RowIndex)("NUMERO_IDENTIFICACION").ToString().Trim()
             Dim numRadicacion As String = GridView1.DataKeys(row.RowIndex)("NO_RADICACION").ToString().Trim()
@@ -1473,7 +1474,7 @@ Public Class GestionarFormWeb
                 Return False
             End If
             Dim remoteDir As String = $"pruebaFormDos/{nit}/{numeroIdent}/{numRadicacion}"
-            Dim share = New ShareClient(AZURE_CONNECTION_STRING, shareName)
+            Dim share As New ShareClient(connectionStringAzure, shareName)
             Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
             If Not dirClient.Exists().Value Then
                 errores.Add($"No existe carpeta en Azure: {remoteDir}")

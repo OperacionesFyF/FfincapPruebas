@@ -1,12 +1,46 @@
-﻿Imports Azure.Storage.Files.Shares
-
+﻿Imports System.Security.Cryptography.X509Certificates
+Imports Azure.Storage.Files.Shares
 Public Class ListadoTramites
-    Inherits System.Web.UI.Page
+    Inherits BasePage
+
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+    Private shareName As String = "soportes"
+
+    Protected Overrides ReadOnly Property lblError() As Label
+        Get
+            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("lblError"), Label)
+        End Get
+    End Property
+    Protected Overrides ReadOnly Property imgError() As Image
+        Get
+            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("imgError"), Image)
+        End Get
+    End Property
+    Protected Overrides ReadOnly Property lblAdvertencia() As Label
+        Get
+            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("lblAdvertencia"), Label)
+        End Get
+    End Property
+    Protected Overrides ReadOnly Property imgAdvertencia() As Image
+        Get
+            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("imgAdvertencia"), Image)
+        End Get
+    End Property
+    Protected Overrides ReadOnly Property lblExito() As Label
+        Get
+            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("lblExito"), Label)
+        End Get
+    End Property
+    Protected Overrides ReadOnly Property imgExito() As Image
+        Get
+            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("imgExito"), Image)
+        End Get
+    End Property
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -53,7 +87,7 @@ Public Class ListadoTramites
         Try
             Dim fila As GridViewRow
             Dim estado As String
-            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12") Then
+            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" OrElse estado = "12") Then
                 Session("numRadicado") = fila.Cells(1).Text
                 Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=devuelta", False)
             End If
@@ -65,7 +99,7 @@ Public Class ListadoTramites
         Try
             Dim fila As GridViewRow
             Dim estado As String
-            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12") Then
+            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" OrElse estado = "12") Then
                 Session("numRadicado") = fila.Cells(1).Text
                 Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=rechazada", False)
             End If
@@ -98,7 +132,7 @@ Public Class ListadoTramites
             Dim fila As GridViewRow
             Dim estado As String
             If obtenerFilaEstado(sender, fila, estado) Then
-                If (estado = "2" Or estado = "12") Then
+                If (estado = "2" OrElse estado = "12") Then
                     Session("numRadicado") = fila.Cells(1).Text
                     Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=autorizaPago", False)
                 Else
@@ -115,7 +149,7 @@ Public Class ListadoTramites
             Dim estado As String
             If obtenerFilaEstado(sender, fila, estado) Then
                 Dim diasIncap As Integer = Integer.Parse(fila.Cells(8).Text)
-                If (estado = "2" Or estado = "12") And diasIncap <= 2 Then
+                If (estado = "2" OrElse estado = "12") AndAlso diasIncap <= 2 Then
                     Session("numRadicado") = fila.Cells(1).Text
                     Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=autorizaSinPago", False)
                 Else
@@ -169,6 +203,7 @@ Public Class ListadoTramites
                 reportarAdvertencia("No existen incapacidades en estado 2.")
             End If
             grdConfi.DataSource = ds
+            grdConfi.DataBind()
             grdConfi.DataBind()
         Catch ex As Exception
             reportarError(ex.Message)
@@ -226,9 +261,7 @@ Public Class ListadoTramites
                 Dim numeroIdent = DataBinder.Eval(e.Row.DataItem, "NUMERO_IDENTIFICACION").ToString()
                 Dim numeroRadicacion = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
 
-                Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-                Dim shareName As String = "soportes"
-                Dim shareClient As New ShareClient(connectionString, shareName)
+                Dim shareClient As New ShareClient(connectionStringAzure, shareName)
                 Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
                 Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
 
@@ -258,11 +291,7 @@ Public Class ListadoTramites
             If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroIdent) OrElse String.IsNullOrEmpty(numeroRadicacion) Then
                 Throw New Exception("Parámetros inválidos.")
             End If
-
-            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-            Dim shareName As String = "soportes"
-
-            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
 
@@ -343,68 +372,6 @@ Public Class ListadoTramites
     End Sub
 #End Region
 #Region "Control Error - Advertencia"
-    Private Sub reportarError(ByVal pi_sError As String)
-        Try
-            Me.lblError.Text = pi_sError
-            Me.lblError.Visible = True
-            Me.imgError.Visible = True
-        Catch ex As Exception
-            Me.lblError.Text = ex.Message
-            Me.lblError.Visible = True
-            Me.imgError.Visible = True
-        End Try
-    End Sub
-    Private Sub inicializarError()
-        Try
-            Me.lblError.Visible = False
-            Me.imgError.Visible = False
-        Catch ex As Exception
-            Me.lblError.Text = ex.Message
-            Me.lblError.Visible = True
-            Me.imgError.Visible = True
-        End Try
-    End Sub
-    Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
-        Try
-            Me.lblAdvertencia.Text = pi_sMensaje
-            Me.lblAdvertencia.Visible = True
-            Me.imgAdvertencia.Visible = True
-        Catch ex As Exception
-            Me.lblAdvertencia.Text = ex.Message
-            Me.lblAdvertencia.Visible = True
-            Me.imgAdvertencia.Visible = True
-        End Try
-    End Sub
-    Private Sub inicializarAdvertencia()
-        Try
-            Me.lblAdvertencia.Visible = False
-            Me.imgAdvertencia.Visible = False
-        Catch ex As Exception
-            Me.lblAdvertencia.Text = ex.Message
-            Me.lblAdvertencia.Visible = True
-            Me.imgAdvertencia.Visible = True
-        End Try
-    End Sub
-    Private Sub reportarExito(ByVal pi_sMensaje As String)
-        Try
-            Me.lblExito.Text = pi_sMensaje
-            Me.lblExito.Visible = True
-            Me.imgExito.Visible = True
-        Catch ex As Exception
-            Me.lblExito.Text = ex.Message
-            Me.lblExito.Visible = True
-            Me.imgExito.Visible = True
-        End Try
-    End Sub
-    Private Sub inicializarExito()
-        Try
-            Me.lblExito.Visible = False
-            Me.imgExito.Visible = False
-        Catch ex As Exception
-            Me.lblExito.Text = ex.Message
-            Me.lblExito.Visible = True
-            Me.imgExito.Visible = True
-        End Try
-    End Sub
+
 #End Region
 End Class

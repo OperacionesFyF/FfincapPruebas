@@ -143,7 +143,7 @@ Public Class ListadoRechazadas
         Try
 
             Dim Codemp As String = Session("empresa")
-            If Codemp = "1" Or Codemp = "99" Then
+            If Codemp = "1" OrElse Codemp = "99" Then
                 sql = "SELECT TOP 200 *" &
                     "FROM " & database & "..RADICACIONES WHERE ESTADO_INCAPACIDAD='4' ODER BY FECHA_RECEPCION ASC"
             Else

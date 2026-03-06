@@ -419,13 +419,13 @@ Partial Public Class DetalleCargaPagos
     Protected WithEvents lblOriEnfermedad As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control txtOriEnfermedad.
+    '''Control ddlOriEnfermedad.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtOriEnfermedad As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents ddlOriEnfermedad As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
     '''Control lblTipoContin.
@@ -437,13 +437,13 @@ Partial Public Class DetalleCargaPagos
     Protected WithEvents lblTipoContin As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control txtTipoContin.
+    '''Control ddlTipoContin.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtTipoContin As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents ddlTipoContin As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
     '''Control lblTipoAte.
@@ -455,13 +455,13 @@ Partial Public Class DetalleCargaPagos
     Protected WithEvents lblTipoAte As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control txtTipoAte.
+    '''Control ddlTipoAte.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtTipoAte As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents ddlTipoAte As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
     '''Control lblTramite.

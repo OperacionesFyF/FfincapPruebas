@@ -9,11 +9,17 @@ Public Class DetalleCargaPagos
     Dim dsDos As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+    Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+    Private shareName As String = "soportes"
+
 #End Region
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
             If Not IsPostBack Then
                 CargarTIPOSPAG()
+                CargarCONTINGENCIAS()
+                CargarTIPOSORIGEN()
+                CargarTIPOSaTENCION()
                 CargarEmpresas()
                 Dim numrad = Session("numRadicado")
                 If numrad Is Nothing Then
@@ -50,6 +56,7 @@ Public Class DetalleCargaPagos
 #Region "Acciones objetos"
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
+            Dim Id As String = Session("ID")
             Dim observacion As String = Me.ObservacionHidden.Value.Trim().Replace("'", "''")
             Dim numrad = Session("numRadicado")
             Dim CAUDEV As String
@@ -60,7 +67,7 @@ Public Class DetalleCargaPagos
             Dim valorErrorCarga As String = If(observacion.ToUpper().Contains("REPETIDA"), observacion, "Ok")
             sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
               " ESTADO_CARGA = '" & valorErrorCarga & "' " &
-              " WHERE NO_RADICACION = '" & Me.hdfSecuancial.Value & "' "
+              " WHERE id = '" & Id & "' "
             cls.Ejecutar(sql)
             Dim numRadicado As String = Me.txtNumRadicado.Text.Trim()
             Dim numeroIdentificacion As String = Me.hdfNumeroIdenti.Value.Trim()
@@ -88,12 +95,12 @@ Public Class DetalleCargaPagos
     Private Sub CargarEmpresas()
         Try
             Using con As New SqlConnection(connectionString)
-                Dim sql As String = "SELECT NIT, EMPRESA FROM " & database & "..EMPRESAS ORDER BY EMPRESA"
+                Dim sql As String = "SELECT NIT, EMPRESA, NIT + ' - ' + EMPRESA AS EMPRESA_NIT FROM " & database & "..EMPRESAS ORDER BY EMPRESA"
                 Dim cmd As New SqlCommand(sql, con)
                 con.Open()
                 Dim reader As SqlDataReader = cmd.ExecuteReader()
                 ddlNit.DataSource = reader
-                ddlNit.DataTextField = "EMPRESA"
+                ddlNit.DataTextField = "EMPRESA_NIT"
                 ddlNit.DataValueField = "NIT"
                 ddlNit.DataBind()
                 reader.Close()
@@ -121,6 +128,57 @@ Public Class DetalleCargaPagos
             reportarError("Error al cargar : " & ex.Message)
         End Try
     End Sub
+    Private Sub CargarTIPOSaTENCION()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT TIPO_ATENCION,UPPER(DESCRIPCION_TIPO_ATENCION) AS DESCRIPCION_TIPO_ATENCION FROM TIPOS_ATENCION ORDER BY DESCRIPCION_TIPO_ATENCION"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlTipoAte.DataSource = reader
+                ddlTipoAte.DataTextField = "DESCRIPCION_TIPO_ATENCION"
+                ddlTipoAte.DataValueField = "TIPO_ATENCION"
+                ddlTipoAte.DataBind()
+                reader.Close()
+            End Using
+        Catch ex As Exception
+            reportarError("Error al cargar : " & ex.Message)
+        End Try
+    End Sub
+    Private Sub CargarCONTINGENCIAS()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT TIPO_CONTINGENCIA,UPPER(DESCRIPCION_TIPO_CONTINGENCIA) AS DESCRIPCION_TIPO_CONTINGENCIA FROM TIPOS_CONTINGENCIAS ORDER BY DESCRIPCION_TIPO_CONTINGENCIA"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlTipoContin.DataSource = reader
+                ddlTipoContin.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
+                ddlTipoContin.DataValueField = "TIPO_CONTINGENCIA"
+                ddlTipoContin.DataBind()
+                reader.Close()
+            End Using
+        Catch ex As Exception
+            reportarError("Error al cargar : " & ex.Message)
+        End Try
+    End Sub
+    Private Sub CargarTIPOSORIGEN()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT ORIGEN_ENFERMEDAD,UPPER(DESCRIPCION_ORIGEN_ENFERMEDAD) AS DESCRIPCION_ORIGEN_ENFERMEDAD FROM ORIGEN_ENFERMEDADES ORDER BY DESCRIPCION_ORIGEN_ENFERMEDAD"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlOriEnfermedad.DataSource = reader
+                ddlOriEnfermedad.DataTextField = "DESCRIPCION_ORIGEN_ENFERMEDAD"
+                ddlOriEnfermedad.DataValueField = "ORIGEN_ENFERMEDAD"
+                ddlOriEnfermedad.DataBind()
+                reader.Close()
+            End Using
+        Catch ex As Exception
+            reportarError("Error al cargar : " & ex.Message)
+        End Try
+    End Sub
     Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
         Try
             Response.Redirect("~/ListadoCargaPagos.aspx", False)
@@ -132,6 +190,7 @@ Public Class DetalleCargaPagos
 #Region "Funciones empleado"
     Private Sub cargardetalle()
         Try
+            Dim Id As String = Session("ID")
             Dim NUMRAD = Session("numRadicado")
             Dim fechaInicio As String = CDate(Me.hdfFecIni.Value).ToString("yyyy-MM-dd")
             Dim numeroId As String = Me.hdfNumeroIdenti.Value.ToString().Trim()
@@ -146,7 +205,7 @@ Public Class DetalleCargaPagos
             If ds.Tables(0).Rows.Count > 0 Then
                 no_radicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
             End If
-            sql = $"SELECT TOP 1 * FROM {database}..PAGOS_RESULTADO_CARGA WHERE NO_RADICACION = '{no_radicacion}' "
+            sql = $"SELECT TOP 1 * FROM {database}..PAGOS_RESULTADO_CARGA WHERE ID = '{Id}' "
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count > 0 Then
                 Dim row = ds.Tables(0).Rows(0)
@@ -155,7 +214,7 @@ Public Class DetalleCargaPagos
                 sql = $"SELECT EMPRESA FROM {database}..EMPRESAS WHERE NIT = '{row("NIT")}'"
                 Dim dsDos As DataSet = cls.CrearDS(sql)
                 If dsDos.Tables(0).Rows.Count > 0 Then
-                    Me.txtNitPosExi.Text = dsDos.Tables(0).Rows(0)("EMPRESA").ToString()
+                    Me.txtNitPosExi.Text = row("NIT").ToString() & " - " & dsDos.Tables(0).Rows(0)("EMPRESA").ToString()
                 End If
                 Me.txtDiagnosticoPosExi.Text = row("ESTADO_CARGA").ToString()
                 Me.txtFecFFPosExi.Text = Convert.ToDateTime(row("FECHA_PAGO")).ToString("yyyy-MM-dd")
@@ -213,9 +272,14 @@ Public Class DetalleCargaPagos
                 If dsDos.Tables(0).Rows.Count > 0 Then
                     Me.txtNombre.Text = dsDos.Tables(0).Rows(0)("APELLIDOS_NOMBRES").ToString()
                 End If
-                Me.txtOriEnfermedad.Text = ObtenerDescripcion("ORIGEN_ENFERMEDADES", "DESCRIPCION_ORIGEN_ENFERMEDAD", "ORIGEN_ENFERMEDAD", row("ORIGEN_ENFERMEDAD"))
-                Me.txtTipoContin.Text = ObtenerDescripcion("TIPOS_CONTINGENCIAS", "DESCRIPCION_TIPO_CONTINGENCIA", "TIPO_CONTINGENCIA", row("TIPO_CONTINGENCIA"))
-                Me.txtTipoAte.Text = ObtenerDescripcion("TIPOS_ATENCION", "DESCRIPCION_TIPO_ATENCION", "TIPO_ATENCION", row("TIPO_ATENCION"))
+                Dim itemOri As ListItem = ddlOriEnfermedad.Items.FindByValue(row("ORIGEN_ENFERMEDAD").ToString().Trim())
+                If itemOri IsNot Nothing Then itemOri.Selected = True
+
+                Dim itemCon As ListItem = ddlTipoContin.Items.FindByValue(row("TIPO_CONTINGENCIA").ToString().Trim())
+                If itemCon IsNot Nothing Then itemCon.Selected = True
+
+                Dim itemAte As ListItem = ddlTipoAte.Items.FindByValue(row("TIPO_ATENCION").ToString().Trim())
+                If itemAte IsNot Nothing Then itemAte.Selected = True
                 Me.txtTramite.Text = ObtenerDescripcion("TRAMITES", "DESCRIPCION_TRAMITE", "TRAMITE", row("TRAMITE"))
                 Me.btnRegresar.Visible = True
                 cargarListadoCargaPagos()
@@ -305,6 +369,7 @@ Public Class DetalleCargaPagos
     Protected Sub btnGuardarCambios_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnGuardarCambios.Click
         Try
             Dim numrad = Session("numRadicado")
+            Dim Id As String = Session("ID")
             Dim fechaFin As DateTime
             Dim fechaInicio As DateTime
             Dim fechaFinStr As String
@@ -326,8 +391,12 @@ Public Class DetalleCargaPagos
             Dim diasIncapacidad As String = If(String.IsNullOrEmpty(Me.txtDiasInc.Text), "0", Me.txtDiasInc.Text.Trim())
             Dim NoRadicacion As String = If(String.IsNullOrEmpty(Me.txtNumRadicado.Text), "0", Me.txtNumRadicado.Text.Trim())
             Dim diasIncapacidadp As String = If(String.IsNullOrEmpty(Me.txtDiasIncPosExi.Text), "0", Me.txtDiasIncPosExi.Text.Trim())
+            Dim ValorPagado As String = If(String.IsNullOrEmpty(Me.txtValor.Text), "0", Me.txtValor.Text.Trim())
             Dim valorIncap As String = If(String.IsNullOrEmpty(Me.txtValorIncap.Text), "0", Me.txtValorIncap.Text.Trim())
             Dim Observaciones As String = If(String.IsNullOrEmpty(Me.txtObservaciones.Text), "0", Me.txtObservaciones.Text.Trim())
+            Dim origenEnfermedad As String = ddlOriEnfermedad.SelectedValue
+            Dim TiposContinge As String = ddlTipoContin.SelectedValue
+            Dim TiposAtencio As String = ddlTipoAte.SelectedValue
             Dim prorroga As String = Me.txtProrroga.Text.Trim().Replace("'", "''")
             If DateTime.TryParse(Me.txtFecInicia.Text, fechaInicio) AndAlso DateTime.TryParse(Me.txtFecFinal.Text, fechaFin) Then
                 Dim diferencia As TimeSpan = fechaFin - fechaInicio
@@ -346,6 +415,9 @@ Public Class DetalleCargaPagos
               "FECHA_RECEPCION = " & fechaRecepcion & ", " &
               "FECHA_INICIO_INCAPACIDAD = " & fechaInicioStr & ", " &
               "FECHA_FIN_INCAPACIDAD = " & fechaFinStr & ", " &
+              "ORIGEN_ENFERMEDAD = " & origenEnfermedad & ", " &
+              "TIPO_CONTINGENCIA = " & TiposContinge & ", " &
+              "TIPO_ATENCION = " & TiposAtencio & ", " &
               "DIAS_INCAPACIDAD = " & diasIncapacidad & ", " &
              "OBSERV = '" & Observaciones & "', " &
               "VALINC = " & valorIncap & ", " &
@@ -353,8 +425,9 @@ Public Class DetalleCargaPagos
               "WHERE NUMRAD = '" & numrad & "'"
             cls.Ejecutar(sql)
             sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
-              "DIAS_RECONOCIDOS = " & diasIncapacidadp & " " &
-              "WHERE NO_RADICACION = '" & NoRadicacion & "'"
+              "DIAS_RECONOCIDOS = " & diasIncapacidadp & ", " &
+              "VALOR_PAGADO = " & ValorPagado & " " &
+              "WHERE ID = '" & Id & "'"
             cls.Ejecutar(sql)
 
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
@@ -374,9 +447,7 @@ Public Class DetalleCargaPagos
             Dim nit As String = Session("nitSel")
             Dim numIdentificacion As String = Me.txtNumIdentificacion.Text
             Dim numRadicado As String = Me.txtNumRadicado.Text & ".pdf"
-            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-            Dim shareName As String = "soportes"
-            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
             If fileClient.Exists() Then

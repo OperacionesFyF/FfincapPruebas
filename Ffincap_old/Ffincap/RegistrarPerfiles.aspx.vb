@@ -31,21 +31,25 @@
     End Sub
 #End Region
 #Region "Acciones objetos"
+
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
             If String.IsNullOrWhiteSpace(Me.txtCodPerfil.Text) OrElse
-           String.IsNullOrWhiteSpace(Me.txtPerfil.Text) OrElse
-           String.IsNullOrWhiteSpace(Me.txtEstado.Text) Then
+       String.IsNullOrWhiteSpace(Me.txtPerfil.Text) OrElse
+       String.IsNullOrWhiteSpace(Me.txtEstado.Text) Then
                 reportarAdvertencia("Todos los campos deben estar completos.")
                 Exit Sub
             End If
+
             Dim idPerfil As String = Me.txtCodPerfil.Text
             Dim descripcion As String = Me.txtPerfil.Text.ToUpper()
             Dim estado As String = Me.txtEstado.Text
             Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "desconocido")
             Dim fechaSql As String = "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time')"
+
             If Me.hdfPerfil.Value = "0" OrElse String.IsNullOrEmpty(Me.hdfPerfil.Value) Then
                 RegistrarPerfil(idPerfil, descripcion, estado, usuario, fechaSql)
+                GuardarOpcionesSeleccionadas(idPerfil, usuario, fechaSql)
                 reportarExito("Se registró correctamente")
                 ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoPerfiles.aspx'; }, 3000);", True)
             Else
@@ -53,9 +57,9 @@
                 ActualizarPerfil(idExistente, descripcion, estado, usuario, fechaSql)
                 GuardarOpcionesSeleccionadas(idPerfil, usuario, fechaSql)
                 reportarExito("Se actualizó correctamente")
-
                 ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoPerfiles.aspx'; }, 3000);", True)
             End If
+
             ocultarProcesamientoOk()
         Catch ex As Exception
             reportarError(ex.Message)

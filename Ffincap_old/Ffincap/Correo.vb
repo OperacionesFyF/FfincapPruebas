@@ -100,7 +100,7 @@ Public Class Correo
 
                 Dim docsAgrego As Boolean = False
                 docsFaltan = ""
-                If tipoConting = "1" Or tipoConting = "0" Then
+                If tipoConting = "1" OrElse tipoConting = "0" Then
                     'GENERAL
                     If docIncap <> "S" Then
                         If docsAgrego = False Then
@@ -213,7 +213,7 @@ Public Class Correo
                         End If
                     End If
 
-                ElseIf tipoConting = "2" Or tipoConting = "3" Then
+                ElseIf tipoConting = "2" OrElse tipoConting = "3" Then
                     'ACCITRABAJO y ENFERPROF
                     If docIncap <> "S" Then
                         If docsAgrego = False Then

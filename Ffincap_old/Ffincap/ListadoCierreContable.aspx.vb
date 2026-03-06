@@ -1,4 +1,5 @@
 Imports System.IO
+Imports System.Security.Cryptography.X509Certificates
 Imports Azure.Storage.Files.Shares
 
 Public Class ListadoCierreContable
@@ -10,6 +11,8 @@ Public Class ListadoCierreContable
     Dim sql As String
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+    Private shareName As String = "soportes"
 
 
 #End Region
@@ -74,10 +77,7 @@ Public Class ListadoCierreContable
             Dim rutaDirectorio As String = Path.GetDirectoryName(URL_ARCHIVO).Replace("\", "/")
             Dim nombreArchivo As String = Path.GetFileName(URL_ARCHIVO)
 
-            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-            Dim shareName As String = "soportes"
-
-            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(rutaDirectorio)
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(nombreArchivo)
 
@@ -116,10 +116,7 @@ Public Class ListadoCierreContable
             Dim rutaDirectorio As String = URL_ARCHIVO.Substring(0, URL_ARCHIVO.LastIndexOf("/"))
             Dim nombreArchivo As String = URL_ARCHIVO.Substring(URL_ARCHIVO.LastIndexOf("/") + 1)
 
-            Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-            Dim shareName As String = "soportes"
-
-            Dim shareClient As New ShareClient(connectionString, shareName)
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(rutaDirectorio)
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(nombreArchivo)
 

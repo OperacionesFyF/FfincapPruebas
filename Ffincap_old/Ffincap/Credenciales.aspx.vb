@@ -34,28 +34,35 @@ Public Class Credenciales
             Dim clientId As String = Me.txtHost.Text.Trim()
             Dim clientSecret As String = Me.TxtPuerto.Text.Trim()
             Dim Metodo As String = Me.TxtMetodo.Text.Trim()
-            If tenantId = "" Or clientId = "" Or clientSecret = "" Or Metodo = "" Then
+
+            Dim camposVacios As Boolean = String.IsNullOrEmpty(tenantId) OrElse
+                                      String.IsNullOrEmpty(clientId) OrElse
+                                      String.IsNullOrEmpty(clientSecret) OrElse
+                                      String.IsNullOrEmpty(Metodo)
+            If camposVacios Then
                 reportarAdvertencia("Todos los campos deben estar completos.")
                 Exit Sub
             End If
+
             If nuevoRegistro Then
                 sql = "INSERT INTO " & database & "..ConfiguracionCorreo (Correo,tenantId,clientId,clientSecret,Metodo) " &
-                          "VALUES ('" & Correo & "', '" & tenantId & "', '" & clientId & "', '" & clientSecret & "', '" & Metodo & "')"
-
+                      "VALUES ('" & Correo & "', '" & tenantId & "', '" & clientId & "', '" & clientSecret & "', '" & Metodo & "')"
                 reportarExito("Se registró correctamente")
             Else
                 sql = "UPDATE " & database & "..ConfiguracionCorreo SET " &
-                  "Correo = '" & Correo & "', " &
-                  "tenantId = '" & tenantId & "', " &
-                  "clientId = '" & clientId & "', " &
-                  "clientSecret = '" & clientSecret & "', " &
-                  "Metodo = '" & Metodo & "' " &
-                  "WHERE Id = '" & Me.hdfAfps.Value & "'"
+              "Correo = '" & Correo & "', " &
+              "tenantId = '" & tenantId & "', " &
+              "clientId = '" & clientId & "', " &
+              "clientSecret = '" & clientSecret & "', " &
+              "Metodo = '" & Metodo & "' " &
+              "WHERE Id = '" & Me.hdfAfps.Value & "'"
                 reportarExito("Se actualizó correctamente")
             End If
+
             cls.Ejecutar(sql)
             ocultarProcesamientoOk()
             Session.Remove("Credenciales")
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

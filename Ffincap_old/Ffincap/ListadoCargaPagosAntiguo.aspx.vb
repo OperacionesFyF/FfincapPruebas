@@ -171,7 +171,7 @@
                 numRad = ds.Tables(0).Rows(0)("NUMRAD").ToString()
                 numeroRadicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
                 If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                    If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" Or ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
+                    If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" OrElse ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
                         valorEsperado = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim())
                         variacionCincoPorc = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim()) * 0.05
                         sql = "SELECT COUNT(*) AS CANTIDAD FROM " & database & "..HISPAGOS " &
@@ -243,7 +243,7 @@
                             Dim logSqls As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
                            "VALUES ('" & logMessages & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "'CARGA PAGOS' ,'" & numeroRadicacion & "')"
                             cls.Ejecutar(logSqls)
-                            If valorEsperado = 0 Or valorEsperado = 1 Then
+                            If valorEsperado = 0 OrElse valorEsperado = 1 Then
                                 sql = " UPDATE " & database & "..RADICACIONES SET " &
                                         " VALINC = '" & valaprRtaeps & "' " &
                                         " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
@@ -470,7 +470,7 @@
                 numRad = ds.Tables(0).Rows(0)("NUMRAD").ToString()
                 numeroRadicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
                 If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                    If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" Or ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
+                    If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" OrElse ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
                         valorEsperado = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim())
                         variacionCincoPorc = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim()) * 0.05
                         sql = "SELECT COUNT(*) AS CANTIDAD FROM " & database & "..HISPAGOS" &
@@ -551,7 +551,7 @@
                             Dim logSqlss As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
                            "VALUES ('" & logMessagess & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarRADICACIONES')"
                             cls.Ejecutar(logSqlss)
-                            If valorEsperado = 0 Or valorEsperado = 1 Then
+                            If valorEsperado = 0 OrElse valorEsperado = 1 Then
                                 sql = " UPDATE " & database & "..RADICACIONES SET " &
                                     " VALINC = '" & row("VALOR_PAGADO").ToString() & "' " &
                                     " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
@@ -639,7 +639,7 @@
                                            " FECHA_FIN_INCAPACIDAD = '" & CDate(fechaFin).ToString("yyyy-MM-dd") & "'"
                             Debug.WriteLine("estado: " & estado & "sql:" & sql)
                             cls.Ejecutar(sql)
-                            If valorEsperado = 0 Or valorEsperado = 1 Then
+                            If valorEsperado = 0 OrElse valorEsperado = 1 Then
                                 sql = " UPDATE " & database & "..RADICACIONES SET " &
                                     " VALINC = '" & row("VALOR_PAGADO").ToString() & "' " &
                                     " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
@@ -707,7 +707,7 @@
                         fechaInicio & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal & "' AND NO_RADICACION = '" & numRadicacion & "'"
                     ds = cls.CrearDS(sql)
 
-                    If ds.Tables(0).Rows(0)("VALINC").ToString() = "0" Or ds.Tables(0).Rows(0)("VALINC").ToString() = "1" Then
+                    If ds.Tables(0).Rows(0)("VALINC").ToString() = "0" OrElse ds.Tables(0).Rows(0)("VALINC").ToString() = "1" Then
                     Else
                         estadoCarga = "Ok"
                     End If
@@ -717,7 +717,7 @@
                         fechaInicio & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFinal & "' AND NO_RADICACION = '" & numRadicacion & "'"
                     ds = cls.CrearDS(sql)
 
-                    If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" Or ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "11" Or ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
+                    If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" OrElse ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "11" OrElse ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
                         estadoCarga = "Ok"
                     End If
                 ElseIf estadoCargaInicial = "Existe en tabla" Then

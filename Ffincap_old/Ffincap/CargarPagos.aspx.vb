@@ -1,6 +1,7 @@
 ﻿Imports System.Data.SqlClient
 Imports System.Globalization
 Imports System.IO
+Imports System.Security.Cryptography.X509Certificates
 Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
 Imports ClosedXML.Excel
@@ -13,8 +14,9 @@ Public Class CargarPagos
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
-    Private Const AZURE_CONNECTION_STRING As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-    Private Const SHARE_NAME As String = "soportes"
+    Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+    Private shareName As String = "soportes"
+
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -53,11 +55,11 @@ Public Class CargarPagos
         Try
             Dim epsSeleccionada As Boolean = Not String.IsNullOrWhiteSpace(ddlEPS.SelectedValue)
             Dim arlSeleccionada As Boolean = Not String.IsNullOrWhiteSpace(ddlARL.SelectedValue)
-            If Not epsSeleccionada And Not arlSeleccionada Then
+            If Not epsSeleccionada AndAlso Not arlSeleccionada Then
                 reportarError("Debe seleccionar una EPS o ARL.")
                 Return
             End If
-            If epsSeleccionada And arlSeleccionada Then
+            If epsSeleccionada AndAlso arlSeleccionada Then
                 reportarError("Solo puede seleccionar EPS o ARL, no ambos.")
                 Return
             End If
@@ -87,7 +89,7 @@ Public Class CargarPagos
                 End If
                 rutaAzure = $"PAGOS/{mesSeleccionado}/{entidadSeleccionada}"
             End If
-            Dim shareClient As New ShareClient(AZURE_CONNECTION_STRING, SHARE_NAME)
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(rutaAzure)
             Dim existeDirectorio As Boolean = directoryClient.Exists().Value
             If Not existeDirectorio Then
