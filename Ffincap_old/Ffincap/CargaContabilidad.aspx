@@ -65,10 +65,15 @@
     </script>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
+   <asp:Panel ID="pnlContenido" runat="server">
+
     <div class="cajaOpaca">
         <div class="fila-completa" id="titulo-caja">
             <h2 class="titulo-form">ARCHIVO DE CARGA DE CONTABILIDAD</h2>
         </div> 
+            </div>  
+        </asp:Panel>
+       <div class="cajaOpaca">
         <table id="tblExcepcion"  runat="server" width="100%">
             <tr>
                 <td>&nbsp;</td>

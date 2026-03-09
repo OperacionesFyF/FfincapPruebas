@@ -29,10 +29,6 @@ Public Class DetalleIncapacida
     End Sub
 
 #Region "Acciones objetos"
-
-
-
-
     Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
         Try
             Response.Redirect("~/ListadoIncapacidadesEmpresas.aspx", False)
@@ -40,9 +36,6 @@ Public Class DetalleIncapacida
             ' Puedes loggear el error si es necesario
         End Try
     End Sub
-
-
-
 #End Region
 #Region "Funciones empleado"
     Private Sub CargarDetalle(numRadicado As String, nit As String)
@@ -54,17 +47,22 @@ Public Class DetalleIncapacida
                 Dim row As DataRow = ds.Tables(0).Rows(0)
 
                 ' Cargar campos básicos
-                txtNit.Text = row("NIT").ToString()
+                Dim nitE As String = row("NIT").ToString()
                 txtIdentificacion.Text = row("NUMERO_IDENTIFICACION").ToString()
-                txtNomMedico.Text = row("NUMRAD").ToString()
-                txtfecRecepcion.Text = row("FECHA_RECEPCION").ToString()
-                txtFecInicio.Text = row("FECHA_INICIO_INCAPACIDAD").ToString()
-                txtFecFin.Text = row("FECHA_FIN_INCAPACIDAD").ToString()
+                txtNomMedico.Text = row("NO_RADICACION").ToString()
+                Dim fecRecepcionDt As Date = If(IsDBNull(row("FECHA_RECEPCION")), Date.MinValue, CDate(row("FECHA_RECEPCION")))
+                Dim fecInicioDt As Date = If(IsDBNull(row("FECHA_INICIO_INCAPACIDAD")), Date.MinValue, CDate(row("FECHA_INICIO_INCAPACIDAD")))
+                Dim fecFinDt As Date = If(IsDBNull(row("FECHA_FIN_INCAPACIDAD")), Date.MinValue, CDate(row("FECHA_FIN_INCAPACIDAD")))
+
+                txtfecRecepcion.Text = If(fecRecepcionDt = Date.MinValue, "", fecRecepcionDt.ToString("dd/MM/yyyy"))
+                txtFecInicio.Text = If(fecInicioDt = Date.MinValue, "", fecInicioDt.ToString("dd/MM/yyyy"))
+                txtFecFin.Text = If(fecFinDt = Date.MinValue, "", fecFinDt.ToString("dd/MM/yyyy"))
                 txtDiasIncap.Text = row("DIAS_INCAPACIDAD").ToString()
                 txtDiagnostico.Text = row("DIAGNOSTICO").ToString()
-                txtFecCausacion.Text = row("FECCAU").ToString()
+                txtFecCausacion.Text = If(IsDBNull(row("FECCAU")), "", CDate(row("FECCAU")).ToString("dd/MM/yyyy"))
                 txtValorIncapacidad.Text = row("VALINC").ToString()
                 txtDescripcion.Text = row("OBSERV").ToString()
+                Dim NUMRAD As String = row("NUMRAD").ToString()
 
                 Dim diagnostico As String = row("DIAGNOSTICO").ToString()
                 Dim origenEnfermedad As String = row("ORIGEN_ENFERMEDAD").ToString()
@@ -89,8 +87,8 @@ Public Class DetalleIncapacida
                 End If
 
                 ' EPS actual
-                Dim fecIni As Date = CDate(txtFecInicio.Text)
-                Dim fecFin As Date = CDate(txtFecFin.Text)
+                Dim fecIni As Date = fecInicioDt
+                Dim fecFin As Date = fecFinDt
                 sql = "SELECT NOMBRE_EPS FROM " & database & "..EPSS WHERE EPS = " &
                   "(SELECT TOP 1 CODEPS FROM " & database & "..HISTORICO_EPSS " &
                   "WHERE NUM_IDENTIFICACION_EMPLEADO = '" & txtIdentificacion.Text & "' " &
@@ -116,15 +114,23 @@ Public Class DetalleIncapacida
                     txtContingencia.Text = ds.Tables(0).Rows(0)("DESCRIPCION_TIPO_CONTINGENCIA").ToString()
                 End If
 
+                sql = $"SELECT EMPRESA FROM {database}..EMPRESAS WHERE NIT = '{nitE}'"
+                Dim dsDos As DataSet = cls.CrearDS(sql)
+                If dsDos.Tables(0).Rows.Count > 0 Then
+                    Me.txtNit.Text = row("NIT").ToString() & " - " & dsDos.Tables(0).Rows(0)("EMPRESA").ToString()
+                End If
+
+
                 ' Datos de respuesta EPS
-                sql = "SELECT TOP 1 * FROM " & database & "..RTAEPS WHERE NUMRAD = '" & txtNomMedico.Text & "'"
+                sql = "SELECT TOP 1 * FROM " & database & "..RTAEPS WHERE NUMRAD = '" & NUMRAD & "'"
                 ds = cls.CrearDS(sql)
                 If ds.Tables(0).Rows.Count > 0 Then
                     Dim rta As DataRow = ds.Tables(0).Rows(0)
                     txtDiasRec.Text = rta("ULTNUMDIAREC").ToString()
                     txtValorPag.Text = rta("VALAPR").ToString()
-                    txtFecPag.Text = rta("FECPAG").ToString()
+                    txtFecPag.Text = If(IsDBNull(rta("FECPAG")), "", CDate(rta("FECPAG")).ToString("dd/MM/yyyy"))
                     txtRecibo.Text = rta("NUMCOMPAG").ToString()
+                    txtEntidad.Text = rta("OBSERV").ToString()
                 End If
                 sql = "SELECT DESDEV FROM " & database & "..TIPOSDEV WHERE CODDEV = '" & CAUDEV & "'"
                 ds = cls.CrearDS(sql)

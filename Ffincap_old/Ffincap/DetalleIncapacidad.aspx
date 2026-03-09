@@ -4,10 +4,13 @@
   <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/formsDos.css"/>
 
   <style type="text/css">
-    .celda-label {
+
+    .celda-label
+   {
     padding-right: 10px;
 }
-    .TablaConEspacio tr > td {
+    .TablaConEspacio tr > td
+    {
     padding-top: 5px;
     padding-bottom: 5px;
 }
@@ -25,16 +28,16 @@
         <asp:Table runat="server" Width="100%" CssClass="TablaConEspacio">
     <%-- Fila de errores --%>
     <asp:TableRow>
-        <asp:TableCell Width="15%"></asp:TableCell>
-        <asp:TableCell Width="15%">
+        <asp:TableCell Width="10%"></asp:TableCell>
+        <asp:TableCell Width="10%">
             <asp:Label ID="errorNumRadicado" runat="server" CssClass="mensajeError" ClientIDMode="Static" />
         </asp:TableCell>
-        <asp:TableCell Width="15%"></asp:TableCell>
-        <asp:TableCell Width="15%">
+        <asp:TableCell Width="10%"></asp:TableCell>
+        <asp:TableCell Width="10%">
             <asp:Label ID="errorDiagnostico" runat="server" CssClass="mensajeError" ClientIDMode="Static" />
         </asp:TableCell>
-        <asp:TableCell Width="15%"></asp:TableCell>
-        <asp:TableCell Width="15%">
+        <asp:TableCell Width="10%"></asp:TableCell>
+        <asp:TableCell Width="10%">
             <asp:Label ID="errorNumIdenMedico" runat="server" CssClass="mensajeError" ClientIDMode="Static" />
         </asp:TableCell>
     </asp:TableRow>
@@ -47,6 +50,7 @@
         <asp:TableCell>
             <asp:TextBox ID="txtNit" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
         </asp:TableCell>
+
         <asp:TableCell>
             <asp:Label ID="lblIdentificacion" runat="server" Text="Número Identificación:" CssClass="SeguFijoLabel" />
         </asp:TableCell>
@@ -65,19 +69,19 @@
             <asp:Label ID="lblfecRecepcion" runat="server" Text="Fecha Recepción:" CssClass="SeguFijoLabel" />
         </asp:TableCell>
         <asp:TableCell>
-            <asp:TextBox ID="txtfecRecepcion" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            <asp:TextBox ID="txtfecRecepcion" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False"   Format="yyyy-MM-dd"/>
         </asp:TableCell>
         <asp:TableCell>
             <asp:Label ID="lblFecInicio" runat="server" Text="Fecha Inicio:" CssClass="SeguFijoLabel" />
         </asp:TableCell>
         <asp:TableCell>
-            <asp:TextBox ID="txtFecInicio" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            <asp:TextBox ID="txtFecInicio" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False"  Format="yyyy-MM-dd" />
         </asp:TableCell>
         <asp:TableCell>
             <asp:Label ID="lblFecFin" runat="server" Text="Fecha Fin:" CssClass="SeguFijoLabel" />
         </asp:TableCell>
         <asp:TableCell>
-            <asp:TextBox ID="txtFecFin" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            <asp:TextBox ID="txtFecFin" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False"  Format="yyyy-MM-dd" />
         </asp:TableCell>
     </asp:TableRow>
     <asp:TableRow>
@@ -165,7 +169,7 @@
             <asp:Label ID="lblFecPag" runat="server" Text="Fecha Pago:" CssClass="SeguFijoLabel" />
         </asp:TableCell>
         <asp:TableCell>
-            <asp:TextBox ID="txtFecPag" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+            <asp:TextBox ID="txtFecPag" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False"  Format="yyyy-MM-dd"/>
         </asp:TableCell>
         <asp:TableCell>
             <asp:Label ID="lblRecibo" runat="server" Text="Recibo de Caja:" CssClass="SeguFijoLabel" />
@@ -179,6 +183,14 @@
         <asp:TableCell>
             <asp:TextBox ID="txtDescripcion" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
         </asp:TableCell>
+        </asp:TableRow>
+    <asp:TableRow>
+               <asp:TableCell>
+           <asp:Label ID="lblEntidad" runat="server" Text="Entidad Pago:" CssClass="SeguFijoLabel" />
+       </asp:TableCell>
+       <asp:TableCell>
+           <asp:TextBox ID="txtEntidad" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+       </asp:TableCell>
     </asp:TableRow>
 
     <%-- Fila de errores finales --%>

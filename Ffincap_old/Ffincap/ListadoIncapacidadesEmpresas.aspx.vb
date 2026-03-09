@@ -3,28 +3,20 @@ Imports Azure.Storage.Files.Shares
 
 Public Class ListadoIncapacidadesEmpresas
     Inherits System.Web.UI.Page
-
 #Region "Propiedades Forma"
-
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
-
-
 #End Region
-
 #Region "Acciones Forma"
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
-
         If Request.QueryString("vistaPDF") = "true" Then
             MostrarPdfDesdeAzure()
             Return
         End If
-
         Try
             inicializarAdvertencia()
             inicializarError()
@@ -36,12 +28,8 @@ Public Class ListadoIncapacidadesEmpresas
             reportarError(ex.Message)
         End Try
     End Sub
-
-
 #End Region
-
 #Region "Acciones objetos"
-
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try
             cargarBusqueda()
@@ -49,7 +37,6 @@ Public Class ListadoIncapacidadesEmpresas
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
             Me.grdConfi.PageIndex = e.NewPageIndex
@@ -85,13 +72,24 @@ Public Class ListadoIncapacidadesEmpresas
                 " FROM " & database & "..EMPRESAS " &
                 " WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
-
             Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
-
-            sql = "SELECT TOP 100 * " &
+            If nit = "2" Then
+                sql = "SELECT TOP 300 * " &
+                " FROM " & database & "..RADICACIONES " &
+                    " WHERE NIT  IN ('800070965','800226175','830054090','830501720','860007335','860013626','860079456','860501448','860502036','890300383','900164089','900716160','900780571','901040215','901043534','901196014','901489480','901521912','901528731')ORDER BY FECHA_INICIO_INCAPACIDAD DESC"
+                ds = cls.CrearDS(sql)
+            ElseIf nit = "1" Then
+                sql = "SELECT TOP 300 * " &
+            " FROM " & database & "..RADICACIONES " &
+                " ORDER BY FECHA_INICIO_INCAPACIDAD DESC"
+                ds = cls.CrearDS(sql)
+            Else
+                sql = "SELECT TOP 300 * " &
             " FROM " & database & "..RADICACIONES " &
                 " WHERE NIT = '" & nit & "' ORDER BY FECHA_INICIO_INCAPACIDAD DESC"
-            ds = cls.CrearDS(sql)
+                ds = cls.CrearDS(sql)
+            End If
+
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen radicaciones registradas.")
             End If
@@ -114,8 +112,20 @@ Public Class ListadoIncapacidadesEmpresas
                 " WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             nit = ds.Tables(0).Rows(0)("NIT").ToString()
-            queryInicio = "SELECT TOP 200 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' "
-            queryInicioBase = "SELECT TOP 200 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' "
+            If nit = "2" Then
+                queryInicio = "SELECT TOP 200 * FROM " & database & "..RADICACIONES WHERE NIT  IN ('800070965','800226175','830054090','830501720','860007335','860013626','860079456','860501448','860502036','890300383','900164089','900716160','900780571','901040215','901043534','901196014','901489480','901521912','901528731') "
+            ElseIf nit = "1" Then
+                queryInicio = "SELECT TOP 200 * FROM " & database & "..RADICACIONES"
+            Else
+                queryInicio = "SELECT TOP 200 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' "
+            End If
+            If nit = "2" Then
+                queryInicioBase = "SELECT TOP 200 * FROM " & database & "..RADICACIONES WHERE  IN ('800070965','800226175','830054090','830501720','860007335','860013626','860079456','860501448','860502036','890300383','900164089','900716160','900780571','901040215','901043534','901196014','901489480','901521912','901528731') "
+            ElseIf nit = "1" Then
+                queryInicioBase = "SELECT TOP 200 * FROM " & database & "..RADICACIONES  "
+            Else
+                queryInicioBase = "SELECT TOP 200 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' "
+            End If
             queryFinalBase = " ORDER BY FECHA_INICIO_INCAPACIDAD DESC"
             If Me.txtBusNumRad.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "
@@ -129,7 +139,6 @@ Public Class ListadoIncapacidadesEmpresas
             If Me.txtBusFecFF.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " FECHA_RECEPCION = '" & Me.txtBusFecFF.Text.Trim() & "' "
             End If
-
             If queryInicio <> queryInicioBase Then
                 ds = cls.CrearDS(queryInicio & queryFinalBase)
                 If ds.Tables(0).Rows.Count = 0 Then
@@ -155,24 +164,18 @@ Public Class ListadoIncapacidadesEmpresas
                 Dim nit = DataBinder.Eval(e.Row.DataItem, "NIT").ToString()
                 Dim numeroIdent = DataBinder.Eval(e.Row.DataItem, "NUMERO_IDENTIFICACION").ToString()
                 Dim numeroRadicacion = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
-
                 Dim shareClient As New ShareClient(connectionStringAzure, shareName)
                 Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
                 Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
-
                 Dim btnUnirYDescargarPdfs As ImageButton = CType(e.Row.FindControl("UnirYDescargarPdfs"), ImageButton)
-
                 If btnUnirYDescargarPdfs IsNot Nothing Then
-
                     Try
                         btnUnirYDescargarPdfs.Visible = fileClient.Exists()
                     Catch ex As Exception
                         btnUnirYDescargarPdfs.Visible = False
                     End Try
                 End If
-
             Catch ex As Exception
-
             End Try
         End If
     End Sub
@@ -181,37 +184,29 @@ Public Class ListadoIncapacidadesEmpresas
             Dim nit As String = Request.QueryString("nit")
             Dim numeroIdent As String = Request.QueryString("numeroIdent")
             Dim numeroRadicacion As String = Request.QueryString("radicacion")
-
             If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroIdent) OrElse String.IsNullOrEmpty(numeroRadicacion) Then
                 Throw New Exception("Parámetros inválidos.")
             End If
-
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
-
             If fileClient.Exists() Then
                 Dim downloadResponse = fileClient.Download()
-
                 Response.Clear()
                 Response.ContentType = "application/pdf"
                 Response.AddHeader("Content-Disposition", $"inline; filename={numeroRadicacion}.pdf")
-
                 Using stream As IO.Stream = downloadResponse.Value.Content
                     stream.CopyTo(Response.OutputStream)
                 End Using
-
                 Response.Flush()
                 HttpContext.Current.ApplicationInstance.CompleteRequest()
             Else
                 Response.Write("<script>alert('El archivo PDF no se encontró.'); window.close();</script>")
             End If
-
         Catch ex As Exception
             Response.Write("<script>alert('Error al mostrar el PDF: " & ex.Message.Replace("'", "\'") & "'); window.close();</script>")
         End Try
     End Sub
-
     Protected Sub UnirYDescargarPdfs_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim boton As ImageButton = CType(sender, ImageButton)

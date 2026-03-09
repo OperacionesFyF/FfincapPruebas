@@ -419,6 +419,24 @@ Partial Public Class DetalleIncapacida
     Protected WithEvents txtDescripcion As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblEntidad.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblEntidad As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtEntidad.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtEntidad As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
     '''Control errorNit.
     '''</summary>
     '''<remarks>

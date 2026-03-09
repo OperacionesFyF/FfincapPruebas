@@ -89,6 +89,8 @@
     </script>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
+     <asp:Panel ID="pnlContenido" runat="server">
+
     <div class="cajaOpaca">
         <div class="fila-completa" id="titulo-caja">
             <h2 class="titulo-form">ARCHIVO DE CARGA DE RECURSOS HUMANOS</h2>
@@ -167,13 +169,17 @@
 
                 </td>
             </tr>
+               </table>
+    </div>
+              </asp:Panel>
 
+         <div class="cajaOpaca"> 
+         <table id="Table1"  runat="server" width="100%">
             <tr>
                 <td colspan="2">
                     <asp:Button ID="btnResultado" runat="server" Text="Resultado" CssClass="miBoton btnRegistrar" Visible="false"/>
                 </td>
             </tr>
-            <tr><td>&nbsp;</td></tr>
 
             <tr>
                 <td>
@@ -208,6 +214,10 @@
         </tr>
         </table>
     </div>
+
+
+
+
     <asp:Panel ID="pnlLoading" runat="server" CssClass="loadingPanel" Style="display:none;">
     <div class="loadingOverlay">
         <div class="spinner"></div>

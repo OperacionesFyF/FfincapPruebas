@@ -14,6 +14,15 @@ Option Explicit On
 Partial Public Class CargaRecursosHumanos
 
     '''<summary>
+    '''Control pnlContenido.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents pnlContenido As Global.System.Web.UI.WebControls.Panel
+
+    '''<summary>
     '''Control tblExcepcion.
     '''</summary>
     '''<remarks>
@@ -174,6 +183,15 @@ Partial Public Class CargaRecursosHumanos
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents btnCargar As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control Table1.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents Table1 As Global.System.Web.UI.HtmlControls.HtmlTable
 
     '''<summary>
     '''Control btnResultado.

@@ -4,6 +4,8 @@
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/forms.css"/>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
+     <asp:Panel ID="pnlContenido" runat="server">
+
     <table class="datagridListado" width="100%" >
         <tr width="50%">
             <td align="center">
@@ -108,6 +110,10 @@
         <tr>
             <td>&nbsp;</td>
         </tr>
+         </table>
+            </asp:Panel>
+
+          <table class="datagridListado" width="100%" >
         <tr>
             <td colspan="6">
                 <asp:Image ID="imgError" runat="server" ImageUrl="~/Imagenes/error.jpg" Height="25px" Visible="false" />

@@ -649,6 +649,69 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.CargaCartera._imgError">
+<summary>
+Control imgError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargaCartera._lblError">
+<summary>
+Control lblError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargaCartera._imgAdvertencia">
+<summary>
+Control imgAdvertencia.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargaCartera._lblAdvertencia">
+<summary>
+Control lblAdvertencia.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargaCartera._imgExito">
+<summary>
+Control imgExito.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargaCartera._lblExito">
+<summary>
+Control lblExito.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargaCartera._pnlContenido">
+<summary>
+Control pnlContenido.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.CargaCartera._tblExcepcion">
 <summary>
 Control tblExcepcion.
@@ -775,7 +838,16 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CargaCartera._imgError">
+<member name="F:Ffincap.CargaCartera._pnlLoading">
+<summary>
+Control pnlLoading.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargaCastigada._imgError">
 <summary>
 Control imgError.
 </summary>
@@ -784,7 +856,7 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CargaCartera._lblError">
+<member name="F:Ffincap.CargaCastigada._lblError">
 <summary>
 Control lblError.
 </summary>
@@ -793,7 +865,7 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CargaCartera._imgAdvertencia">
+<member name="F:Ffincap.CargaCastigada._imgAdvertencia">
 <summary>
 Control imgAdvertencia.
 </summary>
@@ -802,7 +874,7 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CargaCartera._lblAdvertencia">
+<member name="F:Ffincap.CargaCastigada._lblAdvertencia">
 <summary>
 Control lblAdvertencia.
 </summary>
@@ -811,7 +883,7 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CargaCartera._imgExito">
+<member name="F:Ffincap.CargaCastigada._imgExito">
 <summary>
 Control imgExito.
 </summary>
@@ -820,7 +892,7 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CargaCartera._lblExito">
+<member name="F:Ffincap.CargaCastigada._lblExito">
 <summary>
 Control lblExito.
 </summary>
@@ -829,9 +901,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CargaCartera._pnlLoading">
+<member name="F:Ffincap.CargaCastigada._pnlContenido">
 <summary>
-Control pnlLoading.
+Control pnlContenido.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -967,60 +1039,6 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.CargaCastigada._btnResultado">
 <summary>
 Control btnResultado.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargaCastigada._imgError">
-<summary>
-Control imgError.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargaCastigada._lblError">
-<summary>
-Control lblError.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargaCastigada._imgAdvertencia">
-<summary>
-Control imgAdvertencia.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargaCastigada._lblAdvertencia">
-<summary>
-Control lblAdvertencia.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargaCastigada._imgExito">
-<summary>
-Control imgExito.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargaCastigada._lblExito">
-<summary>
-Control lblExito.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -1228,6 +1246,15 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.CargaCastigadaFaltante._pnlLoading">
 <summary>
 Control pnlLoading.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargaContabilidad._pnlContenido">
+<summary>
+Control pnlContenido.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -1864,6 +1891,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.CargaRecursosHumanos._pnlContenido">
+<summary>
+Control pnlContenido.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.CargaRecursosHumanos._tblExcepcion">
 <summary>
 Control tblExcepcion.
@@ -2020,6 +2056,15 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.CargaRecursosHumanos._btnCargar">
 <summary>
 Control btnCargar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargaRecursosHumanos._Table1">
+<summary>
+Control Table1.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -6619,6 +6664,24 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.DetalleIncapacida._txtDescripcion">
 <summary>
 Control txtDescripcion.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DetalleIncapacida._lblEntidad">
+<summary>
+Control lblEntidad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DetalleIncapacida._txtEntidad">
+<summary>
+Control txtEntidad.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -12403,6 +12466,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ListadoHistoricoHusi._pnlContenido">
+<summary>
+Control pnlContenido.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ListadoHistoricoHusi._txtBusNumRad">
 <summary>
 Control txtBusNumRad.
@@ -14178,6 +14250,15 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.ListadoRechazos._lblExito">
 <summary>
 Control lblExito.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoRecursosHumanos._pnlContenido">
+<summary>
+Control pnlContenido.
 </summary>
 <remarks>
 Campo generado automáticamente.

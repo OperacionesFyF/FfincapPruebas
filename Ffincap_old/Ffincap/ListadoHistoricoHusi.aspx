@@ -233,6 +233,7 @@ label {
 	</style>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
+    <asp:Panel ID="pnlContenido" runat="server">
     <div class="container mt-4">
         <!-- Tabs de navegación -->
         <ul class="nav nav-tabs" id="filtrosTabs" role="tablist">
@@ -489,7 +490,7 @@ label {
                           </div>
                        </div>
                         <!-- Labels de resultados -->
-
+                </asp:Panel>
             <table style="width:90%; margin-top:10px; margin-left:auto; margin-right:auto;">
                     <tr>
                         <td colspan="6">
@@ -572,6 +573,7 @@ label {
         CssClass="btn-exportar"
         Visible="false" />
 </div>
+
         <!-- Campo oculto para saber qué tab está activo -->
     <input type="hidden" id="activeTab" name="activeTab" value="general" />
     <!-- Script para actualizar el tab activo -->
