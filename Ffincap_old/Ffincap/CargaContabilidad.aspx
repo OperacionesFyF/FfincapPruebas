@@ -65,124 +65,111 @@
     </script>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
-   <asp:Panel ID="pnlContenido" runat="server">
-
-    <div class="cajaOpaca">
-        <div class="fila-completa" id="titulo-caja">
-            <h2 class="titulo-form">ARCHIVO DE CARGA DE CONTABILIDAD</h2>
-        </div> 
-            </div>  
-        </asp:Panel>
-       <div class="cajaOpaca">
-        <table id="tblExcepcion"  runat="server" width="100%">
-            <tr>
-                <td>&nbsp;</td>
-            </tr>
-            <tr>
-                <td class="primeraColumna">
-                    <asp:Label ID="lblAfp" runat="server" Text="Archivo a cargar: *" CssClass="fijoLabel"/>
-                </td>
-                <td>
-                    <asp:FileUpload ID="FileUploader" runat="server" CssClass="textBoxDatosIngreso" Width="98%" onchange="validarArchivo()" />
-                </td>
-            </tr>
-            <tr>
-                <td class="primeraColumna">
-                </td>
-                <td>
-                    <asp:Label Id="errorArchIncor" runat="server" CssClass="mensajeError" ClientIDMode="Static" Text="Solo permite archivos Excel (.csv)" style="display: none;" />
-                    <asp:Label Id="errorArchFalta" runat="server" CssClass="mensajeError" ClientIDMode="Static" Text="El archivo excel es obligatorio" style="display: none;" />
-                </td>
-            </tr>
-            <tr>
-                <td class="primeraColumna">
-                   <asp:Label ID="lblTotalLeidas" runat="server" Text="Total leidos:" CssClass="fijoLabel" Visible="false" />
-                </td>
-                <td>
-                    <asp:TextBox ID="txtTotalLeidas" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
-                </td>
-            </tr>
-            <tr>
-                <td class="primeraColumna">
-                   <asp:Label ID="lblNumCargaExitosa" runat="server" Text="Cargados exitosamente:" CssClass="fijoLabel" Visible="false" />
-                </td>
-                <td>
-                    <asp:TextBox ID="txtNumCargaExitosa" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
-                </td>
-            </tr>
-            <tr>
-                <td class="primeraColumna">
-                   <asp:Label ID="lblNumCargaError" runat="server" Text="No cargados:" CssClass="fijoLabel" Visible="false" />
-                </td>
-                <td>
-                    <asp:TextBox ID="txtNumCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
-                </td>
-            </tr>
-            <tr>
-                <td class="primeraColumna">
-                   <asp:Label ID="lblNumRadCargaError" runat="server" Text="Registros no Encontrados:" CssClass="fijoLabel" Visible="false" />
-                </td>
-                <td>
-                    <asp:TextBox ID="txtNumRadCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
-                </td>
-            </tr>
-
-            <tr>
-                <td>&nbsp;</td>
-            </tr>
-            <tr>
-                <td colspan="2">
-                    <asp:Button ID="btnCargar" runat="server" Text="Cargar" CssClass="miBoton btnRegistrar" OnClientClick="return validarArchivo();" />
-                </td>
-            </tr>
-            <tr>
-                <td colspan="2">
-                    <asp:Button ID="btnResultado" runat="server" Text="Resultado" CssClass="miBoton btnRegistrar" Visible="false"/>
-                </td>
-            </tr>
-            <tr>
-                <td>&nbsp;</td>
-            </tr>
-            <tr>
-                <td>
-                    <asp:Image ID="imgError" runat="server" ImageUrl="~/Imagenes/error.jpg" CssClass="errorImg" Visible="false"/>
-                </td>
-                <td>
-                    <asp:Label ID="lblError" runat="server" CssClass="errorModificado" Visible="false"/>
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <asp:Image ID="imgAdvertencia" runat="server" ImageUrl="~/Imagenes/advertencia.jpg" CssClass="errorImg" Visible="false" />
-                </td>
-                <td>
-                    <asp:Label ID="lblAdvertencia" runat="server" CssClass="advertenciaModificado" Visible="false" />
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <asp:Image ID="imgExito" runat="server" ImageUrl="~/Imagenes/exito.png" CssClass="errorImg" Visible="false" />
-                </td>
-                <td>
-                    <asp:Label ID="lblExito" runat="server" CssClass="exitoModificado" Visible="false" />
-                </td>
-            </tr>
-              <tr>           
-    <td colspan="2">
-            <div style="text-align: center;">
-                <asp:Button ID="btnDescargarExcel" runat="server" Text="Descargar Excel" CssClass="miBoton btnRegistrar" OnClick="btnDescargarExcel_Click" Visible="false" />
+    <table style="width:90%; margin-top:10px; margin-left:auto; margin-right:auto;">
+        <tr>
+            <td>
+                <asp:Image ID="imgError" runat="server" ImageUrl="~/Imagenes/error.jpg" CssClass="errorImg" Visible="false"/>
+                <asp:Label ID="lblError" runat="server" CssClass="errorModificado" Visible="false"/>
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <asp:Image ID="imgAdvertencia" runat="server" ImageUrl="~/Imagenes/advertencia.jpg" CssClass="errorImg" Visible="false" />
+                <asp:Label ID="lblAdvertencia" runat="server" CssClass="advertenciaModificado" Visible="false" />
+            </td>
+        </tr>
+        <tr>
+            <td>
+                <asp:Image ID="imgExito" runat="server" ImageUrl="~/Imagenes/exito.png" CssClass="errorImg" Visible="false" />
+                <asp:Label ID="lblExito" runat="server" CssClass="exitoModificado" Visible="false" />
+            </td>
+        </tr>
+    </table>
+    <asp:Panel ID="pnlContenido" runat="server">
+        <div class="cajaOpaca">
+            <div class="fila-completa" id="titulo-caja">
+                <h2 class="titulo-form">ARCHIVO DE CARGA DE CONTABILIDAD</h2>
             </div>
-     </td>
-</tr>
-        </table>
-    </div>
+            <table id="tblExcepcion" runat="server" width="100%">
+                <tr><td>&nbsp;</td></tr>
+                <tr>
+                    <td class="primeraColumna">
+                        <asp:Label ID="lblAfp" runat="server" Text="Archivo a cargar: *" CssClass="fijoLabel"/>
+                    </td>
+                    <td>
+                        <asp:FileUpload ID="FileUploader" runat="server" CssClass="textBoxDatosIngreso" Width="98%" onchange="validarArchivo()" />
+                    </td>
+                </tr>
+                <tr>
+                    <td class="primeraColumna"></td>
+                    <td>
+                        <asp:Label Id="errorArchIncor" runat="server" CssClass="mensajeError" ClientIDMode="Static" Text="Solo permite archivos Excel (.csv)" style="display: none;" />
+                        <asp:Label Id="errorArchFalta" runat="server" CssClass="mensajeError" ClientIDMode="Static" Text="El archivo excel es obligatorio" style="display: none;" />
+                    </td>
+                </tr>
+                <tr>
+                    <td class="primeraColumna">
+                        <asp:Label ID="lblTotalLeidas" runat="server" Text="Total leidos:" CssClass="fijoLabel" Visible="false" />
+                    </td>
+                    <td>
+                        <asp:TextBox ID="txtTotalLeidas" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
+                    </td>
+                </tr>
+                <tr>
+                    <td class="primeraColumna">
+                        <asp:Label ID="lblNumCargaExitosa" runat="server" Text="Cargados exitosamente:" CssClass="fijoLabel" Visible="false" />
+                    </td>
+                    <td>
+                        <asp:TextBox ID="txtNumCargaExitosa" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
+                    </td>
+                </tr>
+                <tr>
+                    <td class="primeraColumna">
+                        <asp:Label ID="lblNumCargaError" runat="server" Text="No cargados:" CssClass="fijoLabel" Visible="false" />
+                    </td>
+                    <td>
+                        <asp:TextBox ID="txtNumCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
+                    </td>
+                </tr>
+                <tr>
+                    <td class="primeraColumna">
+                        <asp:Label ID="lblNumRadCargaError" runat="server" Text="Registros no Encontrados:" CssClass="fijoLabel" Visible="false" />
+                    </td>
+                    <td>
+                        <asp:TextBox ID="txtNumRadCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
+                    </td>
+                </tr>
+                <tr><td>&nbsp;</td></tr>
+                <tr>
+                    <td colspan="2" style="text-align:center;">
+                        <asp:Button ID="btnCargar" runat="server" Text="Cargar" CssClass="miBoton btnRegistrar" 
+                            OnClientClick="if (validarArchivo()) { mostrarCarga(); return true; } else { return false; }" />
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">
+                        <asp:Button ID="btnResultado" runat="server" Text="Resultado" CssClass="miBoton btnRegistrar" Visible="false"/>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2">
+                        <div style="text-align: center;">
+                            <asp:Button ID="btnDescargarExcel" runat="server" Text="Descargar Excel" 
+                                CssClass="miBoton btnRegistrar" OnClick="btnDescargarExcel_Click" Visible="false" />
+                        </div>
+                    </td>
+                </tr>
+                <tr><td>&nbsp;</td></tr>
+            </table>
+        </div>
+
         <asp:Panel ID="pnlLoading" runat="server" CssClass="loadingPanel" Style="display:none;">
-    <div class="loadingOverlay">
-        <div class="spinner"></div>
-        <p>Cargando, por favor espere...</p>
-    </div>
+            <div class="loadingOverlay">
+                <div class="spinner"></div>
+                <p>Cargando, por favor espere...</p>
+            </div>
+        </asp:Panel>
 
+    </asp:Panel>
 
-</asp:Panel>
 </asp:Content>
-

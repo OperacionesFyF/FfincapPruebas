@@ -21,9 +21,10 @@ Public Class CargaContabilidad
             inicializarExito()
             If Session("empresa") Is Nothing OrElse Session("empresa").ToString() <> "9" Then
                 pnlContenido.Visible = False
-                reportarAdvertencia("?? MÓDULO NO CONTRATADO — Esta funcionalidad no está disponible para su empresa. Para más información, contacte al administrador del sistema.")
+                reportarAdvertencia(" MÓDULO NO CONTRATADO — Esta funcionalidad no está disponible para su empresa. Para más información, contacte al administrador del sistema.")
                 Return
             End If
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

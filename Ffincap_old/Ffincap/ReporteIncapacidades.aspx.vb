@@ -24,48 +24,43 @@ Public Class ReporteIncapacidades
         Try
             Dim codemp As String = Session("empresa")?.ToString()
             Dim Email As String = Session("Email")
-            Dim sql As String
             Dim nit As String = ""
             Dim codempU As String = ""
 
-            sql = "SELECT NIT FROM " & database & "..empresas WHERE CODEMP = '" & codemp & "'"
+            ' Obtener NIT de la empresa activa
+            sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & codemp & "'"
             Dim dsNIT As DataSet = cls.CrearDS(sql)
-
             If dsNIT IsNot Nothing AndAlso dsNIT.Tables.Count > 0 AndAlso dsNIT.Tables(0).Rows.Count > 0 Then
-                nit = dsNIT.Tables(0).Rows(0)("NIT").ToString()
+                nit = dsNIT.Tables(0).Rows(0)("NIT").ToString().Trim()
             End If
 
+            ' Obtener CODEMP del usuario logueado
             sql = "SELECT CODEMP FROM " & database & "..USUARIOS WHERE EMAIL = '" & Email & "'"
             Dim dsUsuario As DataSet = cls.CrearDS(sql)
             If dsUsuario IsNot Nothing AndAlso dsUsuario.Tables.Count > 0 AndAlso dsUsuario.Tables(0).Rows.Count > 0 Then
-                codempU = dsUsuario.Tables(0).Rows(0)("CODEMP").ToString()
+                codempU = dsUsuario.Tables(0).Rows(0)("CODEMP").ToString().Trim()
             End If
 
-
-            Dim esNitFundacion As Boolean = (nit = "99" OrElse nit = "1")
-            Dim esFundacion As Boolean = esNitFundacion AndAlso codempU = "10"
+            Dim esFundacion As Boolean = (nit = "99" OrElse nit = "2")
             Dim esHusi As Boolean = (codempU = "7")
 
             Dim codempresaFinal As String = ""
-            If esNitFundacion AndAlso esFundacion AndAlso Not esHusi Then
-                codempresaFinal = "10"
-            ElseIf esNitFundacion AndAlso Not esFundacion AndAlso Not esHusi Then
+            If esFundacion Then
+                codempresaFinal = ""
+            ElseIf nit = "1" Then
                 codempresaFinal = ""
             Else
                 codempresaFinal = nit
             End If
-
-
-            Session("ReportePath") = "/FFincap/InformeIncap"
-
             Dim parametros As New Dictionary(Of String, Object)
             parametros("FI") = txtFechaInicial.Text.Trim()
             parametros("FF") = txtFechaFinal.Text.Trim()
             parametros("NUMEROIDENTIFICACION") = txtNumeroIdentificacion.Text.Trim()
-            parametros("Fundacion") = If(esFundacion, "True", "no")
+            parametros("Fundacion") = If(esFundacion, "True", "False")
             parametros("husi") = If(esHusi, "yes", "no")
             parametros("CODEMPRESA") = codempresaFinal
 
+            Session("ReportePath") = "/FFincap/InformeIncap"
             Session("ParametrosReporte") = parametros
 
             Response.Redirect("~/frmReporte.aspx", False)
