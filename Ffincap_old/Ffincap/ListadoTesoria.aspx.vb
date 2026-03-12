@@ -445,14 +445,12 @@ Public Class ListadoTesoria
                     reportarError("No se encontró el NIT de la empresa seleccionada")
                     Return
                 End If
-
                 ' ── Valida que la fecha si sea una fecha valida─────────────────────
                 Dim fechaPago As DateTime
                 If Not DateTime.TryParse(txtFechaPago.Text.Trim(), fechaPago) Then
                     reportarError("La Fecha de Pago no es válida")
                     Return
                 End If
-
                 ' ── el valor debe ser un numero vali─────────────────────────────────
                 Dim valorPagado As Decimal
                 Dim valorTexto As String = If(ddlValor.Visible, ddlValor.SelectedValue, txtValor.Text).Trim()
@@ -460,7 +458,6 @@ Public Class ListadoTesoria
                     reportarError("El Valor Pagado debe ser un número válido")
                     Return
                 End If
-
                 ' ── valida que se selecciono la entidad de la lista ya sea eps o arl ──
                 Dim entidad As String
                 If Not String.IsNullOrEmpty(ddlARL.SelectedValue) Then
@@ -468,34 +465,28 @@ Public Class ListadoTesoria
                 Else
                     entidad = ddlEPS.SelectedValue.Trim().ToUpper()
                 End If
-
                 ' ── se debe seleccionar un recibo de la lista  ───────────────────────
                 Dim reciboCaja As String = ddlRecibocaja.SelectedValue.Trim()
                 If String.IsNullOrEmpty(reciboCaja) Then
                     reportarError("Debe seleccionar un Recibo de Caja")
                     Return
                 End If
-
                 ' ── para cuando es husi se hacer caso especial por se sigue otro proceso ───
                 If nit.ToString().Trim() = "860015536" Then
                     ActualizarNumCompagParaNit860015536(con, nit, entidad, reciboCaja, fechaPago, valorPagado)
                 End If
-
                 ' ── se tiene que obtner el idperfil por que solo el 1 y 8 pueden aceptar ───────
                 Dim idPerfil As Integer = 0
                 Dim cmdPerfil As New SqlCommand("SELECT IDPERFIL FROM USUARIOS WHERE EMAIL = @Email", con)
                 cmdPerfil.Parameters.AddWithValue("@Email", Session("Email").ToString())
                 Dim objPerfil As Object = cmdPerfil.ExecuteScalar()
                 If objPerfil IsNot Nothing Then idPerfil = Convert.ToInt32(objPerfil)
-
                 Dim totalComprobante As Decimal = ObtenerSumaHispagos(con, reciboCaja, nit, entidad, Nothing)
                 Dim totalYaProcesadas As Decimal = ObtenerSumaHispagos(con, reciboCaja, nit, entidad, New String() {"7", "11"})
                 Dim totalEn14 As Decimal = ObtenerSumaHispagos(con, reciboCaja, nit, entidad, New String() {"14"})
                 Dim diferencia As Decimal = valorPagado - totalComprobante
-
                 Dim esSegundoPasoParcial As Boolean =
                 totalYaProcesadas > 0 AndAlso totalEn14 > 0 AndAlso valorPagado = totalEn14
-
                 If esSegundoPasoParcial Then
                     Dim sqlExiste As String =
                     "SELECT COUNT(1) FROM TESORERIA " &
@@ -512,7 +503,6 @@ Public Class ListadoTesoria
                     reportarExito($"Segundo pago procesado. {totalEn14:N2} restantes actualizadas correctamente.")
                     Return
                 End If
-
                 ' ── SIN DIFERENCIA: flujo normal ──────────────────────────────────
                 If diferencia = 0 Then
                     InsertarTesoreria(con, reciboCaja, nit, fechaPago, entidad, valorPagado)
@@ -520,12 +510,10 @@ Public Class ListadoTesoria
                     MostrarResultadosValidacion(reciboCaja, valorPagado, totalComprobante, 0)
                     Return
                 End If
-
                 Dim listaEn14 As List(Of DetalleIncapacidad) = ObtenerDetalleEn14(con, reciboCaja, nit, entidad)
                 ' ── Buscar combinación EXACTA con backtracking ───────────────────────────
                 Dim indicesExactos As New HashSet(Of Integer)
                 Dim hayExacto As Boolean = BuscarSubsetSumExacto(listaEn14, valorPagado, indicesExactos)
-
                 If Not hayExacto Then
                     ' No existe combinación exacta — marcar todas en rojo y mostrar modal bloqueado
                     For Each item In listaEn14
@@ -577,8 +565,6 @@ Public Class ListadoTesoria
                             Session("usuario").ToString(), "GuardarCaja-PerfilAdmin", Nothing)
                         End If
                     Next
-
-
                     Dim cantActualizadas As Integer = listaEn14.Where(Function(x) x.Pasa).ToList().Count
                     Dim cantPendientes As Integer = listaEn14.Where(Function(x) Not x.Pasa).ToList().Count
                     reportarAdvertencia($"Guardado con diferencia confirmada. " &
@@ -641,7 +627,6 @@ Public Class ListadoTesoria
         Public Property NuevoEstado As String
         Public Property Motivo As String
     End Class
-
     Private Function ObtenerSumaHispagos(con As SqlConnection, reciboCaja As String,
                                      nit As Object, entidad As String,
                                      estados As String()) As Decimal
@@ -661,7 +646,6 @@ Public Class ListadoTesoria
         cmd.Parameters.AddWithValue("@Entidad", entidad)
         Return Convert.ToDecimal(cmd.ExecuteScalar())
     End Function
-
     Private Function ObtenerDetalleEn14(con As SqlConnection, reciboCaja As String,
                                      nit As Object, entidad As String) As List(Of DetalleIncapacidad)
         Dim lista As New List(Of DetalleIncapacidad)
@@ -687,7 +671,6 @@ Public Class ListadoTesoria
         reader.Close()
         Return lista
     End Function
-
     Private Sub InsertarTesoreria(con As SqlConnection, reciboCaja As String,
                                nit As Object, fechaPago As DateTime,
                                entidad As String, valorPagado As Decimal)
@@ -702,7 +685,6 @@ Public Class ListadoTesoria
         cmd.Parameters.AddWithValue("@VP", valorPagado)
         cmd.ExecuteNonQuery()
     End Sub
-
     Private Function ConstruirJsonModal(reciboCaja As String, valorDigitado As Decimal,
                                      totalComprobante As Decimal, diferencia As Decimal,
                                      detalle As List(Of DetalleIncapacidad)) As String
@@ -733,7 +715,6 @@ Public Class ListadoTesoria
                                                      soloEstado14 As Boolean)
         Try
             Dim filtroEstado As String = If(soloEstado14, "AND R.ESTADO_INCAPACIDAD = '14'", "AND R.ESTADO_INCAPACIDAD = '14'")
-
             Dim sqlSelect As String =
             "SELECT R.NO_RADICACION, RT.VALAPR, R.VALINC " &
             "FROM HISPAGOS RT " &
@@ -742,12 +723,10 @@ Public Class ListadoTesoria
             "AND R.NIT = @Nit " &
             "AND R.ESTADO_INCAPACIDAD = '14' " &
             "AND RT.OBSERV LIKE '%' + @Entidad + '%'"
-
             Dim cmdSelect As New SqlCommand(sqlSelect, con)
             cmdSelect.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
             cmdSelect.Parameters.AddWithValue("@Nit", nit)
             cmdSelect.Parameters.AddWithValue("@Entidad", entidad)
-
             Dim incapacidadesActualizar As New List(Of Tuple(Of String, String))
             Dim reader As SqlDataReader = cmdSelect.ExecuteReader()
             While reader.Read()
@@ -759,7 +738,6 @@ Public Class ListadoTesoria
                 incapacidadesActualizar.Add(New Tuple(Of String, String)(numIncap, nuevoEstado))
             End While
             reader.Close()
-
             For Each item In incapacidadesActualizar
                 Dim sqlUpdate As String =
                 "UPDATE RADICACIONES SET ESTADO_INCAPACIDAD = @NuevoEstado WHERE NO_RADICACION = @NumIncap"
@@ -790,14 +768,12 @@ Public Class ListadoTesoria
             "AND R.ESTADO_INCAPACIDAD = '14' " &
             "GROUP BY FECPAG " &
             "HAVING SUM(CAST(RT.VALAPR AS DECIMAL(18,2))) = @ValorPagado"
-
             Dim cmdBuscarFecha As New SqlCommand(sqlBuscarFechaConSuma, con)
             cmdBuscarFecha.Parameters.AddWithValue("@Nit", nit)
             cmdBuscarFecha.Parameters.AddWithValue("@Entidad", entidad)
             cmdBuscarFecha.Parameters.AddWithValue("@FechaPago", fechaPago)
             cmdBuscarFecha.Parameters.AddWithValue("@ValorPagado", valorPagado)
             Dim fechaEncontrada As Object = cmdBuscarFecha.ExecuteScalar()
-
             ' Paso 2: Si no hay suma por fecha, intentar match por registro individual exacto
             ' Esto maneja el caso donde cada recibo corresponde a UN solo NUMRAD
             If fechaEncontrada Is Nothing Then
@@ -812,13 +788,11 @@ Public Class ListadoTesoria
                 "AND R.ESTADO_INCAPACIDAD = '14' " &
                 "AND CAST(RT.VALAPR AS DECIMAL(18,2)) = @ValorPagado " &
                 "ORDER BY ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) ASC"
-
                 Dim cmdIndividual As New SqlCommand(sqlBuscarIndividual, con)
                 cmdIndividual.Parameters.AddWithValue("@Nit", nit)
                 cmdIndividual.Parameters.AddWithValue("@Entidad", entidad)
                 cmdIndividual.Parameters.AddWithValue("@FechaPago", fechaPago)
                 cmdIndividual.Parameters.AddWithValue("@ValorPagado", valorPagado)
-
                 Dim readerInd As SqlDataReader = cmdIndividual.ExecuteReader()
                 Dim numradIndividual As String = Nothing
                 If readerInd.Read() Then
@@ -826,17 +800,14 @@ Public Class ListadoTesoria
                     fechaEncontrada = readerInd("FECPAG")
                 End If
                 readerInd.Close()
-
                 If numradIndividual Is Nothing Then
                     reportarAdvertencia($"No se encontró ningún registro con valor exacto ${valorPagado:N2} (rango ±3 días desde {fechaPago:dd/MM/yyyy})")
                     Return
                 End If
-
                 ' Actualizar solo ese NUMRAD específico
                 AsignarReciboCajaANumrad(con, reciboCaja, numradIndividual, valorPagado, nit, entidad, fechaEncontrada)
                 Return
             End If
-
             ' Paso 3: Hay fecha con suma exacta — buscar todos los NUMRAD de esa fecha
             Dim sqlBuscarIncapacidades As String =
             "SELECT RT.NUMRAD " &
@@ -857,16 +828,13 @@ Public Class ListadoTesoria
                 numradsCoincidentes.Add(readerFecha("NUMRAD").ToString())
             End While
             readerFecha.Close()
-
             If numradsCoincidentes.Count = 0 Then
                 reportarAdvertencia($"No se encontraron registros para actualizar en la fecha {CDate(fechaEncontrada):dd/MM/yyyy}")
                 Return
             End If
-
             For Each numrad As String In numradsCoincidentes
                 AsignarReciboCajaANumrad(con, reciboCaja, numrad, valorPagado, nit, entidad, fechaEncontrada)
             Next
-
         Catch ex As Exception
             reportarError("Error al actualizar NUMCOMPAG para NIT 860015536: " & ex.Message)
         End Try

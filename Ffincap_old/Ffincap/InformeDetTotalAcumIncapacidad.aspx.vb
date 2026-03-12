@@ -31,21 +31,19 @@
 #Region "Acciones objetos"
 
     Protected Sub btnBuscar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBuscar.Click
-
-        Dim url As String = ""
-        'Dim vl_sTipoProcesos As String
-
         Try
-            ' Redireccionar al reporte    'INT% = ruta del servidor 
-            'url = "~/frmReporte.aspx?path=%2fINT%2fInformeDiario"
-            url = "~/frmReporte.aspx?path=%2fFFincap%2fReporteDetalleAcumuladoIncapacidad"
-            url = url & "**Empresa=" & Session("Empresa")
-            url = url & "**cedula=" & Me.txtCedula.Text.Trim.ToUpper
-            url = url & "**FechaInicial=" & Me.txtFechaInicial.Text.Trim.ToUpper
-            url = url & "**FechaFinal=" & Me.txtFechaFinal.Text.Trim.ToUpper
-            url = url & "*N"
-            Response.Redirect(url, False)
+            ' Cargar parámetros en Session (igual que los otros reportes)
+            Dim parametros As New Dictionary(Of String, Object)
+            parametros("Empresa") = Session("Empresa")
+            parametros("cedula") = Me.txtCedula.Text.Trim.ToUpper
+            parametros("FechaInicial") = Me.txtFechaInicial.Text.Trim.ToUpper
+            parametros("FechaFinal") = Me.txtFechaFinal.Text.Trim.ToUpper
 
+            Session("ReportePath") = "/FFincap/ReporteDetalleAcumuladoIncapacidad"
+            Session("ParametrosReporte") = parametros
+            Session("titulo") = "Detalle Acumulado Incapacidad"
+
+            Response.Redirect("~/frmReporte.aspx", False)
 
         Catch ex As Exception
             reportarError(ex.Message)

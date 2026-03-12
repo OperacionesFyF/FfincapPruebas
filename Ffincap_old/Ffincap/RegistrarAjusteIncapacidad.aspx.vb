@@ -113,7 +113,7 @@
                 Me.btnRegresar.Visible = True
             ElseIf estadoIncap = "7" Or estadoIncap = "11" Then
                 sql = "SELECT NUMDIAREC, VALAPR, OBSERV, FECCOB, NUMCOMPAG, FECPAG, NUMAUTPAG " &
-      "FROM " & database & "..HISPAGOS WHERE IDPAGO = '" & numIdPago & "' AND NUMRAD = '" & numRadicado & "'"
+                           "FROM " & database & "..HISPAGOS WHERE IDPAGO = '" & numIdPago & "' AND NUMRAD = '" & numRadicado & "'"
                 ds = cls.CrearDS(sql)
                 Dim observInicial, feccobInicial, numcompagInicial, fecpagInicial, numautpagInicial As String
 

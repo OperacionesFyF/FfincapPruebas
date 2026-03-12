@@ -365,7 +365,6 @@ Public Class CargarPagos
                     noComprobantePago = iniciales & fechaFormateada
                 End If
             End If
-
             Return New With {
                     .NIT = nit,
                     .NumeroIdentificacion = numId,

@@ -840,6 +840,7 @@ Public Class GestionarFormWeb
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub RegistrarLog(mensaje As String, nivel As String, usuario As String, proceso As String, identificador As String)
         Try
             Dim sqlLog As String =

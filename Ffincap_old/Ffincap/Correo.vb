@@ -595,7 +595,7 @@ Public Class Correo
                 Dim mensajeJefe As New MailMessage(correoHusi, correoJefe)
                 mensajeJefe.Subject = asuntoJefe
                 mensajeJefe.Body = mensajePrimeroJefe
-                mensajeJefe.IsBodyHtml = True ' Permite HTML
+                mensajeJefe.IsBodyHtml = True
                 clienteSmtp.Send(mensajeJefe)
 
                 Dim mensajeEmpleado As New MailMessage(correoHusi, correoDestinatario) With {

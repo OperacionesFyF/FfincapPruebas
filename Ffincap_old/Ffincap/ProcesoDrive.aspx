@@ -197,7 +197,7 @@
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <div class="SegundaCajaOpaca" style="width: 750px; margin: 0 auto;">
         <div class="fila-completa" id="titulo-caja">
-            <h2 class="titulo-form">&nbsp;GESTIONAR LAS INCAPACIDADES DEL FORMULARIO</h2>
+            <h2 class="titulo-form">&nbsp;GESTIONAR LAS INCAPACIDADES </h2>
         </div>
        <table id="tblExcepcion" runat="server" width="100%">
             <tr>
@@ -249,4 +249,256 @@
             </tr>
         </table>
     </div>
+    <br /><br />
+    <!-- GridView -->
+       <div style="text-align: center;">
+        <div class="scroll-container">
+            <asp:GridView ID="GridView1" runat="server"
+                AutoGenerateColumns="False"
+                CssClass="Grilla"
+                PageSize="40"
+                AllowPaging="True"
+                OnPageIndexChanging="GridView1_PageIndexChanging"
+                GridLines="None"
+                ShowFooter="True"
+                DataKeyNames="ESTADO_CARGA,NO_RADICACION,NIT,NUMERO_IDENTIFICACION">
+                <Columns>
+                    <asp:TemplateField HeaderText="ESTADO">
+                        <ItemTemplate>
+                            <%# Eval("ESTADO_CARGA") %>
+                        </ItemTemplate>
+                        <FooterTemplate>
+                            <asp:TextBox ID="txtESTADOCARGAFooter" runat="server" CssClass="editable" />
+                        </FooterTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="NO.RADICACION">
+                        <ItemTemplate>
+                            <%# Eval("NO_RADICACION") %>
+                        </ItemTemplate>
+                        <FooterTemplate>
+                            <asp:TextBox ID="txtNUMRADICACIONWEBFooter" runat="server" CssClass="editable" />
+                        </FooterTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="NIT">
+                        <ItemTemplate>
+                            <%# Eval("NIT") %>
+                        </ItemTemplate>
+                        <FooterTemplate>
+                            <asp:TextBox ID="txtNITFooter" runat="server" CssClass="editable" />
+                        </FooterTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="CEDULA">
+                        <ItemTemplate>
+                            <%# Eval("NUMERO_IDENTIFICACION") %>
+                        </ItemTemplate>
+                        <FooterTemplate>
+                            <asp:TextBox ID="txtNumeroIdentificacionFooter" runat="server" CssClass="editable" />
+                        </FooterTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="FECHA SISTEMA">
+                        <ItemTemplate>
+                            <%# Eval("FECRECEMP", "{0:yyyy-MM-dd}") %>
+                        </ItemTemplate>
+                        <FooterTemplate>
+                            <asp:TextBox ID="txtFechaRecepFooter" runat="server" CssClass="editable" />
+                        </FooterTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="FEC.INICIO">
+                        <ItemTemplate>
+                            <%# Eval("FECHA_INICIO_INCAPACIDAD", "{0:yyyy-MM-dd}") %>
+                        </ItemTemplate>
+                        <FooterTemplate>
+                            <asp:TextBox ID="txtFechaIniFooter" runat="server" CssClass="editable" />
+                        </FooterTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="FEC.FIN">
+                        <ItemTemplate>
+                            <%# Eval("FECHA_FIN_INCAPACIDAD", "{0:yyyy-MM-dd}") %>
+                        </ItemTemplate>
+                        <FooterTemplate>
+                            <asp:TextBox ID="txtFechaFinFooter" runat="server" CssClass="editable" />
+                        </FooterTemplate>
+                    </asp:TemplateField>
+                        <asp:TemplateField HeaderText="DIAS" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                        <ItemTemplate>
+                            <%# Eval("DIAS_INCAPACIDAD") %>
+                        </ItemTemplate>
+                        <FooterTemplate>
+                            <asp:TextBox ID="txtDiasIncapFooter" runat="server" CssClass="editable" />
+                        </FooterTemplate>
+                    </asp:TemplateField>
+                   
+                   <asp:TemplateField HeaderText="PDF" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                        <ItemTemplate>
+                            <asp:ImageButton ID="UnirYDescargarPdfs" runat="server"
+                                ImageUrl="~/Imagenes/seleccionar.png"
+                                Height="15px"
+                                CommandName="UnirPDF"
+                                CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                    <asp:TemplateField HeaderText="EDIT" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                            <ItemTemplate>
+                                <asp:ImageButton ID="btnEditarRegistro" runat="server"
+                                    ImageUrl="~/Imagenes/editar.png"  
+                                    Width="18px"
+                                    ToolTip="Editar"
+                                    CommandName="EditarRegistro"
+                                    CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
+                            </ItemTemplate>
+                        </asp:TemplateField>
+
+                    <asp:TemplateField HeaderText="" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                        <HeaderTemplate>
+                            <asp:CheckBox ID="chkSeleccionarTodos" runat="server" onclick="seleccionarTodos(this)" />
+                        </HeaderTemplate>
+                        <ItemTemplate>
+                            <asp:CheckBox ID="chkSeleccionar" runat="server" />
+                        </ItemTemplate>
+                    </asp:TemplateField>
+                </Columns>
+
+                <FooterStyle CssClass="footer" />
+                <HeaderStyle HorizontalAlign="Center" />
+                <PagerStyle CssClass="pgr" HorizontalAlign="Center" />
+                <RowStyle HorizontalAlign="Left" />
+            </asp:GridView>
+        </div>
+    </div>
+    <!-- Botones de acción -->
+    <div class="botones-contenedor">
+        <asp:Button ID="btnCargar" runat="server" 
+            Text="Cargar Incapacidades" 
+            CssClass="btn-accion" 
+            OnClick="btnCargar_Click" 
+            Visible="false" />
+        <asp:Button ID="btnAzure" runat="server" 
+            Text="Cargar Azure" 
+            CssClass="btn-accion" 
+            OnClick="btnAzure_Click" 
+            Visible="false" />
+        <asp:Button ID="btnDescargarPdfs" runat="server" 
+            Text="Descargar Carpeta" 
+            CssClass="btn-accion" 
+            OnClick="btnDescargarPdfs_Click" 
+            Visible="false" />  
+          <asp:Button ID="imgbttActualizar_Click" runat="server" 
+              Text="Actualizar" 
+              CssClass="btn-accion" 
+              OnClick="btnActualizar_Click" 
+              Visible="false" />
+        <asp:Button ID="btnEliminar" runat="server" 
+            Text="Eliminar Seleccionados" 
+            CssClass="btn-accion" 
+            OnClick="btnEliminar_Click" 
+            Visible="false" 
+            OnClientClick="return confirm('¿Está seguro de eliminar los registros seleccionados?');" />
+    </div>
+    <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" /> 
+    <!-- Modal Editar -->
+    <div id="modalEditar" runat="server" ClientIDMode="Static">
+        <div class="modal-content">
+            <span id="cerrarModalEditar" class="close">&times;</span>
+            <h3>Editar Registro</h3>
+            <asp:HiddenField ID="hfNoRadicacion" runat="server" />
+            <asp:HiddenField ID="hfNumeroIdent" runat="server" />
+            <table class="modal-table">
+                <tr>
+                    <td><label>No radicacion:</label></td>
+                    <td><asp:TextBox ID="txtNO_RADICACION" runat="server" CssClass="editable" /></td>
+                    <td><label>Identificacion:</label></td>
+                    <td><asp:TextBox ID="txtIDENTIFICACION" runat="server" CssClass="editable" /></td>
+                </tr>
+                <tr>
+                    <td><label>Nit:</label></td>
+                    <td><asp:TextBox ID="txtModalNIT" runat="server" CssClass="editable" /></td>
+                    <td><label>Observación:</label></td>
+                    <td><asp:TextBox ID="txtModalOBSERV" runat="server" CssClass="editable" /></td>
+                </tr>
+                <tr>
+                    <td><label>Fecha Inicio:</label></td>
+                    <td><asp:TextBox ID="txtModalFechaIni" runat="server" CssClass="editable" TextMode="Date" /></td>
+                    <td><label>Fecha Fin:</label></td>
+                    <td><asp:TextBox ID="txtModalFechaFin" runat="server" CssClass="editable" TextMode="Date" /></td>
+                </tr>
+                <tr>
+                    <td><label>Días incapacidad:</label></td>
+                    <td><asp:TextBox ID="txtModalDias" runat="server" CssClass="editable" /></td>
+                    <td><label>Diagnóstico:</label></td>
+                    <td><asp:TextBox ID="txtModalDiagnostico" runat="server" CssClass="editable" /></td>
+                </tr>
+                <tr>
+                    <td><label>Fecha recepcion:</label></td>
+                    <td><asp:TextBox ID="txtFECHA_RECEPCION" runat="server" CssClass="editable" TextMode="Date"/></td>
+                    <td><label>Origen Enfermedad:</label></td>
+                    <td><asp:TextBox ID="txtORIGEN_ENFERMEDAD" runat="server" CssClass="editable" /></td>
+                </tr>
+                <tr>
+                    <td><label>Tipo contingencia:</label></td>
+                    <td><asp:TextBox ID="txtTIPO_CONTINGENCIA" runat="server" CssClass="editable" /></td>
+                    <td><label>Tipo Atencion:</label></td>
+                    <td><asp:TextBox ID="txtTIPO_ATENCION" runat="server" CssClass="editable" /></td>
+                </tr>
+                <tr>
+                    <td><label>Tramite:</label></td>
+                    <td><asp:TextBox ID="txtTRAMITE" runat="server" CssClass="editable" /></td>
+                    <td><label>Fecha Causacion:</label></td>
+                    <td><asp:TextBox ID="txtFECCAU" runat="server" CssClass="editable" TextMode="Date"/></td>
+                </tr>                  
+            </table>
+
+            <asp:Button ID="btnActualizarModal" runat="server" Text="Actualizar" CssClass="btn-accion" OnClick="btnActualizarModal_Click" />
+        </div>
+    </div>
+    <!-- Modal Resultado -->
+    <div id="resultadoModal" ClientIDMode="Static">
+        <div class="modal-content">
+            <span id="cerrarModal" class="close">&times;</span>
+            <pre id="modalMensaje"></pre>
+        </div>
+    </div>
+   <script type="text/javascript">
+       function guardarValor(cell) {
+           console.log("Nuevo valor:", cell.innerText);
+       }
+       function seleccionarTodos(chk) {
+           var grid = chk.closest("table");
+           var inputs = grid.getElementsByTagName("input");
+           for (var i = 0; i < inputs.length; i++) {
+               if (inputs[i].type === "checkbox" && inputs[i] !== chk) {
+                   inputs[i].checked = chk.checked;
+               }
+           }
+       }
+       function mostrarModal(mensaje) {
+           var modal = document.getElementById("resultadoModal");
+           var mensajeContainer = document.getElementById("modalMensaje");
+           mensajeContainer.textContent = mensaje;
+           modal.classList.add("show");
+       }
+       document.addEventListener("DOMContentLoaded", function () {
+           var cerrarModal = document.getElementById("cerrarModal");
+           var cerrarModalEditar = document.getElementById("cerrarModalEditar");
+           var modalEditar = document.getElementById("modalEditar");
+           var resultadoModal = document.getElementById("resultadoModal");
+           if (cerrarModal) {
+               cerrarModal.addEventListener("click", function () {
+                   resultadoModal.classList.remove("show");
+               });
+           }
+           if (cerrarModalEditar) {
+               cerrarModalEditar.addEventListener("click", function () {
+                   modalEditar.classList.remove("show");
+               });
+           }
+           window.addEventListener("click", function (event) {
+               if (event.target === resultadoModal) {
+                   resultadoModal.classList.remove("show");
+               }
+               if (event.target === modalEditar) {
+                   modalEditar.classList.remove("show");
+               }
+           });
+       });
+   </script>
 </asp:Content>
