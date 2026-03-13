@@ -11,7 +11,7 @@ Option Strict On
 Option Explicit On
 
 
-Partial Public Class ProcesoDrive
+Partial Public Class ProcesoDriveOMNITEMPUS
 
     '''<summary>
     '''Control tblExcepcion.

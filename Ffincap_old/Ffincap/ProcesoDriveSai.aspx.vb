@@ -23,7 +23,7 @@ Imports ClosedXML.Excel
 Imports iText.Kernel.Pdf
 Imports iText.Kernel.Utils
 
-Public Class ProcesoDrive
+Public Class ProcesoDriveSai
     Inherits System.Web.UI.Page
     Dim cls As New clsDatos
     Dim sql As String
@@ -67,12 +67,9 @@ Public Class ProcesoDrive
                 " WHERE CODEMP ='" & Session("empresa") & "'"
         ds = cls.CrearDS(sql)
         Dim nit As String = ds.Tables(0).Rows(0).Item("NIT").ToString
-        Select Case nit
-            Case "800139545"
-                procesoTalma()
-            Case "892400643"
-                procesoSai()
-        End Select
+
+        procesoSai()
+
     End Sub
 
     Protected Sub procesoSai()
@@ -178,7 +175,6 @@ Public Class ProcesoDrive
             MostrarError("Error en el proceso SAI: " & ex.Message)
         End Try
     End Sub
-
     Private Sub SubirArchivoAzure(contenido As Stream, rutaBlob As String)
         Try
             Dim shareClient As New ShareClient(AZURE_CONNECTION_STRING, "soportes")
@@ -251,7 +247,6 @@ Public Class ProcesoDrive
         End Try
     End Sub
 
-
     Private Sub ProcesarExcelSaiAzure(excelStream As Stream, fechaSeleccionada As Date)
         Try
             excelStream.Position = 0
@@ -274,7 +269,6 @@ Public Class ProcesoDrive
             MostrarError("Error al procesar Excel SAI Azure: " & ex.Message)
         End Try
     End Sub
-
     Protected Sub GridView1_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs) Handles GridView1.PageIndexChanging
         GridView1.PageIndex = e.NewPageIndex
         BindGrid()
@@ -523,7 +517,7 @@ Public Class ProcesoDrive
 
                         Dim fechaInicioStr As String = ""
                         Try
-                            fechaInicioStr = DateTime.Parse(worksheet.Cells(row, 8).Text).ToString("ddMMyy")
+                            fechaInicioStr = DateTime.Parse(worksheet.Cells(row, 3).Text).ToString("ddMMyy")
                         Catch
                             fechaInicioStr = fechaSeleccionada.ToString("ddMMyy")
                         End Try
@@ -570,7 +564,6 @@ Public Class ProcesoDrive
             MostrarError("Error al procesar PDFs hacia Azure: " & ex.Message)
         End Try
     End Sub
-
     Private Function DesambiguarPorNombrePdf(
         nombrePdf As String,
         candidatos As List(Of (fila As Integer, cedula As String, nombre As String, apellidos As String))
@@ -664,8 +657,6 @@ Public Class ProcesoDrive
 
         Return mejorRegistro
     End Function
-
-
     Private Function CedulaCoincideSai(cedulaExcel As String, cedulaOCR As String) As Boolean
         If String.IsNullOrWhiteSpace(cedulaExcel) OrElse String.IsNullOrWhiteSpace(cedulaOCR) Then
             Return False
@@ -698,7 +689,6 @@ Public Class ProcesoDrive
         Next
         Return d(s.Length, t.Length)
     End Function
-
     Private Function ExtraerCedulasDesdePdfStreamSai(pdfStream As Stream, nombreArchivo As String) As List(Of String)
         Dim cedulas As New List(Of String)
         Try
@@ -724,7 +714,6 @@ Public Class ProcesoDrive
 
             ' ── 2. Tesseract OCR: PDF escaneado ──────────────────────
             If Not tieneTexto OrElse cedulas.Count = 0 Then
-                MostrarAdvertencia($"PDF '{nombreArchivo}': sin texto, aplicando OCR con Tesseract...")
 
                 Try
                     ' Ruta al tessdata (ajusta según tu servidor)
@@ -780,7 +769,6 @@ Public Class ProcesoDrive
                     End Using
 
                 Catch exOcr As Exception
-                    MostrarAdvertencia($"Error OCR Tesseract '{nombreArchivo}': " & exOcr.Message)
                 End Try
             End If
 
@@ -915,8 +903,8 @@ Public Class ProcesoDrive
 
                         ' 1. Verificar si el empleado existe
                         Dim sqlEmp As String =
-                            "SELECT COUNT(1) FROM " & databaseO & "..EMPLEADO " &
-                            "WHERE NUMERO_IDENTIFICACION = @cedula AND NIT = '892400643'"
+                            "SELECT COUNT(1) FROM EMPLEADO " &
+                            "WHERE NUMERO_IDENTIFICACION = @cedula AND NIT_EMPRESA = '892400643'"
                         Using cmdEmp As New SqlClient.SqlCommand(sqlEmp, conn)
                             cmdEmp.Parameters.AddWithValue("@cedula", cedula)
                             Dim existeEmp As Integer = CInt(cmdEmp.ExecuteScalar())
@@ -928,7 +916,7 @@ Public Class ProcesoDrive
                         ' 2. Solo si el empleado existe, verificar duplicado en RADICACIONES
                         If estadoCarga = "OK" Then
                             Dim sqlRad As String =
-                                "SELECT COUNT(1) FROM " & database & "..RADICACIONES " &
+                                "SELECT COUNT(1) FROM RADICACIONES " &
                                 "WHERE NO_RADICACION = @noRad AND NIT = '892400643'"
                             Using cmdRad As New SqlClient.SqlCommand(sqlRad, conn)
                                 cmdRad.Parameters.AddWithValue("@noRad", noRadicacion)
@@ -974,9 +962,6 @@ Public Class ProcesoDrive
         End If
         Return New Date(fecha.Year, fecha.Month, 30)
     End Function
-
-
-
     Protected Sub btnCargar_Click(sender As Object, e As EventArgs)
         Try
             Dim resultadoCargados As New List(Of String)
@@ -1055,7 +1040,7 @@ Public Class ProcesoDrive
                     sql = $"DELETE FROM RADICACIONES_RESULTADO_CARGA 
                         WHERE NO_RADICACION='{numRadicacion}' 
                         AND NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}' 
-                        AND ESTADO_CARGA='Ok' 
+                        AND ESTADO_CARGA='OK' 
                         AND DIAGNOSTICO='{row("DIAGNOSTICO")}'"
                     cls.CrearDS(sql)
                     resultadoCargados.Add(numRadicacion & " (" & numIdenti & ")")
@@ -1067,18 +1052,26 @@ Public Class ProcesoDrive
             ds = cls.CrearDS(sql)
             GridView1.DataSource = If(ds.Tables(0).Rows.Count > 0, ds, Nothing)
             GridView1.DataBind()
-            btnCargar.Visible = (ds.Tables(0).Rows.Count > 0)
+            CargarGridFormularios(fechaIniSelec, fechaFinSelec, nit)
+            Dim dtGrid As DataTable = CType(Session("DatosGrid"), DataTable)
+            If dtGrid IsNot Nothing Then
+                Dim pendientes = dtGrid.Select("ESTADO_CARGA = 'OK'")
+                btnCargar.Visible = (pendientes.Length > 0)
+            Else
+                btnCargar.Visible = False
+            End If
+
             If resultadoCargados.Count > 0 Then
                 reportarExito("Se cargaron correctamente: " & String.Join(", ", resultadoCargados))
             End If
             If resultadoFallidos.Count > 0 Then
                 reportarError("Fallaron: " & String.Join(", ", resultadoFallidos))
             End If
+
         Catch ex As Exception
             reportarError("Error inesperado en btnCargar_Click: " & ex.Message)
         End Try
     End Sub
-
     Private Sub creaRtaEps(ByVal numeroRad As String, ByVal noRadicacion As String, ByVal numeroIdentificacion As String, ByVal diagnostico As String, ByVal fecIniNueva As DateTime, ByVal fecFinNueva As DateTime, ByVal diasIncapNueva As String)
         Try
             sql = "INSERT INTO RTAEPS (NUMLOTE,NUMRAD,NUMDIAREC,ULTNUMDIAREC,FECCOB,FECPAG) " &
@@ -1089,7 +1082,6 @@ Public Class ProcesoDrive
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnAzure_Click(sender As Object, e As EventArgs) Handles btnAzure.Click
         Dim share As New ShareClient(connectionStringAzure, shareName)
         For Each row As GridViewRow In GridView1.Rows
@@ -1191,7 +1183,6 @@ Public Class ProcesoDrive
             Throw New Exception($"Contraseña incorrecta o PDF corrupto", ex)
         End Try
     End Function
-
     Protected Sub btnDescargarPdfs_Click(sender As Object, e As EventArgs) Handles btnDescargarPdfs.Click
         Try
             Dim fechaIniSelec As Date = CDate(Me.txtFecDesde.Text)
@@ -1393,7 +1384,6 @@ Public Class ProcesoDrive
             RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "DescargarPdfs", "")
         End Try
     End Sub
-
     Private Function DesbloquearPdfParaFusion(pdfBytes As Byte(), password As String, nombreArchivo As String) As Byte()
         Try
             Using msTest As New MemoryStream(pdfBytes)
@@ -1556,6 +1546,16 @@ Public Class ProcesoDrive
             "")
         End Try
     End Sub
+
+    Protected Sub chkSelectAll_CheckedChanged(sender As Object, e As EventArgs)
+        Dim chkAll As CheckBox = CType(sender, CheckBox)
+        For Each row As GridViewRow In GridView1.Rows
+            If row.RowType = DataControlRowType.DataRow Then
+                Dim chk As CheckBox = CType(row.FindControl("chkSeleccionar"), CheckBox)
+                chk.Checked = chkAll.Checked
+            End If
+        Next
+    End Sub
     Protected Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
         Try
             Dim registrosEliminados As Integer = 0
@@ -1695,782 +1695,6 @@ Public Class ProcesoDrive
             reportarError("Error al cargar el Grid de formularios: " & ex.Message)
         End Try
     End Sub
-    Protected Sub procesoTalma()
-        OcultarMensajes()
-
-        If String.IsNullOrEmpty(txtFecDesde.Text) OrElse String.IsNullOrEmpty(txtFecHasta.Text) Then
-            MostrarError("Debe ingresar Fecha Desde y Fecha Hasta antes de buscar.")
-            Return
-        End If
-
-        Dim fechaDesde As Date
-        Dim fechaHasta As Date
-
-        If Not Date.TryParse(txtFecDesde.Text, fechaDesde) Then
-            MostrarError("La Fecha Desde no tiene un formato válido.")
-            Return
-        End If
-
-        If Not Date.TryParse(txtFecHasta.Text, fechaHasta) Then
-            MostrarError("La Fecha Hasta no tiene un formato válido.")
-            Return
-        End If
-
-        If fechaDesde > fechaHasta Then
-            MostrarError("La Fecha Desde no puede ser mayor que la Fecha Hasta.")
-            Return
-        End If
-
-        Try
-            If Not Directory.Exists(CARPETA_DESTINO) Then
-                Directory.CreateDirectory(CARPETA_DESTINO)
-            End If
-        Catch ex As Exception
-            MostrarError("No se pudo crear la carpeta de destino '" & CARPETA_DESTINO & "': " & ex.Message)
-            Return
-        End Try
-
-        ' --- Iniciar el proceso con Selenium ---
-        Try
-            EjecutarProcesoSharePoint(fechaDesde, fechaHasta)
-        Catch ex As Exception
-            MostrarError("Error en el proceso de SharePoint: " & ex.Message)
-        Finally
-            ' Siempre cerrar el navegador al terminar
-            If _driver IsNot Nothing Then
-                Try
-                    _driver.Quit()
-                Catch
-                    ' Ignorar errores al cerrar
-                End Try
-                _driver = Nothing
-            End If
-        End Try
-    End Sub
-    Private Sub EjecutarProcesoSharePoint(fechaDesde As Date, fechaHasta As Date)
-
-        ' --- Paso 1: Configurar y abrir Chrome ---
-        Dim opciones As New ChromeOptions()
-        opciones.AddArgument("--start-maximized")
-        opciones.AddArgument("--disable-notifications")
-        opciones.AddArgument("--no-sandbox")
-        opciones.AddArgument("--disable-blink-features=AutomationControlled")
-
-        ' Preferencias de descarga
-        Dim preferencias As New Dictionary(Of String, Object) From {
-        {"download.default_directory", CARPETA_DESTINO},
-        {"download.prompt_for_download", False},
-        {"download.directory_upgrade", True},
-        {"plugins.always_open_pdf_externally", True},
-        {"safebrowsing.enabled", False}
-    }
-        opciones.AddUserProfilePreference("prefs", preferencias)
-
-        ' Eliminar flag de automatización
-        opciones.AddExcludedArgument("enable-automation")
-        opciones.AddAdditionalOption("useAutomationExtension", False)
-
-        Dim rutaChromeDriver As String = Server.MapPath("~/WebDrivers/")
-        Dim servicio As ChromeDriverService = ChromeDriverService.CreateDefaultService(rutaChromeDriver)
-        servicio.HideCommandPromptWindow = True
-
-        _driver = New ChromeDriver(servicio, opciones)
-
-        ' Navegar directamente a la carpeta compartida
-        _driver.Navigate().GoToUrl(SHAREPOINT_URL)
-
-        ' --- Paso 2: Esperar que el usuario haga login manualmente ---
-        Dim mensajeLogin As String = "✔ Se abrió Chrome con el SharePoint. " &
-        "Por favor complete el login en el navegador.<br/><br/>" &
-        "<strong>INSTRUCCIONES:</strong><br/>" &
-        "1. En la ventana de Chrome, ingrese su correo electrónico: julieth.araque@talma.com.co<br/>" &
-        "2. Ingrese su contraseña<br/>" &
-        "3. Si solicita código de verificación, ingréselo<br/>" &
-        "4. Una vez autenticado, el proceso continuará automáticamente<br/>" &
-        "5. <span style='color:red;font-weight:bold;'>NO CIERRE LA VENTANA DEL NAVEGADOR</span><br/>" &
-        "<br/><span style='color:blue;'>Tiene 5 minutos para completar el login.</span>"
-
-        MostrarAdvertencia(mensajeLogin)
-        Response.Flush()
-
-        ' Esperar login (300 segundos = 5 minutos)
-        Dim loginExitoso As Boolean = EsperarLoginManual(300)
-
-        If Not loginExitoso Then
-            MostrarError("Tiempo de espera agotado (5 minutos). No se completó el login. " &
-                     "Por favor, intente nuevamente.")
-            If _driver IsNot Nothing Then
-                Try
-                    _driver.Quit()
-                Catch
-                End Try
-                _driver = Nothing
-            End If
-            Return
-        End If
-
-        ' Pequeña pausa para que cargue completamente
-        Thread.Sleep(5000)
-
-        ' --- Paso 3: Obtener el Drive ID del OneDrive ---
-        Dim driveId As String = ObtenerDriveIdCorregido()
-
-        If String.IsNullOrEmpty(driveId) Then
-            MostrarError("No se pudo obtener el identificador del Drive. " &
-                     "Verifique que el login fue exitoso y que tiene acceso a la carpeta.")
-
-            ' Intentar método alternativo
-            driveId = ObtenerDriveIdAlternativo()
-
-            If String.IsNullOrEmpty(driveId) Then
-                Return
-            End If
-        End If
-
-        ' --- Paso 4: Recorrer carpetas y subcarpetas recursivamente ---
-        _archivosDescargados.Clear()
-        _errores.Clear()
-
-        RecorrerCarpetaRecursivaCorregido(driveId, RUTA_RAIZ_SHAREPOINT, fechaDesde, fechaHasta)
-
-        ' --- Paso 5: Mostrar resultado final ---
-        If _archivosDescargados.Count > 0 Then
-            Dim sb As New System.Text.StringBuilder()
-            sb.AppendLine("✔ Se descargaron " & _archivosDescargados.Count & " archivo(s) PDF")
-            sb.AppendLine()
-            For Each archivo In _archivosDescargados
-                sb.AppendLine("• " & archivo)
-            Next
-            If _errores.Count > 0 Then
-                sb.AppendLine()
-                sb.AppendLine("⚠ Advertencias:")
-                For Each errorMsg In _errores
-                    sb.AppendLine("  - " & errorMsg)
-                Next
-            End If
-            MostrarExito(sb.ToString())
-        Else
-            Dim mensajeVacio As String = "No se encontraron archivos PDF modificados entre " &
-                                     fechaDesde.ToString("dd/MM/yyyy") & " y " &
-                                     fechaHasta.ToString("dd/MM/yyyy") & "."
-            If _errores.Count > 0 Then
-                mensajeVacio &= " Errores: " & String.Join(" | ", _errores)
-            End If
-            MostrarAdvertencia(mensajeVacio)
-        End If
-
-        ' Cerrar el driver al finalizar
-        If _driver IsNot Nothing Then
-            Try
-                Thread.Sleep(2000)
-                _driver.Quit()
-            Catch
-            End Try
-            _driver = Nothing
-        End If
-    End Sub
-    Private Function ObtenerDriveIdCorregido() As String
-        Try
-            ' ✅ Asegurar que estamos en el dominio de SharePoint (no navegar fuera)
-            Dim urlActual As String = _driver.Url
-            If Not urlActual.Contains("lasacol-my.sharepoint.com") Then
-                _driver.Navigate().GoToUrl(
-                "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co/_layouts/15/onedrive.aspx")
-                Thread.Sleep(4000)
-            End If
-
-            ' ✅ Llamada relativa — usa cookies de sesión automáticamente
-            Dim scriptAsync As String = "
-            var callback = arguments[arguments.length - 1];
-            fetch('/_api/v2.0/me/drive?$select=id', {
-                credentials: 'include',
-                headers: { 'Accept': 'application/json' }
-            })
-            .then(r => r.json())
-            .then(data => callback(data.id || ''))
-            .catch(e => callback('ERROR:' + e.message));
-        "
-            _driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(20)
-            Dim executor As IJavaScriptExecutor = CType(_driver, IJavaScriptExecutor)
-            Dim resultado As String = CStr(executor.ExecuteAsyncScript(scriptAsync))
-
-            System.Diagnostics.Debug.WriteLine("DriveId resultado: " & resultado)
-
-            If Not String.IsNullOrEmpty(resultado) AndAlso
-           Not resultado.StartsWith("ERROR") Then
-                Return resultado
-            End If
-
-            _errores.Add("ObtenerDriveId falló: " & resultado)
-
-        Catch ex As Exception
-            _errores.Add("Error ObtenerDriveIdCorregido: " & ex.Message)
-        End Try
-        Return String.Empty
-    End Function
-
-    Private Function ObtenerDriveIdAlternativo() As String
-        Try
-            ' Método alternativo: extraer el drive ID de la URL actual
-            Dim urlActual As String = _driver.Url
-            Dim match = System.Text.RegularExpressions.Regex.Match(urlActual, "personal/([^/]+)")
-            If match.Success Then
-                Return match.Groups(1).Value
-            End If
-
-            ' Buscar en el HTML algún identificador
-            Dim pageSource As String = _driver.PageSource
-            match = System.Text.RegularExpressions.Regex.Match(pageSource, "drive[\\s]*:[\\s]*['\""]([^'\""]+)['\""]")
-            If match.Success Then
-                Return match.Groups(1).Value
-            End If
-
-        Catch ex As Exception
-            _errores.Add("Error en ObtenerDriveIdAlternativo: " & ex.Message)
-        End Try
-
-        Return String.Empty
-    End Function
-
-    Private Sub RecorrerCarpetaRecursivaCorregido(driveId As String,
-                                               rutaCarpeta As String,
-                                               fechaDesde As Date,
-                                               fechaHasta As Date)
-        Try
-            System.Diagnostics.Debug.WriteLine("EXPLORANDO: " & rutaCarpeta)
-
-            Dim urlActual As String = _driver.Url
-            If Not urlActual.Contains("lasacol-my.sharepoint.com") Then
-                _driver.Navigate().GoToUrl(
-                "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co/_layouts/15/onedrive.aspx")
-                Thread.Sleep(3000)
-            End If
-
-            ' ✅ Ruta relativa a /_api — mismas cookies, sin Bearer
-            Dim rutaCodificada As String = Uri.EscapeDataString(rutaCarpeta)
-            Dim apiRelativa As String =
-            "/_api/v2.0/drives/" & driveId &
-            "/root:" & rutaCodificada & ":/children" &
-            "?$select=name,file,folder,lastModifiedDateTime," &
-            "%40microsoft.graph.downloadUrl&$top=500"
-
-            Dim scriptAsync As String = "
-            var callback = arguments[arguments.length - 1];
-            fetch('" & apiRelativa.Replace("'", "\'") & "', {
-                credentials: 'include',
-                headers: { 'Accept': 'application/json' }
-            })
-            .then(r => {
-                if (!r.ok) return callback('HTTP_ERROR:' + r.status);
-                return r.json();
-            })
-            .then(data => callback(JSON.stringify(data)))
-            .catch(e => callback('ERROR:' + e.message));
-        "
-
-            _driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(25)
-            Dim executor As IJavaScriptExecutor = CType(_driver, IJavaScriptExecutor)
-            Dim resultado As String = CStr(executor.ExecuteAsyncScript(scriptAsync))
-
-            System.Diagnostics.Debug.WriteLine("API resultado largo: " & resultado.Length & " chars")
-
-            If String.IsNullOrEmpty(resultado) OrElse
-           resultado.StartsWith("ERROR") OrElse
-           resultado.StartsWith("HTTP_ERROR") Then
-                _errores.Add("API falló en '" & rutaCarpeta & "': " & resultado)
-                Return
-            End If
-
-            Dim json As JObject = JObject.Parse(resultado)
-            Dim items As JArray = TryCast(json("value"), JArray)
-
-            If items Is Nothing OrElse items.Count = 0 Then
-                System.Diagnostics.Debug.WriteLine("Carpeta vacía: " & rutaCarpeta)
-                Return
-            End If
-
-            System.Diagnostics.Debug.WriteLine("Elementos encontrados: " & items.Count)
-
-            For Each item As JToken In items
-                Dim nombre As String = item("name")?.ToString()
-                If String.IsNullOrEmpty(nombre) Then Continue For
-
-                Dim esCarpeta As Boolean = item("folder") IsNot Nothing
-
-                If Not esCarpeta AndAlso nombre.ToLower().EndsWith(".pdf") Then
-                    Dim fechaModStr As String = item("lastModifiedDateTime")?.ToString()
-                    Dim fechaMod As Date
-                    If Date.TryParse(fechaModStr, fechaMod) Then
-                        fechaMod = fechaMod.ToLocalTime()
-                        System.Diagnostics.Debug.WriteLine(
-                        "PDF: " & nombre & " | " & fechaMod.ToString("dd/MM/yyyy"))
-
-                        If fechaMod.Date >= fechaDesde.Date AndAlso
-                       fechaMod.Date <= fechaHasta.Date Then
-                            '  El campo viene como @microsoft.graph.downloadUrl
-                            Dim urlDescarga As String =
-                            item("@microsoft.graph.downloadUrl")?.ToString()
-                            If String.IsNullOrEmpty(urlDescarga) Then
-                                ' Intentar clave alternativa que retorna la API de SharePoint
-                                urlDescarga = item("%40microsoft.graph.downloadUrl")?.ToString()
-                            End If
-                            If Not String.IsNullOrEmpty(urlDescarga) Then
-                                DescargarPdf(urlDescarga, nombre, rutaCarpeta, fechaMod)
-                            Else
-                                _errores.Add("Sin URL descarga: " & nombre)
-                            End If
-                        End If
-                    End If
-
-                ElseIf esCarpeta Then
-                    Dim subRuta As String = rutaCarpeta.TrimEnd("/"c) & "/" & nombre
-                    RecorrerCarpetaRecursivaCorregido(driveId, subRuta, fechaDesde, fechaHasta)
-                End If
-            Next
-
-            Dim nextLink As String = json("@odata.nextLink")?.ToString()
-            If Not String.IsNullOrEmpty(nextLink) Then
-                ProcesarPaginaSiguienteCorregido(driveId, nextLink,
-                                             rutaCarpeta, fechaDesde, fechaHasta)
-            End If
-
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine("ERROR carpeta: " & ex.Message)
-            _errores.Add("Error en carpeta '" & rutaCarpeta & "': " & ex.Message)
-        End Try
-    End Sub
-    Private Sub ProcesarPaginaSiguienteNavegando(nextLink As String,
-                                              rutaCarpeta As String,
-                                              fechaDesde As Date,
-                                              fechaHasta As Date,
-                                              driveId As String)
-        Try
-            _driver.Navigate().GoToUrl(nextLink)
-            Thread.Sleep(2000)
-
-            Dim cuerpo As String = ""
-            Try
-                cuerpo = _driver.FindElement(By.TagName("pre")).Text.Trim()
-            Catch
-                cuerpo = _driver.FindElement(By.TagName("body")).Text.Trim()
-            End Try
-
-            If String.IsNullOrEmpty(cuerpo) Then Return
-
-            Dim json As JObject = JObject.Parse(cuerpo)
-            Dim items As JArray = TryCast(json("value"), JArray)
-            If items Is Nothing Then Return
-
-            For Each item As JToken In items
-                Dim nombre As String = item("name")?.ToString()
-                If String.IsNullOrEmpty(nombre) Then Continue For
-
-                Dim esCarpeta As Boolean = item("folder") IsNot Nothing
-
-                If Not esCarpeta AndAlso nombre.ToLower().EndsWith(".pdf") Then
-                    Dim fechaModStr As String = item("lastModifiedDateTime")?.ToString()
-                    Dim fechaMod As Date
-                    If Date.TryParse(fechaModStr, fechaMod) Then
-                        fechaMod = fechaMod.ToLocalTime()
-                        If fechaMod.Date >= fechaDesde.Date AndAlso
-                       fechaMod.Date <= fechaHasta.Date Then
-                            Dim urlDescarga As String =
-                            item("@microsoft.graph.downloadUrl")?.ToString()
-                            If Not String.IsNullOrEmpty(urlDescarga) Then
-                                DescargarPdf(urlDescarga, nombre, rutaCarpeta, fechaMod)
-                            End If
-                        End If
-                    End If
-                ElseIf esCarpeta Then
-                    Dim subRuta As String = rutaCarpeta.TrimEnd("/"c) & "/" & nombre
-                    RecorrerCarpetaRecursivaCorregido(driveId, subRuta, fechaDesde, fechaHasta)
-                End If
-            Next
-
-            Dim siguiente As String = json("@odata.nextLink")?.ToString()
-            If Not String.IsNullOrEmpty(siguiente) Then
-                ProcesarPaginaSiguienteNavegando(siguiente, rutaCarpeta,
-                                             fechaDesde, fechaHasta, driveId)
-            End If
-
-        Catch ex As Exception
-            _errores.Add("Error paginación: " & ex.Message)
-        End Try
-    End Sub
-    Private Sub ProcesarPaginaSiguienteCorregido(driveId As String,
-                                              nextLink As String,
-                                              rutaCarpeta As String,
-                                              fechaDesde As Date,
-                                              fechaHasta As Date)
-        Try
-            ' nextLink ya es URL absoluta — llamar desde el mismo dominio con fetch
-            Dim scriptAsync As String = "
-            var callback = arguments[arguments.length - 1];
-            fetch('" & nextLink.Replace("'", "\'") & "', {
-                credentials: 'include',
-                headers: { 'Accept': 'application/json' }
-            })
-            .then(r => r.json())
-            .then(data => callback(JSON.stringify(data)))
-            .catch(e => callback('ERROR:' + e.message));
-        "
-
-            _driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(25)
-            Dim executor As IJavaScriptExecutor = CType(_driver, IJavaScriptExecutor)
-            Dim resultado As String = CStr(executor.ExecuteAsyncScript(scriptAsync))
-
-            If String.IsNullOrEmpty(resultado) OrElse resultado.StartsWith("ERROR") Then Return
-
-            Dim json As JObject = JObject.Parse(resultado)
-            Dim items As JArray = TryCast(json("value"), JArray)
-            If items Is Nothing Then Return
-
-            For Each item As JToken In items
-                Dim nombre As String = item("name")?.ToString()
-                If String.IsNullOrEmpty(nombre) Then Continue For
-                Dim esCarpeta As Boolean = item("folder") IsNot Nothing
-
-                If Not esCarpeta AndAlso nombre.ToLower().EndsWith(".pdf") Then
-                    Dim fechaModStr As String = item("lastModifiedDateTime")?.ToString()
-                    Dim fechaMod As Date
-                    If Date.TryParse(fechaModStr, fechaMod) Then
-                        fechaMod = fechaMod.ToLocalTime()
-                        If fechaMod.Date >= fechaDesde.Date AndAlso
-                       fechaMod.Date <= fechaHasta.Date Then
-                            Dim urlDescarga As String =
-                            item("@microsoft.graph.downloadUrl")?.ToString()
-                            If Not String.IsNullOrEmpty(urlDescarga) Then
-                                DescargarPdf(urlDescarga, nombre, rutaCarpeta, fechaMod)
-                            End If
-                        End If
-                    End If
-                ElseIf esCarpeta Then
-                    Dim subRuta As String = rutaCarpeta.TrimEnd("/"c) & "/" & nombre
-                    RecorrerCarpetaRecursivaCorregido(driveId, subRuta, fechaDesde, fechaHasta)
-                End If
-            Next
-
-            Dim siguiente As String = json("@odata.nextLink")?.ToString()
-            If Not String.IsNullOrEmpty(siguiente) Then
-                ProcesarPaginaSiguienteCorregido(driveId, siguiente,
-                                             rutaCarpeta, fechaDesde, fechaHasta)
-            End If
-        Catch ex As Exception
-            _errores.Add("Error paginación: " & ex.Message)
-        End Try
-    End Sub
-    Private Function EsperarLoginManual(timeoutSegundos As Integer) As Boolean
-        Dim inicio As DateTime = DateTime.Now
-        Dim esperaMaxima As TimeSpan = TimeSpan.FromSeconds(timeoutSegundos)
-
-        Try
-            While (DateTime.Now - inicio) < esperaMaxima
-                Try
-                    Dim urlActual As String = _driver.Url.ToLower()
-
-                    '  La condición clave: La URL debe contener "onedrive.aspx"
-                    ' y la página debe estar completamente cargada
-                    If urlActual.Contains("onedrive.aspx") Then
-                        ' Verificar que la página realmente cargó (presencia de elementos comunes)
-                        Try
-                            ' Esperar un poco y verificar que no sea una página de error
-                            Thread.Sleep(2000)
-                            If Not _driver.PageSource.Contains("error") AndAlso
-                           Not _driver.PageSource.Contains("iniciar sesión") Then
-                                System.Diagnostics.Debug.WriteLine("Login exitoso. URL: " & urlActual)
-                                Return True
-                            End If
-                        Catch
-                            ' Si hay error al verificar, asumimos que está bien
-                            Return True
-                        End Try
-                    End If
-
-                    ' Pequeña pausa para no saturar el CPU
-                    Thread.Sleep(1000)
-
-                    ' Mantener la página activa (scroll sutil)
-                    Try
-                        CType(_driver, IJavaScriptExecutor).ExecuteScript("window.scrollBy(0,1)")
-                    Catch
-                    End Try
-
-                Catch ex As Exception
-                    ' Ignorar errores mientras se espera (pueden ser por páginas a medio cargar)
-                    System.Diagnostics.Debug.WriteLine("Esperando login... " & ex.Message)
-                End Try
-            End While
-
-            ' Si llegamos aquí, se agotó el tiempo
-            Return False
-
-        Catch ex As Exception
-            Return False
-        End Try
-    End Function
-    Private Function ObtenerDriveId() As String
-        Try
-
-            _driver.Navigate().GoToUrl("https://lasacol-my.sharepoint.com/:f:/g/personal/julieth_araque_talma_com_co/IgC22t-T0LPcQKb8I3Gkhsb_AZqc1lIq2h-5Eknfaejxkl0?e=5%3aUUhXQz&at=9")
-            Thread.Sleep(3000)
-            Dim script As String = "
-            return fetch('/_api/v2.0/drives?$select=id,name,driveType', {
-                method: 'GET',
-                credentials: 'include',
-                headers: {
-                    'Accept': 'application/json;odata=verbose'
-                }
-            })
-            .then(r => r.text())
-            .catch(e => 'ERROR:' + e.message);
-        "
-
-            Dim executor As IJavaScriptExecutor = CType(_driver, IJavaScriptExecutor)
-            Dim scriptAsync As String = "
-            var callback = arguments[arguments.length - 1];
-            fetch('/_api/v2.0/drives?$select=id,name,driveType', {
-                credentials: 'include',
-                headers: { 'Accept': 'application/json' }
-            })
-            .then(r => r.text())
-            .then(t => callback(t))
-            .catch(e => callback('ERROR:' + e.message));
-        "
-
-            _driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(15)
-            Dim resultado As String = CStr(executor.ExecuteAsyncScript(scriptAsync))
-
-            If String.IsNullOrEmpty(resultado) OrElse resultado.StartsWith("ERROR:") Then
-                _errores.Add("Fetch error: " & resultado)
-                Return String.Empty
-            End If
-
-            If resultado.Contains("unauthenticated") Then
-                _errores.Add("Sesión no autenticada al llamar API.")
-                Return String.Empty
-            End If
-
-            Dim json As JObject = JObject.Parse(resultado)
-            Dim drives As JArray = TryCast(json("value"), JArray)
-
-            If drives IsNot Nothing Then
-                For Each drive As JToken In drives
-                    If drive("driveType")?.ToString() = "personal" Then
-                        Return drive("id").ToString()
-                    End If
-                Next
-                If drives.Count > 0 Then
-                    Return drives(0)("id").ToString()
-                End If
-            End If
-
-        Catch ex As Exception
-            _errores.Add("Error al obtener DriveId: " & ex.Message)
-        End Try
-
-        Return String.Empty
-    End Function
-
-    Private Function LlamarApiSharePoint(apiUrl As String) As String
-        Try
-            ' Asegurarse de estar en el dominio de SharePoint
-            Dim urlActual As String = _driver.Url
-            If Not urlActual.Contains("lasacol-my.sharepoint.com") Then
-                _driver.Navigate().GoToUrl("https://lasacol-my.sharepoint.com/:f:/g/personal/julieth_araque_talma_com_co/IgC22t-T0LPcQKb8I3Gkhsb_AZqc1lIq2h-5Eknfaejxkl0?e=5%3aUUhXQz&at=9")
-                Thread.Sleep(2000)
-            End If
-
-            Dim scriptAsync As String = "
-            var callback = arguments[arguments.length - 1];
-            fetch('" & apiUrl.Replace("'", "\'") & "', {
-                credentials: 'include',
-                headers: { 'Accept': 'application/json' }
-            })
-            .then(r => r.text())
-            .then(t => callback(t))
-            .catch(e => callback('ERROR:' + e.message));
-        "
-
-            _driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(20)
-            Dim executor As IJavaScriptExecutor = CType(_driver, IJavaScriptExecutor)
-            Return CStr(executor.ExecuteAsyncScript(scriptAsync))
-
-        Catch ex As Exception
-            _errores.Add("Error llamando API: " & ex.Message)
-            Return String.Empty
-        End Try
-    End Function
-
-    Private Sub RecorrerCarpetaRecursiva(driveId As String,
-                                          rutaCarpeta As String,
-                                          fechaDesde As Date,
-                                          fechaHasta As Date)
-        Try
-            Dim siteUrl As String = "https://lasacol-my.sharepoint.com/:f:/g/personal/julieth_araque_talma_com_co/IgC22t-T0LPcQKb8I3Gkhsb_AZqc1lIq2h-5Eknfaejxkl0?e=5%3aUUhXQz&at=9"
-
-            ' Construir la URL de la API para listar el contenido de la carpeta
-            ' Se usa la ruta relativa codificada
-            Dim rutaCodificada As String = Uri.EscapeUriString(rutaCarpeta).Replace("&", "%26")
-            Dim apiUrl As String = siteUrl & "/_api/v2.0/drives/" & driveId &
-                                   "/root:" & rutaCodificada & ":/children" &
-                                   "?$select=name,file,folder,lastModifiedDateTime,@microsoft.graph.downloadUrl" &
-                                   "&$top=500"
-
-            Dim cuerpo As String = LlamarApiSharePoint(apiUrl)
-
-            If String.IsNullOrEmpty(cuerpo) Then Return
-
-            ' Parsear respuesta JSON
-            Dim json As JObject
-            Try
-                json = JObject.Parse(cuerpo)
-            Catch
-                ' Si no es JSON válido, salir
-                _errores.Add("Respuesta no válida en carpeta: " & rutaCarpeta)
-                Return
-            End Try
-
-            Dim items As JArray = TryCast(json("value"), JArray)
-            If items Is Nothing Then Return
-
-            ' Iterar por cada elemento (archivo o carpeta)
-            For Each item As JToken In items
-                Dim nombre As String = item("name")?.ToString()
-                If String.IsNullOrEmpty(nombre) Then Continue For
-                Dim esArchivo As Boolean = item("file") IsNot Nothing
-                Dim esCarpeta As Boolean = item("folder") IsNot Nothing
-                If esArchivo Then
-                    If nombre.ToLower().EndsWith(".pdf") Then
-                        Dim fechaModStr As String = item("lastModifiedDateTime")?.ToString()
-                        Dim fechaMod As Date
-                        If Date.TryParse(fechaModStr, fechaMod) Then
-                            fechaMod = fechaMod.ToLocalTime()
-                            If fechaMod.Date >= fechaDesde.Date AndAlso fechaMod.Date <= fechaHasta.Date Then
-                                Dim urlDescarga As String = item("@microsoft.graph.downloadUrl")?.ToString()
-                                If Not String.IsNullOrEmpty(urlDescarga) Then
-                                    DescargarPdf(urlDescarga, nombre, rutaCarpeta, fechaMod)
-                                Else
-                                    _errores.Add("Sin URL de descarga para: " & nombre)
-                                End If
-                            End If
-                        End If
-                    End If
-
-                ElseIf esCarpeta Then
-                    Dim subRuta As String = rutaCarpeta.TrimEnd("/"c) & "/" & nombre
-                    RecorrerCarpetaRecursiva(driveId, subRuta, fechaDesde, fechaHasta)
-                End If
-            Next
-
-            Dim nextLink As String = json("@odata.nextLink")?.ToString()
-            If Not String.IsNullOrEmpty(nextLink) Then
-                ProcesarPaginaSiguiente(driveId, nextLink, rutaCarpeta, fechaDesde, fechaHasta)
-            End If
-
-        Catch ex As Exception
-            _errores.Add("Error en carpeta '" & rutaCarpeta & "': " & ex.Message)
-        End Try
-    End Sub
-    Private Sub ProcesarPaginaSiguiente(driveId As String,
-                                         nextLink As String,
-                                         rutaCarpeta As String,
-                                         fechaDesde As Date,
-                                         fechaHasta As Date)
-        Try
-            _driver.Navigate().GoToUrl(nextLink)
-            Thread.Sleep(2000)
-
-            Dim cuerpo As String = _driver.FindElement(By.TagName("body")).Text.Trim()
-            If String.IsNullOrEmpty(cuerpo) Then Return
-
-            Dim json As JObject = JObject.Parse(cuerpo)
-            Dim items As JArray = TryCast(json("value"), JArray)
-            If items Is Nothing Then Return
-
-            For Each item As JToken In items
-                Dim nombre As String = item("name")?.ToString()
-                If String.IsNullOrEmpty(nombre) Then Continue For
-
-                Dim esArchivo As Boolean = item("file") IsNot Nothing
-                Dim esCarpeta As Boolean = item("folder") IsNot Nothing
-
-                If esArchivo AndAlso nombre.ToLower().EndsWith(".pdf") Then
-                    Dim fechaModStr As String = item("lastModifiedDateTime")?.ToString()
-                    Dim fechaMod As Date
-                    If Date.TryParse(fechaModStr, fechaMod) Then
-                        fechaMod = fechaMod.ToLocalTime()
-                        If fechaMod.Date >= fechaDesde.Date AndAlso fechaMod.Date <= fechaHasta.Date Then
-                            Dim urlDescarga As String = item("@microsoft.graph.downloadUrl")?.ToString()
-                            If Not String.IsNullOrEmpty(urlDescarga) Then
-                                DescargarPdf(urlDescarga, nombre, rutaCarpeta, fechaMod)
-                            End If
-                        End If
-                    End If
-                ElseIf esCarpeta Then
-                    Dim subRuta As String = rutaCarpeta.TrimEnd("/"c) & "/" & nombre
-                    RecorrerCarpetaRecursiva(driveId, subRuta, fechaDesde, fechaHasta)
-                End If
-            Next
-            Dim siguienteLink As String = json("@odata.nextLink")?.ToString()
-            If Not String.IsNullOrEmpty(siguienteLink) Then
-                ProcesarPaginaSiguiente(driveId, siguienteLink, rutaCarpeta, fechaDesde, fechaHasta)
-            End If
-
-        Catch ex As Exception
-            _errores.Add("Error en paginación de '" & rutaCarpeta & "': " & ex.Message)
-        End Try
-    End Sub
-
-    Private Sub DescargarPdf(urlDescarga As String,
-                          nombreArchivo As String,
-                          rutaCarpeta As String,
-                          fechaModificacion As Date)
-        Try
-            Dim subcarpeta As String = Path.Combine(CARPETA_DESTINO,
-                                                 fechaModificacion.ToString("yyyy-MM-dd"))
-            If Not Directory.Exists(subcarpeta) Then
-                Directory.CreateDirectory(subcarpeta)
-                System.Diagnostics.Debug.WriteLine("   📁 Creada carpeta local: " & subcarpeta)
-            End If
-
-            Dim rutaDestino As String = Path.Combine(subcarpeta, nombreArchivo)
-
-            If File.Exists(rutaDestino) Then
-                Dim nombreSinExt As String = Path.GetFileNameWithoutExtension(nombreArchivo)
-                Dim ext As String = Path.GetExtension(nombreArchivo)
-                rutaDestino = Path.Combine(subcarpeta,
-                                       nombreSinExt & "_" & DateTime.Now.Ticks.ToString() & ext)
-                System.Diagnostics.Debug.WriteLine("   ⚠️ Archivo existente, renombrado a: " & Path.GetFileName(rutaDestino))
-            End If
-
-            System.Diagnostics.Debug.WriteLine("   ⬇️ DESCARGANDO: " & nombreArchivo)
-            System.Diagnostics.Debug.WriteLine("      → Destino: " & rutaDestino)
-
-            Using wc As New WebClient()
-                Dim cookieStr As String = String.Join("; ",
-                _driver.Manage().Cookies.AllCookies.Select(
-                    Function(c) c.Name & "=" & c.Value))
-
-                wc.Headers.Add(HttpRequestHeader.Cookie, cookieStr)
-                wc.Headers.Add(HttpRequestHeader.UserAgent,
-                           "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
-                wc.Headers.Add(HttpRequestHeader.Accept,
-                           "application/pdf,application/octet-stream")
-
-                wc.DownloadFile(urlDescarga, rutaDestino)
-            End Using
-
-            System.Diagnostics.Debug.WriteLine("   ✅ DESCARGA COMPLETADA: " & nombreArchivo)
-
-            _archivosDescargados.Add(nombreArchivo &
-                                 " | Modificado: " & fechaModificacion.ToString("dd/MM/yyyy") &
-                                 " | Carpeta: " & rutaCarpeta)
-
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine("   ❌ ERROR DESCARGA: " & ex.Message)
-            _errores.Add("Error descargando '" & nombreArchivo & "': " & ex.Message)
-        End Try
-    End Sub
     Private Sub reportarError(ByVal pi_sError As String)
         Try
             Me.lblError.Text = pi_sError
@@ -2490,19 +1714,16 @@ Public Class ProcesoDrive
         imgExito.Visible = False
         lblExito.Visible = False
     End Sub
-
     Private Sub MostrarError(mensaje As String)
         imgError.Visible = True
         lblError.Text = mensaje
         lblError.Visible = True
     End Sub
-
     Private Sub MostrarAdvertencia(mensaje As String)
         imgAdvertencia.Visible = True
         lblAdvertencia.Text = mensaje
         lblAdvertencia.Visible = True
     End Sub
-
     Private Sub MostrarExito(mensaje As String)
         imgExito.Visible = True
         lblExito.Text = mensaje.Replace(vbCrLf, "<br/>").Replace(vbLf, "<br/>")

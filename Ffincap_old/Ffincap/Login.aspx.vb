@@ -159,7 +159,7 @@ Public Class Login
                                 End If
 
 
-                                Response.Redirect("~/VerificarCodigo.aspx", True)
+
                                 Try
                                     Task.Run(Function() EnviarCorreoReporte(
                                         Session("nombre").ToString(),

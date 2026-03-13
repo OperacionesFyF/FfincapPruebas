@@ -652,7 +652,10 @@
     <Content Include="Login.aspx" />
     <Content Include="MensajeRadicacion.aspx" />
     <Content Include="MensajeRadicacionMuestra.aspx" />
-    <Content Include="ProcesoDrive.aspx" />
+    <Content Include="ProcesoDriveFundacion.aspx" />
+    <Content Include="ProcesoDriveOMNITEMPUS.aspx" />
+    <Content Include="ProcesoDriveSai.aspx" />
+    <Content Include="ProcesoDriveTalma.aspx" />
     <Content Include="RadicacionIncapacidad.aspx" />
     <Content Include="RadicacionIncapacidadMuestra.aspx" />
     <Content Include="RecuperarPassword.aspx" />
@@ -1380,11 +1383,32 @@
       <DependentUpon>Settings.settings</DependentUpon>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
-    <Compile Include="ProcesoDrive.aspx.designer.vb">
-      <DependentUpon>ProcesoDrive.aspx</DependentUpon>
+    <Compile Include="ProcesoDriveFundacion.aspx.designer.vb">
+      <DependentUpon>ProcesoDriveFundacion.aspx</DependentUpon>
     </Compile>
-    <Compile Include="ProcesoDrive.aspx.vb">
-      <DependentUpon>ProcesoDrive.aspx</DependentUpon>
+    <Compile Include="ProcesoDriveFundacion.aspx.vb">
+      <DependentUpon>ProcesoDriveFundacion.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ProcesoDriveOMNITEMPUS.aspx.designer.vb">
+      <DependentUpon>ProcesoDriveOMNITEMPUS.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ProcesoDriveOMNITEMPUS.aspx.vb">
+      <DependentUpon>ProcesoDriveOMNITEMPUS.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ProcesoDriveSai.aspx.designer.vb">
+      <DependentUpon>ProcesoDriveSai.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ProcesoDriveSai.aspx.vb">
+      <DependentUpon>ProcesoDriveSai.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ProcesoDriveTalma.aspx.designer.vb">
+      <DependentUpon>ProcesoDriveTalma.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ProcesoDriveTalma.aspx.vb">
+      <DependentUpon>ProcesoDriveTalma.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="RadicacionIncapacidad.aspx.designer.vb">

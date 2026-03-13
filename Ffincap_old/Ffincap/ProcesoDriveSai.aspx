@@ -1,11 +1,11 @@
-﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ProcesoDrive.aspx.vb" Inherits="Ffincap.ProcesoDrive" %>
+﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ProcesoDriveSai.aspx.vb" Inherits="Ffincap.ProcesoDriveSai" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/formsDos.css"/>
 <style type="text/css">
  .Grilla {
-     width: 75%;
+     width: 90%;
      table-layout: fixed;
      border-collapse: collapse;
      white-space: nowrap;
@@ -367,11 +367,11 @@
     </div>
     <!-- Botones de acción -->
     <div class="botones-contenedor">
-        <asp:Button ID="btnCargar" runat="server" 
-            Text="Cargar Incapacidades" 
-            CssClass="btn-accion" 
-            OnClick="btnCargar_Click" 
-            Visible="false" />
+   <asp:Button ID="btnCargar" runat="server" 
+      Text="Cargar Incapacidades" 
+      CssClass="btn-accion" 
+      OnClick="btnCargar_Click" 
+      Visible="false" />
         <asp:Button ID="btnAzure" runat="server" 
             Text="Cargar Azure" 
             CssClass="btn-accion" 
