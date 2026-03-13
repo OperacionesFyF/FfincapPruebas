@@ -45,8 +45,6 @@ Public Class ListadoIncapacidadesEmpresas
             reportarError(ex.Message)
         End Try
     End Sub
-
-
     Protected Sub imgbttDetalleSeleccion_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
@@ -61,11 +59,8 @@ Public Class ListadoIncapacidadesEmpresas
             reportarError(ex.Message)
         End Try
     End Sub
-
 #End Region
-
 #Region "Funciones usuario"
-
     Private Sub cargarListado()
         Try
             sql = "SELECT NIT " &
@@ -99,7 +94,6 @@ Public Class ListadoIncapacidadesEmpresas
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub cargarBusqueda()
         Try
             Dim nit As String
@@ -187,26 +181,55 @@ Public Class ListadoIncapacidadesEmpresas
             If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroIdent) OrElse String.IsNullOrEmpty(numeroRadicacion) Then
                 Throw New Exception("Parámetros inválidos.")
             End If
+            ' Datos del usuario desde sesión
+            Dim usuarioEmail As String = If(Session("Email") IsNot Nothing, Session("Email").ToString(), "Desconocido")
+            Dim usuarioNombre As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "Desconocido")
+            Dim empresaNombre As String = If(Session("Empresa") IsNot Nothing, Session("Empresa").ToString(), "Desconocida")
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
             If fileClient.Exists() Then
+                ' Detectar si es visualización o descarga
+                Dim disposition As String = Request.QueryString("disposition")
+                Dim esDescarga As Boolean = (disposition = "download")
+                Dim accion As String = If(esDescarga, "DESCARGA", "VISUALIZACIÓN")
+
+                ' ---- LOG para registrar quien vio el pdf----
+                Dim mensaje As String = "El usuario con correo " & usuarioEmail &
+                                    " perteneciente de la empresa " & empresaNombre &
+                                    " con nit " & nit &
+                                    " realizó la " & accion &
+                                    " del documento radicado: " & numeroRadicacion &
+                                    " del usuario con numero de identificacion: " & numeroIdent
+                Dim logSql As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                                   "VALUES ('" & mensaje.Replace("'", "''") & "', " &
+                                   "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                                   "'INFO', '" & usuarioNombre & "', '" & accion & " PDF', '" & nit & "')"
+                cls.Ejecutar(logSql)
+
                 Dim downloadResponse = fileClient.Download()
                 Response.Clear()
                 Response.ContentType = "application/pdf"
-                Response.AddHeader("Content-Disposition", $"inline; filename={numeroRadicacion}.pdf")
+
+                ' inline = visualizar en navegador / attachment = forzar descarga
+                Dim contentDisposition As String = If(esDescarga, "attachment", "inline")
+                Response.AddHeader("Content-Disposition", $"{contentDisposition}; filename={numeroRadicacion}.pdf")
+
                 Using stream As IO.Stream = downloadResponse.Value.Content
                     stream.CopyTo(Response.OutputStream)
                 End Using
+
                 Response.Flush()
                 HttpContext.Current.ApplicationInstance.CompleteRequest()
             Else
                 Response.Write("<script>alert('El archivo PDF no se encontró.'); window.close();</script>")
             End If
+
         Catch ex As Exception
             Response.Write("<script>alert('Error al mostrar el PDF: " & ex.Message.Replace("'", "\'") & "'); window.close();</script>")
         End Try
     End Sub
+
     Protected Sub UnirYDescargarPdfs_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim boton As ImageButton = CType(sender, ImageButton)

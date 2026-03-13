@@ -435,8 +435,6 @@ Public Class ProcesoDrive
                 Dim rowCount As Integer = worksheet.Dimension.End.Row
                 Dim fechaCarpeta As String = fechaSeleccionada.ToString("yyyyMMdd")
 
-                ' ── PRE-CARGAR registros del Excel ──────────────────────────
-                ' Columnas: Col2=Cedula | Col3=Nombre | Col4=Apellidos
                 Dim registrosExcel As New List(Of (fila As Integer, cedula As String, nombre As String, apellidos As String))
 
                 For row As Integer = 4 To rowCount
@@ -562,9 +560,7 @@ Public Class ProcesoDrive
                             $"PDF '{nombreArchivo}': sin coincidencia por cédula ni por nombre. " &
                             "Guardado en PENDIENTES.")
                     End If
-                Next ' ← Continúa con el siguiente PDF sin detener el proceso
-
-                ' ── Generar Excel de radicación ──────────────────────────────
+                Next
                 excelStream.Position = 0
                 GenerarExcelIncapacidadAzure(excelStream, fechaSeleccionada, fechaCarpeta)
 
@@ -597,7 +593,7 @@ Public Class ProcesoDrive
             .Where(Function(t) t.Length >= 3 AndAlso Not stopWords.Contains(t)) _
             .ToList()
 
-        Dim mejorRegistro = candidatos(0) ' fallback = primer candidato
+        Dim mejorRegistro = candidatos(0)
         Dim mejorPuntaje As Integer = -1
 
         For Each reg In candidatos
@@ -1943,7 +1939,6 @@ Public Class ProcesoDrive
         Try
             System.Diagnostics.Debug.WriteLine("EXPLORANDO: " & rutaCarpeta)
 
-            ' ✅ Asegurar dominio correcto antes de cada llamada
             Dim urlActual As String = _driver.Url
             If Not urlActual.Contains("lasacol-my.sharepoint.com") Then
                 _driver.Navigate().GoToUrl(

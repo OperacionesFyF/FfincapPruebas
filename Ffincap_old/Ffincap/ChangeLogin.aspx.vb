@@ -70,9 +70,31 @@ Public Class ChangeLogin
             System.Diagnostics.Debug.WriteLine("Su contraseña se ha cambiado con éxito.")
 
             Dim errorCorreo As String = Await EnviarCorreo(idUsuario, nombreUsuario)
+            Dim nombre As String = Session("usuario")
+            Dim sqlNIT As String = "SELECT EMPRESA,NIT FROM " & database & "..empresas WHERE CODEMP = '" & Session("Empresa") & "'"
+            Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
+            Dim NombreEmpresa As String = ""
+            Dim Nit As String = ""
+            Dim Email As String = Session("Email")
+            If dsNIT IsNot Nothing AndAlso dsNIT.Tables.Count > 0 AndAlso dsNIT.Tables(0).Rows.Count > 0 Then
+                NombreEmpresa = dsNIT.Tables(0).Rows(0)("EMPRESA").ToString().Trim()
+                Nit = dsNIT.Tables(0).Rows(0)("NIT").ToString().Trim()
+            End If
+
+            Dim mensaje As String = "el usuario con correo  " & Email &
+                              "  perteneciente de la empresa   " & NombreEmpresa &
+                              "  con nit  " & Nit &
+                              "  cambio la contraseña del sistema"
+
+            Dim logSql As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                       "VALUES ('" & mensaje.Replace("'", "''") & "', " &
+                       "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                       "'INFO', '" & nombre & "', 'CAMBIO CLAVE', '" & Nit & "')"
+
+            cls.Ejecutar(logSql)
 
             If Not String.IsNullOrEmpty(errorCorreo) Then
-                lblMensaje.Text = "⚠️ Contraseña cambiada, pero error al enviar correo: " & errorCorreo
+                lblMensaje.Text = " Contraseña cambiada, pero error al enviar correo: " & errorCorreo
                 lblMensaje.ForeColor = System.Drawing.Color.OrangeRed
                 Exit Sub
             End If

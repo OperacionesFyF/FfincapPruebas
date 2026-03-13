@@ -13,8 +13,6 @@ Public Class DetalleIncapacida
     Private shareName As String = "soportes"
 
 #End Region
-
-
     Protected Sub Page_Load(sender As Object, e As EventArgs) Handles Me.Load
         If Not IsPostBack Then
             Dim radicado As String = Session("numRadicado")
@@ -33,7 +31,6 @@ Public Class DetalleIncapacida
         Try
             Response.Redirect("~/ListadoIncapacidadesEmpresas.aspx", False)
         Catch ex As Exception
-            ' Puedes loggear el error si es necesario
         End Try
     End Sub
 #End Region
@@ -153,16 +150,36 @@ Public Class DetalleIncapacida
             Dim nit As String = Session("nit")
             Dim numIdentificacion As String = Me.txtIdentificacion.Text
             Dim numRadicado As String = Me.txtNomMedico.Text & ".pdf"
+
+            ' Datos del usuario desde sesión
+            Dim usuarioEmail As String = If(Session("Email") IsNot Nothing, Session("Email").ToString(), "Desconocido")
+            Dim usuarioNombre As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "Desconocido")
+            Dim empresaNombre As String = If(Session("Empresa") IsNot Nothing, Session("Empresa").ToString(), "Desconocida")
+
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
+
             If fileClient.Exists() Then
                 btnSubirPDF.Visible = False
+
+                ' ---- LOG DESCARGA ----
+                Dim mensaje As String = "El usuario con correo " & usuarioEmail &
+                                    " perteneciente de la empresa " & empresaNombre &
+                                    " con nit " & nit &
+                                    " descargó el documento: " & numRadicado &
+                                    " del usuario con numero de identificacion: " & numIdentificacion
+                Dim logSql As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                                   "VALUES ('" & mensaje.Replace("'", "''") & "', " &
+                                   "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                                   "'INFO', '" & usuarioNombre & "', 'DESCARGA PDF', '" & nit & "')"
+                cls.Ejecutar(logSql)
+
+
                 Dim downloadResponse = fileClient.Download()
                 Response.Clear()
                 Response.ContentType = "application/pdf"
                 Response.AddHeader("Content-Disposition", "attachment; filename=" & numRadicado)
-
                 Using stream As IO.Stream = downloadResponse.Value.Content
                     stream.CopyTo(Response.OutputStream)
                 End Using
@@ -170,7 +187,6 @@ Public Class DetalleIncapacida
                 Response.End()
             Else
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('El archivo PDF no se encontró en Azure Files. Puede subirlo manualmente.');", True)
-
             End If
 
         Catch ex As Exception

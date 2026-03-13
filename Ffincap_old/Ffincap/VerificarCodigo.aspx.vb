@@ -20,6 +20,15 @@ Public Class VerificarCodigo
     End Sub
     Protected Sub btnVerificar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnVerificar.Click
         Try
+            Dim sqlNIT As String = "SELECT EMPRESA,NIT FROM " & database & "..empresas WHERE CODEMP = '" & Session("Empresa") & "'"
+            Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
+            Dim NombreEmpresa As String = ""
+            Dim Nit As String = ""
+            Dim Email As String = Session("Email")
+            If dsNIT IsNot Nothing AndAlso dsNIT.Tables.Count > 0 AndAlso dsNIT.Tables(0).Rows.Count > 0 Then
+                NombreEmpresa = dsNIT.Tables(0).Rows(0)("EMPRESA").ToString().Trim()
+                Nit = dsNIT.Tables(0).Rows(0)("NIT").ToString().Trim()
+            End If
             Dim codigoIngresado As String = txtCodigo.Text.Trim()
             Dim codigoCorrecto As String = If(Session("CodigoVerificacion") IsNot Nothing, Session("CodigoVerificacion").ToString(), "")
             Dim codigoExpiracion As DateTime = If(Session("CodigoExpiracion") IsNot Nothing, CType(Session("CodigoExpiracion"), DateTime), DateTime.MinValue)
@@ -46,10 +55,22 @@ Public Class VerificarCodigo
                 Session("EmpresaSelec") = EmpresaS
                 Response.Redirect("~/VentanaInicialModal.aspx", False)
                 Context.ApplicationInstance.CompleteRequest()
+                Dim mensaje As String = "el usuario con correo  " & Email &
+                              "  perteneciente de la empresa   " & NombreEmpresa &
+                              "  con nit  " & Nit &
+                              "  realizo la doble verificacion exitosamente"
+
+                Dim logSql As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                       "VALUES ('" & mensaje.Replace("'", "''") & "', " &
+                       "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                       "'INFO', '" & nombre & "', '2FA', '" & Nit & "')"
+
+                cls.Ejecutar(logSql)
             Else
                 lblMensaje.Text = "Código incorrecto. Inténtelo nuevamente."
                 txtCodigo.Text = ""
                 System.Diagnostics.Debug.WriteLine("Autenticación Fallida")
+
             End If
         Catch ex As ThreadAbortException
             System.Diagnostics.Debug.WriteLine("ThreadAbortException detectada y manejada.")

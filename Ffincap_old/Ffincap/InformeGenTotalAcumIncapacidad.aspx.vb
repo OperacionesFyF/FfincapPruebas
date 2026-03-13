@@ -1,9 +1,13 @@
-﻿Public Class InformeGenTotalAcumIncapacidad
+﻿Imports OfficeOpenXml.FormulaParsing.Excel.Functions
+
+Public Class InformeGenTotalAcumIncapacidad
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds, ds2 As DataSet
+    Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -19,9 +23,22 @@
 #Region "Acciones objetos"
     Protected Sub btnBuscar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBuscar.Click
         Try
+            Dim EmailUsuario As String = Session("Email")
+            Dim Usuario As String = Session("usuario")
+            Dim NombreEmpresa As String = ""
+            Dim Nit As String = ""
+            Dim parametros As New Dictionary(Of String, Object)
+
+            'Consulta empresa
+            Dim sqlNIT As String = "SELECT EMPRESA,NIT FROM " & database & "..empresas WHERE CODEMP = '" & Session("Empresa") & "'"
+            Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
+
+            If dsNIT IsNot Nothing AndAlso dsNIT.Tables.Count > 0 AndAlso dsNIT.Tables(0).Rows.Count > 0 Then
+                NombreEmpresa = dsNIT.Tables(0).Rows(0)("EMPRESA").ToString().Trim()
+                Nit = dsNIT.Tables(0).Rows(0)("NIT").ToString().Trim()
+            End If
             Session("ReportePath") = "/FFincap/ReporteGeneralAcumuladoIncapacidad"
 
-            Dim parametros As New Dictionary(Of String, Object)
             parametros("Empresa") = Session("Empresa")
             parametros("FechaInicial") = Me.txtFechaInicial.Text.Trim
             parametros("FechaFinal") = Me.txtFechaFinal.Text.Trim
@@ -31,6 +48,19 @@
             Session("ParametrosReporte") = parametros
 
             Response.Redirect("~/frmReporte.aspx", False)
+            Dim mensaje As String = "Se consulta el reporte detallado de acumulado de la empresa " & NombreEmpresa &
+                                " de dias acumulados desde  " & txtDias.Text.Trim().ToUpper() &
+                                "hasta los dias " & txtDiasF.Text.Trim().ToUpper() &
+                                " desde " & txtFechaInicial.Text.Trim() &
+                                " hasta " & txtFechaFinal.Text.Trim()
+
+            Dim logSql As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                       "VALUES ('" & mensaje.Replace("'", "''") & "', " &
+                       "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                       "'INFO', '" & Usuario.Replace("'", "''") & "', 'EMPRESA', '" & Nit & "')"
+
+            cls.Ejecutar(logSql)
+
 
         Catch ex As Exception
             reportarError(ex.Message)

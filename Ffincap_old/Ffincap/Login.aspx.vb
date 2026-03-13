@@ -37,6 +37,14 @@ Public Class Login
             Dim empresaSeleccionada As String = ""
             If Me.txtUsuario.Text <> "" AndAlso Me.txtPassword.Text <> "" Then
                 If validacionUsuario(Me.txtUsuario.Text, perfil, nombre, password, cambioclave, empresa, DFA, Email, estado, empresaSeleccionada) Then
+                    Dim NombreEmpresa As String = ""
+                    Dim Nit As String = ""
+                    Dim sqlNIT As String = "SELECT EMPRESA,NIT FROM " & database & "..empresas WHERE CODEMP = '" & Session("Empresa") & "'"
+                    Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
+                    If dsNIT IsNot Nothing AndAlso dsNIT.Tables.Count > 0 AndAlso dsNIT.Tables(0).Rows.Count > 0 Then
+                        NombreEmpresa = dsNIT.Tables(0).Rows(0)("EMPRESA").ToString().Trim()
+                        Nit = dsNIT.Tables(0).Rows(0)("NIT").ToString().Trim()
+                    End If
                     If cambioclave = "1" Then
                         Me.lblMensaje.Text = "Debe cambiar su contraseña."
                         Session("idUsuario") = Me.txtUsuario.Text
@@ -58,6 +66,17 @@ Public Class Login
                         Session("MostrarMenu") = "1"
                         Session("Email") = Email
                         Session("EmpresaSelec") = empresaSeleccionada
+
+                        Dim mensaje As String = "Se ingresa al sistema el usuario con correo  " & Email &
+                                "  perteneciente de la empresa   " & NombreEmpresa &
+                                "  con nit  " & Nit
+
+                        Dim logSql As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                                       "VALUES ('" & mensaje.Replace("'", "''") & "', " &
+                                       "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                                       "'INFO', '" & nombre & "', 'LOGIN', '" & Nit & "')"
+
+                        cls.Ejecutar(logSql)
                         Response.Redirect("~/VentanaInicialModal.aspx", False)
                     Else
                         If validacionLogin.compararCadenas(Me.txtPassword.Text, password, errorDll, mensajeErrorDll) Then
@@ -82,10 +101,65 @@ Public Class Login
                                 Session("idperfil") = perfil
                                 Session("empresa") = empresa
                                 Session("EmpresaSelec") = empresaSeleccionada
+
+                                Dim mensaje As String = "Se ingresa al sistema el usuario con correo  " & Email &
+                                "  perteneciente de la empresa   " & NombreEmpresa &
+                                "  con nit  " & Nit
+
+                                Dim logSql As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                                       "VALUES ('" & mensaje.Replace("'", "''") & "', " &
+                                       "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                                       "'INFO', '" & nombre & "', 'LOGIN', '" & Nit & "')"
+
+                                cls.Ejecutar(logSql)
                                 Response.Redirect("~/ChangeLogin.aspx", False)
                             Else
                                 Session("Email") = Email
                                 Session("EmpresaSelec") = empresaSeleccionada
+
+
+                                Dim mensaje As String = "Se ingresa al sistema el usuario con correo  " & Email &
+                                "  perteneciente de la empresa   " & NombreEmpresa &
+                                "  con nit  " & Nit
+                                Dim logSql As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                                               "VALUES ('" & mensaje.Replace("'", "''") & "', " &
+                                               "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                                               "'INFO', '" & nombre & "', 'LOGIN', '" & Nit & "')"
+                                cls.Ejecutar(logSql)
+
+                                Dim sqlHorario As String = "SELECT HoraInicio, HoraFin FROM HorariosAcceso " &
+                                  "WHERE idperfil = " & perfil & " AND Activo = 1"
+                                Dim dsHorario As DataSet = cls.CrearDS(sqlHorario)
+
+                                If dsHorario IsNot Nothing AndAlso dsHorario.Tables.Count > 0 AndAlso dsHorario.Tables(0).Rows.Count > 0 Then
+                                    Dim horaInicio As Integer = Convert.ToInt32(dsHorario.Tables(0).Rows(0)("HoraInicio"))
+                                    Dim horaFin As Integer = Convert.ToInt32(dsHorario.Tables(0).Rows(0)("HoraFin"))
+
+                                    Dim zonaColombia As TimeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time")
+                                    Dim horaActual As DateTime = TimeZoneInfo.ConvertTime(DateTime.UtcNow, zonaColombia)
+
+                                    If horaActual.Hour < horaInicio OrElse horaActual.Hour >= horaFin Then
+                                        Dim horaInicioStr As String = horaInicio.ToString("00") & ":00"
+                                        Dim horaFinStr As String = horaFin.ToString("00") & ":00"
+
+                                        lblMensaje.Text = $"Acceso restringido. Solo puede ingresar entre las {horaInicioStr} y las {horaFinStr}."
+                                        lblMensaje.ForeColor = System.Drawing.Color.Red
+
+                                        Dim mensajeDenegado As String = "Se intento ingresar al sistema el usuario con correo " & Email &
+                                          " perteneciente de la empresa " & NombreEmpresa &
+                                          " con nit " & Nit &
+                                          " - Acceso restringido. Solo puede ingresar entre las " & horaInicioStr & " y las " & horaFinStr
+                                        Dim logDenegado As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                                         "VALUES ('" & mensajeDenegado.Replace("'", "''") & "', " &
+                                         "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                                         "'WARNING', '" & nombre & "', 'ACCESO DENEGADO', '" & Nit & "')"
+                                        cls.Ejecutar(logDenegado)
+                                        Return
+                                    End If
+                                End If
+
+
+                                Response.Redirect("~/VerificarCodigo.aspx", True)
                                 Try
                                     Task.Run(Function() EnviarCorreoReporte(
                                         Session("nombre").ToString(),
@@ -98,10 +172,9 @@ Public Class Login
                                     Me.lblMensaje.Text = "Error enviando el correo: " & ex.Message
                                     Return
                                 End Try
-
                                 Response.Redirect("~/VerificarCodigo.aspx", True)
-
                             End If
+
                         Else
                             Me.lblMensaje.Text = "Login incorrecto."
                         End If
