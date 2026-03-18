@@ -1,5 +1,5 @@
 ﻿Public Class ListadoCargaIncapacidad
-    Inherits BasePage
+    Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
@@ -7,36 +7,6 @@
     Dim dsDos As DataSet
     Dim mdIncap As New ModelIncapacidad
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
-    Protected Overrides ReadOnly Property lblError() As Label
-        Get
-            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("lblError"), Label)
-        End Get
-    End Property
-    Protected Overrides ReadOnly Property imgError() As Image
-        Get
-            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("imgError"), Image)
-        End Get
-    End Property
-    Protected Overrides ReadOnly Property lblAdvertencia() As Label
-        Get
-            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("lblAdvertencia"), Label)
-        End Get
-    End Property
-    Protected Overrides ReadOnly Property imgAdvertencia() As Image
-        Get
-            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("imgAdvertencia"), Image)
-        End Get
-    End Property
-    Protected Overrides ReadOnly Property lblExito() As Label
-        Get
-            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("lblExito"), Label)
-        End Get
-    End Property
-    Protected Overrides ReadOnly Property imgExito() As Image
-        Get
-            Return CType(Page.FindControl("ContentPlaceHolder2").FindControl("imgExito"), Image)
-        End Get
-    End Property
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -98,6 +68,7 @@
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub imgbttCrearAusencia_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
@@ -107,7 +78,7 @@
             Session("estadoCarga") = estadoCarga
             Session("numRadicado") = filaSeleccionar.Cells(1).Text
             Session("numIdent") = filaSeleccionar.Cells(3).Text
-            If estadoCarga = "origenIncon" OrElse estadoCarga = "contingenciaIncon" OrElse estadoCarga = "atencionIncon" OrElse estadoCarga = "tramiteIncon" Then
+            If estadoCarga = "origenIncon" Or estadoCarga = "contingenciaIncon" Or estadoCarga = "atencionIncon" Or estadoCarga = "tramiteIncon" Then
                 Response.Redirect("~/RegistrarTipoAusencia.aspx", False)
             End If
         Catch ex As Exception
@@ -273,7 +244,7 @@
             ds = cls.CrearDS(sql)
             Dim dataTable As DataTable = ds.Tables(0)
             For Each row As DataRow In dataTable.Rows
-                If String.IsNullOrEmpty(row("NO_RADICACION").ToString()) OrElse String.IsNullOrEmpty(row("NIT").ToString()) OrElse String.IsNullOrEmpty(row("NUMERO_IDENTIFICACION").ToString()) OrElse String.IsNullOrEmpty(row("FECRECEMP").ToString()) OrElse String.IsNullOrEmpty(row("FECHA_RECEPCION").ToString()) OrElse String.IsNullOrEmpty(row("FECHA_INICIO_INCAPACIDAD").ToString()) OrElse String.IsNullOrEmpty(row("FECHA_FIN_INCAPACIDAD").ToString()) OrElse String.IsNullOrEmpty(row("DIAS_INCAPACIDAD").ToString()) OrElse String.IsNullOrEmpty(row("DIAGNOSTICO").ToString()) OrElse String.IsNullOrEmpty(row("ORIGEN_ENFERMEDAD").ToString()) OrElse String.IsNullOrEmpty(row("TIPO_CONTINGENCIA").ToString()) OrElse String.IsNullOrEmpty(row("TIPO_ATENCION").ToString()) OrElse String.IsNullOrEmpty(row("TRAMITE").ToString()) OrElse String.IsNullOrEmpty(row("DOCUMENTO_ANEXO").ToString()) OrElse String.IsNullOrEmpty(row("TOTAL_DOCUMENTOS_ENTREGADOS").ToString()) OrElse String.IsNullOrEmpty(row("PRORGA").ToString()) OrElse String.IsNullOrEmpty(row("FLGREL").ToString()) OrElse String.IsNullOrEmpty(row("FECCAU").ToString()) OrElse String.IsNullOrEmpty(row("VALINC").ToString()) OrElse String.IsNullOrEmpty(row("ESTADO_CARGA").ToString()) Then
+                If String.IsNullOrEmpty(row("NO_RADICACION").ToString()) Or String.IsNullOrEmpty(row("NIT").ToString()) Or String.IsNullOrEmpty(row("NUMERO_IDENTIFICACION").ToString()) Or String.IsNullOrEmpty(row("FECRECEMP").ToString()) Or String.IsNullOrEmpty(row("FECHA_RECEPCION").ToString()) Or String.IsNullOrEmpty(row("FECHA_INICIO_INCAPACIDAD").ToString()) Or String.IsNullOrEmpty(row("FECHA_FIN_INCAPACIDAD").ToString()) Or String.IsNullOrEmpty(row("DIAS_INCAPACIDAD").ToString()) Or String.IsNullOrEmpty(row("DIAGNOSTICO").ToString()) Or String.IsNullOrEmpty(row("ORIGEN_ENFERMEDAD").ToString()) Or String.IsNullOrEmpty(row("TIPO_CONTINGENCIA").ToString()) Or String.IsNullOrEmpty(row("TIPO_ATENCION").ToString()) Or String.IsNullOrEmpty(row("TRAMITE").ToString()) Or String.IsNullOrEmpty(row("DOCUMENTO_ANEXO").ToString()) Or String.IsNullOrEmpty(row("TOTAL_DOCUMENTOS_ENTREGADOS").ToString()) Or String.IsNullOrEmpty(row("PRORGA").ToString()) Or String.IsNullOrEmpty(row("FLGREL").ToString()) Or String.IsNullOrEmpty(row("FECCAU").ToString()) Or String.IsNullOrEmpty(row("VALINC").ToString()) Or String.IsNullOrEmpty(row("ESTADO_CARGA").ToString()) Then
                     Debug.WriteLine("ingreso donde falta algún dato = " & String.IsNullOrEmpty(row("NO_RADICACION").ToString()))
                 Else
                     estadoCarga = row("ESTADO_CARGA").ToString()
@@ -326,7 +297,7 @@
                             End If
                             If fechaInicio >= fechaFinProrroga Then
                                 diferenciaDias = (fechaInicio - fechaFinProrroga).Days
-                                If diferenciaDias >= 0 AndAlso (diferenciaDias + 1) <= 31 Then
+                                If diferenciaDias >= 0 And (diferenciaDias + 1) <= 31 Then
                                     prorroga = "S"
                                 Else
                                     prorroga = "N"
@@ -377,7 +348,7 @@
                             " DIAGNOSTICO = '" & ds.Tables(0).Rows(0).Item("DIAGNOSTICO").ToString & "'"
                         cls.CrearDS(sql)
                         resultadoCarg = True
-                    ElseIf estadoCarga = "Ya fue ingresada" OrElse estadoCarga = "Existe en tabla" Then
+                    ElseIf estadoCarga = "Ya fue ingresada" Or estadoCarga = "Existe en tabla" Then
                         sql = "SELECT TOP 1 * FROM " & database & "..RADICACIONES_RESULTADO_CARGA " &
                             " WHERE NO_RADICACION ='" & numRadicacion & "' AND " &
                             " NIT = '" & nitSelectGrilla & "' AND " &
@@ -572,7 +543,7 @@
                             cls.Ejecutar(sql)
                         End If
                     End If
-                ElseIf estadoCarga = "origenIncon" OrElse estadoCarga = "contingenciaIncon" OrElse estadoCarga = "atencionIncon" OrElse estadoCarga = "tramiteIncon" Then
+                ElseIf estadoCarga = "origenIncon" Or estadoCarga = "contingenciaIncon" Or estadoCarga = "atencionIncon" Or estadoCarga = "tramiteIncon" Then
                     resulValidTotal = vertificarCorreccionesTotales(numRadicacion, numIdentificacion, nitSelec, diagnostico,
                                                                         fechaInicio, fechaFinal, diasIncap, estadoCarga,
                                                                         estadoCargaInicial, origenEnfermedad,
@@ -694,7 +665,7 @@
                 Dim resultadoTemporal As String = ""
                 If origenEnfermedad.ToString() = "1" Then
                     If tipoContingencia.ToString() = "1" Then
-                        If tipoAtencion.ToString() = "1" OrElse tipoAtencion.ToString() = "2" Then
+                        If tipoAtencion.ToString() = "1" Or tipoAtencion.ToString() = "2" Then
                             If tipoTramite.ToString() = "1" Then
                                 resultadoTemporal = "Ok"
                             Else
@@ -704,7 +675,7 @@
                             resulTemporalTipoOri = "atencionIncon"
                         End If
                     ElseIf tipoContingencia.ToString() = "4" Then
-                        If tipoAtencion.ToString() = "1" OrElse tipoAtencion.ToString() = "2" Then
+                        If tipoAtencion.ToString() = "1" Or tipoAtencion.ToString() = "2" Then
                             If tipoTramite.ToString() = "1" Then
                                 resultadoTemporal = "Ok"
                             Else
@@ -714,7 +685,7 @@
                             resulTemporalTipoOri = "atencionIncon"
                         End If
                     ElseIf tipoContingencia.ToString() = "5" Then
-                        If tipoAtencion.ToString() = "1" OrElse tipoAtencion.ToString() = "2" Then
+                        If tipoAtencion.ToString() = "1" Or tipoAtencion.ToString() = "2" Then
                             If tipoTramite.ToString() = "2" Then
                                 resultadoTemporal = "Ok"
                             Else
@@ -738,7 +709,7 @@
                     End If
                 ElseIf origenEnfermedad.ToString() = "2" Then
                     If tipoContingencia.ToString() = "3" Then
-                        If tipoAtencion.ToString() = "1" OrElse tipoAtencion.ToString() = "2" Then
+                        If tipoAtencion.ToString() = "1" Or tipoAtencion.ToString() = "2" Then
                             If tipoTramite.ToString() = "1" Then
                                 resultadoTemporal = "Ok"
                             Else
@@ -748,7 +719,7 @@
                             resulTemporalTipoOri = "atencionIncon"
                         End If
                     ElseIf tipoContingencia.ToString() = "2" Then
-                        If tipoAtencion.ToString() = "1" OrElse tipoAtencion.ToString() = "2" Then
+                        If tipoAtencion.ToString() = "1" Or tipoAtencion.ToString() = "2" Then
                             If tipoTramite.ToString() = "1" Then
                                 resultadoTemporal = "Ok"
                             Else
@@ -771,7 +742,7 @@
             Catch ex As Exception
                 errorSistema = True
             End Try
-            If validaEmpleado AndAlso validaDiagnostico AndAlso validaDias AndAlso validaTramite AndAlso validaExisteIncap AndAlso validaPosibleExisteIncap Then
+            If validaEmpleado And validaDiagnostico And validaDias And validaTramite And validaExisteIncap And validaPosibleExisteIncap Then
                 resultado(0) = "Ok"
                 resultado(1) = True
             ElseIf errorSistema Then
@@ -836,6 +807,68 @@
     End Sub
 #End Region
 #Region "Control Error - Advertencia"
-
+    Private Sub reportarError(ByVal pi_sError As String)
+        Try
+            Me.lblError.Text = pi_sError
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        Catch ex As Exception
+            Me.lblError.Text = ex.Message
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarError()
+        Try
+            Me.lblError.Visible = False
+            Me.imgError.Visible = False
+        Catch ex As Exception
+            Me.lblError.Text = ex.Message
+            Me.lblError.Visible = True
+            Me.imgError.Visible = True
+        End Try
+    End Sub
+    Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
+        Try
+            Me.lblAdvertencia.Text = pi_sMensaje
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        Catch ex As Exception
+            Me.lblAdvertencia.Text = ex.Message
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarAdvertencia()
+        Try
+            Me.lblAdvertencia.Visible = False
+            Me.imgAdvertencia.Visible = False
+        Catch ex As Exception
+            Me.lblAdvertencia.Text = ex.Message
+            Me.lblAdvertencia.Visible = True
+            Me.imgAdvertencia.Visible = True
+        End Try
+    End Sub
+    Private Sub reportarExito(ByVal pi_sMensaje As String)
+        Try
+            Me.lblExito.Text = pi_sMensaje
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        Catch ex As Exception
+            Me.lblExito.Text = ex.Message
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        End Try
+    End Sub
+    Private Sub inicializarExito()
+        Try
+            Me.lblExito.Visible = False
+            Me.imgExito.Visible = False
+        Catch ex As Exception
+            Me.lblExito.Text = ex.Message
+            Me.lblExito.Visible = True
+            Me.imgExito.Visible = True
+        End Try
+    End Sub
 #End Region
 End Class

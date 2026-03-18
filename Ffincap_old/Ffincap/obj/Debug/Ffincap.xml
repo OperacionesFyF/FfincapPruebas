@@ -16731,6 +16731,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ProcesoDriveFundacion._btnDescargarExcel">
+<summary>
+Control btnDescargarExcel.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ProcesoDriveFundacion._btnCargar">
 <summary>
 Control btnCargar.
@@ -22284,6 +22293,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.RegistrarEmpleados._btnRegresarCuatro">
+<summary>
+Control btnRegresarCuatro.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.RegistrarEmpleados._btnNuevoRegistro">
 <summary>
 Control btnNuevoRegistro.
@@ -25266,6 +25284,15 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.RegistrarIncapacidades._fuPDF">
 <summary>
 Control fuPDF.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.RegistrarIncapacidades._rblPosicion">
+<summary>
+Control rblPosicion.
 </summary>
 <remarks>
 Campo generado automáticamente.

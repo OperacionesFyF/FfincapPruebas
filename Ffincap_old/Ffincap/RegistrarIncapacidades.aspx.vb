@@ -1,7 +1,11 @@
-﻿Imports System.Data.SqlClient
+﻿Imports IO = System.IO
+Imports System.Data.SqlClient
 Imports System.Security.Cryptography.X509Certificates
 Imports Azure
 Imports Azure.Storage.Files.Shares
+Imports iTextSharp.text
+Imports iTextSharp.text.pdf
+
 Public Class RegistrarIncapacidades
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -278,6 +282,7 @@ Public Class RegistrarIncapacidades
     Protected Sub btnSubirPDF_Click(sender As Object, e As EventArgs)
         divUploadControls.Visible = True
     End Sub
+
     Protected Sub btnConfirmarSubida_Click(sender As Object, e As EventArgs)
         Try
             If fuPDF.HasFile Then
@@ -290,37 +295,99 @@ Public Class RegistrarIncapacidades
                     Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
                     directoryClient.CreateIfNotExists()
                     Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
-                    Dim totalBytes As Long = fuPDF.PostedFile.ContentLength
-                    fileClient.Create(totalBytes)
+
+                    ' Leer el nuevo PDF
+                    Dim newPdfBytes As Byte()
+                    Using ms As New IO.MemoryStream()
+                        fuPDF.PostedFile.InputStream.CopyTo(ms)
+                        newPdfBytes = ms.ToArray()
+                    End Using
+
+                    ' Verificar si ya existe un PDF en Azure
+                    Dim finalPdfBytes As Byte()
+                    Dim fileExists As Boolean = False
+                    Try
+                        Dim props = fileClient.GetProperties()
+                        fileExists = props.Value.ContentLength > 0
+                    Catch
+                        fileExists = False
+                    End Try
+
+                    If fileExists Then
+                        ' Descargar el PDF existente
+                        Dim existingPdfBytes As Byte()
+                        Using ms As New IO.MemoryStream()
+                            fileClient.Download().Value.Content.CopyTo(ms)
+                            existingPdfBytes = ms.ToArray()
+                        End Using
+
+                        ' Combinar según posición elegida
+                        If rblPosicion.SelectedValue = "primero" Then
+                            finalPdfBytes = MergePdfs(newPdfBytes, existingPdfBytes)
+                        Else
+                            finalPdfBytes = MergePdfs(existingPdfBytes, newPdfBytes)
+                        End If
+                    Else
+                        finalPdfBytes = newPdfBytes
+                    End If
+
+                    ' Subir el PDF final
+                    fileClient.Create(finalPdfBytes.Length)
                     Dim bufferSize As Integer = 4 * 1024 * 1024
-                    Dim buffer(bufferSize - 1) As Byte
-                    Dim bytesRead As Integer = 0
                     Dim position As Long = 0
-                    Using inputStream As IO.Stream = fuPDF.PostedFile.InputStream
+                    Using inputStream As New IO.MemoryStream(finalPdfBytes)
+                        Dim buffer(bufferSize - 1) As Byte
+                        Dim bytesRead As Integer
                         Do
                             bytesRead = inputStream.Read(buffer, 0, bufferSize)
                             If bytesRead > 0 Then
-                                Using ms As New IO.MemoryStream(buffer, 0, bytesRead)
-                                    fileClient.UploadRange(New HttpRange(position, bytesRead), ms)
+                                Using chunk As New IO.MemoryStream(buffer, 0, bytesRead)
+                                    fileClient.UploadRange(New HttpRange(position, bytesRead), chunk)
                                 End Using
                                 position += bytesRead
                             End If
                         Loop While bytesRead > 0
                     End Using
-                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('El archivo PDF se ha subido correctamente a Azure Files.');", True)
+
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                    "alert('El archivo PDF se ha combinado y subido correctamente a Azure Files.');", True)
                     fuPDF.Visible = False
                     btnConfirmarSubida.Visible = False
                     btnSubirPDF.Visible = False
+                    rblPosicion.Visible = False
                 Else
-                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Por favor seleccione un archivo PDF.');", True)
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                    "alert('Por favor seleccione un archivo PDF.');", True)
                 End If
             Else
-                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Por favor seleccione un archivo para subir.');", True)
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                "alert('Por favor seleccione un archivo para subir.');", True)
             End If
         Catch ex As Exception
-            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Error al subir el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+            "alert('Error al subir el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
         End Try
     End Sub
+
+    Private Function MergePdfs(firstPdf As Byte(), secondPdf As Byte()) As Byte()
+        Using outputMs As New IO.MemoryStream()
+            Using doc As New iTextSharp.text.Document()
+                Dim copy As New iTextSharp.text.pdf.PdfCopy(doc, outputMs)
+                doc.Open()
+                Using reader As New iTextSharp.text.pdf.PdfReader(firstPdf)
+                    For i As Integer = 1 To reader.NumberOfPages
+                        copy.AddPage(copy.GetImportedPage(reader, i))
+                    Next
+                End Using
+                Using reader As New iTextSharp.text.pdf.PdfReader(secondPdf)
+                    For i As Integer = 1 To reader.NumberOfPages
+                        copy.AddPage(copy.GetImportedPage(reader, i))
+                    Next
+                End Using
+            End Using
+            Return outputMs.ToArray()
+        End Using
+    End Function
     Private Sub cargarListadoCargaPagos()
         Try
             bloquearCampos()

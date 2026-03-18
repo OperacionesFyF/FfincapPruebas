@@ -43,14 +43,12 @@ Public Class ProcesoDriveFundacion
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
 
-    ' Constantes específicas de Fundación
     Private Const RUTA_AZURE_BASE As String = "PROCESOS_RADICACION/"
     Private Const HOST_IMAP As String = "imap.gmail.com"
     Private Const USUARIO_CORREO As String = "operaciones.incap@gmail.com"
     Private Const CONTRASENA_CORREO As String = "mdqy dhzq jufr hscb"
     Private Const FOLDER_CORREO As String = "GESTIONADOS"
 
-    ' Contadores para estadísticas (como en Java)
     Private pdfDescargado As Integer = 0
     Private pdfSinContra As Integer = 0
     Private pdfConContra As Integer = 0
@@ -61,7 +59,6 @@ Public Class ProcesoDriveFundacion
     Private noPdfsCarpetas As New List(Of String)
     Private noPdfsNoCarpetas As New List(Of String)
 
-    ' Mapeo de empresas de Fundación a sus NITs (según el código Java)
     Private ReadOnly diccionarioEmpresas As New Dictionary(Of String, String) From {
         {"BANCO CAJA SOCIAL", "860007335"},
         {"INVERSORA COLMENA", "800070965"},
@@ -69,7 +66,6 @@ Public Class ProcesoDriveFundacion
         {"DECO CONSTRUCCIONES", "830501720"},
         {"DESARROLLOS Y CONSTRUCCIONES S.A.S", "830501720"},
         {"COLMENA SEGUROS DE VIDA S.A", "901528731"},
-        {"COLMENA SEGUROS DE VIDA", "901528731"},
         {"COLMENA SEGUROS RIESGOS LABORALES", "800226175"},
         {"COLMENA RIESGOS LABORALES S.A", "800226175"},
         {"FUNDACION PROJUVENTUD", "860013626"},
@@ -121,14 +117,8 @@ Public Class ProcesoDriveFundacion
     End Sub
 
     Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
-        Dim listaNITs As String = "'860007335','800070965','800070965','830501720','830501720','901528731','901528731','800226175','800226175','860013626','860013626','860079456','860079456','860501448','901043534','901043534','860502036','890300383','900164089','900164089','900164089','900716160','900780571','901040215','901040215','901196014','901196014','901196014','901521912','901521912','901489480','900950187','900950187'"
-
-        Dim sql As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA WHERE nit IN (" & listaNITs & ")"
-        ds = cls.CrearDS(sql)
-
-        Dim existeRegistro As Boolean = (ds.Tables(0).Rows.Count > 0 AndAlso CInt(ds.Tables(0).Rows(0)(0)) > 0)
-
-        If existeRegistro Then
+        Try
+            ' 1. Validar fechas PRIMERO, antes de cualquier consulta
             Dim fechaIniSelec As Date
             Dim fechaFinSelec As Date
 
@@ -141,18 +131,32 @@ Public Class ProcesoDriveFundacion
                 fechaFinSelec = fechaIniSelec
             End If
 
-            CargarGridFormularios(fechaIniSelec, fechaFinSelec)
-            btnCargar.Visible = True
-            btnAzure.Visible = True
-            btnDescargarPdfs.Visible = True
-            imgbttActualizar_Click.Visible = True
-            btnEliminar.Visible = True
-        Else
-            ProcesoFundacion()
-        End If
+            ' 2. Consultar con fecha correctamente formateada entre comillas simples
+            Dim listaNITs As String = "'860007335','800070965','830501720','830501720','901528731','901528731','800226175','800226175','860013626','860013626','860079456','860079456','860501448','901043534','901043534','860502036','890300383','900164089','900164089','900164089','900716160','900780571','901040215','901040215','901196014','901196014','901196014','901521912','901521912','901489480','900950187','900950187'"
+            Dim fechaFormateada As String = fechaIniSelec.ToString("yyyy-MM-dd")
+            Dim sql As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
+                            "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
+                            "AND NIT IN (" & listaNITs & ")"
+
+            ds = cls.CrearDS(sql)
+            Dim existeRegistro As Boolean = (ds.Tables(0).Rows.Count > 0 AndAlso CInt(ds.Tables(0).Rows(0)(0)) > 0)
+
+            If existeRegistro Then
+                CargarGridFormularios(fechaIniSelec, fechaFinSelec)
+                btnCargar.Visible = True
+                btnDescargarExcel.Visible = True
+                btnAzure.Visible = True
+                btnDescargarPdfs.Visible = True
+                imgbttActualizar_Click.Visible = True
+                btnEliminar.Visible = True
+            Else
+                ProcesoFundacion()
+            End If
+
+        Catch ex As Exception
+            MostrarAdvertencia("Error al consultar: " & ex.Message)
+        End Try
     End Sub
-
-
     Private Sub ProcesoFundacion()
         OcultarMensajes()
         OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("Ffincap")
@@ -216,11 +220,8 @@ Public Class ProcesoDriveFundacion
                 Dim archivosZIP As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
                 Dim archivosExcel As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
 
-                ' Patrones para filtrar por tipo de correo (como en Java)
                 Dim patronCorreoElectronico As String = "-Correo electrónico"
                 Dim patronCorrespondenciaFisica As String = "-Correspondencia física"
-
-                ' --- Iterar sobre los mensajes (de atrás hacia adelante, como en Java) ---
                 For i As Integer = mensajes.Count - 1 To 0 Step -1
                     Dim uid = mensajes(i)
                     Dim mimeMessage = folder.GetMessage(uid)
@@ -232,50 +233,7 @@ Public Class ProcesoDriveFundacion
                     If subject.IndexOf(patronCorreoElectronico, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
                        subject.IndexOf(patronCorrespondenciaFisica, StringComparison.OrdinalIgnoreCase) >= 0 Then
 
-                        ' Procesar el contenido del mensaje
-                        If TypeOf mimeMessage.Body Is Multipart Then
-                            Dim multipart = DirectCast(mimeMessage.Body, Multipart)
-
-                            For j As Integer = 0 To multipart.Count - 1
-                                Dim part = multipart(j)
-                                Dim fileName As String = Nothing
-
-                                ' Obtener nombre del archivo (manejo seguro para VB.NET)
-                                If part.ContentDisposition IsNot Nothing AndAlso
-                                   Not String.IsNullOrEmpty(part.ContentDisposition.FileName) Then
-                                    fileName = part.ContentDisposition.FileName
-                                ElseIf part.ContentType IsNot Nothing AndAlso
-                                       Not String.IsNullOrEmpty(part.ContentType.Name) Then
-                                    fileName = part.ContentType.Name
-                                End If
-
-                                If String.IsNullOrEmpty(fileName) Then Continue For
-
-                                Dim ms As New MemoryStream()
-                                If TypeOf part Is MimeKit.MimePart Then
-                                    Dim mimePart = DirectCast(part, MimeKit.MimePart)
-                                    mimePart.Content.DecodeTo(ms)
-                                    ms.Position = 0
-                                End If
-
-                                ' Clasificar por tipo de archivo (como en Java)
-                                If fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) Then
-                                    archivosZIP.Add((subject, ms, fileName))
-                                    zipDescargado += 1
-                                    LogArchivo("ZIP", fileName, subject, "ENCONTRADO")
-                                ElseIf fileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) OrElse
-                                       fileName.EndsWith(".xlsm", StringComparison.OrdinalIgnoreCase) OrElse
-                                       fileName.EndsWith(".xls", StringComparison.OrdinalIgnoreCase) Then
-                                    archivosExcel.Add((subject, ms, fileName))
-                                    excelLeido += 1
-                                    LogArchivo("EXCEL", fileName, subject, "ENCONTRADO")
-                                ElseIf fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
-                                    archivosSoloPDF.Add((subject, ms, fileName))
-                                    pdfSoloLeido += 1
-                                    LogArchivo("PDF", fileName, subject, "ENCONTRADO")
-                                End If
-                            Next
-                        End If
+                        ExtraerAdjuntosRecursivo(mimeMessage.Body, subject, archivosZIP, archivosExcel, archivosSoloPDF)
                     End If
                 Next
 
@@ -287,14 +245,20 @@ Public Class ProcesoDriveFundacion
                     Return
                 End If
 
-                ' --- Procesar el Excel (tomar el primero, como en Java) ---
-                Dim excelPrincipal = archivosExcel(0)
-                LogInfo($"Procesando Excel principal: {excelPrincipal.nombre}")
-                Dim registrosExcel = ProcesarExcelFundacion(excelPrincipal.stream, fechaSeleccionada)
+                Dim registrosExcel As New List(Of Dictionary(Of String, String))()
+
+                For Each excelArchivo In archivosExcel
+                    LogInfo($"Procesando Excel: {excelArchivo.nombre} (Asunto: {excelArchivo.asunto})")
+                    Dim registrosDelExcel = ProcesarExcelFundacion(excelArchivo.stream, fechaSeleccionada)
+                    LogInfo($"Excel '{excelArchivo.nombre}' aportó {registrosDelExcel.Count} registros")
+                    registrosExcel.AddRange(registrosDelExcel)
+                Next
+
+                LogProceso($"Total registros combinados de {archivosExcel.Count} Excel(s): {registrosExcel.Count}")
 
                 If registrosExcel.Count = 0 Then
-                    LogWarning("El Excel no contenía filas con datos válidos")
-                    MostrarAdvertencia("El Excel no contenía filas con datos válidos.")
+                    LogWarning("Ningún Excel contenía filas con datos válidos")
+                    MostrarAdvertencia("Los archivos Excel no contenían filas con datos válidos.")
                     Return
                 End If
 
@@ -303,28 +267,25 @@ Public Class ProcesoDriveFundacion
 
                 ' --- Procesar archivos ZIP ---
                 If archivosZIP.Count > 0 Then
-                    LogProceso($"PROCESANDO {archivosZIP.Count} ARCHIVOS ZIP")
                     For Each zip In archivosZIP
                         ProcesarZipFundacion(zip.stream, zip.asunto, registrosExcel, fechaSeleccionada)
                     Next
                 Else
-                    LogInfo("No se encontraron archivos ZIP para procesar")
                 End If
 
                 ' --- Procesar PDFs sueltos (si los hay) ---
                 If archivosSoloPDF.Count > 0 Then
-                    LogProceso($"PROCESANDO {archivosSoloPDF.Count} PDFS SUELTOS")
                     For Each pdf In archivosSoloPDF
                         ProcesarPDFSueltoFundacion(pdf.stream, pdf.asunto, pdf.nombre, registrosExcel, fechaSeleccionada)
                     Next
                 Else
-                    LogInfo("No se encontraron PDFs sueltos para procesar")
                 End If
 
                 ' --- Recargar GridView ---
                 CargarGridFormularios(fechaSeleccionada, fechaSeleccionada)
                 btnCargar.Visible = True
                 btnAzure.Visible = True
+                btnDescargarExcel.Visible = True
                 btnDescargarPdfs.Visible = True
                 imgbttActualizar_Click.Visible = True
                 btnEliminar.Visible = True
@@ -360,6 +321,62 @@ Public Class ProcesoDriveFundacion
         End Try
     End Sub
 
+    Private Sub ExtraerAdjuntosRecursivo(
+    entidad As MimeEntity,
+    asuntoCorreo As String,
+    archivosZIP As List(Of (asunto As String, stream As MemoryStream, nombre As String)),
+    archivosExcel As List(Of (asunto As String, stream As MemoryStream, nombre As String)),
+    archivosSoloPDF As List(Of (asunto As String, stream As MemoryStream, nombre As String)))
+
+        ' Si es multipart, explorar cada parte recursivamente
+        If TypeOf entidad Is Multipart Then
+            Dim multipart = DirectCast(entidad, Multipart)
+            For Each parte In multipart
+                ExtraerAdjuntosRecursivo(parte, asuntoCorreo, archivosZIP, archivosExcel, archivosSoloPDF)
+            Next
+            Return
+        End If
+
+        ' Si es una parte concreta, intentar obtener nombre de archivo
+        If Not TypeOf entidad Is MimeKit.MimePart Then Return
+
+        Dim mimePart = DirectCast(entidad, MimeKit.MimePart)
+        Dim fileName As String = Nothing
+
+        If mimePart.ContentDisposition IsNot Nothing AndAlso
+       Not String.IsNullOrEmpty(mimePart.ContentDisposition.FileName) Then
+            fileName = mimePart.ContentDisposition.FileName
+        ElseIf mimePart.ContentType IsNot Nothing AndAlso
+           Not String.IsNullOrEmpty(mimePart.ContentType.Name) Then
+            fileName = mimePart.ContentType.Name
+        End If
+
+        If String.IsNullOrEmpty(fileName) Then Return
+
+        ' Leer contenido
+        Dim ms As New MemoryStream()
+        mimePart.Content.DecodeTo(ms)
+        ms.Position = 0
+
+        ' Clasificar por extensión
+        If fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) Then
+            archivosZIP.Add((asuntoCorreo, ms, fileName))
+            zipDescargado += 1
+            LogArchivo("ZIP", fileName, asuntoCorreo, "ENCONTRADO")
+
+        ElseIf fileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) OrElse
+           fileName.EndsWith(".xlsm", StringComparison.OrdinalIgnoreCase) OrElse
+           fileName.EndsWith(".xls", StringComparison.OrdinalIgnoreCase) Then
+            archivosExcel.Add((asuntoCorreo, ms, fileName))
+            excelLeido += 1
+            LogArchivo("EXCEL", fileName, asuntoCorreo, "ENCONTRADO")
+
+        ElseIf fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+            archivosSoloPDF.Add((asuntoCorreo, ms, fileName))
+            pdfSoloLeido += 1
+            LogArchivo("PDF", fileName, asuntoCorreo, "ENCONTRADO")
+        End If
+    End Sub
     Private Function ProcesarExcelFundacion(excelStream As MemoryStream, fechaSeleccionada As Date) As List(Of Dictionary(Of String, String))
         Dim registros As New List(Of Dictionary(Of String, String))()
         LogProceso("INICIANDO PROCESAMIENTO DE EXCEL")
@@ -376,8 +393,7 @@ Public Class ProcesoDriveFundacion
 
                 LogInfo($"Excel tiene {rowCount} filas totales")
 
-                For row As Integer = 4 To rowCount ' Empieza en fila 4 como en Java
-                    ' Leer celdas según las posiciones del código Java
+                For row As Integer = 2 To rowCount
                     Dim cellEmpresa As String = ""
                     Dim cellCedula As String = ""
                     Dim cellNumRadicado As String = ""
@@ -390,47 +406,47 @@ Public Class ProcesoDriveFundacion
                     Dim cellObservaciones As String = ""
 
                     Try
-                        cellEmpresa = If(worksheet.Cells(row, 15).Text, "").ToString().Trim()   ' Columna 15: Empresa
+                        cellEmpresa = If(worksheet.Cells(row, 15).Text, "").ToString().Trim()
                     Catch
                     End Try
                     Try
-                        cellCedula = If(worksheet.Cells(row, 13).Text, "").ToString().Trim()   ' Columna 13: Cédula
+                        cellCedula = If(worksheet.Cells(row, 13).Text, "").ToString().Trim()
                     Catch
                     End Try
                     Try
-                        cellNumRadicado = If(worksheet.Cells(row, 9).Text, "").ToString().Trim() ' Columna 9: Número Radicado
+                        cellNumRadicado = If(worksheet.Cells(row, 9).Text, "").ToString().Trim()
                     Catch
                     End Try
                     Try
-                        cellFecRecEmp = If(worksheet.Cells(row, 12).Text, "").ToString().Trim() ' Columna 12: Fecha Recepción Empresa
+                        cellFecRecEmp = If(worksheet.Cells(row, 12).Text, "").ToString().Trim()
                     Catch
                     End Try
                     Try
-                        cellFecIni = If(worksheet.Cells(row, 21).Text, "").ToString().Trim()   ' Columna 11: Fecha Inicio
+                        cellFecIni = If(worksheet.Cells(row, 21).Text, "").ToString().Trim()
                     Catch
                     End Try
                     Try
-                        cellFecFin = If(worksheet.Cells(row, 22).Text, "").ToString().Trim()   ' Columna 21: Fecha Fin
+                        cellFecFin = If(worksheet.Cells(row, 22).Text, "").ToString().Trim()
                     Catch
                     End Try
                     Try
-                        cellDias = If(worksheet.Cells(row, 17).Text, "").ToString().Trim()     ' Columna 17: Días
+                        cellDias = If(worksheet.Cells(row, 17).Text, "").ToString().Trim()
                     Catch
                     End Try
                     Try
-                        cellDiagnostico = If(worksheet.Cells(row, 24).Text, "").ToString().Trim() ' Columna 24: Diagnóstico
+                        cellDiagnostico = If(worksheet.Cells(row, 24).Text, "").ToString().Trim()
                     Catch
                     End Try
                     Try
-                        cellAusencia = If(worksheet.Cells(row, 23).Text, "").ToString().Trim() ' Columna 23: Ausencia
+                        cellAusencia = If(worksheet.Cells(row, 23).Text, "").ToString().Trim()
                     Catch
                     End Try
                     Try
-                        cellObservaciones = If(worksheet.Cells(row, 29).Text, "").ToString().Trim() ' Columna 29: Observaciones
+                        cellObservaciones = If(worksheet.Cells(row, 29).Text, "").ToString().Trim()
                     Catch
                     End Try
 
-                    ' Validar que la fila tenga cédula (como en Java: if row.getCell(12) == null)
+
                     If String.IsNullOrWhiteSpace(cellCedula) Then
                         LogInfo($"Fila {row}: Saltada - Sin cédula")
                         Continue For
@@ -439,15 +455,12 @@ Public Class ProcesoDriveFundacion
                     personasExcel += 1
                     LogInfo($"Fila {row}: Procesando - Cédula: {cellCedula}, Radicado: {cellNumRadicado}, Empresa: {cellEmpresa}")
 
-                    ' Limpiar números (como en Java: Double.parseDouble y cast a long)
                     Dim cedulaLimpia As String = LimpiarNumero(cellCedula)
                     Dim numRadicadoLimpio As String = LimpiarNumero(cellNumRadicado)
                     Dim diasLimpio As String = LimpiarNumero(cellDias)
 
-                    ' Obtener NIT de la empresa
                     Dim nitEmpresa As String = ObtenerNitEmpresa(cellEmpresa)
 
-                    ' Obtener códigos de ausencia
                     Dim origen As String = "1"
                     Dim contingencia As String = "1"
                     Dim tramite As String = "1"
@@ -459,13 +472,10 @@ Public Class ProcesoDriveFundacion
                         tramite = codigos.tramite
                         LogInfo($"Fila {row}: Ausencia '{cellAusencia}' mapeada a Origen:{origen}, Contingencia:{contingencia}, Trámite:{tramite}")
                     End If
-
-                    ' Convertir fechas
                     Dim fechaInicio As String = CambiarFechaFormatoFundacion(cellFecIni)
                     Dim fechaFin As String = CambiarFechaFormatoFundacion(cellFecFin)
                     Dim fechaRecEmp As String = CambiarFechaFormatoFundacion(cellFecRecEmp)
 
-                    ' Calcular FECCAU (último día del mes o 30)
                     Dim feccau As Date
                     If fechaSeleccionada.Month = 2 Then
                         feccau = New Date(fechaSeleccionada.Year, fechaSeleccionada.Month, Date.DaysInMonth(fechaSeleccionada.Year, fechaSeleccionada.Month))
@@ -473,7 +483,6 @@ Public Class ProcesoDriveFundacion
                         feccau = New Date(fechaSeleccionada.Year, fechaSeleccionada.Month, 30)
                     End If
 
-                    ' Construir registro
                     Dim registro As New Dictionary(Of String, String)()
                     registro("NO_RADICACION") = numRadicadoLimpio
                     registro("NIT") = nitEmpresa
@@ -494,7 +503,7 @@ Public Class ProcesoDriveFundacion
                     registro("OBSERV") = cellObservaciones
                     registro("FLGREL") = "S"
                     registro("FECCAU") = feccau.ToString("yyyy-MM-dd")
-                    registro("VALINC") = "0" ' Por ahora, luego se calculará
+                    registro("VALINC") = ObtenerValorIbc(cedulaLimpia, cellAusencia, diasLimpio)
                     registro("ESTADO_CARGA") = "PENDIENTE"
                     registro("USUARIO_CARGA") = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "SISTEMA")
 
@@ -515,7 +524,6 @@ Public Class ProcesoDriveFundacion
 
     Private Sub ProcesarZipFundacion(zipStream As MemoryStream, asuntoCorreo As String, registrosExcel As List(Of Dictionary(Of String, String)), fechaSeleccionada As Date)
         Dim nombreEmpresa As String = ObtenerNombreEmpresaDesdeAsunto(asuntoCorreo)
-        LogProceso($"PROCESANDO ZIP - Empresa: {nombreEmpresa}, Asunto: {asuntoCorreo}")
 
         Try
             zipStream.Position = 0
@@ -583,7 +591,6 @@ Public Class ProcesoDriveFundacion
 
             Dim registroEncontrado As Dictionary(Of String, String) = Nothing
 
-            ' MÉTODO 1: Buscar por cédula
             If Not String.IsNullOrEmpty(cedulaPdf) Then
                 registroEncontrado = registrosExcel.FirstOrDefault(Function(r)
                                                                        Return LimpiarNumero(r("NUMERO_IDENTIFICACION")) = cedulaPdf
@@ -721,6 +728,9 @@ Public Class ProcesoDriveFundacion
             RegistrarLog($"Error procesando PDF individual {nombreArchivo}: {ex.Message}", "ERROR", Session("usuario"), "ProcesarPDFIndividual", nombreArchivo)
         End Try
     End Sub
+
+
+
     Private Function ObtenerNombreEmpresaDesdeAsunto(asunto As String) As String
         ' Extraer el nombre de la empresa después del último guion bajo (como en Java)
         Dim indiceGuionBajo = asunto.LastIndexOf("_"c)
@@ -807,7 +817,7 @@ Public Class ProcesoDriveFundacion
 
                         cmd.ExecuteNonQuery()
                         insertados += 1
-                        LogBD("INSERT", "RADICACIONES_RESULTADO_CARGA", reg("NO_RADICACION"), reg("NUMERO_IDENTIFICACION"), "OK")
+                        LogBD("INSERT", "RADICACIONES_RESULTADO_CARGA", reg("NO_RADICACION"), reg("NUMERO_IDENTIFICACION"), "Ok")
                     End Using
 
                     ' Actualizar estado de carga
@@ -824,42 +834,346 @@ Public Class ProcesoDriveFundacion
         End Try
     End Sub
 
+
+    Protected Sub imgbttValidaPosibleExiste_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
+            Dim celda As TableCell = DirectCast(lbttEditar.Parent, TableCell)
+            Dim filaSeleccionar As GridViewRow = DirectCast(celda.Parent, GridViewRow)
+            Dim estadoCarga As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("ESTADO_CARGA").ToString().Trim()
+
+            If estadoCarga.ToUpper() = "Posible existe" Then
+                Dim cc As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
+                Dim ID As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("ID").ToString().Trim()
+                Dim diasInc As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("DIAS_INCAPACIDAD").ToString().Trim()
+                Dim diagnos As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("DIAGNOSTICO").ToString().Trim()
+                Dim nit As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NIT").ToString().Trim()
+
+
+                Dim fecIniRaw As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("FECHA_INICIO_INCAPACIDAD").ToString().Trim()
+                Dim fecIni As String = fecIniRaw
+                Dim fechaParsed As DateTime
+                If DateTime.TryParse(fecIniRaw, fechaParsed) Then
+                    fecIni = fechaParsed.ToString("dd/MM/yyyy")
+                End If
+                sql = $"SELECT CODEMP FROM EMPRESAS WHERE NIT='{nit}'"
+                Dim dt As DataTable = cls.CargarDT(sql)
+
+                Dim codemp As String = ""
+                If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+                    codemp = dt.Rows(0)("CODEMP").ToString().Trim()
+                End If
+                Session("empresa") = codemp
+                Session("id") = ID
+                Session("cc") = cc
+                Session("fecIni") = fecIni
+                Session("diasInc") = diasInc
+                Session("diagnos") = diagnos
+                Response.Redirect("~/RegistrarValPosibleExiste.aspx", False)
+            Else
+                reportarAdvertencia($"El registro tiene estado '{estadoCarga}'. Esta acción solo aplica para 'Empleado no existe'.")
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub imgbttCrearFechas_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+
+            Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
+            Dim celda As TableCell = DirectCast(lbttEditar.Parent, TableCell)
+            Dim filaSeleccionar As GridViewRow = DirectCast(celda.Parent, GridViewRow)
+            Dim estadoCarga As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("ESTADO_CARGA").ToString().Trim()
+            Dim ID As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("ID").ToString().Trim()
+            Dim NO_RADICACION As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NO_RADICACION").ToString().Trim()
+            Dim nit As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NIT").ToString().Trim()
+            sql = $"SELECT CODEMP FROM EMPRESAS WHERE NIT='{nit}'"
+            Dim dt As DataTable = cls.CargarDT(sql)
+
+            Dim codemp As String = ""
+            If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+                codemp = dt.Rows(0)("CODEMP").ToString().Trim()
+            End If
+            Session("empresa") = codemp
+            Session("id") = ID
+            Session("noRadicado") = NO_RADICACION
+            If estadoCarga = "Dias incorrectos" Then
+                Response.Redirect("~/RegistrarCorrecFechas.aspx", False)
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub imgbttCrearDiagnostico_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
+            Dim celda As TableCell = DirectCast(lbttEditar.Parent, TableCell)
+            Dim filaSeleccionar As GridViewRow = DirectCast(celda.Parent, GridViewRow)
+            Dim estadoCarga As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("ESTADO_CARGA").ToString().Trim()
+            Dim NO_RADICACION As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NO_RADICACION").ToString().Trim()
+            Dim nit As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NIT").ToString().Trim()
+            sql = $"SELECT CODEMP FROM EMPRESAS WHERE NIT='{nit}'"
+            Dim dt As DataTable = cls.CargarDT(sql)
+
+            Dim codemp As String = ""
+            If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+                codemp = dt.Rows(0)("CODEMP").ToString().Trim()
+            End If
+            Session("empresa") = codemp
+            If estadoCarga = "Diagnostico no existe" Then
+                Session("numeroRadicado") = NO_RADICACION
+                Response.Redirect("~/RegistrarAjusteDiagnostico.aspx", False)
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
+        Try
+            Me.GridView1.PageIndex = e.NewPageIndex
+            ProcesoFundacion()
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Private Function ObtenerValorIbc(cedula As String, causa As String, dias As String) As String
+        Dim valor As String = "0"
+        Dim porcentaje As Double = 0.6667
+
+        Try
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+            Dim dirClient = shareClient.GetDirectoryClient("PROCESOS_RADICACION/IBC FUNDACION")
+
+            Dim nombreArchivo As String = Nothing
+            For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
+                If Not item.IsDirectory AndAlso item.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) Then
+                    nombreArchivo = item.Name
+                    Exit For
+                End If
+            Next
+
+            If String.IsNullOrEmpty(nombreArchivo) Then
+                LogWarning("No se encontró archivo IBC en Azure")
+                Return valor
+            End If
+
+            Dim fileClient = dirClient.GetFileClient(nombreArchivo)
+            Dim ms As New MemoryStream()
+            Using stream As Stream = fileClient.Download().Value.Content
+                stream.CopyTo(ms)
+            End Using
+            ms.Position = 0
+
+            OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("Ffincap")
+            Using package As New OfficeOpenXml.ExcelPackage(ms)
+                Dim worksheet = package.Workbook.Worksheets(1)
+                Dim rowCount As Integer = If(worksheet.Dimension IsNot Nothing, worksheet.Dimension.End.Row, 0)
+                Dim numeroDias As Integer = Integer.Parse(dias)
+
+                For row As Integer = 1 To rowCount
+                    Dim cellValue As String = If(worksheet.Cells(row, 1).Text, "").Trim()
+                    Dim cedulaIbc As String = LimpiarNumero(cellValue)
+
+                    If cedula = cedulaIbc Then
+                        Dim cellIbc As String = If(worksheet.Cells(row, 2).Text, "").Trim()
+                        Dim numeroIbc As Integer = Integer.Parse(LimpiarNumero(cellIbc))
+                        Dim numeroValor As Double = 0
+
+                        Select Case causa.ToUpper()
+                            Case "ENFERMEDAD GENERAL", "ACCIDENTE DE TRANSITO"
+                                If numeroDias > 2 AndAlso numeroIbc <= 48719 Then
+                                    numeroValor = (numeroDias - 2) * numeroIbc
+                                ElseIf numeroDias > 2 Then
+                                    numeroValor = (numeroDias - 2) * numeroIbc * porcentaje
+                                End If
+
+                            Case "PRORROGA", "PRGA.ACCIDENTE TRANSITO",
+                             "CASO MÉDICO-INCAPACIDAD MAYOR 180 DIAS",
+                             "CASO MEDICO-INCAPACIDAD MAYOR 180 DIAS"
+                                If numeroIbc <= 48719 Then
+                                    numeroValor = numeroDias * numeroIbc
+                                Else
+                                    numeroValor = numeroDias * numeroIbc * porcentaje
+                                End If
+
+                            Case "LICENCIA DE MATERNIDAD"
+                                numeroValor = numeroDias * numeroIbc
+
+                            Case "LICENCIA DE PATERNIDAD"
+                                Dim diasEfectivos As Integer = If(numeroDias <= 14, numeroDias, 14)
+                                numeroValor = diasEfectivos * numeroIbc
+
+                            Case "ACCIDENTE DE TRABAJO", "PRGA.ACCIDENTE DE TRABAJO",
+                             "ENFERMEDAD PROFESIONAL", "PRGA.ENF.PROFESIONAL"
+                                numeroValor = numeroDias * numeroIbc
+                        End Select
+
+                        If numeroValor > 0 Then
+                            valor = Math.Round(numeroValor).ToString()
+                        End If
+                        Exit For
+                    End If
+                Next
+            End Using
+
+        Catch ex As Exception
+            LogError($"Error obteniendo valor IBC para cédula {cedula}", ex)
+        End Try
+
+        Return valor
+    End Function
+
+    Protected Sub imgbttCrearUsuario_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
+            Dim celda As TableCell = DirectCast(lbttEditar.Parent, TableCell)
+            Dim filaSeleccionar As GridViewRow = DirectCast(celda.Parent, GridViewRow)
+            Dim estadoCarga As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("ESTADO_CARGA").ToString().Trim()
+
+            If estadoCarga.ToUpper() = "EMPLEADO NO EXISTE" Then
+                Dim cc As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
+                Dim nit As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NIT").ToString().Trim()
+
+                sql = $"SELECT CODEMP FROM EMPRESAS WHERE NIT='{nit}'"
+                Dim dt As DataTable = cls.CargarDT(sql)
+
+                Dim codemp As String = ""
+                If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+                    codemp = dt.Rows(0)("CODEMP").ToString().Trim()
+                End If
+
+                Session("cc") = cc
+                Session("nit") = nit
+                Session("empresa") = codemp
+
+                Response.Redirect("~/RegistrarEmpleados.aspx?cargaIncap=DesdeGestor", False)
+            Else
+                reportarAdvertencia($"El registro tiene estado '{estadoCarga}'. Esta acción solo aplica para 'Empleado no existe'.")
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
     Private Sub ActualizarEstadoCarga(noRadicacion As String, cedula As String, nit As String, conn As SqlConnection)
         LogInfo($"Actualizando estado para Rad: {noRadicacion}, Ced: {cedula}")
 
         Try
-            Dim estadoCarga As String = "OK"
+            Dim estadoCarga As String = "Ok"
 
-            ' Verificar si el empleado existe
+            ' Obtener datos del registro a validar
+            Dim fechaInicio As DateTime = DateTime.MinValue
+            Dim fechaFin As DateTime = DateTime.MinValue
+            Dim diasIncapacidad As Integer = 0
+            Dim diagnostico As String = ""
+            Dim origen As String = ""
+            Dim contingencia As String = ""
+            Dim tramite As String = ""
+
+            Dim sqlDatos As String = "SELECT FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, 
+                                  DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TRAMITE 
+                                  FROM RADICACIONES_RESULTADO_CARGA 
+                                  WHERE NO_RADICACION = @noRad AND NIT = @nit AND NUMERO_IDENTIFICACION = @cedula"
+            Using cmdDatos As New SqlCommand(sqlDatos, conn)
+                cmdDatos.Parameters.AddWithValue("@noRad", noRadicacion)
+                cmdDatos.Parameters.AddWithValue("@nit", nit)
+                cmdDatos.Parameters.AddWithValue("@cedula", cedula)
+                Using rdr = cmdDatos.ExecuteReader()
+                    If rdr.Read() Then
+                        DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicio)
+                        DateTime.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin)
+                        Integer.TryParse(rdr("DIAS_INCAPACIDAD").ToString(), diasIncapacidad)
+                        diagnostico = rdr("DIAGNOSTICO").ToString().Trim()
+                        origen = rdr("ORIGEN_ENFERMEDAD").ToString().Trim()
+                        contingencia = rdr("TIPO_CONTINGENCIA").ToString().Trim()
+                        tramite = rdr("TRAMITE").ToString().Trim()
+                    End If
+                End Using
+            End Using
+
+            ' 1. Verificar si el empleado existe
             Dim sqlEmp As String = "SELECT COUNT(1) FROM EMPLEADO WHERE NUMERO_IDENTIFICACION = @cedula AND NIT_EMPRESA = @nit"
             Using cmdEmp As New SqlCommand(sqlEmp, conn)
                 cmdEmp.Parameters.AddWithValue("@cedula", cedula)
                 cmdEmp.Parameters.AddWithValue("@nit", nit)
                 Dim existeEmp As Integer = CInt(cmdEmp.ExecuteScalar())
                 If existeEmp = 0 Then
-                    estadoCarga = "EMPLEADO NO EXISTE"
+                    estadoCarga = "Empleado no existe"
                     LogInfo($"Empleado {cedula} NO EXISTE en sistema")
                 Else
                     LogInfo($"Empleado {cedula} EXISTE en sistema")
                 End If
             End Using
 
-            ' Si el empleado existe, verificar duplicado
-            If estadoCarga = "OK" Then
-                Dim sqlRad As String = "SELECT COUNT(1) FROM RADICACIONES WHERE NO_RADICACION = @noRad AND NIT = @nit"
-                Using cmdRad As New SqlCommand(sqlRad, conn)
-                    cmdRad.Parameters.AddWithValue("@noRad", noRadicacion)
-                    cmdRad.Parameters.AddWithValue("@nit", nit)
-                    Dim existeRad As Integer = CInt(cmdRad.ExecuteScalar())
-                    If existeRad > 0 Then
-                        estadoCarga = "DUPLICADA"
-                        LogInfo($"Radicación {noRadicacion} ya existe en RADICACIONES - DUPLICADA")
+            ' 2. Verificar si el diagnóstico existe
+            If estadoCarga = "Ok" Then
+                Dim sqlDiag As String = "SELECT COUNT(1) FROM DIAGNOSTICOS WHERE DIAGNOSTICO = @diag"
+                Using cmdDiag As New SqlCommand(sqlDiag, conn)
+                    cmdDiag.Parameters.AddWithValue("@diag", diagnostico)
+                    Dim existeDiag As Integer = CInt(cmdDiag.ExecuteScalar())
+                    If existeDiag = 0 Then
+                        estadoCarga = "Diagnostico no existe"
+                        LogInfo($"Diagnóstico {diagnostico} NO EXISTE en sistema")
                     End If
                 End Using
             End If
 
+            ' 3. Verificar días incorrectos
+            If estadoCarga = "Ok" AndAlso fechaInicio <> DateTime.MinValue AndAlso fechaFin <> DateTime.MinValue Then
+                Dim diferenciaEnDias As Integer = (fechaFin - fechaInicio).Days + 1
+                If diferenciaEnDias <> diasIncapacidad Then
+                    estadoCarga = "Dias incorrectos"
+                    LogInfo($"Días incorrectos - Calculados: {diferenciaEnDias}, Registrados: {diasIncapacidad}")
+                End If
+            End If
+
+            ' 4. Verificar si ya existe en RADICACIONES por NIT + CEDULA + FECHA_INICIO + FECHA_FIN
+            If estadoCarga = "Ok" AndAlso fechaInicio <> DateTime.MinValue Then
+
+                Dim sqlExacto As String = "SELECT COUNT(1) FROM RADICACIONES 
+                               WHERE NIT = @nit 
+                               AND NUMERO_IDENTIFICACION = @cedula 
+                               AND FECHA_INICIO_INCAPACIDAD = @fecIni
+                               AND FECHA_FIN_INCAPACIDAD = @fecFin"
+                Using cmdExacto As New SqlCommand(sqlExacto, conn)
+                    cmdExacto.Parameters.AddWithValue("@nit", nit)
+                    cmdExacto.Parameters.AddWithValue("@cedula", cedula)
+                    cmdExacto.Parameters.AddWithValue("@fecIni", fechaInicio.ToString("yyyy-MM-dd"))
+                    cmdExacto.Parameters.AddWithValue("@fecFin", fechaFin.ToString("yyyy-MM-dd"))
+                    Dim existeExacto As Integer = CInt(cmdExacto.ExecuteScalar())
+                    If existeExacto > 0 Then
+                        estadoCarga = "DUPLICADA"
+                        LogInfo($"Radicación exacta ya existe en RADICACIONES - DUPLICADA")
+                    End If
+                End Using
+
+                If estadoCarga = "Ok" Then
+                    Dim sqlParcial As String = "SELECT COUNT(1) FROM RADICACIONES 
+                                    WHERE NIT = @nit 
+                                    AND NUMERO_IDENTIFICACION = @cedula 
+                                    AND (
+                                        FECHA_INICIO_INCAPACIDAD = @fecIni
+                                        OR FECHA_FIN_INCAPACIDAD = @fecFin
+                                    )"
+                    Using cmdParcial As New SqlCommand(sqlParcial, conn)
+                        cmdParcial.Parameters.AddWithValue("@nit", nit)
+                        cmdParcial.Parameters.AddWithValue("@cedula", cedula)
+                        cmdParcial.Parameters.AddWithValue("@fecIni", fechaInicio.ToString("yyyy-MM-dd"))
+                        cmdParcial.Parameters.AddWithValue("@fecFin", fechaFin.ToString("yyyy-MM-dd"))
+                        Dim existeParcial As Integer = CInt(cmdParcial.ExecuteScalar())
+                        If existeParcial > 0 Then
+                            estadoCarga = "Posible existe"
+                            LogInfo($"Coincidencia parcial de fechas en RADICACIONES - POSIBLE EXISTE")
+                        End If
+                    End Using
+                End If
+
+            End If
+
             ' Actualizar estado
-            Dim sqlUpdate As String = "UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = @estado WHERE NO_RADICACION = @noRad AND NIT = @nit"
+            Dim sqlUpdate As String = "UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = @estado 
+                                   WHERE NO_RADICACION = @noRad AND NIT = @nit"
             Using cmdUpd As New SqlCommand(sqlUpdate, conn)
                 cmdUpd.Parameters.AddWithValue("@estado", estadoCarga)
                 cmdUpd.Parameters.AddWithValue("@noRad", noRadicacion)
@@ -905,7 +1219,7 @@ Public Class ProcesoDriveFundacion
                 fileClient.UploadRange(httpRange, ms)
             End Using
 
-            LogAzure("SUBIR", rutaBlob, tamaño, "OK")
+            LogAzure("SUBIR", rutaBlob, tamaño, "Ok")
 
         Catch ex As Exception
             LogAzure("SUBIR", rutaBlob, tamaño, $"ERROR: {ex.Message}")
@@ -947,10 +1261,6 @@ Public Class ProcesoDriveFundacion
             RegistrarLog($"Error enviando feedback: {ex.Message}", "ERROR", Session("usuario"), "Feedback", "")
         End Try
     End Sub
-
-    ' =====================================================
-    ' SISTEMA DE LOGS MEJORADO - REGISTRA TODO EL PROCESO
-    ' =====================================================
 
     Private Sub LogInfo(mensaje As String, Optional identificador As String = "")
         Dim msg = $"[INFO] {DateTime.Now:yyyy-MM-dd HH:mm:ss} - {mensaje}"
@@ -1009,8 +1319,14 @@ Public Class ProcesoDriveFundacion
 
     Private Function LimpiarNumero(valor As String) As String
         If String.IsNullOrWhiteSpace(valor) Then Return ""
-        ' Eliminar caracteres no numéricos
-        Dim limpio = Regex.Replace(valor, "[^0-9]", "")
+
+        Dim valorSinDecimal As String = valor.Trim()
+        Dim puntoDecimal As Integer = valorSinDecimal.IndexOf(".")
+        If puntoDecimal > 0 Then
+            valorSinDecimal = valorSinDecimal.Substring(0, puntoDecimal)
+        End If
+
+        Dim limpio = Regex.Replace(valorSinDecimal, "[^0-9]", "")
         If String.IsNullOrEmpty(limpio) Then
             Dim match = Regex.Match(valor, "\d+")
             If match.Success Then
@@ -1243,7 +1559,7 @@ Public Class ProcesoDriveFundacion
                     Dim nitFila As String = GridView1.DataKeys(fila.RowIndex).Values("NIT").ToString()
                     Dim numIdenti As String = GridView1.DataKeys(fila.RowIndex).Values("NUMERO_IDENTIFICACION").ToString()
 
-                    If estadoCarga <> "OK" Then Continue For
+                    If estadoCarga <> "Ok" Then Continue For
 
                     sql = $"SELECT * FROM RADICACIONES_RESULTADO_CARGA 
                     WHERE NO_RADICACION='{numRadicacion}' 
@@ -1313,11 +1629,11 @@ Public Class ProcesoDriveFundacion
                     creaRtaEps(numRad, row("NO_RADICACION"), row("NUMERO_IDENTIFICACION"), row("DIAGNOSTICO"), fechaInicio, fechaFin, row("DIAS_INCAPACIDAD"))
                     mdIncap.ActualizarFecRtaeps(numRad)
 
-                    ' ── Bug corregido: 'Ok' → 'OK' (consistencia con el valor insertado) ──
+                    ' ── Bug corregido: 'Ok' → 'Ok' (consistencia con el valor insertado) ──
                     sql = $"DELETE FROM RADICACIONES_RESULTADO_CARGA 
                     WHERE NO_RADICACION='{numRadicacion}' 
                     AND NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}' 
-                    AND ESTADO_CARGA='OK' 
+                    AND ESTADO_CARGA='Ok' 
                     AND DIAGNOSTICO='{row("DIAGNOSTICO")}'"
                     cls.CrearDS(sql)
 
@@ -1341,7 +1657,7 @@ Public Class ProcesoDriveFundacion
 
             Dim dtGrid As DataTable = TryCast(Session("DatosGrid"), DataTable)
             If dtGrid IsNot Nothing Then
-                btnCargar.Visible = (dtGrid.Select("ESTADO_CARGA = 'OK'").Length > 0)
+                btnCargar.Visible = (dtGrid.Select("ESTADO_CARGA = 'Ok'").Length > 0)
             Else
                 btnCargar.Visible = True
             End If
@@ -1365,6 +1681,70 @@ Public Class ProcesoDriveFundacion
             cls.Ejecutar(sql)
         Catch ex As Exception
             reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
+        Try
+
+            Dim listaNITs As String = "'860007335','800070965','800070965','830501720','830501720','901528731','901528731','800226175','800226175','860013626','860013626','860079456','860079456','860501448','901043534','901043534','860502036','890300383','900164089','900164089','900164089','900716160','900780571','901040215','901040215','901196014','901196014','901196014','901521912','901521912','901489480','900950187','900950187'"
+            Dim fechaIniSelec As String = CDate(Me.txtFecDesde.Text).ToString("yyyy-MM-dd")
+            sql = $"SELECT 
+            R.NO_RADICACION,
+            R.NIT,
+            R.NUMERO_IDENTIFICACION,
+            R.FECRECEMP,
+            R.FECHA_RECEPCION,
+            R.FECHA_INICIO_INCAPACIDAD,
+            R.FECHA_FIN_INCAPACIDAD,
+            R.DIAS_INCAPACIDAD,
+            R.DIAGNOSTICO,
+            O.DESCRIPCION_ORIGEN_ENFERMEDAD,
+            T.DESCRIPCION_TIPO_CONTINGENCIA,
+            A.DESCRIPCION_TIPO_ATENCION,
+            I.DESCRIPCION_TRAMITE,
+            R.TOTAL_DOCUMENTOS_ENTREGADOS,
+            R.TOTAL_DOCUMENTOS_ENTREGADOS AS DOCUMENTO_ANEXO,
+            R.OBSERV,
+            R.TXTMEDNUMIDE,
+            R.TXTMEDNOM,
+            R.TXTMEDRM,
+            R.TXTMEDTELCTO,
+            R.TXTNUMINCEPS,
+            R.FLGREL,
+            R.FECCAU,
+            R.VALINC
+            FROM 
+            RADICACIONES_RESULTADO_CARGA R
+            LEFT JOIN
+           ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
+            LEFT JOIN 
+           TIPOS_CONTINGENCIAS T ON R.TIPO_CONTINGENCIA = T.TIPO_CONTINGENCIA
+            LEFT JOIN 
+            TIPOS_ATENCION A ON R.TIPO_ATENCION = A.TIPO_ATENCION
+            LEFT JOIN 
+            TRAMITES I ON R.TRAMITE = I.TRAMITE
+            WHERE
+            R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.ESTADO_CARGA='DUPLICADA' and R.nit IN (" & listaNITs & ")"
+            ds = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarError("No hay registros para exportar.")
+                Return
+            End If
+            Dim wb As New ClosedXML.Excel.XLWorkbook()
+            Dim ws = wb.Worksheets.Add("Incapacidades_gestionadas")
+            ws.Cell(1, 1).InsertTable(ds.Tables(0), False)
+            Dim fileName = $"Incapacidades_gestionadas_{DateTime.Now:yyyyMMdd}.xlsx"
+            Dim filePath = Server.MapPath("~/TempExcel/" & fileName)
+            Dim carpetaTemporal = Path.GetDirectoryName(filePath)
+            If Not Directory.Exists(carpetaTemporal) Then Directory.CreateDirectory(carpetaTemporal)
+            wb.SaveAs(filePath)
+            Response.Clear()
+            Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
+            Response.TransmitFile(filePath)
+            Response.End()
+        Catch ex As Exception
+            reportarError("Error al generar Excel: " & ex.Message)
         End Try
     End Sub
     Protected Sub btnAzure_Click(sender As Object, e As EventArgs) Handles btnAzure.Click
@@ -1778,6 +2158,7 @@ Public Class ProcesoDriveFundacion
             Dim numRadicacion As String = ""
             Dim numeroIdentificacion As String = ""
             Dim nitEmpresa As String = ""
+
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType = DataControlRowType.DataRow Then
                     Dim chk As CheckBox = TryCast(row.FindControl("chkSeleccionar"), CheckBox)
@@ -1789,62 +2170,109 @@ Public Class ProcesoDriveFundacion
                     End If
                 End If
             Next
+
             If String.IsNullOrEmpty(numRadicacion) Then
                 reportarAdvertencia("Debe seleccionar un registro para actualizar.")
                 Exit Sub
             End If
-            sql = $"SELECT ESTADO_CARGA, NUMERO_IDENTIFICACION, NIT 
-            FROM RADICACIONES_RESULTADO_CARGA 
-            WHERE NO_RADICACION = '{numRadicacion}' 
-            AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
+
+            sql = $"SELECT ESTADO_CARGA, DIAGNOSTICO, FECHA_INICIO_INCAPACIDAD, " &
+              $"FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD " &
+              $"FROM {database}..RADICACIONES_RESULTADO_CARGA " &
+              $"WHERE NO_RADICACION = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
             ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count = 0 Then
-                reportarError("No se encontró la radicación")
+
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                reportarError("No se encontró la radicación.")
                 Exit Sub
             End If
-            Dim estado As String = ds.Tables(0).Rows(0)("ESTADO_CARGA").ToString()
-            If estado = "EMPLEADO NO EXISTE" Then
-                sql = $"SELECT * FROM EMPLEADO 
-                WHERE NUMERO_IDENTIFICACION = '{numeroIdentificacion}' 
-                AND NIT_EMPRESA = '{nitEmpresa}'"
+
+            Dim dataRow As DataRow = ds.Tables(0).Rows(0)
+            Dim estado As String = dataRow("ESTADO_CARGA").ToString()
+            Dim diagnostico As String = dataRow("DIAGNOSTICO").ToString()
+
+            Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
+            Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
+
+            If estado = "Empleado no existe" Then
+                sql = $"SELECT * FROM EMPLEADO " &
+                  $"WHERE NUMERO_IDENTIFICACION = '{numeroIdentificacion}' AND NIT_EMPRESA = '{nitEmpresa}'"
                 dsDos = cls.CrearDS(sql)
 
-                If dsDos.Tables(0).Rows.Count > 0 Then
-                    sql = $"UPDATE RADICACIONES_RESULTADO_CARGA 
-                    SET ESTADO_CARGA = 'OK' 
-                    WHERE NO_RADICACION = '{numRadicacion}' 
-                    AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
+                If dsDos IsNot Nothing AndAlso dsDos.Tables(0).Rows.Count > 0 Then
+                    sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = 'Ok' " &
+                      $"WHERE NO_RADICACION = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
                     cls.Ejecutar(sql)
-                    reportarExito($"Empleado encontrado. Estado actualizado a OK para radicación {numRadicacion}")
-                    Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
-                    Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
+                    reportarExito($"Empleado encontrado. Estado actualizado a Ok para radicación {numRadicacion}")
                     CargarGridFormularios(fechaIniSelec, fechaFinSelec)
-                    RegistrarLog($"Estado actualizado de 'EMPLEADO NO EXISTE' a 'OK' para radicación {numRadicacion}",
-                    "INFO",
-                    Session("usuario").ToString(),
-                    "ActualizarEstado",
-                    numRadicacion)
+                    RegistrarLog($"Estado actualizado de 'Empleado no existe' a 'Ok' para radicación {numRadicacion}",
+                             "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
                 Else
                     reportarAdvertencia($"El empleado con identificación {numeroIdentificacion} aún no existe en el sistema")
                     RegistrarLog($"Empleado {numeroIdentificacion} no encontrado para radicación {numRadicacion}",
-                    "WARNING",
-                    Session("usuario").ToString(),
-                    "ActualizarEstado",
-                    numRadicacion)
+                             "WARNING", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
                 End If
-                Exit Sub
+
+            ElseIf estado = "Diagnostico no existe" Then
+                sql = $"SELECT * FROM DIAGNOSTICOS WHERE DIAGNOSTICO = '{diagnostico}'"
+                dsDos = cls.CrearDS(sql)
+
+                If dsDos IsNot Nothing AndAlso dsDos.Tables(0).Rows.Count > 0 Then
+                    sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = 'Ok' " &
+                      $"WHERE NO_RADICACION = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
+                    cls.Ejecutar(sql)
+                    reportarExito($"Diagnóstico {diagnostico} encontrado. Estado actualizado para radicación {numRadicacion}")
+                    CargarGridFormularios(fechaIniSelec, fechaFinSelec)
+                    RegistrarLog($"Diagnóstico {diagnostico} validado para radicación {numRadicacion}",
+                             "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
+                Else
+                    reportarAdvertencia($"El diagnóstico {diagnostico} aún no existe en el sistema")
+                    RegistrarLog($"Diagnóstico {diagnostico} no encontrado para radicación {numRadicacion}",
+                             "WARNING", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
+                End If
+
+            ElseIf estado = "Dias incorrectos" Then
+                Dim fechaInicioValid As Date
+                Dim fechaFinalValid As Date
+
+                If Not Date.TryParse(dataRow("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicioValid) OrElse
+               Not Date.TryParse(dataRow("FECHA_FIN_INCAPACIDAD").ToString(), fechaFinalValid) Then
+                    reportarError("No se pudieron leer las fechas del registro.")
+                    Exit Sub
+                End If
+
+                Dim diasRegistrados As Integer = 0
+                Integer.TryParse(dataRow("DIAS_INCAPACIDAD").ToString(), diasRegistrados)
+                Dim diferenciaEnDias As Integer = (fechaFinalValid - fechaInicioValid).Days + 1
+
+                If diferenciaEnDias = diasRegistrados Then
+                    Using conn As New SqlConnection(databaseO)
+                        conn.Open()
+                        ActualizarEstadoCarga(numRadicacion, numeroIdentificacion, nitEmpresa, conn)
+                    End Using
+                    sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = 'Ok' " &
+                      $"WHERE NO_RADICACION = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
+                    cls.Ejecutar(sql)
+                    reportarExito($"Días correctos ({diferenciaEnDias} días). Estado re-validado para radicación {numRadicacion}")
+                    CargarGridFormularios(fechaIniSelec, fechaFinSelec)
+                    RegistrarLog($"Re-validación por días corregidos para radicación {numRadicacion}",
+                             "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
+                Else
+                    reportarAdvertencia($"Los días registrados ({diasRegistrados}) aún no coinciden con las fechas " &
+                                    $"({fechaInicioValid:dd/MM/yyyy} → {fechaFinalValid:dd/MM/yyyy} = {diferenciaEnDias} días). " &
+                                    $"Corrija desde 'Registrar Corrección de Fechas'.")
+                End If
+
+            Else
+                reportarAdvertencia($"El registro tiene estado '{estado}' y no requiere actualización.")
             End If
-            reportarAdvertencia($"El registro tiene estado '{estado}'. Esta función solo actualiza registros con estado 'EMPLEADO NO EXISTE'.")
+
         Catch ex As Exception
             reportarError("Error al actualizar estado: " & ex.Message)
             RegistrarLog($"Error en btnActualizar_Click: {ex.Message} | StackTrace: {ex.StackTrace}",
-            "ERROR",
-            Session("usuario").ToString(),
-            "ActualizarEstado",
-            "")
+                     "ERROR", Session("usuario").ToString(), "ActualizarEstado", "")
         End Try
     End Sub
-
     Protected Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
         Try
             Dim registrosEliminados As Integer = 0

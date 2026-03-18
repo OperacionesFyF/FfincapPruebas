@@ -16,6 +16,8 @@
                 btnRegresar.Visible = True
             ElseIf cargaIncap = "DesdeCarga" Then
                 btnRegresarTres.Visible = True
+            ElseIf cargaIncap = "DesdeGestor" Then
+                btnRegresarTres.Visible = True
             ElseIf Not String.IsNullOrEmpty(hdfEmpleado.Value) Then
                 btnRegresarDos.Visible = True
             Else
@@ -66,7 +68,7 @@
                 ddlArl.DataBind()
 
 
-                If cargaIncap = "si" Or cargaIncap = "DesdeCarga" Then
+                If cargaIncap = "si" Or cargaIncap = "DesdeCarga" Or cargaIncap = "DesdeGestor" Then
                     txtNumIdentificacion.Text = cc
                     sql = "SELECT EMPRESA FROM " & database & "..EMPRESAS WHERE NIT = '" & Session("nit") & "'"
                 Else
@@ -131,7 +133,7 @@
             Dim fechaActualFinDate As Date = fechaActualDate.AddDays(1080)
             Dim fechaActual As String = fechaActualDate.ToString("yyyy-MM-dd")
 
-            If nuevoRegistro OrElse Request.QueryString("cargaIncap") = "DesdeCarga" OrElse Request.QueryString("regIncapInterac") = "si" Then
+            If nuevoRegistro OrElse Request.QueryString("cargaIncap") = "DesdeCarga" OrElse Request.QueryString("cargaIncap") = "DesdeGestor" OrElse Request.QueryString("regIncapInterac") = "si" Then
                 If Not ValidarCampos() Then
                     reportarAdvertencia("Todos los campos deben estar completos.")
                     Exit Sub
@@ -164,6 +166,8 @@
                     btnRegresarDos.Visible = True
                 ElseIf Request.QueryString("cargaIncap") = "DesdeCarga" Then
                     btnRegresarTres.Visible = True
+                ElseIf Request.QueryString("cargaIncap") = "DesdeGestor" Then
+                    btnRegresarCuatro.Visible = True
                 Else
                     btnNuevoRegistro.Visible = True
                 End If
@@ -221,6 +225,13 @@
         Try
 
             Response.Redirect("~/ListadoCargaIncapacidad.aspx", False)
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub btnRegresarCuatro_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresarCuatro.Click
+        Try
+            Response.Redirect("~/ProcesoDriveFundacion.aspx", False)
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

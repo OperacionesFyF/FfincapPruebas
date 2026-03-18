@@ -898,12 +898,36 @@
     <asp:Button ID="btnSubirPDF" runat="server" Text="⬆️ Subir PDF" CssClass="BotonModernoSecundario" Visible="false" OnClick="btnSubirPDF_Click" />
 </div>
 
-<div style="text-align:center; padding: 20px;" runat="server" id="divUploadControls" visible="false" class="DivUploadElegante">
-    <asp:FileUpload ID="fuPDF" runat="server" CssClass="FileUploadElegante" />
-    <br />
-    <asp:Button ID="btnConfirmarSubida" runat="server" Text="✅ Confirmar Subida" CssClass="BotonModerno" OnClick="btnConfirmarSubida_Click" />
-</div>
 
+    <div style="text-align:center; padding: 20px;" runat="server" id="divUploadControls" visible="false" class="DivUploadElegante">
+
+    <asp:FileUpload ID="fuPDF" runat="server" CssClass="FileUploadElegante" 
+        onchange="mostrarOpcionesPosicion(this)" />
+    <br />
+
+    <div id="divPosicion" style="display:none; margin: 10px; padding: 10px; background:#f0f0f0; border-radius:5px;">
+        <strong>¿Dónde desea insertar el PDF?</strong><br />
+        <asp:RadioButtonList ID="rblPosicion" runat="server" RepeatDirection="Horizontal">
+            <asp:ListItem Value="primero" Text="⬆️ Insertar al inicio" Selected="True" />
+            <asp:ListItem Value="ultimo" Text="⬇️ Insertar al final" />
+        </asp:RadioButtonList>
+        <br />
+        <asp:Button ID="btnConfirmarSubida" runat="server" Text="✅ Confirmar Subida"
+            CssClass="BotonModerno" OnClick="btnConfirmarSubida_Click"
+            ClientIDMode="Static" style="display:none;" />
     </div>
 
+</div>
+</div>
+<script>
+    function mostrarOpcionesPosicion(input) {
+        if (input.files && input.files.length > 0) {
+            document.getElementById('divPosicion').style.display = 'block';
+            document.getElementById('btnConfirmarSubida').style.display = 'inline-block';
+        } else {
+            document.getElementById('divPosicion').style.display = 'none';
+            document.getElementById('btnConfirmarSubida').style.display = 'none';
+        }
+    }
+</script>
 </asp:Content>

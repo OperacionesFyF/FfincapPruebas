@@ -38,7 +38,7 @@ Public Class RegistrarUsuarios
                 Dim empresaStr As String = Session("empresa").ToString()
                 Dim empresaCod As Integer = If(IsNumeric(empresaStr), CInt(empresaStr), -1)
 
-                Dim empresasPermitidasFundacion As Integer() = {7, 12, 11, 23, 31, 3, 24, 22, 20, 28, 18, 19, 8, 10, 1, 21, 5, 13}
+                Dim empresasPermitidasFundacion As Integer() = {7, 12, 11, 23, 31, 3, 24, 22, 20, 28, 18, 19, 8, 10, 1, 21, 5, 13, 2}
                 Dim empresasPermitidasLasa As Integer() = {34, 30}
                 Dim empresasPermitidasGenreal As Integer() = {6, 16}
 

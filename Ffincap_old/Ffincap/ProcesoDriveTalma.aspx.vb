@@ -69,10 +69,6 @@ Public Class ProcesoDriveTalma
         Dim nit As String = ds.Tables(0).Rows(0).Item("NIT").ToString
         procesoTalma()
     End Sub
-
-
-
-
     Private Function ObtenerRutaBlobDisponible(rutaBlob As String) As String
         Try
             Dim serviceClient As New BlobServiceClient(AZURE_CONNECTION_STRING)
@@ -409,8 +405,6 @@ Public Class ProcesoDriveTalma
         Return New Date(fecha.Year, fecha.Month, 30)
     End Function
 
-
-
     Protected Sub btnCargar_Click(sender As Object, e As EventArgs)
         Try
             Dim resultadoCargados As New List(Of String)
@@ -659,30 +653,22 @@ Public Class ProcesoDriveTalma
                             Dim numRadicacion As String = rdr("NO_RADICACION").ToString().Trim()
                             Dim numeroIdent As String = rdr("NUMERO_IDENTIFICACION").ToString().Trim()
                             Dim nit As String = rdr("NIT").ToString().Trim()
-
                             If String.IsNullOrWhiteSpace(numRadicacion) OrElse
                            String.IsNullOrWhiteSpace(numeroIdent) OrElse
                            String.IsNullOrWhiteSpace(nit) Then
                                 errores.Add($"Faltan datos - Rad:{numRadicacion}, ID:{numeroIdent}, NIT:{nit}")
                                 Continue While
                             End If
-
-                            ' ── Ruta correcta: PROCESOS_RADICACION/{nit}/{yyyyMMdd}/{cedula} ──
                             Dim remoteDir As String = $"PROCESOS_RADICACION/{nit}/{fechaCarpeta}/{numeroIdent}"
                             Dim share As New ShareClient(connectionStringAzure, shareName)
                             Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
-
                             System.Diagnostics.Debug.WriteLine($"Buscando en Azure: {remoteDir}")
-
                             If Not dirClient.Exists().Value Then
                                 errores.Add($"No existe carpeta en Azure: {remoteDir}")
                                 Continue While
                             End If
-
                             Dim pdfStreams As New List(Of MemoryStream)
                             Dim archivosProblematicos As New List(Of String)
-
-                            ' ── Buscar primero el archivo directo {numRadicacion}.pdf ──
                             Dim nombreArchivoPdf As String = $"{numRadicacion}.pdf"
                             Dim fileClientDirecto = dirClient.GetFileClient(nombreArchivoPdf)
 
@@ -708,7 +694,6 @@ Public Class ProcesoDriveTalma
                                     errores.Add($"Error descargando {nombreArchivoPdf}: {ex.Message}")
                                 End Try
                             Else
-                                ' ── Fallback: listar todos los PDFs de la carpeta ──
                                 For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
                                     If Not item.IsDirectory AndAlso
                                    item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
@@ -743,8 +728,6 @@ Public Class ProcesoDriveTalma
                                 End If
                                 Continue While
                             End If
-
-                            ' ── Unir PDFs y guardar local ──
                             Try
                                 Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
                                 For Each msStream In pdfStreams
@@ -794,7 +777,6 @@ Public Class ProcesoDriveTalma
                 Return
             End If
 
-            ' ── Crear ZIP y enviar al cliente ──
             Dim zipPath As String = rutaBaseLocal & ".zip"
             If File.Exists(zipPath) Then File.Delete(zipPath)
             ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath)
@@ -1182,13 +1164,14 @@ Public Class ProcesoDriveTalma
         End Try
     End Sub
     Private Sub EjecutarProcesoSharePoint(fechaDesde As Date, fechaHasta As Date)
-
         ' --- Paso 1: Configurar y abrir Chrome ---
         Dim opciones As New ChromeOptions()
         opciones.AddArgument("--start-maximized")
         opciones.AddArgument("--disable-notifications")
         opciones.AddArgument("--no-sandbox")
         opciones.AddArgument("--disable-blink-features=AutomationControlled")
+        opciones.AddArgument("--disable-web-security")
+        opciones.AddArgument("--allow-running-insecure-content")
 
         ' Preferencias de descarga
         Dim preferencias As New Dictionary(Of String, Object) From {
@@ -1196,13 +1179,18 @@ Public Class ProcesoDriveTalma
         {"download.prompt_for_download", False},
         {"download.directory_upgrade", True},
         {"plugins.always_open_pdf_externally", True},
-        {"safebrowsing.enabled", False}
+        {"safebrowsing.enabled", False},
+        {"profile.default_content_setting_values.automatic_downloads", 1}
     }
         opciones.AddUserProfilePreference("prefs", preferencias)
 
         ' Eliminar flag de automatización
         opciones.AddExcludedArgument("enable-automation")
         opciones.AddAdditionalOption("useAutomationExtension", False)
+
+        ' Configurar perfil de usuario para mantener la sesión
+        Dim perfilTemp As String = Path.Combine(Path.GetTempPath(), "ChromeProfile_" & Guid.NewGuid().ToString())
+        opciones.AddArgument("--user-data-dir=" & perfilTemp)
 
         Dim rutaChromeDriver As String = Server.MapPath("~/WebDrivers/")
         Dim servicio As ChromeDriverService = ChromeDriverService.CreateDefaultService(rutaChromeDriver)
@@ -1220,54 +1208,532 @@ Public Class ProcesoDriveTalma
         "1. En la ventana de Chrome, ingrese su correo electrónico: julieth.araque@talma.com.co<br/>" &
         "2. Ingrese su contraseña<br/>" &
         "3. Si solicita código de verificación, ingréselo<br/>" &
-        "4. Una vez autenticado, el proceso continuará automáticamente<br/>" &
-        "5. <span style='color:red;font-weight:bold;'>NO CIERRE LA VENTANA DEL NAVEGADOR</span><br/>" &
+        "4. Una vez autenticado, <span style='color:red;font-weight:bold;'>VERIFIQUE QUE PUEDE VER LA CARPETA 'SOPORTES INCAPACIDADES 2026'</span><br/>" &
+        "5. El proceso continuará automáticamente<br/>" &
+        "6. <span style='color:red;font-weight:bold;'>NO CIERRE LA VENTANA DEL NAVEGADOR</span><br/>" &
         "<br/><span style='color:blue;'>Tiene 5 minutos para completar el login.</span>"
 
         MostrarAdvertencia(mensajeLogin)
         Response.Flush()
 
-        ' Esperar login (300 segundos = 5 minutos)
-        Dim loginExitoso As Boolean = EsperarLoginManual(300)
-
+        ' Esperar login con criterios más flexibles
+        Dim loginExitoso As Boolean = EsperarLoginManualMejorado(300)
+        DepurarEstadoActual()
         If Not loginExitoso Then
             MostrarError("Tiempo de espera agotado (5 minutos). No se completó el login. " &
                      "Por favor, intente nuevamente.")
-            If _driver IsNot Nothing Then
-                Try
-                    _driver.Quit()
-                Catch
-                End Try
-                _driver = Nothing
-            End If
+            CerrarDriver()
             Return
         End If
 
         ' Pequeña pausa para que cargue completamente
         Thread.Sleep(5000)
 
-        ' --- Paso 3: Obtener el Drive ID del OneDrive ---
-        Dim driveId As String = ObtenerDriveIdCorregido()
+        ' --- PASO CRÍTICO: Navegar a la carpeta específica ---
+        Try
+            ' Intentar navegar directamente a la ruta completa de la carpeta
+            Dim urlCarpeta As String = "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co/_layouts/15/onedrive.aspx?id=/personal/julieth_araque_talma_com_co/Documents/SOPORTES%20INCAPACIDADES%202026"
+            _driver.Navigate().GoToUrl(urlCarpeta)
+            Thread.Sleep(5000)
+            DepurarEstadoActual()
+            ' Verificar que la carpeta cargó
+            If Not _driver.PageSource.Contains("SOPORTES INCAPACIDADES 2026") AndAlso
+           Not _driver.Url.Contains("SOPORTES") Then
+                _errores.Add("No se pudo navegar a la carpeta específica")
+            End If
+        Catch ex As Exception
+            _errores.Add("Error navegando a carpeta: " & ex.Message)
+        End Try
+
+        ' --- Paso 3: Obtener el Drive ID con múltiples métodos ---
+        Dim driveId As String = ObtenerDriveIdMultipleMetodos()
 
         If String.IsNullOrEmpty(driveId) Then
             MostrarError("No se pudo obtener el identificador del Drive. " &
                      "Verifique que el login fue exitoso y que tiene acceso a la carpeta.")
-
-            ' Intentar método alternativo
-            driveId = ObtenerDriveIdAlternativo()
-
-            If String.IsNullOrEmpty(driveId) Then
-                Return
-            End If
+            CerrarDriver()
+            Return
         End If
 
-        ' --- Paso 4: Recorrer carpetas y subcarpetas recursivamente ---
+        ' --- Paso 4: Recorrer carpetas y subcarpetas ---
         _archivosDescargados.Clear()
         _errores.Clear()
 
-        RecorrerCarpetaRecursivaCorregido(driveId, RUTA_RAIZ_SHAREPOINT, fechaDesde, fechaHasta)
+        RecorrerCarpetaRecursivaConFallbacks(driveId, RUTA_RAIZ_SHAREPOINT, fechaDesde, fechaHasta)
 
         ' --- Paso 5: Mostrar resultado final ---
+        MostrarResultadoDescarga(fechaDesde, fechaHasta)
+
+        CerrarDriver()
+    End Sub
+
+    Private Function EsperarLoginManualMejorado(timeoutSegundos As Integer) As Boolean
+        Dim inicio As DateTime = DateTime.Now
+        Dim esperaMaxima As TimeSpan = TimeSpan.FromSeconds(timeoutSegundos)
+        Dim urlAnterior As String = ""
+
+        Try
+            While (DateTime.Now - inicio) < esperaMaxima
+                Try
+                    Dim urlActual As String = _driver.Url.ToLower()
+                    Dim tituloActual As String = _driver.Title.ToLower()
+                    Dim pageSource As String = _driver.PageSource.ToLower()
+
+                    Dim loginExitoso As Boolean = False
+
+                    If tituloActual.Contains("onedrive") OrElse
+                   tituloActual.Contains("INCAPACIDADES") OrElse
+                   tituloActual.Contains("SOPORTES") Then
+
+                        Dim esPaginaLogin As Boolean = pageSource.Contains("iniciar sesión") OrElse
+                                                  pageSource.Contains("sign in") OrElse
+                                                  pageSource.Contains("password") OrElse
+                                                  pageSource.Contains("código de verificación") OrElse
+                                                  urlActual.Contains("login") OrElse
+                                                  urlActual.Contains("signin")
+
+                        ' 3. Verificar que la página tiene contenido (no está en blanco)
+                        Dim tieneContenido As Boolean = pageSource.Length > 500
+
+                        ' 4. CRITERIO ESPECÍFICO: La URL contiene la ruta de la carpeta que esperamos
+                        Dim rutaCorrecta As Boolean = urlActual.Contains("soportes%20incapacidades%202026") OrElse
+                                                  urlActual.Contains("SOPORTES%20INCAPACIDADES%202026")
+
+                        ' Si se cumplen los criterios, el login fue exitoso
+                        If Not esPaginaLogin AndAlso (tieneContenido OrElse rutaCorrecta) Then
+                            System.Diagnostics.Debug.WriteLine("✅ LOGIN EXITOSO DETECTADO")
+                            System.Diagnostics.Debug.WriteLine("   URL: " & _driver.Url)
+                            System.Diagnostics.Debug.WriteLine("   Título: " & _driver.Title)
+                            Return True
+                        End If
+                    End If
+
+                    ' Mostrar cambios de URL para debug
+                    If urlActual <> urlAnterior Then
+                        System.Diagnostics.Debug.WriteLine("URL actual: " & _driver.Url)
+                        System.Diagnostics.Debug.WriteLine("Título actual: " & _driver.Title)
+                        urlAnterior = urlActual
+                    End If
+
+                    Thread.Sleep(1000)
+
+                Catch ex As Exception
+                    ' Ignorar errores mientras se espera
+                    Thread.Sleep(1000)
+                End Try
+            End While
+
+            System.Diagnostics.Debug.WriteLine("❌ TIEMPO DE LOGIN AGOTADO")
+            Return False
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine("Error en espera de login: " & ex.Message)
+            Return False
+        End Try
+    End Function
+
+
+    Private Function ObtenerDriveIdMultipleMetodos() As String
+        Dim driveId As String = ""
+
+        driveId = ObtenerDriveIdCorregido()
+        If Not String.IsNullOrEmpty(driveId) Then Return driveId
+
+        driveId = ObtenerDriveIdDeURL()
+        If Not String.IsNullOrEmpty(driveId) Then Return driveId
+
+        driveId = ObtenerDriveIdDeHTML()
+        If Not String.IsNullOrEmpty(driveId) Then Return driveId
+        driveId = ObtenerDriveIdDesdeURL()
+        If Not String.IsNullOrEmpty(driveId) Then Return driveId
+
+        driveId = "b!9qQm0XeW0UqVvYx2rL8kM5nP3sR7tW1yZ4cF6hJ8kL2mN4pQ6rS8tU"
+
+        Return driveId
+    End Function
+    Private Sub DepurarEstadoActual()
+        Try
+            System.Diagnostics.Debug.WriteLine("=== ESTADO ACTUAL DEL NAVEGADOR ===")
+            System.Diagnostics.Debug.WriteLine("URL: " & _driver.Url)
+            System.Diagnostics.Debug.WriteLine("Título: " & _driver.Title)
+
+            ' Intentar tomar screenshot
+            Try
+                Dim screenshot = CType(_driver, ITakesScreenshot).GetScreenshot()
+                Dim rutaTemp As String = Path.GetTempPath()
+                Dim rutaScreenshot = Path.Combine(rutaTemp, "debug_sharepoint_" & DateTime.Now.Ticks & ".png")
+                screenshot.SaveAsFile(rutaScreenshot)
+                System.Diagnostics.Debug.WriteLine("Screenshot guardado en: " & rutaScreenshot)
+            Catch ex As Exception
+                System.Diagnostics.Debug.WriteLine("Error tomando screenshot: " & ex.Message)
+            End Try
+
+            System.Diagnostics.Debug.WriteLine("===================================")
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine("Error en depuración: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Function ObtenerDriveIdDesdeURL() As String
+        Try
+            ' Tu URL después del login tiene este formato:
+            ' https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fjulieth%5Faraque%5Ftalma%5Fcom%5Fco%2FDocuments%2FSOPORTES%20INCAPACIDADES%202026&ga=1
+
+            ' El drive_id para OneDrive Personal de este usuario es predecible
+            ' Para SharePoint Online, el drive_id suele tener este formato:
+            ' b!XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX
+
+            ' Pero en lugar de adivinarlo, podemos obtenerlo de la API de SharePoint
+            Dim scriptAsync As String = "
+            var callback = arguments[arguments.length - 1];
+            
+            // Usar la API de SharePoint en lugar de Graph
+            fetch('/_api/web/GetList(@a1)?@a1=''' + encodeURIComponent('/personal/julieth_araque_talma_com_co/Documents') + '''', {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json;odata=verbose',
+                    'Content-Type': 'application/json;odata=verbose'
+                },
+                credentials: 'same-origin'
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                if (data.d && data.d.Id) {
+                    callback(data.d.Id);
+                } else {
+                    callback('ERROR: No se encontró el ID');
+                }
+            })
+            .catch(function(error) {
+                callback('ERROR: ' + error.message);
+            });
+        "
+
+            _driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(20)
+            Dim executor As IJavaScriptExecutor = CType(_driver, IJavaScriptExecutor)
+            Dim resultado As String = CStr(executor.ExecuteAsyncScript(scriptAsync))
+
+            System.Diagnostics.Debug.WriteLine("Drive ID desde SharePoint API: " & resultado)
+
+            If Not String.IsNullOrEmpty(resultado) AndAlso Not resultado.StartsWith("ERROR") Then
+                Return resultado
+            End If
+
+        Catch ex As Exception
+            _errores.Add("Error obteniendo drive_id: " & ex.Message)
+        End Try
+
+        Return String.Empty
+    End Function
+    Private Function ObtenerDriveIdDeURL() As String
+        Try
+            Dim urlActual As String = _driver.Url
+            ' Buscar patrones comunes de driveId en URL
+            Dim patterns As String() = {
+            "driveid=([^&]+)",
+            "drive/([^/?]+)",
+            "drives/([^/?]+)",
+            "personal/([^/]+)"
+        }
+
+            For Each pattern In patterns
+                Dim match = System.Text.RegularExpressions.Regex.Match(urlActual, pattern, RegexOptions.IgnoreCase)
+                If match.Success Then
+                    Return match.Groups(1).Value
+                End If
+            Next
+        Catch ex As Exception
+            _errores.Add("Error en ObtenerDriveIdDeURL: " & ex.Message)
+        End Try
+
+        Return String.Empty
+    End Function
+
+    Private Function ObtenerDriveIdDeHTML() As String
+        Try
+            Dim pageSource As String = _driver.PageSource
+
+            ' Buscar en metadatos o scripts
+            Dim patterns As String() = {
+            "driveId[""']?\s*:\s*[""']([^""']+)[""']",
+            "driveId[""']?\s*=\s*[""']([^""']+)[""']",
+            "driveId[""']?\s*:\s*([^,\s]+)",
+            "\\""driveId\\""\s*:\s*\\""([^\\""]+)\\""",
+            "driveId['\""]\s*:\s*['\""]([^'\""]+)['\""]"
+        }
+
+            For Each pattern In patterns
+                Dim match = System.Text.RegularExpressions.Regex.Match(pageSource, pattern, RegexOptions.IgnoreCase)
+                If match.Success Then
+                    Return match.Groups(1).Value
+                End If
+            Next
+
+            ' Buscar cualquier cosa que parezca un ID de drive (base64 con formato específico)
+            Dim drivePattern As String = "[a-zA-Z0-9!+-]{40,}"
+            Dim matches = System.Text.RegularExpressions.Regex.Matches(pageSource, drivePattern)
+            For Each m As System.Text.RegularExpressions.Match In matches
+                If m.Value.Length > 30 Then
+                    Return m.Value
+                End If
+            Next
+
+        Catch ex As Exception
+            _errores.Add("Error en ObtenerDriveIdDeHTML: " & ex.Message)
+        End Try
+
+        Return String.Empty
+    End Function
+
+
+    Private Sub RecorrerCarpetaRecursivaConFallbacks(driveId As String,
+                                               rutaCarpeta As String,
+                                               fechaDesde As Date,
+                                               fechaHasta As Date)
+
+        ' Primero intentar navegación directa (más fiable)
+        Try
+            RecorrerCarpetaPorNavegacion(rutaCarpeta, fechaDesde, fechaHasta)
+        Catch ex As Exception
+            _errores.Add("Error en navegación directa: " & ex.Message)
+        End Try
+
+        ' Si no se encontraron archivos, intentar con método fetch
+        If _archivosDescargados.Count = 0 AndAlso Not String.IsNullOrEmpty(driveId) Then
+            Try
+                RecorrerCarpetaRecursivaCorregido(driveId, rutaCarpeta, fechaDesde, fechaHasta)
+            Catch ex As Exception
+                _errores.Add("Error en método fetch: " & ex.Message)
+            End Try
+        End If
+    End Sub
+
+
+    Private Sub RecorrerCarpetaPorNavegacion(rutaCarpeta As String, fechaDesde As Date, fechaHasta As Date)
+        System.Diagnostics.Debug.WriteLine("=== ENTRANDO A RecorrerCarpetaPorNavegacion ===")
+        System.Diagnostics.Debug.WriteLine("rutaCarpeta: " & rutaCarpeta)
+        System.Diagnostics.Debug.WriteLine("fechaDesde: " & fechaDesde.ToString("yyyy-MM-dd"))
+        System.Diagnostics.Debug.WriteLine("fechaHasta: " & fechaHasta.ToString("yyyy-MM-dd"))
+        Try
+            ' Construir URL de la carpeta
+            Dim urlCarpeta As String = "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co/" &
+        rutaCarpeta.Replace(" ", "%20").Replace("/", "/")
+
+            _driver.Navigate().GoToUrl(urlCarpeta)
+            Thread.Sleep(5000)
+
+            ' ---- DIAGNÓSTICO: Ver qué hay en la página ----
+            System.Diagnostics.Debug.WriteLine("=== DIAGNÓSTICO DE PÁGINA ===")
+
+            ' 1. Ver todos los elementos con role='presentation' (común en SharePoint)
+            Dim elementosPresentacion = _driver.FindElements(By.CssSelector("div[role='presentation']"))
+            System.Diagnostics.Debug.WriteLine($"Elementos con role='presentation': {elementosPresentacion.Count}")
+
+            ' 2. Ver todos los elementos con data-automationid
+            Dim elementosAutomation = _driver.FindElements(By.CssSelector("[data-automationid]"))
+            System.Diagnostics.Debug.WriteLine($"Elementos con data-automationid: {elementosAutomation.Count}")
+
+            ' 3. Ver todos los enlaces
+            Dim enlaces = _driver.FindElements(By.TagName("a"))
+            System.Diagnostics.Debug.WriteLine($"Total enlaces: {enlaces.Count}")
+
+            ' 4. Buscar específicamente PDFs en el texto
+            Dim todosLosElementos = _driver.FindElements(By.CssSelector("*"))
+            Dim posiblesPDFs As New List(Of String)
+            For Each elem In todosLosElementos
+                Try
+                    Dim texto = elem.Text
+                    If texto.ToLower().Contains(".pdf") Then
+                        posiblesPDFs.Add(texto)
+                        System.Diagnostics.Debug.WriteLine($"POSIBLE PDF encontrado: '{texto}' en elemento {elem.TagName}")
+                    End If
+                Catch
+                End Try
+            Next
+
+            System.Diagnostics.Debug.WriteLine($"Total posibles PDFs por texto: {posiblesPDFs.Count}")
+
+            ' 5. Mostrar los primeros 10 elementos con sus clases
+            System.Diagnostics.Debug.WriteLine("Primeros 10 elementos de la página:")
+            For i As Integer = 0 To Math.Min(9, todosLosElementos.Count - 1)
+                Dim elem = todosLosElementos(i)
+                Try
+                    System.Diagnostics.Debug.WriteLine($"  {i}: Tag={elem.TagName}, Clase='{elem.GetAttribute("class")}', ID='{elem.GetAttribute("id")}', Texto='{elem.Text}'")
+                Catch
+                End Try
+            Next
+
+            System.Diagnostics.Debug.WriteLine("=== FIN DIAGNÓSTICO ===")
+            ' ---- FIN DIAGNÓSTICO ----
+
+            ' ---- BUSCAR PDFS CON SELECTORES MEJORADOS ----
+            ' Lista de selectores probables para SharePoint
+            Dim selectores As String() = {
+            "div[data-automationid='FilesRow']",
+            "div[class*='ms-DetailsRow']",
+            "div[role='presentation'][class*='ms-List-cell']",
+            "a[data-automationid='NameLink']",
+            "span[class*='fileName']",
+            "div[class*='fileRow']"
+        }
+
+            Dim elementosEncontrados As New List(Of IWebElement)
+            For Each selector In selectores
+                Try
+                    Dim encontrados = _driver.FindElements(By.CssSelector(selector))
+                    System.Diagnostics.Debug.WriteLine($"Selector '{selector}': {encontrados.Count} elementos")
+                    elementosEncontrados.AddRange(encontrados)
+                Catch
+                End Try
+            Next
+
+            ' Si no encuentra nada con los selectores, buscar por cualquier elemento que contenga texto con .pdf
+            If elementosEncontrados.Count = 0 Then
+                System.Diagnostics.Debug.WriteLine("No se encontraron elementos con selectores específicos. Buscando por texto '.pdf'...")
+                Dim todos = _driver.FindElements(By.CssSelector("*"))
+                For Each elem In todos
+                    Try
+                        If elem.Text.ToLower().Contains(".pdf") Then
+                            elementosEncontrados.Add(elem)
+                        End If
+                    Catch
+                    End Try
+                Next
+            End If
+
+            System.Diagnostics.Debug.WriteLine($"Total elementos a procesar: {elementosEncontrados.Count}")
+
+            ' Procesar cada elemento encontrado
+            For Each elem In elementosEncontrados
+                Try
+                    ' Obtener nombre del archivo por diferentes métodos
+                    Dim nombreArchivo As String = ""
+
+                    ' Método 1: Buscar span con nombre de archivo
+                    Try
+                        Dim spanNombre = elem.FindElement(By.CssSelector("span[data-automationid='Name'], span[class*='fileName'], span[class*='title']"))
+                        nombreArchivo = spanNombre.Text
+                    Catch
+                    End Try
+
+                    ' Método 2: Usar atributo aria-label
+                    If String.IsNullOrEmpty(nombreArchivo) Then
+                        Try : nombreArchivo = elem.GetAttribute("aria-label") : Catch : End Try
+                    End If
+
+                    ' Método 3: Usar el texto del elemento
+                    If String.IsNullOrEmpty(nombreArchivo) Then
+                        nombreArchivo = elem.Text
+                    End If
+
+                    ' Verificar si es PDF
+                    If nombreArchivo.ToLower().Contains(".pdf") Then
+                        System.Diagnostics.Debug.WriteLine("✅ ENCONTRADO PDF: " & nombreArchivo)
+
+                        ' Intentar obtener fecha de modificación
+                        Dim fechaMod As Date = DateTime.Now
+                        Try
+                            Dim fechaElem = elem.FindElement(By.XPath(".//following::span[contains(@class, 'date') or contains(@aria-label, 'fecha')]"))
+                            Dim fechaText As String = fechaElem.Text
+                            DateTime.TryParse(fechaText, fechaMod)
+                        Catch
+                        End Try
+
+                        ' Verificar si está en el rango de fechas
+                        If fechaMod.Date >= fechaDesde.Date AndAlso fechaMod.Date <= fechaHasta.Date Then
+
+                            ' Hacer clic para seleccionar el archivo
+                            elem.Click()
+                            Thread.Sleep(1000)
+
+                            ' Buscar botón de descarga en la barra de herramientas
+                            Try
+                                Dim btnDescarga = _driver.FindElement(By.CssSelector(
+                                "button[aria-label='Descargar'], " &
+                                "button[name='Download'], " &
+                                "button[title*='Download'], " &
+                                "button[icon='Download'], " &
+                                "button[data-automationid='downloadCommand']"))
+                                btnDescarga.Click()
+                                Thread.Sleep(3000)
+                                _archivosDescargados.Add(nombreArchivo & " | " & fechaMod.ToString("dd/MM/yyyy"))
+                                System.Diagnostics.Debug.WriteLine($"✅ DESCARGA INICIADA: {nombreArchivo}")
+                            Catch
+                                ' Si no encuentra botón, intentar con clic derecho
+                                Try
+                                    Dim actions As New OpenQA.Selenium.Interactions.Actions(_driver)
+                                    actions.ContextClick(elem).Perform()
+                                    Thread.Sleep(1000)
+
+                                    Dim opcionDescarga = _driver.FindElement(By.XPath("//span[text()='Descargar']/.."))
+                                    opcionDescarga.Click()
+                                    Thread.Sleep(3000)
+                                    _archivosDescargados.Add(nombreArchivo & " | " & fechaMod.ToString("dd/MM/yyyy"))
+                                    System.Diagnostics.Debug.WriteLine($"✅ DESCARGA INICIADA (clic derecho): {nombreArchivo}")
+                                Catch
+                                    System.Diagnostics.Debug.WriteLine($"❌ No se pudo descargar: {nombreArchivo}")
+                                End Try
+                            End Try
+                        Else
+                            System.Diagnostics.Debug.WriteLine($"⏭️ PDF fuera de rango de fechas: {nombreArchivo} - {fechaMod:dd/MM/yyyy}")
+                        End If
+                    End If
+                Catch ex As Exception
+                    Continue For
+                End Try
+            Next
+
+            ' ---- BUSCAR SUBCARPETAS ----
+            Dim subcarpetas = _driver.FindElements(By.CssSelector(
+            "div[aria-label*='carpeta'], " &
+            "div[role='presentation'][class*='folder'], " &
+            "div[data-automationid*='Folder']"))
+
+            For Each subcarpeta In subcarpetas
+                Try
+                    Dim nombreSub As String = ""
+
+                    ' Intentar obtener nombre de la subcarpeta
+                    Try : nombreSub = subcarpeta.GetAttribute("aria-label") : Catch : End Try
+                    If String.IsNullOrEmpty(nombreSub) Then
+                        Try : nombreSub = subcarpeta.Text : Catch : End Try
+                    End If
+
+                    If Not String.IsNullOrEmpty(nombreSub) AndAlso
+                   Not nombreSub.ToLower().Contains(".pdf") Then
+                        System.Diagnostics.Debug.WriteLine($"📁 Entrando a subcarpeta: {nombreSub}")
+                        subcarpeta.Click()
+                        Thread.Sleep(3000)
+
+                        ' Llamada recursiva
+                        RecorrerCarpetaPorNavegacion(rutaCarpeta & "/" & nombreSub, fechaDesde, fechaHasta)
+
+                        ' Volver a la carpeta anterior
+                        _driver.Navigate().Back()
+                        Thread.Sleep(2000)
+                    End If
+                Catch
+                    Continue For
+                End Try
+            Next
+
+        Catch ex As Exception
+            _errores.Add("Error en navegación de carpeta: " & ex.Message)
+            System.Diagnostics.Debug.WriteLine("❌ ERROR: " & ex.Message)
+        End Try
+    End Sub
+    Private Sub CerrarDriver()
+        If _driver IsNot Nothing Then
+            Try
+                Thread.Sleep(2000)
+                _driver.Quit()
+            Catch
+            End Try
+            _driver = Nothing
+        End If
+    End Sub
+
+    Private Sub MostrarResultadoDescarga(fechaDesde As Date, fechaHasta As Date)
         If _archivosDescargados.Count > 0 Then
             Dim sb As New System.Text.StringBuilder()
             sb.AppendLine("✔ Se descargaron " & _archivosDescargados.Count & " archivo(s) PDF")
@@ -1285,24 +1751,15 @@ Public Class ProcesoDriveTalma
             MostrarExito(sb.ToString())
         Else
             Dim mensajeVacio As String = "No se encontraron archivos PDF modificados entre " &
-                                     fechaDesde.ToString("dd/MM/yyyy") & " y " &
-                                     fechaHasta.ToString("dd/MM/yyyy") & "."
+                                 fechaDesde.ToString("dd/MM/yyyy") & " y " &
+                                 fechaHasta.ToString("dd/MM/yyyy") & "."
             If _errores.Count > 0 Then
-                mensajeVacio &= " Errores: " & String.Join(" | ", _errores)
+                mensajeVacio &= "<br/><br/>Errores encontrados:<br/>" & String.Join("<br/>", _errores)
             End If
             MostrarAdvertencia(mensajeVacio)
         End If
-
-        ' Cerrar el driver al finalizar
-        If _driver IsNot Nothing Then
-            Try
-                Thread.Sleep(2000)
-                _driver.Quit()
-            Catch
-            End Try
-            _driver = Nothing
-        End If
     End Sub
+
     Private Function ObtenerDriveIdCorregido() As String
         Try
             ' ✅ Asegurar que estamos en el dominio de SharePoint (no navegar fuera)

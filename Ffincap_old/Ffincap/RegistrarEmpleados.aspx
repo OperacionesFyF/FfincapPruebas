@@ -353,6 +353,7 @@
                     <asp:Button ID="btnRegresar" runat="server" Text="Regresar " CssClass="miBoton btnRegistrar" Visible="false" />
                     <asp:Button ID="btnRegresarDos" runat="server" Text="Regresar " CssClass="miBoton btnRegistrar" Visible="false" />
                     <asp:Button ID="btnRegresarTres" runat="server" Text="Regresar " CssClass="miBoton btnRegistrar" Visible="false" />
+                  <asp:Button ID="btnRegresarCuatro" runat="server" Text="Regresar " CssClass="miBoton btnRegistrar" Visible="false" />
                     <asp:Button ID="btnNuevoRegistro" runat="server" Text="Registrar nuevo" CssClass="miBoton btnRegistrar" Visible="false" Width="100px" />
                 </td>
             </tr>

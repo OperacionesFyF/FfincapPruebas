@@ -644,6 +644,15 @@ Partial Public Class RegistrarEmpleados
     Protected WithEvents btnRegresarTres As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Control btnRegresarCuatro.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnRegresarCuatro As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
     '''Control btnNuevoRegistro.
     '''</summary>
     '''<remarks>

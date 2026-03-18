@@ -20,8 +20,7 @@
                 If noRadicado <> "" And id <> "" Then
                     sql = "SELECT * FROM " & database & "..RADICACIONES_RESULTADO_CARGA " &
                         "WHERE NO_RADICACION = '" & noRadicado & "' AND " &
-                        "ID = '" & id & "' AND " &
-                        "USUARIO_CARGA = '" & Session("usuario") & "' "
+                        "ID = '" & id & "'"
                     ds = cls.CrearDS(sql)
                     Me.txtNit.Text = ds.Tables(0).Rows(0)("NIT").ToString()
                     Me.txtNumRadicado.Text = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
@@ -53,8 +52,7 @@
                   "WHERE NIT = '" & Me.txtNit.Text.Trim() & "' AND " &
                   "NO_RADICACION = '" & Me.txtNumRadicado.Text.Trim() & "' AND " &
                   "NUMERO_IDENTIFICACION = '" & Me.txtNumIdentidad.Text.Trim() & "' AND " &
-                  "ESTADO_CARGA = 'Dias incorrectos' AND " &
-                  "USUARIO_CARGA = '" & Session("usuario") & "' "
+                  "ESTADO_CARGA = 'Dias incorrectos'"
                 cls.Ejecutar(sql)
                 ocultarProcesamientoOk()
                 reportarExito("Se actualizó correctamente")

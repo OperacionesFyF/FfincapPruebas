@@ -517,7 +517,7 @@ Public Class ProcesoDriveSai
 
                         Dim fechaInicioStr As String = ""
                         Try
-                            fechaInicioStr = DateTime.Parse(worksheet.Cells(row, 3).Text).ToString("ddMMyy")
+                            fechaInicioStr = DateTime.Parse(worksheet.Cells(row, 8).Text).ToString("ddMMyy")
                         Catch
                             fechaInicioStr = fechaSeleccionada.ToString("ddMMyy")
                         End Try

@@ -1436,6 +1436,15 @@ Partial Public Class RegistrarIncapacidades
     Protected WithEvents fuPDF As Global.System.Web.UI.WebControls.FileUpload
 
     '''<summary>
+    '''Control rblPosicion.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents rblPosicion As Global.System.Web.UI.WebControls.RadioButtonList
+
+    '''<summary>
     '''Control btnConfirmarSubida.
     '''</summary>
     '''<remarks>
