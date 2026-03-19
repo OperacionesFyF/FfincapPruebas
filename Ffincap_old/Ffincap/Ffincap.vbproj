@@ -535,6 +535,7 @@
     <Content Include="frmReporte.aspx" />
     <Content Include="frmReporteDescarBD.aspx" />
     <Content Include="GestionarFormWeb.aspx" />
+    <Content Include="GestorEmpresas.aspx" />
     <Content Include="Imagenes\14473.jpg" />
     <Content Include="Imagenes\17973908.jpg" />
     <Content Include="Imagenes\19366.jpg" />
@@ -949,6 +950,13 @@
     <Compile Include="GestionarFormWeb.aspx.vb">
       <DependentUpon>GestionarFormWeb.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="GestorEmpresas.aspx.designer.vb">
+      <DependentUpon>GestorEmpresas.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GestorEmpresas.aspx.vb">
+      <DependentUpon>GestorEmpresas.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="InformeCargaIncapsAzure.aspx.designer.vb">
       <DependentUpon>InformeCargaIncapsAzure.aspx</DependentUpon>

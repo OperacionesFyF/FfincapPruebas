@@ -408,68 +408,27 @@ Public Class ProcesoDriveFundacion
                 If worksheet.Dimension IsNot Nothing Then
                     rowCount = worksheet.Dimension.End.Row
                 End If
-                Dim ibcDatos As Dictionary(Of String, Integer) = CargarIbcDesdeAzure()
 
+                Dim ibcDatos As Dictionary(Of String, Integer) = CargarIbcDesdeAzure()
                 LogInfo($"Excel tiene {rowCount} filas totales")
 
                 For row As Integer = 2 To rowCount
-                    Dim cellEmpresa As String = ""
-                    Dim cellCedula As String = ""
-                    Dim cellNumRadicado As String = ""
-                    Dim cellFecRecEmp As String = ""
-                    Dim cellFecIni As String = ""
-                    Dim cellFecFin As String = ""
-                    Dim cellDias As String = ""
-                    Dim cellDiagnostico As String = ""
-                    Dim cellAusencia As String = ""
-                    Dim cellObservaciones As String = ""
-
-                    Try
-                        cellEmpresa = If(worksheet.Cells(row, 15).Text, "").ToString().Trim()
-                    Catch
-                    End Try
-                    Try
-                        cellCedula = If(worksheet.Cells(row, 13).Text, "").ToString().Trim()
-                    Catch
-                    End Try
-                    Try
-                        cellNumRadicado = If(worksheet.Cells(row, 9).Text, "").ToString().Trim()
-                    Catch
-                    End Try
-                    Try
-                        cellFecRecEmp = If(worksheet.Cells(row, 12).Text, "").ToString().Trim()
-                    Catch
-                    End Try
-                    Try
-                        cellFecIni = If(worksheet.Cells(row, 21).Text, "").ToString().Trim()
-                    Catch
-                    End Try
-                    Try
-                        cellFecFin = If(worksheet.Cells(row, 22).Text, "").ToString().Trim()
-                    Catch
-                    End Try
-                    Try
-                        cellDias = If(worksheet.Cells(row, 17).Text, "").ToString().Trim()
-                    Catch
-                    End Try
-                    Try
-                        cellDiagnostico = If(worksheet.Cells(row, 24).Text, "").ToString().Trim()
-                    Catch
-                    End Try
-                    Try
-                        cellAusencia = If(worksheet.Cells(row, 23).Text, "").ToString().Trim()
-                    Catch
-                    End Try
-                    Try
-                        cellObservaciones = If(worksheet.Cells(row, 29).Text, "").ToString().Trim()
-                    Catch
-                    End Try
-
+                    Dim cellCedula As String = GetCell(worksheet, row, 13)
 
                     If String.IsNullOrWhiteSpace(cellCedula) Then
                         LogInfo($"Fila {row}: Saltada - Sin cédula")
                         Continue For
                     End If
+
+                    Dim cellEmpresa As String = GetCell(worksheet, row, 15)
+                    Dim cellNumRadicado As String = GetCell(worksheet, row, 9)
+                    Dim cellFecRecEmp As String = GetCell(worksheet, row, 12)
+                    Dim cellFecIni As String = GetCell(worksheet, row, 21)
+                    Dim cellFecFin As String = GetCell(worksheet, row, 22)
+                    Dim cellDias As String = GetCell(worksheet, row, 17)
+                    Dim cellDiagnostico As String = GetCell(worksheet, row, 24)
+                    Dim cellAusencia As String = GetCell(worksheet, row, 23)
+                    Dim cellObservaciones As String = GetCell(worksheet, row, 29)
 
                     personasExcel += 1
                     LogInfo($"Fila {row}: Procesando - Cédula: {cellCedula}, Radicado: {cellNumRadicado}, Empresa: {cellEmpresa}")
@@ -477,7 +436,6 @@ Public Class ProcesoDriveFundacion
                     Dim cedulaLimpia As String = LimpiarNumero(cellCedula)
                     Dim numRadicadoLimpio As String = LimpiarNumero(cellNumRadicado)
                     Dim diasLimpio As String = LimpiarNumero(cellDias)
-
                     Dim nitEmpresa As String = ObtenerNitEmpresa(cellEmpresa)
 
                     Dim origen As String = "1"
@@ -491,6 +449,7 @@ Public Class ProcesoDriveFundacion
                         tramite = codigos.tramite
                         LogInfo($"Fila {row}: Ausencia '{cellAusencia}' mapeada a Origen:{origen}, Contingencia:{contingencia}, Trámite:{tramite}")
                     End If
+
                     Dim fechaInicio As String = CambiarFechaFormatoFundacion(cellFecIni)
                     Dim fechaFin As String = CambiarFechaFormatoFundacion(cellFecFin)
                     Dim fechaRecEmp As String = CambiarFechaFormatoFundacion(cellFecRecEmp)
@@ -540,7 +499,6 @@ Public Class ProcesoDriveFundacion
 
         Return registros
     End Function
-
     Private Sub ProcesarZipFundacion(zipStream As MemoryStream, asuntoCorreo As String,
     registrosExcel As List(Of Dictionary(Of String, String)),
     idxCedula As Dictionary(Of String, Dictionary(Of String, String)),
@@ -747,6 +705,7 @@ Public Class ProcesoDriveFundacion
         End If
         Return ""
     End Function
+
     Private Sub InsertarRegistrosEnBD(registros As List(Of Dictionary(Of String, String)))
         If registros.Count = 0 Then Return
         Try
@@ -766,7 +725,6 @@ Public Class ProcesoDriveFundacion
 
                 ' 2. Filtrar solo los nuevos
                 Dim nuevos = registros.Where(Function(r) Not radicadosExistentes.Contains(r("NO_RADICACION"))).ToList()
-
                 If nuevos.Count = 0 Then Return
 
                 ' 3. Armar DataTable para bulk
@@ -825,21 +783,16 @@ Public Class ProcesoDriveFundacion
                     bulk.WriteToServer(dt)
                 End Using
 
-                ' 5. Actualizar estados (uno por uno, pero solo los nuevos)
-                Parallel.ForEach(nuevos, New ParallelOptions With {.MaxDegreeOfParallelism = 4},
-                    Sub(reg)
-                        Using connLocal As New SqlConnection(databaseO)
-                            connLocal.Open()
-                            ActualizarEstadoCarga(reg("NO_RADICACION"), reg("NUMERO_IDENTIFICACION"), reg("NIT"), connLocal)
-                        End Using
-                    End Sub)
+                For Each reg In nuevos
+                    ActualizarEstadoCarga(reg("NO_RADICACION"), reg("NUMERO_IDENTIFICACION"), reg("NIT"), conn)
+                Next
+
             End Using
         Catch ex As Exception
             RegistrarLog($"Error en bulk insert: {ex.Message}", "ERROR", Session("usuario"), "InsertarBD", "")
             Throw
         End Try
     End Sub
-
     Private Function DeterminarTipoTramite(origen As String, contingencia As String,
                                         atencion As String, tramite As String) As String
         Select Case origen
@@ -2731,7 +2684,15 @@ Public Class ProcesoDriveFundacion
         End Select
         Return If(numeroValor > 0, Math.Round(numeroValor).ToString(), "0")
     End Function
-
+    Private Function GetCell(ws As OfficeOpenXml.ExcelWorksheet, row As Integer, col As Integer) As String
+        Try
+            Dim cell = ws.Cells(row, col)
+            If cell Is Nothing OrElse cell.Value Is Nothing Then Return ""
+            Return cell.Text.Trim()
+        Catch
+            Return ""
+        End Try
+    End Function
     ' --- Funciones de mensajes ---
     Private Sub reportarError(ByVal pi_sError As String)
         lblError.Text = pi_sError
