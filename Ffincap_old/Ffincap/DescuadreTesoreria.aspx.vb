@@ -97,7 +97,7 @@ Public Class DescuadreTesoreria
             lblValord.Text = String.Format("{0:n0}", totalOtros)
             lblValorDescuadre.Text = String.Format("{0:n0}", totalOtros - total14)
 
-            Dim datosAgrupados As List(Of TabData) = AgruparPorRCHUSI(dsData)
+            Dim datosAgrupados As List(Of TabData) = AgruparPorRCHUSI(dsData, NIT)
             rptTabs.DataSource = datosAgrupados
             rptTabs.DataBind()
             rptTabContent.DataSource = datosAgrupados
@@ -165,10 +165,9 @@ Public Class DescuadreTesoreria
             "FROM " & database & "..HISPAGOS H " &
             "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
             "WHERE R.ESTADO_INCAPACIDAD = '14' AND R.NIT = '" & NIT & "' " &
-            queryFiltros  ' ← mismos filtros
+            queryFiltros
 
             ' ─── Total todos los estados en los NUMCOMPAG resultantes ────────
-            '     Los NUMCOMPAG se obtienen del resultado ya filtrado
             Dim listaNumcompag As New List(Of String)
             For Each row As DataRow In dsData.Tables(0).Rows
                 Dim nc As String = If(IsDBNull(row("NUMCOMPAG")), "", row("NUMCOMPAG").ToString())
@@ -204,7 +203,7 @@ Public Class DescuadreTesoreria
             lblValorDescuadre.Text = String.Format("{0:n0}", totalOtros - total14)
 
             ' ─── Agrupar y mostrar tabs ───────────────────────────────────────
-            Dim datosAgrupados As List(Of TabData) = AgruparPorRCHUSI(dsData)
+            Dim datosAgrupados As List(Of TabData) = AgruparPorRCHUSI(dsData, NIT)
             rptTabs.DataSource = datosAgrupados
             rptTabs.DataBind()
             rptTabContent.DataSource = datosAgrupados
@@ -214,7 +213,7 @@ Public Class DescuadreTesoreria
             reportarError(ex.Message)
         End Try
     End Sub
-    Private Function AgruparPorRCHUSI(ByVal ds As DataSet) As List(Of TabData)
+    Private Function AgruparPorRCHUSI(ByVal ds As DataSet, ByVal NIT As String) As List(Of TabData)
         Dim resultado As New List(Of TabData)
         Dim grupos As New Dictionary(Of String, List(Of DataRow))
 
@@ -227,13 +226,12 @@ Public Class DescuadreTesoreria
         Next
 
         For Each kvp As KeyValuePair(Of String, List(Of DataRow)) In grupos
-
-            ' ← SOLO SUMA, SIN TRAER REGISTROS
             Dim sqlTodos As String = "SELECT COUNT(*) AS total_registros, " &
-                                 "SUM(TRY_CAST(H.VALAPR AS FLOAT)) AS total_valor " &
-                                 "FROM " & database & "..HISPAGOS H " &
-                                 "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
-                                 "WHERE H.NUMCOMPAG = '" & kvp.Key & "' "
+                     "SUM(TRY_CAST(H.VALAPR AS FLOAT)) AS total_valor " &
+                     "FROM " & database & "..HISPAGOS H " &
+                     "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+                     "WHERE H.NUMCOMPAG = '" & kvp.Key & "' " &
+                     "AND R.NIT = '" & NIT & "' "
 
             Dim dtTodos As DataTable = cls.CargarDT(sqlTodos)
 
@@ -254,7 +252,6 @@ Public Class DescuadreTesoreria
                 End If
             Next
 
-            ' Totales todos los estados (solo suma)
             If dtTodos.Rows.Count > 0 Then
                 If Not IsDBNull(dtTodos.Rows(0)("total_registros")) Then
                     tabData.TotalRegistrosTodos = Convert.ToInt32(dtTodos.Rows(0)("total_registros"))

@@ -67,15 +67,67 @@ Public Class Login
                         Session("Email") = Email
                         Session("EmpresaSelec") = empresaSeleccionada
 
+                        ' ✅ AGREGAR VALIDACIÓN DE HORARIO AQUÍ
+                        Dim sqlHorario As String = "SELECT HoraInicio, HoraFin, Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo " &
+                               "FROM HorariosAcceso " &
+                               "WHERE idperfil = " & perfil & " AND Activo = 1"
+                        Dim dsHorario As DataSet = cls.CrearDS(sqlHorario)
+
+                        If dsHorario IsNot Nothing AndAlso dsHorario.Tables.Count > 0 AndAlso dsHorario.Tables(0).Rows.Count > 0 Then
+                            Dim zonaColombia As TimeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time")
+                            Dim horaActual As DateTime = TimeZoneInfo.ConvertTime(DateTime.UtcNow, zonaColombia)
+                            Dim row As DataRow = dsHorario.Tables(0).Rows(0)
+
+                            Dim horaInicio As TimeSpan = CType(row("HoraInicio"), TimeSpan)
+                            Dim horaFin As TimeSpan = CType(row("HoraFin"), TimeSpan)
+                            Dim horaActualSpan As TimeSpan = horaActual.TimeOfDay
+
+                            Dim diaSemana As DayOfWeek = horaActual.DayOfWeek
+                            Dim diaPermitido As Boolean = False
+
+                            Select Case diaSemana
+                                Case DayOfWeek.Monday
+                                    diaPermitido = (row("Lunes") IsNot DBNull.Value AndAlso CBool(row("Lunes")))
+                                Case DayOfWeek.Tuesday
+                                    diaPermitido = (row("Martes") IsNot DBNull.Value AndAlso CBool(row("Martes")))
+                                Case DayOfWeek.Wednesday
+                                    diaPermitido = (row("Miércoles") IsNot DBNull.Value AndAlso CBool(row("Miércoles")))
+                                Case DayOfWeek.Thursday
+                                    diaPermitido = (row("Jueves") IsNot DBNull.Value AndAlso CBool(row("Jueves")))
+                                Case DayOfWeek.Friday
+                                    diaPermitido = (row("Viernes") IsNot DBNull.Value AndAlso CBool(row("Viernes")))
+                                Case DayOfWeek.Saturday
+                                    diaPermitido = (row("Sábado") IsNot DBNull.Value AndAlso CBool(row("Sábado")))
+                                Case DayOfWeek.Sunday
+                                    diaPermitido = (row("Domingo") IsNot DBNull.Value AndAlso CBool(row("Domingo")))
+                            End Select
+
+                            If Not diaPermitido OrElse horaActualSpan < horaInicio OrElse horaActualSpan >= horaFin Then
+                                Dim horaInicioStr As String = horaInicio.ToString("hh\:mm\:ss")
+                                Dim horaFinStr As String = horaFin.ToString("hh\:mm\:ss")
+
+                                lblMensaje.Text = $"Acceso restringido. Solo puede ingresar entre las {horaInicioStr} y las {horaFinStr} en los días habilitados."
+                                lblMensaje.ForeColor = System.Drawing.Color.Red
+
+                                Dim mensajeDenegado As String = "Se intento ingresar al sistema el usuario con correo " & Email &
+                                  " perteneciente de la empresa " & NombreEmpresa &
+                                  " con nit " & Nit &
+                                  " - Acceso restringido. Solo puede ingresar entre las " & horaInicioStr & " y las " & horaFinStr
+                                Dim logDenegado As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                             "VALUES ('" & mensajeDenegado.Replace("'", "''") & "', " &
+                             "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                             "'WARNING', '" & nombre & "', 'ACCESO DENEGADO', '" & Nit & "')"
+                                cls.Ejecutar(logDenegado)
+                                Return
+                            End If
+                        End If
                         Dim mensaje As String = "Se ingresa al sistema el usuario con correo  " & Email &
-                                "  perteneciente de la empresa   " & NombreEmpresa &
-                                "  con nit  " & Nit
-
+                            "  perteneciente de la empresa   " & NombreEmpresa &
+                            "  con nit  " & Nit
                         Dim logSql As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-                                       "VALUES ('" & mensaje.Replace("'", "''") & "', " &
-                                       "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
-                                       "'INFO', '" & nombre & "', 'LOGIN', '" & Nit & "')"
-
+                               "VALUES ('" & mensaje.Replace("'", "''") & "', " &
+                               "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                               "'INFO', '" & nombre & "', 'LOGIN', '" & Nit & "')"
                         cls.Ejecutar(logSql)
                         Response.Redirect("~/VentanaInicialModal.aspx", False)
                     Else
@@ -127,39 +179,63 @@ Public Class Login
                                                "'INFO', '" & nombre & "', 'LOGIN', '" & Nit & "')"
                                 cls.Ejecutar(logSql)
 
-                                Dim sqlHorario As String = "SELECT HoraInicio, HoraFin FROM HorariosAcceso " &
-                                  "WHERE idperfil = " & perfil & " AND Activo = 1"
+                                Dim sqlHorario As String = "SELECT HoraInicio, HoraFin, Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo " &
+                           "FROM HorariosAcceso " &
+                           "WHERE idperfil = " & perfil & " AND Activo = 1"
                                 Dim dsHorario As DataSet = cls.CrearDS(sqlHorario)
 
                                 If dsHorario IsNot Nothing AndAlso dsHorario.Tables.Count > 0 AndAlso dsHorario.Tables(0).Rows.Count > 0 Then
-                                    Dim horaInicio As Integer = Convert.ToInt32(dsHorario.Tables(0).Rows(0)("HoraInicio"))
-                                    Dim horaFin As Integer = Convert.ToInt32(dsHorario.Tables(0).Rows(0)("HoraFin"))
-
                                     Dim zonaColombia As TimeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time")
                                     Dim horaActual As DateTime = TimeZoneInfo.ConvertTime(DateTime.UtcNow, zonaColombia)
 
-                                    If horaActual.Hour < horaInicio OrElse horaActual.Hour >= horaFin Then
-                                        Dim horaInicioStr As String = horaInicio.ToString("00") & ":00"
-                                        Dim horaFinStr As String = horaFin.ToString("00") & ":00"
+                                    Dim row As DataRow = dsHorario.Tables(0).Rows(0)
 
-                                        lblMensaje.Text = $"Acceso restringido. Solo puede ingresar entre las {horaInicioStr} y las {horaFinStr}."
+                                    ' Leer HoraInicio y HoraFin como TimeSpan
+                                    Dim horaInicio As TimeSpan = CType(row("HoraInicio"), TimeSpan)
+                                    Dim horaFin As TimeSpan = CType(row("HoraFin"), TimeSpan)
+                                    Dim horaActualSpan As TimeSpan = horaActual.TimeOfDay
+
+                                    ' Validar día de la semana
+                                    Dim diaSemana As DayOfWeek = horaActual.DayOfWeek
+                                    Dim diaPermitido As Boolean = False
+
+                                    Select Case diaSemana
+                                        Case DayOfWeek.Monday
+                                            diaPermitido = (row("Lunes") IsNot DBNull.Value AndAlso CBool(row("Lunes")))
+                                        Case DayOfWeek.Tuesday
+                                            diaPermitido = (row("Martes") IsNot DBNull.Value AndAlso CBool(row("Martes")))
+                                        Case DayOfWeek.Wednesday
+                                            diaPermitido = (row("Miércoles") IsNot DBNull.Value AndAlso CBool(row("Miércoles")))
+                                        Case DayOfWeek.Thursday
+                                            diaPermitido = (row("Jueves") IsNot DBNull.Value AndAlso CBool(row("Jueves")))
+                                        Case DayOfWeek.Friday
+                                            diaPermitido = (row("Viernes") IsNot DBNull.Value AndAlso CBool(row("Viernes")))
+                                        Case DayOfWeek.Saturday
+                                            diaPermitido = (row("Sábado") IsNot DBNull.Value AndAlso CBool(row("Sábado")))
+                                        Case DayOfWeek.Sunday
+                                            diaPermitido = (row("Domingo") IsNot DBNull.Value AndAlso CBool(row("Domingo")))
+                                    End Select
+
+                                    ' Validar hora Y día
+                                    If Not diaPermitido OrElse horaActualSpan < horaInicio OrElse horaActualSpan >= horaFin Then
+                                        Dim horaInicioStr As String = horaInicio.ToString("hh\:mm\:ss")
+                                        Dim horaFinStr As String = horaFin.ToString("hh\:mm\:ss")
+
+                                        lblMensaje.Text = $"Acceso restringido. Solo puede ingresar entre las {horaInicioStr} y las {horaFinStr} en los días habilitados."
                                         lblMensaje.ForeColor = System.Drawing.Color.Red
 
                                         Dim mensajeDenegado As String = "Se intento ingresar al sistema el usuario con correo " & Email &
-                                          " perteneciente de la empresa " & NombreEmpresa &
-                                          " con nit " & Nit &
-                                          " - Acceso restringido. Solo puede ingresar entre las " & horaInicioStr & " y las " & horaFinStr
+              " perteneciente de la empresa " & NombreEmpresa &
+              " con nit " & Nit &
+              " - Acceso restringido. Solo puede ingresar entre las " & horaInicioStr & " y las " & horaFinStr
                                         Dim logDenegado As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-                                         "VALUES ('" & mensajeDenegado.Replace("'", "''") & "', " &
-                                         "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
-                                         "'WARNING', '" & nombre & "', 'ACCESO DENEGADO', '" & Nit & "')"
+             "VALUES ('" & mensajeDenegado.Replace("'", "''") & "', " &
+             "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+             "'WARNING', '" & nombre & "', 'ACCESO DENEGADO', '" & Nit & "')"
                                         cls.Ejecutar(logDenegado)
                                         Return
                                     End If
                                 End If
-
-
-
                                 Try
                                     Task.Run(Function() EnviarCorreoReporte(
                                         Session("nombre").ToString(),
@@ -210,8 +286,6 @@ Public Class Login
         End Using
         Return False
     End Function
-
-
     Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
         sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo"
         Dim ds As DataSet = cls.CrearDS(sql)

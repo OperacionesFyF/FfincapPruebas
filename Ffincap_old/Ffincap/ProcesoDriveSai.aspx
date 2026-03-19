@@ -1,19 +1,23 @@
 ﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ProcesoDriveSai.aspx.vb" Inherits="Ffincap.ProcesoDriveSai" %>
 
+
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/formsDos.css"/>
 <style type="text/css">
- .Grilla {
-     width: 90%;
-     table-layout: fixed;
-     border-collapse: collapse;
-     white-space: nowrap;
- }
-    .Grilla td, .Grilla th {
-        padding: 2px 1px;   
-        font-size: 12px;
-    }
+.Grilla {
+    width: 90%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    white-space: normal;  
+}
+.Grilla td, .Grilla th {
+    padding: 2px 1px;   
+    font-size: 12px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal; 
+}
     .editable {
         min-width: 100px;
         padding: 4px;
@@ -53,7 +57,6 @@
     .btn-accion:hover {
         background-color: #0056b3;
     }   
-    /* MODAL STYLES - ESPECÍFICO PARA ESTE FORMULARIO */
     #modalEditar {
         display: none !important;
         position: fixed;
@@ -256,14 +259,14 @@
             <asp:GridView ID="GridView1" runat="server"
                 AutoGenerateColumns="False"
                 CssClass="Grilla"
-                PageSize="40"
+                PageSize="20"
                 AllowPaging="True"
                 OnPageIndexChanging="GridView1_PageIndexChanging"
                 GridLines="None"
                 ShowFooter="True"
-                DataKeyNames="ESTADO_CARGA,NO_RADICACION,NIT,NUMERO_IDENTIFICACION">
+                DataKeyNames="ESTADO_CARGA,NO_RADICACION,NIT,NUMERO_IDENTIFICACION,ID,FECHA_INICIO_INCAPACIDAD,DIAS_INCAPACIDAD,DIAGNOSTICO">
                 <Columns>
-                    <asp:TemplateField HeaderText="ESTADO">
+                    <asp:TemplateField HeaderText="Estado" HeaderStyle-Width ="110px" ItemStyle-Width="110px">
                         <ItemTemplate>
                             <%# Eval("ESTADO_CARGA") %>
                         </ItemTemplate>
@@ -271,7 +274,7 @@
                             <asp:TextBox ID="txtESTADOCARGAFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="NO.RADICACION">
+                    <asp:TemplateField HeaderText="No Radicacion" HeaderStyle-Width ="65px" ItemStyle-Width="65px">
                         <ItemTemplate>
                             <%# Eval("NO_RADICACION") %>
                         </ItemTemplate>
@@ -279,7 +282,7 @@
                             <asp:TextBox ID="txtNUMRADICACIONWEBFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="NIT">
+                    <asp:TemplateField HeaderText="Nit" HeaderStyle-Width ="65px" ItemStyle-Width="65px">
                         <ItemTemplate>
                             <%# Eval("NIT") %>
                         </ItemTemplate>
@@ -287,7 +290,7 @@
                             <asp:TextBox ID="txtNITFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="CEDULA">
+                    <asp:TemplateField HeaderText="Numero Identificacion" HeaderStyle-Width ="80px" ItemStyle-Width="80px">
                         <ItemTemplate>
                             <%# Eval("NUMERO_IDENTIFICACION") %>
                         </ItemTemplate>
@@ -295,7 +298,7 @@
                             <asp:TextBox ID="txtNumeroIdentificacionFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="FECHA SISTEMA">
+                    <asp:TemplateField HeaderText="Fec Sist" HeaderStyle-Width ="70px" ItemStyle-Width="70px">
                         <ItemTemplate>
                             <%# Eval("FECRECEMP", "{0:yyyy-MM-dd}") %>
                         </ItemTemplate>
@@ -303,7 +306,7 @@
                             <asp:TextBox ID="txtFechaRecepFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="FEC.INICIO">
+                    <asp:TemplateField HeaderText="Fec Inicio" HeaderStyle-Width ="70px" ItemStyle-Width="70px">
                         <ItemTemplate>
                             <%# Eval("FECHA_INICIO_INCAPACIDAD", "{0:yyyy-MM-dd}") %>
                         </ItemTemplate>
@@ -311,7 +314,7 @@
                             <asp:TextBox ID="txtFechaIniFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="FEC.FIN">
+                    <asp:TemplateField HeaderText="Fec Fin" HeaderStyle-Width ="70px" ItemStyle-Width="70px">
                         <ItemTemplate>
                             <%# Eval("FECHA_FIN_INCAPACIDAD", "{0:yyyy-MM-dd}") %>
                         </ItemTemplate>
@@ -319,7 +322,7 @@
                             <asp:TextBox ID="txtFechaFinFooter" runat="server" CssClass="editable" />
                         </FooterTemplate>
                     </asp:TemplateField>
-                        <asp:TemplateField HeaderText="DIAS" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                        <asp:TemplateField HeaderText="Dias" HeaderStyle-Width="35px" ItemStyle-Width="35px">
                         <ItemTemplate>
                             <%# Eval("DIAS_INCAPACIDAD") %>
                         </ItemTemplate>
@@ -328,7 +331,7 @@
                         </FooterTemplate>
                     </asp:TemplateField>
                    
-                   <asp:TemplateField HeaderText="PDF" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                   <asp:TemplateField HeaderText="Pdf" HeaderStyle-Width="35px" ItemStyle-Width="35px">
                         <ItemTemplate>
                             <asp:ImageButton ID="UnirYDescargarPdfs" runat="server"
                                 ImageUrl="~/Imagenes/seleccionar.png"
@@ -337,7 +340,7 @@
                                 CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
                         </ItemTemplate>
                     </asp:TemplateField>
-                    <asp:TemplateField HeaderText="EDIT" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                    <asp:TemplateField HeaderText="Edit" HeaderStyle-Width="35px" ItemStyle-Width="35px">
                             <ItemTemplate>
                                 <asp:ImageButton ID="btnEditarRegistro" runat="server"
                                     ImageUrl="~/Imagenes/editar.png"  
@@ -347,17 +350,55 @@
                                     CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
                             </ItemTemplate>
                         </asp:TemplateField>
-
-                    <asp:TemplateField HeaderText="" HeaderStyle-Width="35px" ItemStyle-Width="35px">
-                        <HeaderTemplate>
-                            <asp:CheckBox ID="chkSeleccionarTodos" runat="server" onclick="seleccionarTodos(this)" />
-                        </HeaderTemplate>
+                    <asp:TemplateField HeaderText="Crear empleado" HeaderStyle-Width="65px" ItemStyle-Width="65px">
                         <ItemTemplate>
-                            <asp:CheckBox ID="chkSeleccionar" runat="server" />
+                            <asp:ImageButton ID="imgbttCrearUsuario" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                                ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCrearUsuario_Click"  />
                         </ItemTemplate>
-                    </asp:TemplateField>
+                        <HeaderStyle HorizontalAlign="Center"/>
+                        <ItemStyle HorizontalAlign="Center" />
+                    </asp:TemplateField> 
+                     <asp:TemplateField HeaderText="Corregir ausencia" HeaderStyle-Width="65px" ItemStyle-Width="65px">
+                             <ItemTemplate>
+                                 <asp:ImageButton ID="imgbttCrearAusencia" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                                     ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCrearAusencia_Click"  />
+                             </ItemTemplate>
+                             <HeaderStyle HorizontalAlign="Center"/>
+                             <ItemStyle HorizontalAlign="Center" />
+                     </asp:TemplateField> 
+                    <asp:TemplateField HeaderText="Valida posible existe" HeaderStyle-Width ="65px" ItemStyle-Width="65px">
+                        <ItemTemplate>
+                            <asp:ImageButton ID="imgbttValidaPosibleExiste" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                                ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttValidaPosibleExiste_Click"  />
+                        </ItemTemplate>
+                        <HeaderStyle HorizontalAlign="Center"/>
+                        <ItemStyle HorizontalAlign="Center" />
+                    </asp:TemplateField> 
+                  <asp:TemplateField HeaderText="Corregir fechas" HeaderStyle-Width="65px" ItemStyle-Width="65px">
+                         <ItemTemplate>
+                             <asp:ImageButton ID="imgbttCrearFechas" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                                 ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCrearFechas_Click"  />
+                         </ItemTemplate>
+                         <HeaderStyle HorizontalAlign="Center"/>
+                         <ItemStyle HorizontalAlign="Center" />
+                     </asp:TemplateField>
+                      <asp:TemplateField HeaderText="Corregir diagnóstico" HeaderStyle-Width ="65px" ItemStyle-Width="65px">
+                           <ItemTemplate>
+                               <asp:ImageButton ID="imgbttCrearDiagnostico" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                                   ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCrearDiagnostico_Click"  />
+                           </ItemTemplate>
+                           <HeaderStyle HorizontalAlign="Center"/>
+                           <ItemStyle HorizontalAlign="Center" />
+                       </asp:TemplateField> 
+                   <asp:TemplateField HeaderText="" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                    <HeaderTemplate>
+                        <asp:CheckBox ID="chkSeleccionarTodos" runat="server" onclick="seleccionarTodos(this)" />
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <asp:CheckBox ID="chkSeleccionar" runat="server" />
+                    </ItemTemplate>                  
+                </asp:TemplateField>
                 </Columns>
-
                 <FooterStyle CssClass="footer" />
                 <HeaderStyle HorizontalAlign="Center" />
                 <PagerStyle CssClass="pgr" HorizontalAlign="Center" />
@@ -367,11 +408,11 @@
     </div>
     <!-- Botones de acción -->
     <div class="botones-contenedor">
-   <asp:Button ID="btnCargar" runat="server" 
-      Text="Cargar Incapacidades" 
-      CssClass="btn-accion" 
-      OnClick="btnCargar_Click" 
-      Visible="false" />
+        <asp:Button ID="btnCargar" runat="server" 
+            Text="Cargar Incapacidades" 
+            CssClass="btn-accion" 
+            OnClick="btnCargar_Click" 
+            Visible="false" />
         <asp:Button ID="btnAzure" runat="server" 
             Text="Cargar Azure" 
             CssClass="btn-accion" 

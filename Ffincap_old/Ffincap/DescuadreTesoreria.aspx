@@ -217,7 +217,7 @@
                         <HeaderStyle HorizontalAlign="Center" />
                         <ItemStyle HorizontalAlign="Center" />
                     </asp:BoundField>
-                    <asp:BoundField DataField="OBSERV" HeaderText="OBSERVACIO">
+                    <asp:BoundField DataField="OBSERV" HeaderText="OBSERVACION">
                         <HeaderStyle HorizontalAlign="Center" />
                         <ItemStyle HorizontalAlign="Center" />
                     </asp:BoundField>

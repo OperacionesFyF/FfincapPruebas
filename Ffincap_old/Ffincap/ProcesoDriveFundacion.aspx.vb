@@ -198,7 +198,6 @@ Public Class ProcesoDriveFundacion
                 Dim mesTexto As String = ObtenerMesTexto(fechaSeleccionada.Month)
                 Dim ano As String = fechaSeleccionada.Year.ToString()
 
-                ' Patrón para buscar correos (como en Java)
                 Dim patronBase As String = $"Incapacidades {dia} de {mesTexto} de {ano}"
 
                 LogInfo($"Conectado a IMAP - Buscando correos con patrón: {patronBase}")
@@ -215,20 +214,16 @@ Public Class ProcesoDriveFundacion
 
                 LogInfo($"Se encontraron {mensajes.Count} correos con la fecha {fechaSeleccionada:dd/MM/yyyy}")
 
-                ' Listas para almacenar adjuntos (como en Java)
                 Dim archivosSoloPDF As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
                 Dim archivosZIP As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
                 Dim archivosExcel As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
-
                 Dim patronCorreoElectronico As String = "-Correo electrónico"
                 Dim patronCorrespondenciaFisica As String = "-Correspondencia física"
                 For i As Integer = mensajes.Count - 1 To 0 Step -1
                     Dim uid = mensajes(i)
                     Dim mimeMessage = folder.GetMessage(uid)
                     Dim subject = mimeMessage.Subject
-
                     If String.IsNullOrEmpty(subject) Then Continue For
-
                     ' Verificar si el asunto contiene la fecha y es del tipo correcto (Correo electrónico o Correspondencia física)
                     If subject.IndexOf(patronCorreoElectronico, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
                        subject.IndexOf(patronCorrespondenciaFisica, StringComparison.OrdinalIgnoreCase) >= 0 Then
@@ -236,35 +231,27 @@ Public Class ProcesoDriveFundacion
                         ExtraerAdjuntosRecursivo(mimeMessage.Body, subject, archivosZIP, archivosExcel, archivosSoloPDF)
                     End If
                 Next
-
                 client.Disconnect(True)
-
                 If archivosExcel.Count = 0 Then
                     LogWarning("No se encontró archivo Excel en los adjuntos del correo")
                     MostrarAdvertencia("No se encontró archivo Excel en los adjuntos del correo.")
                     Return
                 End If
-
                 Dim registrosExcel As New List(Of Dictionary(Of String, String))()
-
                 For Each excelArchivo In archivosExcel
                     LogInfo($"Procesando Excel: {excelArchivo.nombre} (Asunto: {excelArchivo.asunto})")
                     Dim registrosDelExcel = ProcesarExcelFundacion(excelArchivo.stream, fechaSeleccionada)
                     LogInfo($"Excel '{excelArchivo.nombre}' aportó {registrosDelExcel.Count} registros")
                     registrosExcel.AddRange(registrosDelExcel)
                 Next
-
                 LogProceso($"Total registros combinados de {archivosExcel.Count} Excel(s): {registrosExcel.Count}")
-
                 If registrosExcel.Count = 0 Then
                     LogWarning("Ningún Excel contenía filas con datos válidos")
                     MostrarAdvertencia("Los archivos Excel no contenían filas con datos válidos.")
                     Return
                 End If
-
                 ' --- Insertar registros en BD ---
                 InsertarRegistrosEnBD(registrosExcel)
-
                 ' --- Procesar archivos ZIP ---
                 If archivosZIP.Count > 0 Then
                     For Each zip In archivosZIP
@@ -272,7 +259,6 @@ Public Class ProcesoDriveFundacion
                     Next
                 Else
                 End If
-
                 ' --- Procesar PDFs sueltos (si los hay) ---
                 If archivosSoloPDF.Count > 0 Then
                     For Each pdf In archivosSoloPDF
@@ -280,7 +266,6 @@ Public Class ProcesoDriveFundacion
                     Next
                 Else
                 End If
-
                 ' --- Recargar GridView ---
                 CargarGridFormularios(fechaSeleccionada, fechaSeleccionada)
                 btnCargar.Visible = True
@@ -289,8 +274,7 @@ Public Class ProcesoDriveFundacion
                 btnDescargarPdfs.Visible = True
                 imgbttActualizar_Click.Visible = True
                 btnEliminar.Visible = True
-
-                ' --- Enviar correo de feedback (como en Java) ---
+                ' --- Enviar correo de feedback ---
                 EnviarCorreoFeedback(fechaSeleccionada)
 
                 ' --- ESTADÍSTICAS FINALES ---
@@ -557,7 +541,6 @@ Public Class ProcesoDriveFundacion
             RegistrarLog($"Error procesando ZIP: {ex.Message}", "ERROR", Session("usuario"), "ProcesarZip", "")
         End Try
     End Sub
-
     Private Sub ProcesarPDFSueltoFundacion(pdfStream As MemoryStream, asuntoCorreo As String, nombreArchivo As String, registrosExcel As List(Of Dictionary(Of String, String)), fechaSeleccionada As Date)
         Try
             pdfDescargado += 1
@@ -728,18 +711,13 @@ Public Class ProcesoDriveFundacion
             RegistrarLog($"Error procesando PDF individual {nombreArchivo}: {ex.Message}", "ERROR", Session("usuario"), "ProcesarPDFIndividual", nombreArchivo)
         End Try
     End Sub
-
-
-
     Private Function ObtenerNombreEmpresaDesdeAsunto(asunto As String) As String
-        ' Extraer el nombre de la empresa después del último guion bajo (como en Java)
         Dim indiceGuionBajo = asunto.LastIndexOf("_"c)
         If indiceGuionBajo >= 0 AndAlso indiceGuionBajo < asunto.Length - 1 Then
             Return asunto.Substring(indiceGuionBajo + 1).Trim()
         End If
         Return ""
     End Function
-
     Private Sub InsertarRegistrosEnBD(registros As List(Of Dictionary(Of String, String)))
         LogProceso($"INICIANDO INSERCIÓN EN BD - {registros.Count} registros a procesar")
 
@@ -834,7 +812,49 @@ Public Class ProcesoDriveFundacion
         End Try
     End Sub
 
+    Private Function DeterminarTipoTramite(origen As String, contingencia As String,
+                                        atencion As String, tramite As String) As String
+        Select Case origen
+            Case "1"
+                Select Case contingencia
+                    Case "1", "4"
+                        If atencion = "1" OrElse atencion = "2" Then
+                            Return If(tramite = "1", "ok", "tramiteIncon")
+                        Else
+                            Return "atencionIncon"
+                        End If
+                    Case "5"
+                        If atencion = "1" OrElse atencion = "2" Then
+                            Return If(tramite = "2", "ok", "tramiteIncon")
+                        Else
+                            Return "atencionIncon"
+                        End If
+                    Case "6"
+                        If atencion = "1" Then
+                            Return If(tramite = "3", "ok", "tramiteIncon")
+                        Else
+                            Return "atencionIncon"
+                        End If
+                    Case Else
+                        Return "contingenciaIncon"
+                End Select
 
+            Case "2"
+                Select Case contingencia
+                    Case "3", "2"
+                        If atencion = "1" OrElse atencion = "2" Then
+                            Return If(tramite = "1", "ok", "tramiteIncon")
+                        Else
+                            Return "atencionIncon"
+                        End If
+                    Case Else
+                        Return "contingenciaIncon"
+                End Select
+
+            Case Else
+                Return "origenIncon"
+        End Select
+    End Function
     Protected Sub imgbttValidaPosibleExiste_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
@@ -1056,24 +1076,54 @@ Public Class ProcesoDriveFundacion
             reportarError(ex.Message)
         End Try
     End Sub
+
+    Protected Sub imgbttCrearAusencia_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
+            Dim celda As TableCell = DirectCast(lbttEditar.Parent, TableCell)
+            Dim filaSeleccionar As GridViewRow = DirectCast(celda.Parent, GridViewRow)
+            Dim estadoCarga As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("ESTADO_CARGA").ToString().Trim()
+            Dim cc As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
+            Dim numRadicado As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NO_RADICACION").ToString().Trim()
+            Dim nit As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NIT").ToString().Trim()
+
+            sql = $"SELECT CODEMP FROM EMPRESAS WHERE NIT='{nit}'"
+            Dim dt As DataTable = cls.CargarDT(sql)
+
+            Dim codemp As String = ""
+            If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+                codemp = dt.Rows(0)("CODEMP").ToString().Trim()
+            End If
+
+            Session("empresa") = codemp
+            Session("estadoCarga") = estadoCarga
+            Session("numRadicado") = numRadicado
+            Session("numIdent") = cc
+            If estadoCarga.ToUpper() = "origenIncon" Or estadoCarga = "contingenciaIncon" Or estadoCarga = "atencionIncon" Or estadoCarga = "tramiteIncon" Then
+                Response.Redirect("~/RegistrarTipoAusencia.aspx", False)
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
     Private Sub ActualizarEstadoCarga(noRadicacion As String, cedula As String, nit As String, conn As SqlConnection)
         LogInfo($"Actualizando estado para Rad: {noRadicacion}, Ced: {cedula}")
 
         Try
             Dim estadoCarga As String = "Ok"
 
-            ' Obtener datos del registro a validar
             Dim fechaInicio As DateTime = DateTime.MinValue
             Dim fechaFin As DateTime = DateTime.MinValue
             Dim diasIncapacidad As Integer = 0
             Dim diagnostico As String = ""
             Dim origen As String = ""
             Dim contingencia As String = ""
+            Dim tipoAtencion As String = ""
             Dim tramite As String = ""
 
-            Dim sqlDatos As String = "SELECT FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, 
-                                  DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TRAMITE 
-                                  FROM RADICACIONES_RESULTADO_CARGA 
+            Dim sqlDatos As String = "SELECT FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD,
+                                  DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE
+                                  FROM RADICACIONES_RESULTADO_CARGA
                                   WHERE NO_RADICACION = @noRad AND NIT = @nit AND NUMERO_IDENTIFICACION = @cedula"
             Using cmdDatos As New SqlCommand(sqlDatos, conn)
                 cmdDatos.Parameters.AddWithValue("@noRad", noRadicacion)
@@ -1087,6 +1137,7 @@ Public Class ProcesoDriveFundacion
                         diagnostico = rdr("DIAGNOSTICO").ToString().Trim()
                         origen = rdr("ORIGEN_ENFERMEDAD").ToString().Trim()
                         contingencia = rdr("TIPO_CONTINGENCIA").ToString().Trim()
+                        tipoAtencion = rdr("TIPO_ATENCION").ToString().Trim()
                         tramite = rdr("TRAMITE").ToString().Trim()
                     End If
                 End Using
@@ -1119,7 +1170,16 @@ Public Class ProcesoDriveFundacion
                 End Using
             End If
 
-            ' 3. Verificar días incorrectos
+            ' 3. Verificar tipo tramite  ← NUEVO
+            If estadoCarga = "Ok" Then
+                Dim resultadoTramite As String = DeterminarTipoTramite(origen, contingencia, tipoAtencion, tramite)
+                If resultadoTramite <> "ok" Then
+                    estadoCarga = resultadoTramite
+                    LogInfo($"Tramite incorrecto - Resultado: {resultadoTramite} | Origen:{origen} Contingencia:{contingencia} Atencion:{tipoAtencion} Tramite:{tramite}")
+                End If
+            End If
+
+            ' 4. Verificar días incorrectos
             If estadoCarga = "Ok" AndAlso fechaInicio <> DateTime.MinValue AndAlso fechaFin <> DateTime.MinValue Then
                 Dim diferenciaEnDias As Integer = (fechaFin - fechaInicio).Days + 1
                 If diferenciaEnDias <> diasIncapacidad Then
@@ -1128,12 +1188,11 @@ Public Class ProcesoDriveFundacion
                 End If
             End If
 
-            ' 4. Verificar si ya existe en RADICACIONES por NIT + CEDULA + FECHA_INICIO + FECHA_FIN
+            ' 5. Verificar si ya existe en RADICACIONES (exacto)
             If estadoCarga = "Ok" AndAlso fechaInicio <> DateTime.MinValue Then
-
-                Dim sqlExacto As String = "SELECT COUNT(1) FROM RADICACIONES 
-                               WHERE NIT = @nit 
-                               AND NUMERO_IDENTIFICACION = @cedula 
+                Dim sqlExacto As String = "SELECT COUNT(1) FROM RADICACIONES
+                               WHERE NIT = @nit
+                               AND NUMERO_IDENTIFICACION = @cedula
                                AND FECHA_INICIO_INCAPACIDAD = @fecIni
                                AND FECHA_FIN_INCAPACIDAD = @fecFin"
                 Using cmdExacto As New SqlCommand(sqlExacto, conn)
@@ -1148,10 +1207,11 @@ Public Class ProcesoDriveFundacion
                     End If
                 End Using
 
+                ' 6. Verificar posible existe (coincidencia parcial)
                 If estadoCarga = "Ok" Then
-                    Dim sqlParcial As String = "SELECT COUNT(1) FROM RADICACIONES 
-                                    WHERE NIT = @nit 
-                                    AND NUMERO_IDENTIFICACION = @cedula 
+                    Dim sqlParcial As String = "SELECT COUNT(1) FROM RADICACIONES
+                                    WHERE NIT = @nit
+                                    AND NUMERO_IDENTIFICACION = @cedula
                                     AND (
                                         FECHA_INICIO_INCAPACIDAD = @fecIni
                                         OR FECHA_FIN_INCAPACIDAD = @fecFin
@@ -1168,11 +1228,9 @@ Public Class ProcesoDriveFundacion
                         End If
                     End Using
                 End If
-
             End If
 
-            ' Actualizar estado
-            Dim sqlUpdate As String = "UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = @estado 
+            Dim sqlUpdate As String = "UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = @estado
                                    WHERE NO_RADICACION = @noRad AND NIT = @nit"
             Using cmdUpd As New SqlCommand(sqlUpdate, conn)
                 cmdUpd.Parameters.AddWithValue("@estado", estadoCarga)
@@ -2273,6 +2331,7 @@ Public Class ProcesoDriveFundacion
                      "ERROR", Session("usuario").ToString(), "ActualizarEstado", "")
         End Try
     End Sub
+
     Protected Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
         Try
             Dim registrosEliminados As Integer = 0

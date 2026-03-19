@@ -265,7 +265,7 @@
                 ShowFooter="True"
                 DataKeyNames="ESTADO_CARGA,NO_RADICACION,NIT,NUMERO_IDENTIFICACION,ID,FECHA_INICIO_INCAPACIDAD,DIAS_INCAPACIDAD,DIAGNOSTICO">
                 <Columns>
-                    <asp:TemplateField HeaderText="Estado" HeaderStyle-Width ="55px" ItemStyle-Width="55px">
+                    <asp:TemplateField HeaderText="Estado" HeaderStyle-Width ="110px" ItemStyle-Width="110px">
                         <ItemTemplate>
                             <%# Eval("ESTADO_CARGA") %>
                         </ItemTemplate>
@@ -349,7 +349,7 @@
                                     CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
                             </ItemTemplate>
                         </asp:TemplateField>
-                    <asp:TemplateField HeaderText="Crear empleado" HeaderStyle-Width ="65px" ItemStyle-Width="65px">
+                    <asp:TemplateField HeaderText="Crear empleado" HeaderStyle-Width="65px" ItemStyle-Width="65px">
                         <ItemTemplate>
                             <asp:ImageButton ID="imgbttCrearUsuario" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
                                 ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCrearUsuario_Click"  />
@@ -357,6 +357,14 @@
                         <HeaderStyle HorizontalAlign="Center"/>
                         <ItemStyle HorizontalAlign="Center" />
                     </asp:TemplateField> 
+                     <asp:TemplateField HeaderText="Corregir ausencia" HeaderStyle-Width="65px" ItemStyle-Width="65px">
+                             <ItemTemplate>
+                                 <asp:ImageButton ID="imgbttCrearAusencia" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                                     ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCrearAusencia_Click"  />
+                             </ItemTemplate>
+                             <HeaderStyle HorizontalAlign="Center"/>
+                             <ItemStyle HorizontalAlign="Center" />
+                     </asp:TemplateField> 
                     <asp:TemplateField HeaderText="Valida posible existe" HeaderStyle-Width ="65px" ItemStyle-Width="65px">
                         <ItemTemplate>
                             <asp:ImageButton ID="imgbttValidaPosibleExiste" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
@@ -381,16 +389,15 @@
                            <HeaderStyle HorizontalAlign="Center"/>
                            <ItemStyle HorizontalAlign="Center" />
                        </asp:TemplateField> 
-                    <asp:TemplateField HeaderText="" HeaderStyle-Width="35px" ItemStyle-Width="35px">
-                        <HeaderTemplate>
-                            <asp:CheckBox ID="chkSeleccionarTodos" runat="server" onclick="seleccionarTodos(this)" />
-                        </HeaderTemplate>
-                        <ItemTemplate>
-                            <asp:CheckBox ID="chkSeleccionar" runat="server" />
-                        </ItemTemplate>
-                    </asp:TemplateField>
+                   <asp:TemplateField HeaderText="" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                    <HeaderTemplate>
+                        <asp:CheckBox ID="chkSeleccionarTodos" runat="server" onclick="seleccionarTodos(this)" />
+                    </HeaderTemplate>
+                    <ItemTemplate>
+                        <asp:CheckBox ID="chkSeleccionar" runat="server" />
+                    </ItemTemplate>                  
+                </asp:TemplateField>
                 </Columns>
-
                 <FooterStyle CssClass="footer" />
                 <HeaderStyle HorizontalAlign="Center" />
                 <PagerStyle CssClass="pgr" HorizontalAlign="Center" />

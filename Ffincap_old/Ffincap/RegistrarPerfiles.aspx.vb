@@ -1,4 +1,5 @@
-﻿Public Class RegistrarPerfiles
+﻿Imports System.Data.SqlClient
+Public Class RegistrarPerfiles
     Inherits System.Web.UI.Page
 
 #Region "Propiedades Forma"
@@ -7,6 +8,8 @@
     Dim sql As String
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Dim databaseO As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -34,10 +37,40 @@
 
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
+            ' Validar campos obligatorios básicos
             If String.IsNullOrWhiteSpace(Me.txtCodPerfil.Text) OrElse
-       String.IsNullOrWhiteSpace(Me.txtPerfil.Text) OrElse
-       String.IsNullOrWhiteSpace(Me.txtEstado.Text) Then
+           String.IsNullOrWhiteSpace(Me.txtPerfil.Text) OrElse
+           String.IsNullOrWhiteSpace(Me.txtEstado.Text) Then
                 reportarAdvertencia("Todos los campos deben estar completos.")
+                Exit Sub
+            End If
+
+            ' Validar que al menos un día esté seleccionado
+            If Not chkLunes.Checked AndAlso Not chkMartes.Checked AndAlso
+           Not chkMiercoles.Checked AndAlso Not chkJueves.Checked AndAlso
+           Not chkViernes.Checked AndAlso Not chkSabado.Checked AndAlso
+           Not chkDomingo.Checked Then
+                reportarAdvertencia("Debe seleccionar al menos un día de la semana.")
+                Exit Sub
+            End If
+
+            ' Validar horas
+            If String.IsNullOrWhiteSpace(txtHoraInicio.Text) Then
+                reportarAdvertencia("Debe ingresar la hora de inicio.")
+                Exit Sub
+            End If
+
+            If String.IsNullOrWhiteSpace(txtHoraFin.Text) Then
+                reportarAdvertencia("Debe ingresar la hora de fin.")
+                Exit Sub
+            End If
+
+            ' Validar que hora fin sea mayor que hora inicio
+            Dim horaInicioTime As TimeSpan = TimeSpan.Parse(txtHoraInicio.Text)
+            Dim horaFinTime As TimeSpan = TimeSpan.Parse(txtHoraFin.Text)
+
+            If horaFinTime <= horaInicioTime Then
+                reportarAdvertencia("La hora fin debe ser mayor que la hora inicio.")
                 Exit Sub
             End If
 
@@ -49,15 +82,15 @@
 
             If Me.hdfPerfil.Value = "0" OrElse String.IsNullOrEmpty(Me.hdfPerfil.Value) Then
                 RegistrarPerfil(idPerfil, descripcion, estado, usuario, fechaSql)
-                GuardarOpcionesSeleccionadas(idPerfil, usuario, fechaSql)
                 reportarExito("Se registró correctamente")
-                ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoPerfiles.aspx'; }, 3000);", True)
+                ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay",
+                "setTimeout(function() { window.location.href = 'ListadoPerfiles.aspx'; }, 3000);", True)
             Else
                 Dim idExistente As String = Me.hdfPerfil.Value
                 ActualizarPerfil(idExistente, descripcion, estado, usuario, fechaSql)
-                GuardarOpcionesSeleccionadas(idPerfil, usuario, fechaSql)
                 reportarExito("Se actualizó correctamente")
-                ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoPerfiles.aspx'; }, 3000);", True)
+                ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay",
+                "setTimeout(function() { window.location.href = 'ListadoPerfiles.aspx'; }, 3000);", True)
             End If
 
             ocultarProcesamientoOk()
@@ -65,27 +98,217 @@
             reportarError(ex.Message)
         End Try
     End Sub
-    Private Sub RegistrarPerfil(id As String, descripcion As String, estado As String, usuario As String, fechaSql As String)
-        Dim sqlInsert As String = $"INSERT INTO {database}..PERFILES (IDPERFIL, DESCRIPCION, ESTADO) " &
-                              $"VALUES ('{id}', '{descripcion}', '{estado}')"
-        cls.Ejecutar(sqlInsert)
 
-        Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           $"VALUES ('Nuevo perfil creado: IDPERFIL={id}, DESCRIPCION={descripcion}, ESTADO={estado}', " &
-                           $"{fechaSql}, 'INFO', '{usuario}', 'RegistrarPerfil')"
-        cls.Ejecutar(logSql)
+    Private Sub RegistrarPerfil(id As String, descripcion As String, estado As String,
+                           usuario As String, fechaSql As String)
 
+        Using conn As New SqlConnection(databaseO)
+            conn.Open()
+            Dim transaction As SqlTransaction = conn.BeginTransaction()
+
+            Try
+                Dim sqlInsert As String = "INSERT INTO PERFILES (IDPERFIL, DESCRIPCION, ESTADO) " &
+                                      "VALUES (@id, @descripcion, @estado)"
+
+                Using cmd As New SqlCommand(sqlInsert, conn, transaction)
+                    cmd.Parameters.AddWithValue("@id", id)
+                    cmd.Parameters.AddWithValue("@descripcion", descripcion)
+                    cmd.Parameters.AddWithValue("@estado", estado)
+                    cmd.ExecuteNonQuery()
+                End Using
+
+                ' 2. Insertar en HorariosAcceso con los días seleccionados
+                Dim sqlInsertH As String = "
+                INSERT INTO HorariosAcceso (
+                    IDPERFIL, 
+                    HoraInicio, 
+                    HoraFin, 
+                    Lunes, 
+                    Martes, 
+                    Miércoles, 
+                    Jueves, 
+                    Viernes, 
+                    Sábado, 
+                    Domingo, 
+                    Activo
+                ) VALUES (
+                    @id, 
+                    @horaInicio, 
+                    @horaFin, 
+                    @lunes, 
+                    @martes, 
+                    @miercoles, 
+                    @jueves, 
+                    @viernes, 
+                    @sabado, 
+                    @domingo, 
+                    @activo
+                )"
+
+                Using cmd As New SqlCommand(sqlInsertH, conn, transaction)
+                    cmd.Parameters.AddWithValue("@id", id)
+                    cmd.Parameters.AddWithValue("@horaInicio", txtHoraInicio.Text)
+                    cmd.Parameters.AddWithValue("@horaFin", txtHoraFin.Text)
+                    cmd.Parameters.AddWithValue("@lunes", If(chkLunes.Checked, 1, 0))
+                    cmd.Parameters.AddWithValue("@martes", If(chkMartes.Checked, 1, 0))
+                    cmd.Parameters.AddWithValue("@miercoles", If(chkMiercoles.Checked, 1, 0))
+                    cmd.Parameters.AddWithValue("@jueves", If(chkJueves.Checked, 1, 0))
+                    cmd.Parameters.AddWithValue("@viernes", If(chkViernes.Checked, 1, 0))
+                    cmd.Parameters.AddWithValue("@sabado", If(chkSabado.Checked, 1, 0))
+                    cmd.Parameters.AddWithValue("@domingo", If(chkDomingo.Checked, 1, 0))
+                    cmd.Parameters.AddWithValue("@activo", estado)
+                    cmd.ExecuteNonQuery()
+                End Using
+
+                ' 3. Log de la operación
+                Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
+                                   "VALUES (@mensaje, " & fechaSql & ", 'INFO', @usuario, 'RegistrarPerfil')"
+
+                Using cmd As New SqlCommand(logSql, conn, transaction)
+                    Dim diasTexto As String = ObtenerDiasSeleccionadosTexto()
+                    Dim mensaje As String = $"Nuevo perfil creado: IDPERFIL={id}, DESCRIPCION={descripcion}, " &
+                                       $"ESTADO={estado}, HORARIO={txtHoraInicio.Text}-{txtHoraFin.Text}, DIAS={diasTexto}"
+
+                    cmd.Parameters.AddWithValue("@mensaje", mensaje)
+                    cmd.Parameters.AddWithValue("@usuario", usuario)
+                    cmd.ExecuteNonQuery()
+                End Using
+
+                transaction.Commit()
+
+            Catch ex As Exception
+                transaction.Rollback()
+                Throw
+            End Try
+        End Using
     End Sub
-    Private Sub ActualizarPerfil(id As String, descripcion As String, estado As String, usuario As String, fechaSql As String)
-        Dim sqlUpdate As String = $"UPDATE {database}..PERFILES SET " &
-                              $"DESCRIPCION = '{descripcion}', ESTADO = '{estado}' WHERE IDPERFIL = '{id}'"
-        cls.Ejecutar(sqlUpdate)
 
-        Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           $"VALUES ('Perfil actualizado: IDPERFIL={id}, NUEVA_DESCRIPCION={descripcion}, NUEVO_ESTADO={estado}', " &
-                           $"{fechaSql}, 'INFO', '{usuario}', 'ActualizarPerfil')"
-        cls.Ejecutar(logSql)
+    Private Sub ActualizarPerfil(id As String, descripcion As String, estado As String,
+                            usuario As String, fechaSql As String)
+        ' Usar transacción para asegurar integridad
+        Using conn As New SqlConnection(databaseO)
+            conn.Open()
+            Dim transaction As SqlTransaction = conn.BeginTransaction()
+
+            Try
+                ' 1. Actualizar PERFILES
+                Dim sqlUpdate As String = "UPDATE PERFILES SET DESCRIPCION = @descripcion, ESTADO = @estado " &
+                                      "WHERE IDPERFIL = @id"
+
+                Using cmd As New SqlCommand(sqlUpdate, conn, transaction)
+                    cmd.Parameters.AddWithValue("@id", id)
+                    cmd.Parameters.AddWithValue("@descripcion", descripcion)
+                    cmd.Parameters.AddWithValue("@estado", estado)
+                    cmd.ExecuteNonQuery()
+                End Using
+
+                ' 2. Verificar si ya existe un horario para este perfil
+                Dim sqlCheck As String = "SELECT COUNT(*) FROM HorariosAcceso WHERE IDPERFIL = @id"
+                Dim existeHorario As Integer = 0
+
+                Using cmd As New SqlCommand(sqlCheck, conn, transaction)
+                    cmd.Parameters.AddWithValue("@id", id)
+                    existeHorario = CInt(cmd.ExecuteScalar())
+                End Using
+
+                If existeHorario > 0 Then
+                    ' Actualizar horario existente
+                    Dim sqlUpdateH As String = "
+                    UPDATE HorariosAcceso SET 
+                        HoraInicio = @horaInicio,
+                        HoraFin = @horaFin,
+                        Lunes = @lunes,
+                        Martes = @martes,
+                        Miércoles = @miercoles,
+                        Jueves = @jueves,
+                        Viernes = @viernes,
+                        Sábado = @sabado,
+                        Domingo = @domingo,
+                        Activo = @activo
+                    WHERE IDPERFIL = @id"
+
+                    Using cmd As New SqlCommand(sqlUpdateH, conn, transaction)
+                        cmd.Parameters.AddWithValue("@id", id)
+                        cmd.Parameters.AddWithValue("@horaInicio", txtHoraInicio.Text)
+                        cmd.Parameters.AddWithValue("@horaFin", txtHoraFin.Text)
+                        cmd.Parameters.AddWithValue("@lunes", If(chkLunes.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@martes", If(chkMartes.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@miercoles", If(chkMiercoles.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@jueves", If(chkJueves.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@viernes", If(chkViernes.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@sabado", If(chkSabado.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@domingo", If(chkDomingo.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@activo", estado)
+                        cmd.ExecuteNonQuery()
+                    End Using
+                Else
+                    ' Insertar nuevo horario
+                    Dim sqlInsertH As String = "
+                    INSERT INTO HorariosAcceso (
+                        IDPERFIL, HoraInicio, HoraFin, 
+                        Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo, 
+                        Activo
+                    ) VALUES (
+                        @id, @horaInicio, @horaFin, 
+                        @lunes, @martes, @miercoles, @jueves, @viernes, @sabado, @domingo, 
+                        @activo
+                    )"
+
+                    Using cmd As New SqlCommand(sqlInsertH, conn, transaction)
+                        cmd.Parameters.AddWithValue("@id", id)
+                        cmd.Parameters.AddWithValue("@horaInicio", txtHoraInicio.Text)
+                        cmd.Parameters.AddWithValue("@horaFin", txtHoraFin.Text)
+                        cmd.Parameters.AddWithValue("@lunes", If(chkLunes.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@martes", If(chkMartes.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@miercoles", If(chkMiercoles.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@jueves", If(chkJueves.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@viernes", If(chkViernes.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@sabado", If(chkSabado.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@domingo", If(chkDomingo.Checked, 1, 0))
+                        cmd.Parameters.AddWithValue("@activo", estado)
+                        cmd.ExecuteNonQuery()
+                    End Using
+                End If
+
+                ' 3. Log de la operación
+                Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
+                                   "VALUES (@mensaje, " & fechaSql & ", 'INFO', @usuario, 'ActualizarPerfil')"
+
+                Using cmd As New SqlCommand(logSql, conn, transaction)
+                    Dim diasTexto As String = ObtenerDiasSeleccionadosTexto()
+                    Dim mensaje As String = $"Perfil actualizado: IDPERFIL={id}, DESCRIPCION={descripcion}, " &
+                                       $"ESTADO={estado}, HORARIO={txtHoraInicio.Text}-{txtHoraFin.Text}, DIAS={diasTexto}"
+
+                    cmd.Parameters.AddWithValue("@mensaje", mensaje)
+                    cmd.Parameters.AddWithValue("@usuario", usuario)
+                    cmd.ExecuteNonQuery()
+                End Using
+
+                transaction.Commit()
+
+            Catch ex As Exception
+                transaction.Rollback()
+                Throw
+            End Try
+        End Using
     End Sub
+
+    Private Function ObtenerDiasSeleccionadosTexto() As String
+        Dim dias As New List(Of String)
+
+        If chkLunes.Checked Then dias.Add("L")
+        If chkMartes.Checked Then dias.Add("M")
+        If chkMiercoles.Checked Then dias.Add("X")
+        If chkJueves.Checked Then dias.Add("J")
+        If chkViernes.Checked Then dias.Add("V")
+        If chkSabado.Checked Then dias.Add("S")
+        If chkDomingo.Checked Then dias.Add("D")
+
+        Return String.Join(",", dias)
+    End Function
+
+
+
     Protected Sub btnEliminar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEliminar.Click
         Try
             sql = "DELETE FROM " & database & "..PERFILES" &
@@ -118,7 +341,10 @@
             Me.txtCodPerfil.Text = idPerfil
             Me.txtPerfil.Text = nombrePerfil
             Me.txtEstado.Text = estado
-
+            Me.txtCodPerfil.Enabled = False
+            Me.btnRegistrar.Text = "Actualizar"
+            Me.btnEliminar.Visible = True
+            CargarOpciones()
             Me.txtCodPerfil.Enabled = False
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = True
@@ -135,7 +361,26 @@
                     End If
                 Next
             Next
+            Dim sqlHorario As String = "SELECT HoraInicio, HoraFin, Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo " &
+                                 "FROM HorariosAcceso WHERE IDPERFIL = '" & idPerfil & "'"
+            Dim dsHorario As DataSet = cls.CrearDS(sqlHorario)
 
+            If dsHorario IsNot Nothing AndAlso dsHorario.Tables.Count > 0 AndAlso dsHorario.Tables(0).Rows.Count > 0 Then
+                Dim rowH As DataRow = dsHorario.Tables(0).Rows(0)
+
+                Dim horaInicio As TimeSpan = CType(rowH("HoraInicio"), TimeSpan)
+                Dim horaFin As TimeSpan = CType(rowH("HoraFin"), TimeSpan)
+                txtHoraInicio.Text = horaInicio.ToString("hh\:mm")
+                txtHoraFin.Text = horaFin.ToString("hh\:mm")
+
+                chkLunes.Checked = (rowH("Lunes") IsNot DBNull.Value AndAlso CBool(rowH("Lunes")))
+                chkMartes.Checked = (rowH("Martes") IsNot DBNull.Value AndAlso CBool(rowH("Martes")))
+                chkMiercoles.Checked = (rowH("Miércoles") IsNot DBNull.Value AndAlso CBool(rowH("Miércoles")))
+                chkJueves.Checked = (rowH("Jueves") IsNot DBNull.Value AndAlso CBool(rowH("Jueves")))
+                chkViernes.Checked = (rowH("Viernes") IsNot DBNull.Value AndAlso CBool(rowH("Viernes")))
+                chkSabado.Checked = (rowH("Sábado") IsNot DBNull.Value AndAlso CBool(rowH("Sábado")))
+                chkDomingo.Checked = (rowH("Domingo") IsNot DBNull.Value AndAlso CBool(rowH("Domingo")))
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

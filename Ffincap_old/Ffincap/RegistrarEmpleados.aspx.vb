@@ -17,7 +17,7 @@
             ElseIf cargaIncap = "DesdeCarga" Then
                 btnRegresarTres.Visible = True
             ElseIf cargaIncap = "DesdeGestor" Then
-                btnRegresarTres.Visible = True
+                btnRegresarCuatro.Visible = True
             ElseIf Not String.IsNullOrEmpty(hdfEmpleado.Value) Then
                 btnRegresarDos.Visible = True
             Else
@@ -26,6 +26,9 @@
 
 
             If Not IsPostBack Then
+                If Request.UrlReferrer IsNot Nothing Then
+                    Session("paginaAnteriorEmpleado") = Request.UrlReferrer.ToString()
+                End If
 
                 sql = "SELECT TIPO_IDENTIFICACION FROM " & database & "..TIPOS_IDENTIFICACION"
                 ds = cls.CrearDS(sql)
@@ -213,9 +216,7 @@
     End Sub
     Protected Sub btnRegresarDos_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresarDos.Click
         Try
-
             Response.Redirect("~/ListadoEmpleados.aspx", False)
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -223,7 +224,6 @@
 
     Protected Sub btnRegresarTres_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresarTres.Click
         Try
-
             Response.Redirect("~/ListadoCargaIncapacidad.aspx", False)
         Catch ex As Exception
             reportarError(ex.Message)
@@ -231,7 +231,11 @@
     End Sub
     Protected Sub btnRegresarCuatro_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresarCuatro.Click
         Try
-            Response.Redirect("~/ProcesoDriveFundacion.aspx", False)
+            If Session("paginaAnteriorEmpleado") IsNot Nothing Then
+                Response.Redirect(Session("paginaAnteriorEmpleado").ToString(), False)
+            Else
+                Response.Redirect("~/Default.aspx", False)
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

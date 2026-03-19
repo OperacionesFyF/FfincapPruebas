@@ -171,6 +171,70 @@
     </td>
 </tr>
 
+               <tr>
+    <td class="primeraColumna">
+        <asp:Label ID="lblHoraInicio" runat="server" Text="Hora Inicio: *" CssClass="fijoLabel" />
+    </td>
+    <td>
+        <asp:TextBox ID="txtHoraInicio" runat="server" CssClass="textBoxIngresoDatos" 
+            TextMode="Time"
+            oninput="validarVacio(this, 'errorHoraInicio', 'El campo es obligatorio')"
+            onblur="validarHora(this, 'errorHoraInicio')" />
+        <asp:Label ID="errorHoraInicio" runat="server" CssClass="mensajeError" Visible="false" />
+    </td>
+</tr>
+
+<tr>
+    <td class="primeraColumna">
+        <asp:Label ID="lblHoraFin" runat="server" Text="Hora Fin: *" CssClass="fijoLabel" />
+    </td>
+    <td>
+        <asp:TextBox ID="txtHoraFin" runat="server" CssClass="textBoxIngresoDatos" 
+            TextMode="Time"
+            oninput="validarVacio(this, 'errorHoraFin', 'El campo es obligatorio')"
+            onblur="validarHoraFin(this, 'errorHoraFin', 'txtHoraInicio')" />
+        <asp:Label ID="errorHoraFin" runat="server" CssClass="mensajeError" Visible="false" />
+    </td>
+</tr>
+<!-- Días de la semana -->
+<tr>
+    <td class="primeraColumna" style="vertical-align: top;">
+        <asp:Label ID="lblDias" runat="server" Text="Días: *" CssClass="fijoLabel" />
+    </td>
+    <td>
+        <table style="border: none; width: 100%;">
+            <tr>
+                <td style="border: none; width: 14%;">
+                    <asp:CheckBox ID="chkLunes" runat="server" Text="Lunes" CssClass="checkboxDia" />
+                </td>
+                <td style="border: none; width: 14%;">
+                    <asp:CheckBox ID="chkMartes" runat="server" Text="Martes" CssClass="checkboxDia" />
+                </td>
+                <td style="border: none; width: 14%;">
+                    <asp:CheckBox ID="chkMiercoles" runat="server" Text="Miércoles" CssClass="checkboxDia" />
+                </td>
+                <td style="border: none; width: 14%;">
+                    <asp:CheckBox ID="chkJueves" runat="server" Text="Jueves" CssClass="checkboxDia" />
+                </td>
+                <td style="border: none; width: 14%;">
+                    <asp:CheckBox ID="chkViernes" runat="server" Text="Viernes" CssClass="checkboxDia" />
+                </td>
+                <td style="border: none; width: 14%;">
+                    <asp:CheckBox ID="chkSabado" runat="server" Text="Sábado" CssClass="checkboxDia" />
+                </td>
+                <td style="border: none; width: 14%;">
+                    <asp:CheckBox ID="chkDomingo" runat="server" Text="Domingo" CssClass="checkboxDia" />
+                </td>
+            </tr>
+            <tr>
+                <td colspan="7" style="border: none; padding-top: 5px;">
+                    <asp:Label ID="errorDias" runat="server" CssClass="mensajeError" Visible="false" 
+                        Text="Debe seleccionar al menos un día" />
+                </td>
+            </tr>
+        </table>
+    </td>
+</tr>
 
 
             <tr>

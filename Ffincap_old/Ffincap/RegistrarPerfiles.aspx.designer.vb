@@ -113,6 +113,141 @@ Partial Public Class RegistrarPerfiles
     Protected WithEvents chkOpciones As Global.System.Web.UI.WebControls.CheckBoxList
 
     '''<summary>
+    '''Control lblHoraInicio.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblHoraInicio As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtHoraInicio.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtHoraInicio As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control errorHoraInicio.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents errorHoraInicio As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblHoraFin.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblHoraFin As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtHoraFin.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtHoraFin As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control errorHoraFin.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents errorHoraFin As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblDias.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblDias As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control chkLunes.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents chkLunes As Global.System.Web.UI.WebControls.CheckBox
+
+    '''<summary>
+    '''Control chkMartes.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents chkMartes As Global.System.Web.UI.WebControls.CheckBox
+
+    '''<summary>
+    '''Control chkMiercoles.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents chkMiercoles As Global.System.Web.UI.WebControls.CheckBox
+
+    '''<summary>
+    '''Control chkJueves.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents chkJueves As Global.System.Web.UI.WebControls.CheckBox
+
+    '''<summary>
+    '''Control chkViernes.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents chkViernes As Global.System.Web.UI.WebControls.CheckBox
+
+    '''<summary>
+    '''Control chkSabado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents chkSabado As Global.System.Web.UI.WebControls.CheckBox
+
+    '''<summary>
+    '''Control chkDomingo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents chkDomingo As Global.System.Web.UI.WebControls.CheckBox
+
+    '''<summary>
+    '''Control errorDias.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents errorDias As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
     '''Control errorEstado.
     '''</summary>
     '''<remarks>
