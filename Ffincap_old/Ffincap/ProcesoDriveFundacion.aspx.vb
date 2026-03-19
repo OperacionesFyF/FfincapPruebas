@@ -42,12 +42,13 @@ Public Class ProcesoDriveFundacion
     Dim databaseO As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
-
+    Private Const LOG_DETALLADO As Boolean = False
     Private Const RUTA_AZURE_BASE As String = "PROCESOS_RADICACION/"
     Private Const HOST_IMAP As String = "imap.gmail.com"
     Private Const USUARIO_CORREO As String = "operaciones.incap@gmail.com"
     Private Const CONTRASENA_CORREO As String = "mdqy dhzq jufr hscb"
     Private Const FOLDER_CORREO As String = "GESTIONADOS"
+    Private _directoriosCreados As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)()
 
     Private pdfDescargado As Integer = 0
     Private pdfSinContra As Integer = 0
@@ -187,6 +188,7 @@ Public Class ProcesoDriveFundacion
 
         Try
             Using client As New ImapClient()
+                client.Timeout = 30000 ' 30 segundos máximo
                 client.Connect(HOST_IMAP, 993, True)
                 client.Authenticate(USUARIO_CORREO, CONTRASENA_CORREO)
 
@@ -214,21 +216,45 @@ Public Class ProcesoDriveFundacion
 
                 LogInfo($"Se encontraron {mensajes.Count} correos con la fecha {fechaSeleccionada:dd/MM/yyyy}")
 
-                Dim archivosSoloPDF As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
+                ' ── SOLUCIÓN 3: Limitar a los últimos 20 correos ──────────────────
+                Dim mensajesAProcesar As IList(Of UniqueId)
+                If mensajes.Count > 20 Then
+                    mensajesAProcesar = mensajes.Skip(mensajes.Count - 20).ToList()
+                    LogInfo($"Limitando a los últimos 20 de {mensajes.Count} correos encontrados")
+                Else
+                    mensajesAProcesar = mensajes
+                End If
+
+                ' ── SOLUCIÓN 4: Fetch masivo de encabezados en UNA sola llamada ───
+                Dim summaries = folder.Fetch(mensajesAProcesar,
+    MailKit.MessageSummaryItems.Envelope Or
+    MailKit.MessageSummaryItems.UniqueId)
+
+                LogInfo($"Encabezados descargados: {summaries.Count}")
+
                 Dim archivosZIP As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
                 Dim archivosExcel As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
+                Dim archivosSoloPDF As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
+
                 Dim patronCorreoElectronico As String = "-Correo electrónico"
                 Dim patronCorrespondenciaFisica As String = "-Correspondencia física"
-                For i As Integer = mensajes.Count - 1 To 0 Step -1
-                    Dim uid = mensajes(i)
-                    Dim mimeMessage = folder.GetMessage(uid)
-                    Dim subject = mimeMessage.Subject
-                    If String.IsNullOrEmpty(subject) Then Continue For
-                    ' Verificar si el asunto contiene la fecha y es del tipo correcto (Correo electrónico o Correspondencia física)
-                    If subject.IndexOf(patronCorreoElectronico, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
-                       subject.IndexOf(patronCorrespondenciaFisica, StringComparison.OrdinalIgnoreCase) >= 0 Then
 
+                ' ── Iterar sobre summaries (ya tenemos los asuntos sin descargar el cuerpo) ──
+                For i As Integer = summaries.Count - 1 To 0 Step -1
+                    Dim summary = summaries(i)
+                    Dim subject As String = summary.Envelope?.Subject
+
+                    If String.IsNullOrEmpty(subject) Then Continue For
+
+                    ' ── Solo descargar el mensaje completo si el asunto coincide ──
+                    If subject.IndexOf(patronCorreoElectronico, StringComparison.OrdinalIgnoreCase) >= 0 OrElse
+       subject.IndexOf(patronCorrespondenciaFisica, StringComparison.OrdinalIgnoreCase) >= 0 Then
+
+                        LogInfo($"Descargando mensaje: {subject}")
+                        Dim mimeMessage = folder.GetMessage(summary.UniqueId)
                         ExtraerAdjuntosRecursivo(mimeMessage.Body, subject, archivosZIP, archivosExcel, archivosSoloPDF)
+                    Else
+                        LogInfo($"Ignorando mensaje (asunto no coincide): {subject}")
                     End If
                 Next
                 client.Disconnect(True)
@@ -252,17 +278,25 @@ Public Class ProcesoDriveFundacion
                 End If
                 ' --- Insertar registros en BD ---
                 InsertarRegistrosEnBD(registrosExcel)
+                Dim idxCedula As New Dictionary(Of String, Dictionary(Of String, String))()
+                Dim idxRadicado As New Dictionary(Of String, Dictionary(Of String, String))()
+                For Each r In registrosExcel
+                    Dim ced = LimpiarNumero(r("NUMERO_IDENTIFICACION"))
+                    Dim rad = LimpiarNumero(r("NO_RADICACION"))
+                    If Not String.IsNullOrEmpty(ced) AndAlso Not idxCedula.ContainsKey(ced) Then idxCedula(ced) = r
+                    If Not String.IsNullOrEmpty(rad) AndAlso Not idxRadicado.ContainsKey(rad) Then idxRadicado(rad) = r
+                Next
                 ' --- Procesar archivos ZIP ---
                 If archivosZIP.Count > 0 Then
                     For Each zip In archivosZIP
-                        ProcesarZipFundacion(zip.stream, zip.asunto, registrosExcel, fechaSeleccionada)
+                        ProcesarZipFundacion(zip.stream, zip.asunto, registrosExcel, idxCedula, idxRadicado, fechaSeleccionada)
                     Next
                 Else
                 End If
                 ' --- Procesar PDFs sueltos (si los hay) ---
                 If archivosSoloPDF.Count > 0 Then
                     For Each pdf In archivosSoloPDF
-                        ProcesarPDFSueltoFundacion(pdf.stream, pdf.asunto, pdf.nombre, registrosExcel, fechaSeleccionada)
+                        ProcesarPDFSueltoFundacion(pdf.stream, pdf.asunto, pdf.nombre, registrosExcel, idxCedula, idxRadicado, fechaSeleccionada)
                     Next
                 Else
                 End If
@@ -374,6 +408,7 @@ Public Class ProcesoDriveFundacion
                 If worksheet.Dimension IsNot Nothing Then
                     rowCount = worksheet.Dimension.End.Row
                 End If
+                Dim ibcDatos As Dictionary(Of String, Integer) = CargarIbcDesdeAzure()
 
                 LogInfo($"Excel tiene {rowCount} filas totales")
 
@@ -487,7 +522,7 @@ Public Class ProcesoDriveFundacion
                     registro("OBSERV") = cellObservaciones
                     registro("FLGREL") = "S"
                     registro("FECCAU") = feccau.ToString("yyyy-MM-dd")
-                    registro("VALINC") = ObtenerValorIbc(cedulaLimpia, cellAusencia, diasLimpio)
+                    registro("VALINC") = CalcularValorIbc(cedulaLimpia, cellAusencia, diasLimpio, ibcDatos)
                     registro("ESTADO_CARGA") = "PENDIENTE"
                     registro("USUARIO_CARGA") = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "SISTEMA")
 
@@ -506,32 +541,34 @@ Public Class ProcesoDriveFundacion
         Return registros
     End Function
 
-    Private Sub ProcesarZipFundacion(zipStream As MemoryStream, asuntoCorreo As String, registrosExcel As List(Of Dictionary(Of String, String)), fechaSeleccionada As Date)
-        Dim nombreEmpresa As String = ObtenerNombreEmpresaDesdeAsunto(asuntoCorreo)
-
+    Private Sub ProcesarZipFundacion(zipStream As MemoryStream, asuntoCorreo As String,
+    registrosExcel As List(Of Dictionary(Of String, String)),
+    idxCedula As Dictionary(Of String, Dictionary(Of String, String)),
+    idxRadicado As Dictionary(Of String, Dictionary(Of String, String)),
+    fechaSeleccionada As Date)
         Try
+            Dim nombreEmpresa As String = ObtenerNombreEmpresaDesdeAsunto(asuntoCorreo)
             zipStream.Position = 0
             Using zip As New ZipArchive(zipStream, ZipArchiveMode.Read)
                 Dim totalPDFs As Integer = 0
 
-                For Each entry In zip.Entries
-                    If String.IsNullOrEmpty(entry.Name) OrElse Not entry.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
-                        Continue For
-                    End If
+                Dim pdfEntries = zip.Entries.Where(Function(e) e.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)).ToList()
 
-                    totalPDFs += 1
+                Dim pdfsEnMemoria As New System.Collections.Concurrent.ConcurrentBag(Of (nombre As String, bytes As Byte()))()
+
+                ' Leer secuencial (ZipArchive no es thread-safe al leer)
+                For Each entry In pdfEntries
                     pdfDescargado += 1
-                    LogArchivo("PDF", entry.Name, asuntoCorreo, "EXTRAÍDO DE ZIP")
-
                     Dim ms As New MemoryStream()
-                    Using entryStream = entry.Open()
-                        entryStream.CopyTo(ms)
-                    End Using
-                    ms.Position = 0
-
-                    ' Procesar el PDF
-                    ProcesarPDFIndividual(ms, entry.Name, asuntoCorreo, nombreEmpresa, registrosExcel, fechaSeleccionada)
+                    Using s = entry.Open() : s.CopyTo(ms) : End Using
+                    pdfsEnMemoria.Add((entry.Name, ms.ToArray()))
                 Next
+
+                ' Procesar en paralelo
+                Parallel.ForEach(pdfsEnMemoria, Sub(item)
+                                                    Dim ms As New MemoryStream(item.bytes)
+                                                    ProcesarPDFIndividual(ms, item.nombre, asuntoCorreo, nombreEmpresa, registrosExcel, idxCedula, idxRadicado, fechaSeleccionada)
+                                                End Sub)
 
                 LogInfo($"ZIP procesado - {totalPDFs} PDFs encontrados")
             End Using
@@ -541,20 +578,28 @@ Public Class ProcesoDriveFundacion
             RegistrarLog($"Error procesando ZIP: {ex.Message}", "ERROR", Session("usuario"), "ProcesarZip", "")
         End Try
     End Sub
-    Private Sub ProcesarPDFSueltoFundacion(pdfStream As MemoryStream, asuntoCorreo As String, nombreArchivo As String, registrosExcel As List(Of Dictionary(Of String, String)), fechaSeleccionada As Date)
+    Private Sub ProcesarPDFSueltoFundacion(pdfStream As MemoryStream, asuntoCorreo As String, nombreArchivo As String,
+        registrosExcel As List(Of Dictionary(Of String, String)),
+        idxCedula As Dictionary(Of String, Dictionary(Of String, String)),
+        idxRadicado As Dictionary(Of String, Dictionary(Of String, String)),
+        fechaSeleccionada As Date)
         Try
             pdfDescargado += 1
             Dim nombreEmpresa As String = ObtenerNombreEmpresaDesdeAsunto(asuntoCorreo)
             LogArchivo("PDF SUELTO", nombreArchivo, asuntoCorreo, "PROCESANDO")
-            ProcesarPDFIndividual(pdfStream, nombreArchivo, asuntoCorreo, nombreEmpresa, registrosExcel, fechaSeleccionada)
+            ProcesarPDFIndividual(pdfStream, nombreArchivo, asuntoCorreo, nombreEmpresa, registrosExcel, idxCedula, idxRadicado, fechaSeleccionada)
         Catch ex As Exception
             LogError($"Error procesando PDF suelto {nombreArchivo}", ex)
             RegistrarLog($"Error procesando PDF suelto: {ex.Message}", "ERROR", Session("usuario"), "ProcesarPDFSuelto", "")
         End Try
     End Sub
 
-    Private Sub ProcesarPDFIndividual(pdfStream As MemoryStream, nombreArchivo As String, asuntoCorreo As String, nombreEmpresa As String, registrosExcel As List(Of Dictionary(Of String, String)), fechaSeleccionada As Date)
-        LogInfo($"PROCESANDO PDF: {nombreArchivo}")
+    Private Sub ProcesarPDFIndividual(pdfStream As MemoryStream, nombreArchivo As String, asuntoCorreo As String,
+    nombreEmpresa As String,
+    registrosExcel As List(Of Dictionary(Of String, String)),
+    idxCedula As Dictionary(Of String, Dictionary(Of String, String)),
+    idxRadicado As Dictionary(Of String, Dictionary(Of String, String)),
+    fechaSeleccionada As Date)
 
         Try
             Dim nombreSinExt As String = Path.GetFileNameWithoutExtension(nombreArchivo)
@@ -566,68 +611,41 @@ Public Class ProcesoDriveFundacion
             If partesNombre.Length >= 2 Then
                 cedulaPdf = LimpiarNumero(partesNombre(0))
                 numeroRadicado = LimpiarNumero(partesNombre(1))
-                LogInfo($"PDF {nombreArchivo} - Extraído del nombre: Cédula: {cedulaPdf}, Radicado: {numeroRadicado}")
             ElseIf partesNombre.Length = 1 Then
                 numeroRadicado = LimpiarNumero(partesNombre(0))
-                LogInfo($"PDF {nombreArchivo} - Formato simple: Radicado: {numeroRadicado}")
             End If
 
             Dim registroEncontrado As Dictionary(Of String, String) = Nothing
 
+            ' MÉTODO 1: por cédula
             If Not String.IsNullOrEmpty(cedulaPdf) Then
-                registroEncontrado = registrosExcel.FirstOrDefault(Function(r)
-                                                                       Return LimpiarNumero(r("NUMERO_IDENTIFICACION")) = cedulaPdf
-                                                                   End Function)
-                If registroEncontrado IsNot Nothing Then
-                    LogInfo($"PDF {nombreArchivo} - Coincidencia por CÉDULA del nombre: {cedulaPdf}")
-                End If
+                idxCedula.TryGetValue(cedulaPdf, registroEncontrado)
             End If
 
-            ' MÉTODO 2: Buscar por radicado
+            ' MÉTODO 2: por radicado
             If registroEncontrado Is Nothing AndAlso Not String.IsNullOrEmpty(numeroRadicado) Then
-                registroEncontrado = registrosExcel.FirstOrDefault(Function(r)
-                                                                       Return LimpiarNumero(r("NO_RADICACION")) = numeroRadicado
-                                                                   End Function)
-                If registroEncontrado IsNot Nothing Then
-                    LogInfo($"PDF {nombreArchivo} - Coincidencia por RADICADO del nombre: {numeroRadicado}")
-                End If
+                idxRadicado.TryGetValue(numeroRadicado, registroEncontrado)
             End If
 
-            ' MÉTODO 3: Buscar por OCR
-            If registroEncontrado Is Nothing Then
-                LogInfo($"PDF {nombreArchivo} - Buscando por cédula en contenido OCR...")
-                pdfStream.Position = 0
-                Dim cedulasEncontradas = ExtraerCedulasDesdePdf(pdfStream, nombreArchivo)
-
-                If cedulasEncontradas.Count > 0 Then
-                    LogInfo($"PDF {nombreArchivo} - Cédulas encontradas en OCR: {String.Join(", ", cedulasEncontradas)}")
-
-                    For Each ced In cedulasEncontradas
-                        registroEncontrado = registrosExcel.FirstOrDefault(Function(r)
-                                                                               Dim rCedula As String = LimpiarNumero(r("NUMERO_IDENTIFICACION"))
-                                                                               Return rCedula = ced
-                                                                           End Function)
-                        If registroEncontrado IsNot Nothing Then
-                            LogInfo($"PDF {nombreArchivo} - Coincidencia por CÉDULA OCR: {ced}")
-                            Exit For
-                        End If
-                    Next
-                Else
-                    LogInfo($"PDF {nombreArchivo} - No se encontraron cédulas en OCR")
-                End If
-            End If
-
-            ' --- VERIFICAR CONTRASEÑA ---
+            ' --- VERIFICAR CONTRASEÑA (antes del OCR para evitar OCR en PDFs cifrados) ---
             pdfStream.Position = 0
             Dim pdfBytes As Byte() = pdfStream.ToArray()
             Dim tieneContrasena As Boolean = VerificarPdfContra(pdfBytes)
 
-            If tieneContrasena Then
-                LogInfo($"PDF {nombreArchivo} - TIENE CONTRASEÑA")
-            Else
-                LogInfo($"PDF {nombreArchivo} - SIN CONTRASEÑA")
+            ' MÉTODO 3: OCR solo si los anteriores fallaron Y el PDF no tiene contraseña
+            If registroEncontrado Is Nothing AndAlso Not tieneContrasena Then
+                pdfStream.Position = 0
+                Dim cedulasEncontradas = ExtraerCedulasDesdePdfLimitado(pdfStream, nombreArchivo, 2)
+                For Each ced In cedulasEncontradas
+                    Dim encontrado As Dictionary(Of String, String) = Nothing
+                    If idxCedula.TryGetValue(ced, encontrado) Then
+                        registroEncontrado = encontrado
+                        Exit For
+                    End If
+                Next
             End If
 
+            ' --- DESBLOQUEAR SI TIENE CONTRASEÑA ---
             Dim desbloqueado As Boolean = False
             If tieneContrasena Then
                 If Not String.IsNullOrEmpty(cedulaPdf) Then
@@ -636,14 +654,12 @@ Public Class ProcesoDriveFundacion
                         pdfSinContra += 1
                         tieneContrasena = False
                         desbloqueado = True
-                        LogInfo($"PDF {nombreArchivo} - CONTRASEÑA QUITADA usando cédula: {cedulaPdf}")
                     Catch ex As Exception
                         Try
                             pdfBytes = QuitarContrasenaPdf(pdfBytes, numeroRadicado)
                             pdfSinContra += 1
                             tieneContrasena = False
                             desbloqueado = True
-                            LogInfo($"PDF {nombreArchivo} - CONTRASEÑA QUITADA usando radicado: {numeroRadicado}")
                         Catch ex2 As Exception
                             pdfConContra += 1
                             LogWarning($"No se pudo quitar contraseña de {nombreArchivo}", nombreArchivo)
@@ -661,11 +677,9 @@ Public Class ProcesoDriveFundacion
                 Dim cedulaRegistro As String = LimpiarNumero(registroEncontrado("NUMERO_IDENTIFICACION"))
                 Dim nombrePdfFinal As String = $"{numeroRadicado}.pdf"
                 Dim rutaBlob As String = $"{RUTA_AZURE_BASE}{nit}/{cedulaRegistro}/{nombrePdfFinal}"
-
                 Using ms As New MemoryStream(pdfBytes)
                     SubirArchivoAzure(ms, rutaBlob)
                 End Using
-
                 LogPDF(nombreArchivo, numeroRadicado, cedulaRegistro, tieneContrasena, desbloqueado, rutaBlob)
 
             ElseIf Not String.IsNullOrEmpty(cedulaPdf) Then
@@ -676,20 +690,15 @@ Public Class ProcesoDriveFundacion
                     Dim nit As String = posibleRegistro("NIT")
                     Dim nombrePdfFinal As String = $"{numeroRadicado}.pdf"
                     Dim rutaBlob As String = $"{RUTA_AZURE_BASE}{nit}/{cedulaPdf}/{nombrePdfFinal}"
-
                     Using ms As New MemoryStream(pdfBytes)
                         SubirArchivoAzure(ms, rutaBlob)
                     End Using
-
                     LogPDF(nombreArchivo, numeroRadicado, cedulaPdf, tieneContrasena, desbloqueado, rutaBlob)
-                    LogInfo($"PDF {nombreArchivo} - Usando cédula del nombre: {cedulaPdf}")
                 Else
                     Dim rutaPendiente As String = $"{RUTA_AZURE_BASE}PENDIENTES/{fechaSeleccionada:yyyyMMdd}/{cedulaPdf}/{numeroRadicado}.pdf"
-
                     Using ms As New MemoryStream(pdfBytes)
                         SubirArchivoAzure(ms, rutaPendiente)
                     End Using
-
                     noPdfsNoCarpetas.Add($"PDF con cédula {cedulaPdf} no encontrada en Excel: {nombreArchivo}")
                     LogPDF(nombreArchivo, numeroRadicado, cedulaPdf, tieneContrasena, desbloqueado, rutaPendiente)
                     LogWarning($"PDF {nombreArchivo} - Cédula {cedulaPdf} no encontrada en Excel - Movido a PENDIENTES")
@@ -700,7 +709,6 @@ Public Class ProcesoDriveFundacion
                 Using ms As New MemoryStream(pdfBytes)
                     SubirArchivoAzure(ms, rutaPendiente)
                 End Using
-
                 noPdfsNoCarpetas.Add($"PDF sin identificación: {nombreArchivo}")
                 LogPDF(nombreArchivo, "SIN RADICADO", "SIN CÉDULA", tieneContrasena, desbloqueado, rutaPendiente)
                 LogWarning($"PDF {nombreArchivo} - SIN IDENTIFICACIÓN - Movido a PENDIENTES")
@@ -711,6 +719,27 @@ Public Class ProcesoDriveFundacion
             RegistrarLog($"Error procesando PDF individual {nombreArchivo}: {ex.Message}", "ERROR", Session("usuario"), "ProcesarPDFIndividual", nombreArchivo)
         End Try
     End Sub
+    Private Function ExtraerCedulasDesdePdfLimitado(pdfStream As Stream, nombreArchivo As String, maxPaginas As Integer) As List(Of String)
+        Dim cedulas As New List(Of String)
+        Try
+            pdfStream.Position = 0
+            Dim bytes(CInt(pdfStream.Length) - 1) As Byte
+            pdfStream.Read(bytes, 0, bytes.Length)
+            Using pdf As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(bytes)
+                Dim paginas = pdf.GetPages().Take(maxPaginas)
+                For Each pagina In paginas
+                    Dim texto As String = pagina.Text
+                    If Not String.IsNullOrWhiteSpace(texto) Then
+                        For Each m As Match In Regex.Matches(texto, "\b\d{6,12}\b")
+                            cedulas.Add(m.Value)
+                        Next
+                    End If
+                Next
+            End Using
+        Catch
+        End Try
+        Return cedulas.Distinct().ToList()
+    End Function
     Private Function ObtenerNombreEmpresaDesdeAsunto(asunto As String) As String
         Dim indiceGuionBajo = asunto.LastIndexOf("_"c)
         If indiceGuionBajo >= 0 AndAlso indiceGuionBajo < asunto.Length - 1 Then
@@ -719,95 +748,94 @@ Public Class ProcesoDriveFundacion
         Return ""
     End Function
     Private Sub InsertarRegistrosEnBD(registros As List(Of Dictionary(Of String, String)))
-        LogProceso($"INICIANDO INSERCIÓN EN BD - {registros.Count} registros a procesar")
-
-        If registros.Count = 0 Then
-            LogWarning("No hay registros para insertar en BD")
-            Return
-        End If
-
+        If registros.Count = 0 Then Return
         Try
             Using conn As New SqlConnection(databaseO)
                 conn.Open()
-                LogInfo("Conexión a BD establecida")
 
-                Dim insertados As Integer = 0
-                Dim duplicados As Integer = 0
-
-                For Each reg In registros
-                    ' Verificar si ya existe
-                    Dim sqlCheck As String = "SELECT COUNT(1) FROM RADICACIONES_RESULTADO_CARGA " &
-                                             "WHERE NO_RADICACION = @noRad AND NUMERO_IDENTIFICACION = @cedula AND NIT = @nit"
-                    Using cmdCheck As New SqlCommand(sqlCheck, conn)
-                        cmdCheck.Parameters.AddWithValue("@noRad", reg("NO_RADICACION"))
-                        cmdCheck.Parameters.AddWithValue("@cedula", reg("NUMERO_IDENTIFICACION"))
-                        cmdCheck.Parameters.AddWithValue("@nit", reg("NIT"))
-                        Dim existe As Integer = CInt(cmdCheck.ExecuteScalar())
-                        If existe > 0 Then
-                            duplicados += 1
-                            LogBD("VERIFICAR", "RADICACIONES_RESULTADO_CARGA", reg("NO_RADICACION"), reg("NUMERO_IDENTIFICACION"), "DUPLICADO - Omitido")
-                            Continue For
-                        End If
+                ' 1. Obtener radicados ya existentes de una sola vez
+                Dim radicadosExistentes As New HashSet(Of String)()
+                Dim rads = String.Join(",", registros.Select(Function(r) "'" & r("NO_RADICACION") & "'"))
+                Using cmd As New SqlCommand($"SELECT NO_RADICACION FROM RADICACIONES_RESULTADO_CARGA WHERE NO_RADICACION IN ({rads})", conn)
+                    Using rdr = cmd.ExecuteReader()
+                        While rdr.Read()
+                            radicadosExistentes.Add(rdr(0).ToString())
+                        End While
                     End Using
+                End Using
 
-                    ' Insertar nuevo registro
-                    Dim sqlInsert As String = "
-                        INSERT INTO RADICACIONES_RESULTADO_CARGA (
-                            NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION,
-                            FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD,
-                            DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION,
-                            TRAMITE, DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, PRORGA,
-                            OBSERV, FLGREL, FECCAU, VALINC,
-                            ESTADO_CARGA, USUARIO_CARGA, FECUSUARIOCARGA
-                        ) VALUES (
-                            @noRad, @nit, @cedula, @fecRecEmp, @fecRecepcion,
-                            @fecInicio, @fecFin, @dias,
-                            @diagnostico, @origen, @contingencia, @tipoAtencion,
-                            @tramite, @docAnexo, @totalDocs, @prorga,
-                            @observ, @flgRel, @feccau, @valInc,
-                            @estadoCarga, @usuario, @fechaCarga
-                        )"
+                ' 2. Filtrar solo los nuevos
+                Dim nuevos = registros.Where(Function(r) Not radicadosExistentes.Contains(r("NO_RADICACION"))).ToList()
 
-                    Using cmd As New SqlCommand(sqlInsert, conn)
-                        cmd.Parameters.AddWithValue("@noRad", reg("NO_RADICACION"))
-                        cmd.Parameters.AddWithValue("@nit", reg("NIT"))
-                        cmd.Parameters.AddWithValue("@cedula", reg("NUMERO_IDENTIFICACION"))
-                        cmd.Parameters.AddWithValue("@fecRecEmp", ConvertirAFechaSQL(reg("FECRECEMP")))
-                        cmd.Parameters.AddWithValue("@fecRecepcion", ConvertirAFechaSQL(reg("FECHA_RECEPCION")))
-                        cmd.Parameters.AddWithValue("@fecInicio", ConvertirAFechaSQL(reg("FECHA_INICIO_INCAPACIDAD")))
-                        cmd.Parameters.AddWithValue("@fecFin", ConvertirAFechaSQL(reg("FECHA_FIN_INCAPACIDAD")))
-                        cmd.Parameters.AddWithValue("@dias", Convert.ToInt32(If(String.IsNullOrEmpty(reg("DIAS_INCAPACIDAD")), "0", reg("DIAS_INCAPACIDAD"))))
-                        cmd.Parameters.AddWithValue("@diagnostico", If(reg("DIAGNOSTICO") Is Nothing, "", reg("DIAGNOSTICO")))
-                        cmd.Parameters.AddWithValue("@origen", If(reg("ORIGEN_ENFERMEDAD") Is Nothing, "1", reg("ORIGEN_ENFERMEDAD")))
-                        cmd.Parameters.AddWithValue("@contingencia", If(reg("TIPO_CONTINGENCIA") Is Nothing, "1", reg("TIPO_CONTINGENCIA")))
-                        cmd.Parameters.AddWithValue("@tipoAtencion", If(reg("TIPO_ATENCION") Is Nothing, "1", reg("TIPO_ATENCION")))
-                        cmd.Parameters.AddWithValue("@tramite", If(reg("TRAMITE") Is Nothing, "1", reg("TRAMITE")))
-                        cmd.Parameters.AddWithValue("@docAnexo", If(reg("DOCUMENTO_ANEXO") Is Nothing, "1", reg("DOCUMENTO_ANEXO")))
-                        cmd.Parameters.AddWithValue("@totalDocs", If(reg("TOTAL_DOCUMENTOS_ENTREGADOS") Is Nothing, "1", reg("TOTAL_DOCUMENTOS_ENTREGADOS")))
-                        cmd.Parameters.AddWithValue("@prorga", If(reg("PRORGA") Is Nothing, "1", reg("PRORGA")))
-                        cmd.Parameters.AddWithValue("@observ", If(reg("OBSERV") Is Nothing, "", reg("OBSERV")))
-                        cmd.Parameters.AddWithValue("@flgRel", If(reg("FLGREL") Is Nothing, "S", reg("FLGREL")))
-                        cmd.Parameters.AddWithValue("@feccau", ConvertirAFechaSQL(reg("FECCAU")))
-                        cmd.Parameters.AddWithValue("@valInc", Convert.ToDecimal(If(String.IsNullOrEmpty(reg("VALINC")), "0", reg("VALINC"))))
-                        cmd.Parameters.AddWithValue("@estadoCarga", If(reg("ESTADO_CARGA") Is Nothing, "PENDIENTE", reg("ESTADO_CARGA")))
-                        cmd.Parameters.AddWithValue("@usuario", If(reg("USUARIO_CARGA") Is Nothing, "SISTEMA", reg("USUARIO_CARGA")))
-                        cmd.Parameters.AddWithValue("@fechaCarga", Date.Today)
+                If nuevos.Count = 0 Then Return
 
-                        cmd.ExecuteNonQuery()
-                        insertados += 1
-                        LogBD("INSERT", "RADICACIONES_RESULTADO_CARGA", reg("NO_RADICACION"), reg("NUMERO_IDENTIFICACION"), "Ok")
-                    End Using
+                ' 3. Armar DataTable para bulk
+                Dim dt As New DataTable()
+                dt.Columns.Add("NO_RADICACION") : dt.Columns.Add("NIT") : dt.Columns.Add("NUMERO_IDENTIFICACION")
+                dt.Columns.Add("FECRECEMP", GetType(Object)) : dt.Columns.Add("FECHA_RECEPCION", GetType(Object))
+                dt.Columns.Add("FECHA_INICIO_INCAPACIDAD", GetType(Object)) : dt.Columns.Add("FECHA_FIN_INCAPACIDAD", GetType(Object))
+                dt.Columns.Add("DIAS_INCAPACIDAD", GetType(Integer)) : dt.Columns.Add("DIAGNOSTICO")
+                dt.Columns.Add("ORIGEN_ENFERMEDAD") : dt.Columns.Add("TIPO_CONTINGENCIA") : dt.Columns.Add("TIPO_ATENCION")
+                dt.Columns.Add("TRAMITE") : dt.Columns.Add("DOCUMENTO_ANEXO") : dt.Columns.Add("TOTAL_DOCUMENTOS_ENTREGADOS")
+                dt.Columns.Add("PRORGA") : dt.Columns.Add("OBSERV") : dt.Columns.Add("FLGREL")
+                dt.Columns.Add("FECCAU", GetType(Object)) : dt.Columns.Add("VALINC", GetType(Decimal))
+                dt.Columns.Add("ESTADO_CARGA") : dt.Columns.Add("USUARIO_CARGA") : dt.Columns.Add("FECUSUARIOCARGA", GetType(DateTime))
 
-                    ' Actualizar estado de carga
-                    ActualizarEstadoCarga(reg("NO_RADICACION"), reg("NUMERO_IDENTIFICACION"), reg("NIT"), conn)
+                For Each reg In nuevos
+                    dt.Rows.Add(
+                    reg("NO_RADICACION"), reg("NIT"), reg("NUMERO_IDENTIFICACION"),
+                    ConvertirAFechaSQL(reg("FECRECEMP")), ConvertirAFechaSQL(reg("FECHA_RECEPCION")),
+                    ConvertirAFechaSQL(reg("FECHA_INICIO_INCAPACIDAD")), ConvertirAFechaSQL(reg("FECHA_FIN_INCAPACIDAD")),
+                    Convert.ToInt32(If(String.IsNullOrEmpty(reg("DIAS_INCAPACIDAD")), "0", reg("DIAS_INCAPACIDAD"))),
+                    reg("DIAGNOSTICO"), reg("ORIGEN_ENFERMEDAD"), reg("TIPO_CONTINGENCIA"), reg("TIPO_ATENCION"),
+                    reg("TRAMITE"), reg("DOCUMENTO_ANEXO"), reg("TOTAL_DOCUMENTOS_ENTREGADOS"),
+                    reg("PRORGA"), reg("OBSERV"), reg("FLGREL"),
+                    ConvertirAFechaSQL(reg("FECCAU")),
+                    Convert.ToDecimal(If(String.IsNullOrEmpty(reg("VALINC")), "0", reg("VALINC"))),
+                    "PENDIENTE", If(reg("USUARIO_CARGA"), "SISTEMA"), Date.Today
+                )
                 Next
 
-                LogProceso($"INSERCIÓN EN BD COMPLETADA - Insertados: {insertados}, Duplicados: {duplicados}, Total: {registros.Count}")
-            End Using
+                ' 4. Bulk insert
+                Using bulk As New SqlBulkCopy(conn)
+                    bulk.DestinationTableName = "RADICACIONES_RESULTADO_CARGA"
+                    bulk.ColumnMappings.Add("NO_RADICACION", "NO_RADICACION")
+                    bulk.ColumnMappings.Add("NIT", "NIT")
+                    bulk.ColumnMappings.Add("NUMERO_IDENTIFICACION", "NUMERO_IDENTIFICACION")
+                    bulk.ColumnMappings.Add("FECRECEMP", "FECRECEMP")
+                    bulk.ColumnMappings.Add("FECHA_RECEPCION", "FECHA_RECEPCION")
+                    bulk.ColumnMappings.Add("FECHA_INICIO_INCAPACIDAD", "FECHA_INICIO_INCAPACIDAD")
+                    bulk.ColumnMappings.Add("FECHA_FIN_INCAPACIDAD", "FECHA_FIN_INCAPACIDAD")
+                    bulk.ColumnMappings.Add("DIAS_INCAPACIDAD", "DIAS_INCAPACIDAD")
+                    bulk.ColumnMappings.Add("DIAGNOSTICO", "DIAGNOSTICO")
+                    bulk.ColumnMappings.Add("ORIGEN_ENFERMEDAD", "ORIGEN_ENFERMEDAD")
+                    bulk.ColumnMappings.Add("TIPO_CONTINGENCIA", "TIPO_CONTINGENCIA")
+                    bulk.ColumnMappings.Add("TIPO_ATENCION", "TIPO_ATENCION")
+                    bulk.ColumnMappings.Add("TRAMITE", "TRAMITE")
+                    bulk.ColumnMappings.Add("DOCUMENTO_ANEXO", "DOCUMENTO_ANEXO")
+                    bulk.ColumnMappings.Add("TOTAL_DOCUMENTOS_ENTREGADOS", "TOTAL_DOCUMENTOS_ENTREGADOS")
+                    bulk.ColumnMappings.Add("PRORGA", "PRORGA")
+                    bulk.ColumnMappings.Add("OBSERV", "OBSERV")
+                    bulk.ColumnMappings.Add("FLGREL", "FLGREL")
+                    bulk.ColumnMappings.Add("FECCAU", "FECCAU")
+                    bulk.ColumnMappings.Add("VALINC", "VALINC")
+                    bulk.ColumnMappings.Add("ESTADO_CARGA", "ESTADO_CARGA")
+                    bulk.ColumnMappings.Add("USUARIO_CARGA", "USUARIO_CARGA")
+                    bulk.ColumnMappings.Add("FECUSUARIOCARGA", "FECUSUARIOCARGA")
+                    bulk.WriteToServer(dt)
+                End Using
 
+                ' 5. Actualizar estados (uno por uno, pero solo los nuevos)
+                Parallel.ForEach(nuevos, New ParallelOptions With {.MaxDegreeOfParallelism = 4},
+                    Sub(reg)
+                        Using connLocal As New SqlConnection(databaseO)
+                            connLocal.Open()
+                            ActualizarEstadoCarga(reg("NO_RADICACION"), reg("NUMERO_IDENTIFICACION"), reg("NIT"), connLocal)
+                        End Using
+                    End Sub)
+            End Using
         Catch ex As Exception
-            LogError("Error insertando en BD", ex)
-            RegistrarLog($"Error insertando en BD: {ex.Message}", "ERROR", Session("usuario"), "InsertarBD", "")
+            RegistrarLog($"Error en bulk insert: {ex.Message}", "ERROR", Session("usuario"), "InsertarBD", "")
             Throw
         End Try
     End Sub
@@ -1106,181 +1134,109 @@ Public Class ProcesoDriveFundacion
             reportarError(ex.Message)
         End Try
     End Sub
+    ' REEMPLAZAR ActualizarEstadoCarga completo:
     Private Sub ActualizarEstadoCarga(noRadicacion As String, cedula As String, nit As String, conn As SqlConnection)
-        LogInfo($"Actualizando estado para Rad: {noRadicacion}, Ced: {cedula}")
-
         Try
-            Dim estadoCarga As String = "Ok"
+            ' Una sola consulta que trae todo lo necesario
+            Dim sqlTodo As String = "
+            SELECT 
+                r.FECHA_INICIO_INCAPACIDAD, r.FECHA_FIN_INCAPACIDAD, r.DIAS_INCAPACIDAD,
+                r.DIAGNOSTICO, r.ORIGEN_ENFERMEDAD, r.TIPO_CONTINGENCIA, r.TIPO_ATENCION, r.TRAMITE,
+                CAST(CASE WHEN e.NUMERO_IDENTIFICACION IS NULL THEN 0 ELSE 1 END AS BIT) AS EMP_EXISTE,
+                CAST(CASE WHEN d.DIAGNOSTICO IS NULL THEN 0 ELSE 1 END AS BIT) AS DIAG_EXISTE,
+                CAST(CASE WHEN rx.NUMRAD IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_EXACTA,
+                CAST(CASE WHEN rp.NUMRAD IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_PARCIAL
+            FROM RADICACIONES_RESULTADO_CARGA r
+            LEFT JOIN EMPLEADO e ON e.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION AND e.NIT_EMPRESA = r.NIT
+            LEFT JOIN DIAGNOSTICOS d ON d.DIAGNOSTICO = r.DIAGNOSTICO
+            LEFT JOIN RADICACIONES rx ON rx.NIT = r.NIT AND rx.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
+                AND rx.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD
+                AND rx.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD
+            LEFT JOIN RADICACIONES rp ON rp.NIT = r.NIT AND rp.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
+                AND (rp.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD OR rp.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD)
+            WHERE r.NO_RADICACION = @noRad AND r.NIT = @nit AND r.NUMERO_IDENTIFICACION = @cedula"
 
+            Dim estadoCarga As String = "Ok"
             Dim fechaInicio As DateTime = DateTime.MinValue
             Dim fechaFin As DateTime = DateTime.MinValue
             Dim diasIncapacidad As Integer = 0
-            Dim diagnostico As String = ""
             Dim origen As String = ""
             Dim contingencia As String = ""
             Dim tipoAtencion As String = ""
             Dim tramite As String = ""
 
-            Dim sqlDatos As String = "SELECT FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD,
-                                  DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE
-                                  FROM RADICACIONES_RESULTADO_CARGA
-                                  WHERE NO_RADICACION = @noRad AND NIT = @nit AND NUMERO_IDENTIFICACION = @cedula"
-            Using cmdDatos As New SqlCommand(sqlDatos, conn)
-                cmdDatos.Parameters.AddWithValue("@noRad", noRadicacion)
-                cmdDatos.Parameters.AddWithValue("@nit", nit)
-                cmdDatos.Parameters.AddWithValue("@cedula", cedula)
-                Using rdr = cmdDatos.ExecuteReader()
+            Using cmd As New SqlCommand(sqlTodo, conn)
+                cmd.Parameters.AddWithValue("@noRad", noRadicacion)
+                cmd.Parameters.AddWithValue("@nit", nit)
+                cmd.Parameters.AddWithValue("@cedula", cedula)
+                Using rdr = cmd.ExecuteReader()
                     If rdr.Read() Then
                         DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicio)
                         DateTime.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin)
                         Integer.TryParse(rdr("DIAS_INCAPACIDAD").ToString(), diasIncapacidad)
-                        diagnostico = rdr("DIAGNOSTICO").ToString().Trim()
                         origen = rdr("ORIGEN_ENFERMEDAD").ToString().Trim()
                         contingencia = rdr("TIPO_CONTINGENCIA").ToString().Trim()
                         tipoAtencion = rdr("TIPO_ATENCION").ToString().Trim()
                         tramite = rdr("TRAMITE").ToString().Trim()
-                    End If
-                End Using
-            End Using
 
-            ' 1. Verificar si el empleado existe
-            Dim sqlEmp As String = "SELECT COUNT(1) FROM EMPLEADO WHERE NUMERO_IDENTIFICACION = @cedula AND NIT_EMPRESA = @nit"
-            Using cmdEmp As New SqlCommand(sqlEmp, conn)
-                cmdEmp.Parameters.AddWithValue("@cedula", cedula)
-                cmdEmp.Parameters.AddWithValue("@nit", nit)
-                Dim existeEmp As Integer = CInt(cmdEmp.ExecuteScalar())
-                If existeEmp = 0 Then
-                    estadoCarga = "Empleado no existe"
-                    LogInfo($"Empleado {cedula} NO EXISTE en sistema")
-                Else
-                    LogInfo($"Empleado {cedula} EXISTE en sistema")
-                End If
-            End Using
-
-            ' 2. Verificar si el diagnóstico existe
-            If estadoCarga = "Ok" Then
-                Dim sqlDiag As String = "SELECT COUNT(1) FROM DIAGNOSTICOS WHERE DIAGNOSTICO = @diag"
-                Using cmdDiag As New SqlCommand(sqlDiag, conn)
-                    cmdDiag.Parameters.AddWithValue("@diag", diagnostico)
-                    Dim existeDiag As Integer = CInt(cmdDiag.ExecuteScalar())
-                    If existeDiag = 0 Then
-                        estadoCarga = "Diagnostico no existe"
-                        LogInfo($"Diagnóstico {diagnostico} NO EXISTE en sistema")
-                    End If
-                End Using
-            End If
-
-            ' 3. Verificar tipo tramite  ← NUEVO
-            If estadoCarga = "Ok" Then
-                Dim resultadoTramite As String = DeterminarTipoTramite(origen, contingencia, tipoAtencion, tramite)
-                If resultadoTramite <> "ok" Then
-                    estadoCarga = resultadoTramite
-                    LogInfo($"Tramite incorrecto - Resultado: {resultadoTramite} | Origen:{origen} Contingencia:{contingencia} Atencion:{tipoAtencion} Tramite:{tramite}")
-                End If
-            End If
-
-            ' 4. Verificar días incorrectos
-            If estadoCarga = "Ok" AndAlso fechaInicio <> DateTime.MinValue AndAlso fechaFin <> DateTime.MinValue Then
-                Dim diferenciaEnDias As Integer = (fechaFin - fechaInicio).Days + 1
-                If diferenciaEnDias <> diasIncapacidad Then
-                    estadoCarga = "Dias incorrectos"
-                    LogInfo($"Días incorrectos - Calculados: {diferenciaEnDias}, Registrados: {diasIncapacidad}")
-                End If
-            End If
-
-            ' 5. Verificar si ya existe en RADICACIONES (exacto)
-            If estadoCarga = "Ok" AndAlso fechaInicio <> DateTime.MinValue Then
-                Dim sqlExacto As String = "SELECT COUNT(1) FROM RADICACIONES
-                               WHERE NIT = @nit
-                               AND NUMERO_IDENTIFICACION = @cedula
-                               AND FECHA_INICIO_INCAPACIDAD = @fecIni
-                               AND FECHA_FIN_INCAPACIDAD = @fecFin"
-                Using cmdExacto As New SqlCommand(sqlExacto, conn)
-                    cmdExacto.Parameters.AddWithValue("@nit", nit)
-                    cmdExacto.Parameters.AddWithValue("@cedula", cedula)
-                    cmdExacto.Parameters.AddWithValue("@fecIni", fechaInicio.ToString("yyyy-MM-dd"))
-                    cmdExacto.Parameters.AddWithValue("@fecFin", fechaFin.ToString("yyyy-MM-dd"))
-                    Dim existeExacto As Integer = CInt(cmdExacto.ExecuteScalar())
-                    If existeExacto > 0 Then
-                        estadoCarga = "DUPLICADA"
-                        LogInfo($"Radicación exacta ya existe en RADICACIONES - DUPLICADA")
-                    End If
-                End Using
-
-                ' 6. Verificar posible existe (coincidencia parcial)
-                If estadoCarga = "Ok" Then
-                    Dim sqlParcial As String = "SELECT COUNT(1) FROM RADICACIONES
-                                    WHERE NIT = @nit
-                                    AND NUMERO_IDENTIFICACION = @cedula
-                                    AND (
-                                        FECHA_INICIO_INCAPACIDAD = @fecIni
-                                        OR FECHA_FIN_INCAPACIDAD = @fecFin
-                                    )"
-                    Using cmdParcial As New SqlCommand(sqlParcial, conn)
-                        cmdParcial.Parameters.AddWithValue("@nit", nit)
-                        cmdParcial.Parameters.AddWithValue("@cedula", cedula)
-                        cmdParcial.Parameters.AddWithValue("@fecIni", fechaInicio.ToString("yyyy-MM-dd"))
-                        cmdParcial.Parameters.AddWithValue("@fecFin", fechaFin.ToString("yyyy-MM-dd"))
-                        Dim existeParcial As Integer = CInt(cmdParcial.ExecuteScalar())
-                        If existeParcial > 0 Then
-                            estadoCarga = "Posible existe"
-                            LogInfo($"Coincidencia parcial de fechas en RADICACIONES - POSIBLE EXISTE")
+                        If Not CBool(rdr("EMP_EXISTE")) Then
+                            estadoCarga = "Empleado no existe"
+                        ElseIf Not CBool(rdr("DIAG_EXISTE")) Then
+                            estadoCarga = "Diagnostico no existe"
+                        Else
+                            Dim resTramite = DeterminarTipoTramite(origen, contingencia, tipoAtencion, tramite)
+                            If resTramite <> "ok" Then
+                                estadoCarga = resTramite
+                            ElseIf fechaInicio <> DateTime.MinValue AndAlso fechaFin <> DateTime.MinValue Then
+                                Dim diff = (fechaFin - fechaInicio).Days + 1
+                                If diff <> diasIncapacidad Then
+                                    estadoCarga = "Dias incorrectos"
+                                ElseIf CBool(rdr("RAD_EXACTA")) Then
+                                    estadoCarga = "DUPLICADA"
+                                ElseIf CBool(rdr("RAD_PARCIAL")) Then
+                                    estadoCarga = "Posible existe"
+                                End If
+                            End If
                         End If
-                    End Using
-                End If
-            End If
+                    End If
+                End Using
+            End Using
 
-            Dim sqlUpdate As String = "UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = @estado
-                                   WHERE NO_RADICACION = @noRad AND NIT = @nit"
-            Using cmdUpd As New SqlCommand(sqlUpdate, conn)
+            Using cmdUpd As New SqlCommand("UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = @estado WHERE NO_RADICACION = @noRad AND NIT = @nit", conn)
                 cmdUpd.Parameters.AddWithValue("@estado", estadoCarga)
                 cmdUpd.Parameters.AddWithValue("@noRad", noRadicacion)
                 cmdUpd.Parameters.AddWithValue("@nit", nit)
                 cmdUpd.ExecuteNonQuery()
             End Using
 
-            LogInfo($"Estado actualizado a: {estadoCarga} para Rad: {noRadicacion}")
-
         Catch ex As Exception
-            LogError($"Error actualizando estado para {noRadicacion}", ex)
             RegistrarLog($"Error actualizando estado: {ex.Message}", "ERROR", Session("usuario"), "ActualizarEstado", noRadicacion)
         End Try
     End Sub
 
     Private Sub SubirArchivoAzure(contenido As Stream, rutaBlob As String)
-        Dim tamaño = contenido.Length
-        LogInfo($"Subiendo a Azure: {rutaBlob} - Tamaño: {tamaño} bytes")
-
         Try
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
-            shareClient.CreateIfNotExists()
-
             Dim partes = rutaBlob.Split("/"c)
             Dim dirActual = shareClient.GetRootDirectoryClient()
 
-            ' Crear estructura de directorios
             For i = 0 To partes.Length - 2
                 dirActual = dirActual.GetSubdirectoryClient(partes(i))
-                dirActual.CreateIfNotExists()
-                LogInfo($"Directorio creado/verificado: {partes(i)}")
+                Dim rutaActual = String.Join("/", partes.Take(i + 1))
+                If _directoriosCreados.TryAdd(rutaActual, True) Then
+                    dirActual.CreateIfNotExists()
+                End If
             Next
 
             contenido.Position = 0
             Dim datos(CInt(contenido.Length) - 1) As Byte
             contenido.Read(datos, 0, datos.Length)
-
             Dim fileClient = dirActual.GetFileClient(partes(partes.Length - 1))
             fileClient.Create(datos.Length)
-
             Using ms As New MemoryStream(datos)
-                Dim httpRange As New HttpRange(0, datos.Length)
-                fileClient.UploadRange(httpRange, ms)
+                fileClient.UploadRange(New HttpRange(0, datos.Length), ms)
             End Using
-
-            LogAzure("SUBIR", rutaBlob, tamaño, "Ok")
-
         Catch ex As Exception
-            LogAzure("SUBIR", rutaBlob, tamaño, $"ERROR: {ex.Message}")
             RegistrarLog($"Error subiendo a Azure: {rutaBlob} - {ex.Message}", "ERROR", Session("usuario"), "SubirAzure", rutaBlob)
         End Try
     End Sub
@@ -1323,13 +1279,17 @@ Public Class ProcesoDriveFundacion
     Private Sub LogInfo(mensaje As String, Optional identificador As String = "")
         Dim msg = $"[INFO] {DateTime.Now:yyyy-MM-dd HH:mm:ss} - {mensaje}"
         Console.WriteLine(msg)
-        RegistrarLog(mensaje, "INFO", Session("usuario"), "PROCESO", identificador)
+        If LOG_DETALLADO Then
+            RegistrarLog(mensaje, "INFO", Session("usuario"), "PROCESO", identificador)
+        End If
     End Sub
 
     Private Sub LogWarning(mensaje As String, Optional identificador As String = "")
         Dim msg = $"[WARNING] {DateTime.Now:yyyy-MM-dd HH:mm:ss} - {mensaje}"
         Console.WriteLine(msg)
-        RegistrarLog(mensaje, "WARNING", Session("usuario"), "PROCESO", identificador)
+        If LOG_DETALLADO Then
+            RegistrarLog(mensaje, "INFO", Session("usuario"), "PROCESO", identificador)
+        End If
     End Sub
 
     Private Sub LogError(mensaje As String, Optional ex As Exception = Nothing, Optional identificador As String = "")
@@ -1344,13 +1304,16 @@ Public Class ProcesoDriveFundacion
     Private Sub LogProceso(mensaje As String, Optional identificador As String = "")
         Dim msg = $"[PROCESO] {DateTime.Now:yyyy-MM-dd HH:mm:ss} - {mensaje}"
         Console.WriteLine(msg)
+        ' Siempre guardar PROCESO (son pocos y son importantes)
         RegistrarLog(mensaje, "PROCESO", Session("usuario"), "PROCESO", identificador)
     End Sub
 
     Private Sub LogArchivo(tipo As String, nombre As String, asunto As String, Optional accion As String = "")
         Dim msg = $"[ARCHIVO] {tipo} - {nombre} | Asunto: {asunto} | Acción: {accion}"
         Console.WriteLine(msg)
-        RegistrarLog($"{tipo}|{nombre}|{asunto}|{accion}", "ARCHIVO", Session("usuario"), "ARCHIVO", nombre)
+        If LOG_DETALLADO Then  ' ← AGREGAR ESTO — puede haber cientos de PDFs en el ZIP
+            RegistrarLog($"{tipo}|{nombre}|{asunto}|{accion}", "ARCHIVO", Session("usuario"), "ARCHIVO", nombre)
+        End If
     End Sub
 
     Private Sub LogBD(accion As String, tabla As String, noRadicacion As String, cedula As String, resultado As String)
@@ -1483,28 +1446,46 @@ Public Class ProcesoDriveFundacion
             Return True ' No se pudo abrir, probablemente tiene contraseña
         End Try
     End Function
-
     Private Function QuitarContrasenaPdf(pdfBytes As Byte(), contrasena As String) As Byte()
+        ' Método 1: PdfSharp con contraseña (no depende de iText)
         Try
             Using msInput As New MemoryStream(pdfBytes)
-                Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
-                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(contrasena))
-
-                Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
-                    Using msOutput As New MemoryStream()
-                        Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
-                            pdfWriter.SetCloseStream(False)
-                            Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
-                            End Using
-                        End Using
-                        Return msOutput.ToArray()
-                    End Using
+                Dim inputDoc = PdfSharp.Pdf.IO.PdfReader.Open(
+                msInput, contrasena, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
+                Using msOutput As New MemoryStream()
+                    Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
+                    For i = 0 To inputDoc.PageCount - 1
+                        outputDoc.AddPage(inputDoc.Pages(i))
+                    Next
+                    outputDoc.Save(msOutput, False)
+                    Return msOutput.ToArray()
                 End Using
             End Using
         Catch ex As Exception
-            RegistrarLog($"Error quitando contraseña: {ex.Message}", "ERROR", Session("usuario"), "QuitarContrasena", "")
-            Return pdfBytes
+            RegistrarLog($"PdfSharp falló en QuitarContrasenaPdf: {ex.Message}",
+                     "WARNING", Session("usuario"), "QuitarContrasena", "")
         End Try
+
+        ' Método 2: Contraseña vacía como último recurso
+        Try
+            Using msInput As New MemoryStream(pdfBytes)
+                Dim inputDoc = PdfSharp.Pdf.IO.PdfReader.Open(
+                msInput, "", PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
+                Using msOutput As New MemoryStream()
+                    Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
+                    For i = 0 To inputDoc.PageCount - 1
+                        outputDoc.AddPage(inputDoc.Pages(i))
+                    Next
+                    outputDoc.Save(msOutput, False)
+                    Return msOutput.ToArray()
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistrarLog($"PdfSharp contraseña vacía falló: {ex.Message}",
+                     "WARNING", Session("usuario"), "QuitarContrasena", "")
+        End Try
+
+        Throw New Exception($"No se pudo quitar la contraseña del PDF")
     End Function
 
     Private Function ExtraerCedulasDesdePdf(pdfStream As Stream, nombreArchivo As String) As List(Of String)
@@ -2687,6 +2668,69 @@ Public Class ProcesoDriveFundacion
             MostrarError("Error al actualizar: " & ex.Message)
         End Try
     End Sub
+    Private Function CargarIbcDesdeAzure() As Dictionary(Of String, Integer)
+        Dim resultado As New Dictionary(Of String, Integer)()
+        Try
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+            Dim dirClient = shareClient.GetDirectoryClient("PROCESOS_RADICACION/IBC FUNDACION")
+            Dim nombreArchivo As String = Nothing
+            For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
+                If Not item.IsDirectory AndAlso item.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) Then
+                    nombreArchivo = item.Name
+                    Exit For
+                End If
+            Next
+            If String.IsNullOrEmpty(nombreArchivo) Then Return resultado
+            Dim ms As New MemoryStream()
+            Using stream As Stream = dirClient.GetFileClient(nombreArchivo).Download().Value.Content
+                stream.CopyTo(ms)
+            End Using
+            ms.Position = 0
+            OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("Ffincap")
+            Using package As New OfficeOpenXml.ExcelPackage(ms)
+                Dim ws = package.Workbook.Worksheets(1)
+                Dim rowCount As Integer = If(ws.Dimension IsNot Nothing, ws.Dimension.End.Row, 0)
+                For row As Integer = 1 To rowCount
+                    Dim ced = LimpiarNumero(If(ws.Cells(row, 1).Text, ""))
+                    Dim ibcStr = LimpiarNumero(If(ws.Cells(row, 2).Text, ""))
+                    If Not String.IsNullOrEmpty(ced) AndAlso Not String.IsNullOrEmpty(ibcStr) Then
+                        Dim ibcVal As Integer = 0
+                        If Integer.TryParse(ibcStr, ibcVal) Then resultado(ced) = ibcVal
+                    End If
+                Next
+            End Using
+        Catch ex As Exception
+            LogError("Error cargando IBC desde Azure", ex)
+        End Try
+        Return resultado
+    End Function
+
+    Private Function CalcularValorIbc(cedula As String, causa As String, dias As String,
+                                   ibcDatos As Dictionary(Of String, Integer)) As String
+        Dim porcentaje As Double = 0.6667
+        Dim numeroIbc As Integer = 0
+        If Not ibcDatos.TryGetValue(cedula, numeroIbc) Then Return "0"
+        Dim numeroDias As Integer = 0
+        If Not Integer.TryParse(dias, numeroDias) Then Return "0"
+        Dim numeroValor As Double = 0
+        Select Case causa.ToUpper()
+            Case "ENFERMEDAD GENERAL", "ACCIDENTE DE TRANSITO"
+                If numeroDias > 2 Then
+                    numeroValor = (numeroDias - 2) * numeroIbc * If(numeroIbc <= 48719, 1.0, porcentaje)
+                End If
+            Case "PRORROGA", "PRGA.ACCIDENTE TRANSITO",
+             "CASO MÉDICO-INCAPACIDAD MAYOR 180 DIAS", "CASO MEDICO-INCAPACIDAD MAYOR 180 DIAS"
+                numeroValor = numeroDias * numeroIbc * If(numeroIbc <= 48719, 1.0, porcentaje)
+            Case "LICENCIA DE MATERNIDAD"
+                numeroValor = numeroDias * numeroIbc
+            Case "LICENCIA DE PATERNIDAD"
+                numeroValor = Math.Min(numeroDias, 14) * numeroIbc
+            Case "ACCIDENTE DE TRABAJO", "PRGA.ACCIDENTE DE TRABAJO",
+             "ENFERMEDAD PROFESIONAL", "PRGA.ENF.PROFESIONAL"
+                numeroValor = numeroDias * numeroIbc
+        End Select
+        Return If(numeroValor > 0, Math.Round(numeroValor).ToString(), "0")
+    End Function
 
     ' --- Funciones de mensajes ---
     Private Sub reportarError(ByVal pi_sError As String)

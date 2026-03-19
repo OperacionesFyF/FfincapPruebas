@@ -1,4 +1,4 @@
-﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ProcesoDriveFundacion.aspx.vb" Inherits="Ffincap.ProcesoDriveFundacion" %>
+﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ProcesoDriveFundacion.aspx.vb" Inherits="Ffincap.ProcesoDriveFundacion" Async="true" %> 
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
