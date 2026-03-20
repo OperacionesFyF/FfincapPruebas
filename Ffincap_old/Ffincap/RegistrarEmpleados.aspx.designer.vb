@@ -671,6 +671,15 @@ Partial Public Class RegistrarEmpleados
     Protected WithEvents hdfEmpleado As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
+    '''Control hdfCargaIncap.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfCargaIncap As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
     '''Control imgError.
     '''</summary>
     '''<remarks>

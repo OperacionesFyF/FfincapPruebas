@@ -17,7 +17,6 @@ Public Class ListadoPrevalicacionPago
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As EventArgs) Handles Me.Load
         If Not IsPostBack Then
-            CargarEstados()
             CargarEPS()
             CargarOrigen()
             cargarListado()
@@ -40,19 +39,7 @@ Public Class ListadoPrevalicacionPago
             reportarError(ex.Message)
         End Try
     End Sub
-    Private Sub CargarEstados()
-        Using con As New SqlConnection(connectionString)
-            Dim sql As String = "SELECT ESTADO_INCAPACIDAD, DESCIPCION_ESTADO_INCAPACIDAD FROM ESTADOS_INCAPACIDAD WHERE ESTADO_INCAPACIDAD IN ('14')"
-            Dim cmd As New SqlCommand(sql, con)
-            con.Open()
-            Dim reader As SqlDataReader = cmd.ExecuteReader()
-            ddlEstados.DataSource = reader
-            ddlEstados.DataTextField = "DESCIPCION_ESTADO_INCAPACIDAD"
-            ddlEstados.DataValueField = "ESTADO_INCAPACIDAD"
-            ddlEstados.DataBind()
-        End Using
-        ddlEstados.Items.Insert(0, New ListItem("Estado", ""))
-    End Sub
+
     Private Sub CargarEPS()
         Using con As New SqlConnection(connectionString)
             Dim sql As String = "SELECT NOMBRE_EPS FROM EPSS"
@@ -100,6 +87,7 @@ Public Class ListadoPrevalicacionPago
             parametros.Add(New SqlParameter("@CODEMP", Session("empresa")))
             parametros.Add(New SqlParameter("@SoloListado", 1))
             ds = cls.EjecutarSPConResultado("SP_ListadoPrevalidacionPagos", parametros)
+            ActualizarBanner(ds)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen radicaciones de esta empresa")
             End If
@@ -107,6 +95,149 @@ Public Class ListadoPrevalicacionPago
             grdConfi.DataBind()
         Catch ex As Exception
             reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub btnExcel_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnExcel.Click
+        Try
+            ExportarExcel()
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Private Sub ExportarExcel()
+        Try
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@CODEMP", Session("empresa")))
+            parametros.Add(New SqlParameter("@SoloListado", 0))
+
+            If Me.txtBusNumRad.Text.Trim() <> "" Then
+                parametros.Add(New SqlParameter("@NumeroRadicacion", Me.txtBusNumRad.Text.Trim()))
+            Else
+                parametros.Add(New SqlParameter("@NumeroRadicacion", DBNull.Value))
+            End If
+
+            If Me.txtBusNumIdent.Text.Trim() <> "" Then
+                parametros.Add(New SqlParameter("@NumeroIdentificacion", Me.txtBusNumIdent.Text.Trim()))
+            Else
+                parametros.Add(New SqlParameter("@NumeroIdentificacion", DBNull.Value))
+            End If
+
+            If Me.txtBusFecIni.Text.Trim() <> "" Then
+                parametros.Add(New SqlParameter("@FechaInicioIncapacidad", Convert.ToDateTime(Me.txtBusFecIni.Text.Trim())))
+            Else
+                parametros.Add(New SqlParameter("@FechaInicioIncapacidad", DBNull.Value))
+            End If
+
+            If Me.txtBusFecFF.Text.Trim() <> "" Then
+                parametros.Add(New SqlParameter("@FechaRecepcion", Convert.ToDateTime(Me.txtBusFecFF.Text.Trim())))
+            Else
+                parametros.Add(New SqlParameter("@FechaRecepcion", DBNull.Value))
+            End If
+
+            If Me.txtComprobante.Text.Trim() <> "" Then
+                parametros.Add(New SqlParameter("@Numcompag", Me.txtComprobante.Text.Trim()))
+            Else
+                parametros.Add(New SqlParameter("@Numcompag", DBNull.Value))
+            End If
+
+            If ddlEPS.SelectedValue <> "" Then
+                parametros.Add(New SqlParameter("@NombreEPS", ddlEPS.SelectedValue))
+            Else
+                parametros.Add(New SqlParameter("@NombreEPS", DBNull.Value))
+            End If
+
+            If ddlOrigen.SelectedValue <> "" Then
+                parametros.Add(New SqlParameter("@OrigenEnfermedad", Convert.ToInt32(ddlOrigen.SelectedValue)))
+            Else
+                parametros.Add(New SqlParameter("@OrigenEnfermedad", DBNull.Value))
+            End If
+
+            If Me.txtFecPago.Text.Trim() <> "" Then
+                parametros.Add(New SqlParameter("@FechaPago", Convert.ToDateTime(Me.txtFecPago.Text.Trim())))
+            Else
+                parametros.Add(New SqlParameter("@FechaPago", DBNull.Value))
+            End If
+
+            If ddlTieneTesoreria.SelectedValue <> "" Then
+                parametros.Add(New SqlParameter("@TieneTesoreria", ddlTieneTesoreria.SelectedValue))
+            Else
+                parametros.Add(New SqlParameter("@TieneTesoreria", DBNull.Value))
+            End If
+
+            Dim dsExcel As DataSet = cls.EjecutarSPConResultado("SP_ListadoPrevalidacionPagos", parametros)
+
+            If dsExcel.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No hay datos para exportar.")
+                Return
+            End If
+
+            Dim columnasVisibles As New List(Of String) From {
+            "NO_RADICACION", "NIT", "NUMERO_IDENTIFICACION", "DIAGNOSTICO",
+            "DESCRIPCION_ORIGEN_ENFERMEDAD", "NOMBRE_ENTIDAD",
+            "FECHA_INICIO_INCAPACIDAD", "FECHA_FIN_INCAPACIDAD",
+            "DIAS_INCAPACIDAD", "NUMDIAREC", "NUMCOMPAG",
+            "FECINCEPS", "ESTADO_INCAPACIDAD", "VALINC",
+            "TOTALPAGO", "TOTAL_ARL", "FECPAG"
+        }
+
+            Dim encabezados As New List(Of String) From {
+            "Numero radicacion", "Nit", "Identificacion", "Diagnóstico",
+            "Origen", "Entidad",
+            "Fecha inicio", "Fecha fin",
+            "Dias", "Dias Rec", "Comprobante",
+            "Fecha Radicacion", "Estado incapacidad", "Valor incapacidad",
+            "Valor Pagado EPS", "Valor Pagado ARL", "Fecha Pago"
+        }
+
+            Dim sb As New System.Text.StringBuilder()
+
+            ' Encabezados CSV
+            sb.AppendLine(String.Join(";", encabezados))
+
+            ' Filas de datos
+            For Each fila As DataRow In dsExcel.Tables(0).Rows
+                Dim celdas As New List(Of String)
+                For i As Integer = 0 To columnasVisibles.Count - 1
+                    Dim col As String = columnasVisibles(i)
+                    Dim valor As String = ""
+                    If dsExcel.Tables(0).Columns.Contains(col) Then
+                        If Not IsDBNull(fila(col)) Then
+                            If TypeOf fila(col) Is Date Then
+                                valor = Convert.ToDateTime(fila(col)).ToString("dd/MM/yyyy")
+                            Else
+                                ' Escapar comillas dobles y envolver en comillas para evitar problemas con el separador
+                                valor = fila(col).ToString().Replace("""", """""")
+                                If valor.Contains(";") OrElse valor.Contains("""") OrElse valor.Contains(vbCrLf) Then
+                                    valor = """" & valor & """"
+                                End If
+                            End If
+                        End If
+                    End If
+                    celdas.Add(valor)
+                Next
+                sb.AppendLine(String.Join(";", celdas))
+            Next
+            ' Escribir con BOM UTF-8 para que Excel reconozca tildes y ñ correctamente
+            Dim encoding As New System.Text.UTF8Encoding(True)
+            Dim bytes As Byte() = encoding.GetBytes(sb.ToString())
+
+            Response.Clear()
+            Response.ClearHeaders()
+            Response.ClearContent()
+            Response.Buffer = True
+            Response.ContentType = "text/csv"
+            Response.Charset = ""
+            Response.AddHeader("Content-Disposition", "attachment; filename=PrevalidacionPagos_" & Format(Now, "yyyyMMdd_HHmmss") & ".csv")
+            Response.AddHeader("Content-Length", bytes.Length.ToString())
+            Response.BinaryWrite(bytes)
+            Response.Flush()
+            Response.End()
+
+            HttpContext.Current.ApplicationInstance.CompleteRequest()
+
+        Catch ex As Exception
+            reportarError("Error al exportar: " & ex.Message)
         End Try
     End Sub
     Private Sub cargarBusqueda()
@@ -134,10 +265,10 @@ Public Class ListadoPrevalicacionPago
             Else
                 parametros.Add(New SqlParameter("@FechaRecepcion", DBNull.Value))
             End If
-            If ddlEstados.SelectedValue <> "" Then
-                parametros.Add(New SqlParameter("@EstadoIncapacidad", Convert.ToInt32(ddlEstados.SelectedValue)))
+            If Me.txtComprobante.Text.Trim() <> "" Then
+                parametros.Add(New SqlParameter("@Numcompag", Me.txtComprobante.Text.Trim()))
             Else
-                parametros.Add(New SqlParameter("@EstadoIncapacidad", DBNull.Value))
+                parametros.Add(New SqlParameter("@Numcompag", DBNull.Value))
             End If
             If ddlEPS.SelectedValue <> "" Then
                 parametros.Add(New SqlParameter("@NombreEPS", ddlEPS.SelectedValue))
@@ -154,7 +285,13 @@ Public Class ListadoPrevalicacionPago
             Else
                 parametros.Add(New SqlParameter("@FechaPago", DBNull.Value))
             End If
+            If ddlTieneTesoreria.SelectedValue <> "" Then
+                parametros.Add(New SqlParameter("@TieneTesoreria", ddlTieneTesoreria.SelectedValue))
+            Else
+                parametros.Add(New SqlParameter("@TieneTesoreria", DBNull.Value))
+            End If
             ds = cls.EjecutarSPConResultado("SP_ListadoPrevalidacionPagos", parametros)
+            ActualizarBanner(ds)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
             End If
@@ -169,8 +306,8 @@ Public Class ListadoPrevalicacionPago
             txtBusNumRad.Text = String.Empty
             txtBusNumIdent.Text = String.Empty
             txtBusFecIni.Text = String.Empty
-            txtBusFecFF.Text = String.Empty
-            If ddlEstados.Items.Count > 0 Then ddlEstados.SelectedIndex = 0
+            txtComprobante.Text = String.Empty
+            If ddlTieneTesoreria.Items.Count > 0 Then ddlTieneTesoreria.SelectedIndex = 0
             If ddlEPS.Items.Count > 0 Then ddlEPS.SelectedIndex = 0
             If ddlOrigen.Items.Count > 0 Then ddlOrigen.SelectedIndex = 0
             cargarListado()
@@ -250,6 +387,36 @@ Public Class ListadoPrevalicacionPago
             reportarError("Error al descargar archivo: " & ex.Message)
         End Try
     End Sub
+    Private Sub ActualizarBanner(ds As DataSet)
+        Try
+            If ds.Tables.Count > 1 AndAlso ds.Tables(1).Rows.Count > 0 Then
+                Dim fila As DataRow = ds.Tables(1).Rows(0)
+
+                ' Conteos
+                lblContPendiente.Text = If(IsDBNull(fila("TotalPendiente")), "0", fila("TotalPendiente").ToString())
+                lblContPagado.Text = If(IsDBNull(fila("TotalPagadoValidado")), "0", fila("TotalPagadoValidado").ToString())
+                lblContTotal.Text = If(IsDBNull(fila("TotalRegistros")), "0", fila("TotalRegistros").ToString())
+
+                ' Valores formateados como moneda
+                Dim valPendiente As Decimal = If(IsDBNull(fila("ValorPendiente")), 0D, Convert.ToDecimal(fila("ValorPendiente")))
+                Dim valPagado As Decimal = If(IsDBNull(fila("ValorPagadoValidado")), 0D, Convert.ToDecimal(fila("ValorPagadoValidado")))
+                Dim valTotal As Decimal = If(IsDBNull(fila("ValorTotal")), 0D, Convert.ToDecimal(fila("ValorTotal")))
+
+                lblValorPendiente.Text = "$ " & valPendiente.ToString("N0")
+                lblValorPagado.Text = "$ " & valPagado.ToString("N0")
+                lblValorTotal.Text = "$ " & valTotal.ToString("N0")
+            Else
+                lblContPendiente.Text = "0"
+                lblContPagado.Text = "0"
+                lblContTotal.Text = "0"
+                lblValorPendiente.Text = "$ 0"
+                lblValorPagado.Text = "$ 0"
+                lblValorTotal.Text = "$ 0"
+            End If
+        Catch ex As Exception
+        End Try
+    End Sub
+
 #End Region
 #Region "Procesamiento OK"
 

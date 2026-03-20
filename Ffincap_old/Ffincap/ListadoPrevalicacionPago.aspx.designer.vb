@@ -86,22 +86,22 @@ Partial Public Class ListadoPrevalicacionPago
     Protected WithEvents txtBusFecFF As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblEstados.
+    '''Control lblComprobante.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents lblEstados As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblComprobante As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control ddlEstados.
+    '''Control txtComprobante.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents ddlEstados As Global.System.Web.UI.WebControls.DropDownList
+    Protected WithEvents txtComprobante As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
     '''Control lblEPS.
@@ -158,6 +158,24 @@ Partial Public Class ListadoPrevalicacionPago
     Protected WithEvents txtFecPago As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblTieneTesoreria.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblTieneTesoreria As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlTieneTesoreria.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlTieneTesoreria As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control btnBusqueda.
     '''</summary>
     '''<remarks>
@@ -176,6 +194,60 @@ Partial Public Class ListadoPrevalicacionPago
     Protected WithEvents btnLimpiar As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Control lblContPendiente.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblContPendiente As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblValorPendiente.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblValorPendiente As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblContPagado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblContPagado As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblValorPagado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblValorPagado As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblContTotal.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblContTotal As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblValorTotal.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblValorTotal As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
     '''Control grdConfi.
     '''</summary>
     '''<remarks>
@@ -183,6 +255,15 @@ Partial Public Class ListadoPrevalicacionPago
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents grdConfi As Global.System.Web.UI.WebControls.GridView
+
+    '''<summary>
+    '''Control btnExcel.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnExcel As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
     '''Control imgError.

@@ -134,7 +134,13 @@
 
     Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
         Try
-            Response.Redirect("~/ListadoCargaIncapacidad.aspx", False)
+            Dim origen As String = If(Session("origen") IsNot Nothing, Session("origen").ToString(), "")
+            Session.Remove("origen")
+            If origen = "ProcesoDriveFundacion" Then
+                Response.Redirect("~/ProcesoDriveFundacion.aspx?desde=RegistrarEmpleados", False)
+            Else
+                Response.Redirect("~/ListadoCargaIncapacidad.aspx", False)
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -142,11 +148,8 @@
 
     Protected Sub ddlOriEnfermedad_IndexChanged(sender As Object, e As EventArgs)
         Try
-            ' Siempre cargar el origen, solo cambia el orden
             Dim ordenOrigen = If(ddlOriEnfermedad.SelectedValue = "Comun", "ASC", "DESC")
             CargarCombo(ddlOriEnfermedad, $"SELECT DESCRIPCION_ORIGEN_ENFERMEDAD FROM {database}..ORIGEN_ENFERMEDADES ORDER BY ORIGEN_ENFERMEDAD {ordenOrigen}", "DESCRIPCION_ORIGEN_ENFERMEDAD")
-
-            ' Según origen, cargar los combos restantes
             If ddlOriEnfermedad.SelectedValue = "Comun" Then
                 CargarCombo(ddlTipoContin, $"SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA IN ('1','4','5','6')", "DESCRIPCION_TIPO_CONTINGENCIA")
                 CargarCombo(ddlTramite, $"SELECT DESCRIPCION_TRAMITE FROM {database}..TRAMITES WHERE TRAMITE = '1'", "DESCRIPCION_TRAMITE")
@@ -154,8 +157,6 @@
                 CargarCombo(ddlTipoContin, $"SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA IN ('2','3')", "DESCRIPCION_TIPO_CONTINGENCIA")
                 CargarCombo(ddlTramite, $"SELECT DESCRIPCION_TRAMITE FROM {database}..TRAMITES WHERE TRAMITE = '1'", "DESCRIPCION_TRAMITE")
             End If
-
-            ' Siempre se carga tipo de atención
             CargarCombo(ddlTipoAte, $"SELECT DESCRIPCION_TIPO_ATENCION FROM {database}..TIPOS_ATENCION", "DESCRIPCION_TIPO_ATENCION")
         Catch ex As Exception
             reportarError(ex.Message)

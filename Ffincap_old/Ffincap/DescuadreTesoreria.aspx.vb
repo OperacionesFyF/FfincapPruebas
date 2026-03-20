@@ -36,20 +36,26 @@ Public Class DescuadreTesoreria
     Private Sub cargarListadoConTabs()
         Try
             Dim NIT As String
-
             Dim sqlNit As String = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sqlNit)
             NIT = ds.Tables(0).Rows(0).Item("NIT").ToString()
 
             Dim sql As String = "SELECT R.NO_RADICACION, R.NUMERO_IDENTIFICACION, E.APELLIDOS_NOMBRES, " &
-                    "R.FECHA_INICIO_INCAPACIDAD, R.FECHA_FIN_INCAPACIDAD, R.DIAS_INCAPACIDAD, " &
-                    "H.VALAPR, H.FECPAG, H.OBSERV, H.NUMCOMPAG " &
-                    "FROM " & database & "..HISPAGOS H " &
-                    "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
-                    "LEFT JOIN " & database & "..EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION " &
-                    "WHERE R.ESTADO_INCAPACIDAD = '14' " &
-                    "AND R.NIT = '" & NIT & "' " &
-                    "ORDER BY H.NUMCOMPAG, R.FECHA_INICIO_INCAPACIDAD DESC"
+                "R.FECHA_INICIO_INCAPACIDAD, R.FECHA_FIN_INCAPACIDAD, R.DIAS_INCAPACIDAD, " &
+                "H.VALAPR, H.FECPAG, H.OBSERV, H.NUMCOMPAG " &
+                "FROM " & database & "..HISPAGOS H " &
+                "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+                "LEFT JOIN " & database & "..EMPLEADO E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION " &
+                "WHERE R.ESTADO_INCAPACIDAD = '14' " &
+                "AND R.NIT = '" & NIT & "' " &
+                "AND H.NUMCOMPAG IN ( " &
+                "    SELECT DISTINCT H2.NUMCOMPAG " &
+                "    FROM " & database & "..HISPAGOS H2 " &
+                "    LEFT JOIN " & database & "..RADICACIONES R2 ON H2.NUMRAD = R2.NUMRAD " &
+                "    WHERE R2.NIT = '" & NIT & "' " &
+                "    AND R2.ESTADO_INCAPACIDAD <> '14' " &
+                ") " &
+                "ORDER BY H.NUMCOMPAG, R.FECHA_INICIO_INCAPACIDAD DESC"
 
             Dim dsData As DataSet = cls.CrearDS(sql)
 
@@ -61,24 +67,39 @@ Public Class DescuadreTesoreria
                 Return
             End If
 
-
+            ' Total solo de los estados 14 que pertenecen a comprobantes mixtos
             Dim sqlTotal14 As String = "SELECT SUM(TRY_CAST(H.VALAPR AS FLOAT)) AS total_14 " &
-               "FROM " & database & "..HISPAGOS H " &
-               "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
-               "WHERE R.ESTADO_INCAPACIDAD = '14' " &
-               "AND R.NIT = '" & NIT & "' "
+           "FROM " & database & "..HISPAGOS H " &
+           "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+           "WHERE R.ESTADO_INCAPACIDAD = '14' " &
+           "AND R.NIT = '" & NIT & "' " &
+           "AND H.NUMCOMPAG IN ( " &
+           "    SELECT DISTINCT H2.NUMCOMPAG " &
+           "    FROM " & database & "..HISPAGOS H2 " &
+           "    LEFT JOIN " & database & "..RADICACIONES R2 ON H2.NUMRAD = R2.NUMRAD " &
+           "    WHERE R2.NIT = '" & NIT & "' " &
+           "    AND R2.ESTADO_INCAPACIDAD <> '14' " &
+           ") "
 
+            ' Total de todos los registros de esos comprobantes mixtos (todos los estados)
             Dim sqlTotalOtros As String = "SELECT SUM(TRY_CAST(H.VALAPR AS FLOAT)) AS total_otros " &
-              "FROM " & database & "..HISPAGOS H " &
-              "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
-              "WHERE R.NIT = '" & NIT & "' " &
-              "AND H.NUMCOMPAG IN ( " &
-                  "SELECT DISTINCT H2.NUMCOMPAG " &
-                  "FROM " & database & "..HISPAGOS H2 " &
-                  "LEFT JOIN " & database & "..RADICACIONES R2 ON H2.NUMRAD = R2.NUMRAD " &
-                  "WHERE R2.ESTADO_INCAPACIDAD = '14' " &
-                  "AND R2.NIT = '" & NIT & "' " &
-              ") "
+          "FROM " & database & "..HISPAGOS H " &
+          "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+          "WHERE R.NIT = '" & NIT & "' " &
+          "AND H.NUMCOMPAG IN ( " &
+          "    SELECT DISTINCT H2.NUMCOMPAG " &
+          "    FROM " & database & "..HISPAGOS H2 " &
+          "    LEFT JOIN " & database & "..RADICACIONES R2 ON H2.NUMRAD = R2.NUMRAD " &
+          "    WHERE R2.ESTADO_INCAPACIDAD = '14' " &
+          "    AND R2.NIT = '" & NIT & "' " &
+          "    AND EXISTS ( " &
+          "        SELECT 1 FROM " & database & "..HISPAGOS H3 " &
+          "        LEFT JOIN " & database & "..RADICACIONES R3 ON H3.NUMRAD = R3.NUMRAD " &
+          "        WHERE H3.NUMCOMPAG = H2.NUMCOMPAG " &
+          "        AND R3.NIT = '" & NIT & "' " &
+          "        AND R3.ESTADO_INCAPACIDAD <> '14' " &
+          "    ) " &
+          ") "
 
             Dim dtTotal14 As DataTable = cls.CargarDT(sqlTotal14)
             Dim dtTotalOtros As DataTable = cls.CargarDT(sqlTotalOtros)

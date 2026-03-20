@@ -39,11 +39,13 @@ Public Class GestorEmpresas
 
                 If idPerfil = 4 Then
                     ' Perfil 4: solo ve su propia empresa
-                    sql = "SELECT UPPER(EMPRESA) AS EMPRESA, NIT FROM EMPRESAS WHERE NIT = @empresa ORDER BY EMPRESA"
+                    sql = "SELECT UPPER(EMPRESA) AS EMPRESA, NIT FROM EMPRESAS WHERE codemp = @empresa ORDER BY EMPRESA"
                     cmd.Parameters.AddWithValue("@empresa", idEmpresa)
 
                 ElseIf idPerfil = 4 AndAlso idEmpresa = 2 Then
-                    sql = "SELECT UPPER(EMPRESA) AS EMPRESA, NIT FROM EMPRESAS WHERE NIT IN ('3','5','8','7','10','11','28','12','13','18','24','19','20','21','22','23','99','1','35','31') ORDER BY EMPRESA"
+                    sql = "SELECT UPPER(EMPRESA) AS EMPRESA, NIT FROM EMPRESAS WHERE codemp IN ('3','5','8','7','10','11','28','12','13','18','24','19','20','21','22','23','99','1','35','31') ORDER BY EMPRESA"
+                ElseIf idEmpresa = 2 Then
+                    sql = "SELECT UPPER(EMPRESA) AS EMPRESA, NIT FROM EMPRESAS WHERE codemp IN ('3','5','8','7','10','11','28','12','13','18','24','19','20','21','22','23','99','1','35','31') ORDER BY EMPRESA"
 
                 Else
                     sql = "SELECT UPPER(EMPRESA) AS EMPRESA, NIT FROM EMPRESAS ORDER BY EMPRESA"
@@ -94,6 +96,10 @@ Public Class GestorEmpresas
             ElseIf nitsFundacion.Contains(nitSeleccionado) Then
                 ' Fundación
                 Response.Redirect("ProcesoDriveFundacion.aspx")
+
+            ElseIf nitSeleccionado = "860015536" Then
+                ' HUSI
+                Response.Redirect("GestionarFormWeb.aspx")
 
             Else
                 reportarAdvertencia("La empresa seleccionada no tiene un proceso asignado.")

@@ -361,6 +361,7 @@
             <tr>
                 <td>
                     <asp:HiddenField ID="hdfEmpleado" runat="server" Value="0" />
+                    <asp:HiddenField ID="hdfCargaIncap" runat="server" Value="" />
                 </td>
             </tr>
             <tr>

@@ -18,6 +18,8 @@
                 btnRegresarTres.Visible = True
             ElseIf cargaIncap = "DesdeGestor" Then
                 btnRegresarCuatro.Visible = True
+                btnRegresar.Visible = False
+                btnRegresarDos.Visible = False
             ElseIf Not String.IsNullOrEmpty(hdfEmpleado.Value) Then
                 btnRegresarDos.Visible = True
             Else
@@ -26,6 +28,7 @@
 
 
             If Not IsPostBack Then
+                hdfCargaIncap.Value = Request.QueryString("cargaIncap")
                 If Request.UrlReferrer IsNot Nothing Then
                     Session("paginaAnteriorEmpleado") = Request.UrlReferrer.ToString()
                 End If
@@ -136,7 +139,7 @@
             Dim fechaActualFinDate As Date = fechaActualDate.AddDays(1080)
             Dim fechaActual As String = fechaActualDate.ToString("yyyy-MM-dd")
 
-            If nuevoRegistro OrElse Request.QueryString("cargaIncap") = "DesdeCarga" OrElse Request.QueryString("cargaIncap") = "DesdeGestor" OrElse Request.QueryString("regIncapInterac") = "si" Then
+            If nuevoRegistro OrElse hdfCargaIncap.Value = "DesdeCarga" OrElse hdfCargaIncap.Value = "DesdeGestor" OrElse Request.QueryString("regIncapInterac") = "si" Then
                 If Not ValidarCampos() Then
                     reportarAdvertencia("Todos los campos deben estar completos.")
                     Exit Sub
@@ -163,14 +166,15 @@
                 cls.Ejecutar($"INSERT INTO {database}..HISTORICO_EPSS (NUM_IDENTIFICACION_EMPLEADO, CODEPS, FECHA_INICIAL, FECHA_FINAL, ESTADO) VALUES ('{txtNumIdentificacion.Text}', '{eps}', '{fechaActual}', '{fechaActualFinDate:yyyy-MM-dd}', '1')")
                 ocultarProcesamientoOk()
                 reportarExito("Se registró correctamente")
-                If Request.QueryString("regIncapInterac") = "si" Then
-                    btnRegresar.Visible = True
-                ElseIf Not String.IsNullOrEmpty(hdfEmpleado.Value) Then
-                    btnRegresarDos.Visible = True
-                ElseIf Request.QueryString("cargaIncap") = "DesdeCarga" Then
-                    btnRegresarTres.Visible = True
-                ElseIf Request.QueryString("cargaIncap") = "DesdeGestor" Then
+
+                If hdfCargaIncap.Value = "DesdeGestor" Then
                     btnRegresarCuatro.Visible = True
+                ElseIf hdfCargaIncap.Value = "DesdeCarga" Then
+                    btnRegresarTres.Visible = True
+                ElseIf Request.QueryString("regIncapInterac") = "si" Then
+                    btnRegresar.Visible = True
+                ElseIf Not String.IsNullOrEmpty(hdfEmpleado.Value) AndAlso hdfEmpleado.Value <> "0" Then
+                    btnRegresarDos.Visible = True
                 Else
                     btnNuevoRegistro.Visible = True
                 End If
@@ -229,20 +233,22 @@
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub btnRegresarCuatro_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresarCuatro.Click
         Try
-            If Session("paginaAnteriorEmpleado") IsNot Nothing Then
-                Response.Redirect(Session("paginaAnteriorEmpleado").ToString(), False)
-            Else
-                Response.Redirect("~/Default.aspx", False)
-            End If
+            Response.Redirect("~/ProcesoDriveFundacion.aspx?desde=RegistrarEmpleados", False)
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub btnNuevoRegistro_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnNuevoRegistro.Click
         Try
-            Response.Redirect("~/RegistrarEmpleados.aspx", False)
+            If Request.QueryString("cargaIncap") = "DesdeGestor" Then
+                Response.Redirect("~/ProcesoDriveFundacion.aspx?desde=RegistrarEmpleados", False)
+            Else
+                Response.Redirect("~/RegistrarEmpleados.aspx", False)
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

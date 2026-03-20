@@ -114,6 +114,30 @@ Public Class ProcesoDriveFundacion
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not IsPostBack Then
             OcultarMensajes()
+
+            If Request.QueryString("desde") = "RegistrarEmpleados" Then
+                If Session("fechaDesde") IsNot Nothing Then
+                    txtFecDesde.Text = Session("fechaDesde").ToString()
+                End If
+                If Session("fechaHasta") IsNot Nothing Then
+                    txtFecHasta.Text = Session("fechaHasta").ToString()
+                End If
+
+                Dim fechaIni As Date
+                Dim fechaFin As Date
+                If Date.TryParse(txtFecDesde.Text, fechaIni) Then
+                    If Not Date.TryParse(txtFecHasta.Text, fechaFin) Then
+                        fechaFin = fechaIni
+                    End If
+                    CargarGridFormularios(fechaIni, fechaFin)
+                    btnCargar.Visible = True
+                    btnDescargarExcel.Visible = True
+                    btnAzure.Visible = True
+                    btnDescargarPdfs.Visible = True
+                    imgbttActualizar_Click.Visible = True
+                    btnEliminar.Visible = True
+                End If
+            End If
         End If
     End Sub
 
@@ -705,13 +729,11 @@ Public Class ProcesoDriveFundacion
         End If
         Return ""
     End Function
-
     Private Sub InsertarRegistrosEnBD(registros As List(Of Dictionary(Of String, String)))
         If registros.Count = 0 Then Return
         Try
             Using conn As New SqlConnection(databaseO)
                 conn.Open()
-
                 ' 1. Obtener radicados ya existentes de una sola vez
                 Dim radicadosExistentes As New HashSet(Of String)()
                 Dim rads = String.Join(",", registros.Select(Function(r) "'" & r("NO_RADICACION") & "'"))
@@ -722,11 +744,9 @@ Public Class ProcesoDriveFundacion
                         End While
                     End Using
                 End Using
-
                 ' 2. Filtrar solo los nuevos
                 Dim nuevos = registros.Where(Function(r) Not radicadosExistentes.Contains(r("NO_RADICACION"))).ToList()
                 If nuevos.Count = 0 Then Return
-
                 ' 3. Armar DataTable para bulk
                 Dim dt As New DataTable()
                 dt.Columns.Add("NO_RADICACION") : dt.Columns.Add("NIT") : dt.Columns.Add("NUMERO_IDENTIFICACION")
@@ -753,7 +773,6 @@ Public Class ProcesoDriveFundacion
                     "PENDIENTE", If(reg("USUARIO_CARGA"), "SISTEMA"), Date.Today
                 )
                 Next
-
                 ' 4. Bulk insert
                 Using bulk As New SqlBulkCopy(conn)
                     bulk.DestinationTableName = "RADICACIONES_RESULTADO_CARGA"
@@ -782,11 +801,11 @@ Public Class ProcesoDriveFundacion
                     bulk.ColumnMappings.Add("FECUSUARIOCARGA", "FECUSUARIOCARGA")
                     bulk.WriteToServer(dt)
                 End Using
-
                 For Each reg In nuevos
-                    ActualizarEstadoCarga(reg("NO_RADICACION"), reg("NUMERO_IDENTIFICACION"), reg("NIT"), conn)
+                    Dim fechaRec As Date = DateTime.MinValue
+                    DateTime.TryParse(reg("FECHA_RECEPCION"), fechaRec)
+                    ActualizarEstadoCarga(reg("NO_RADICACION"), reg("NUMERO_IDENTIFICACION"), reg("NIT"), conn, fechaRec)
                 Next
-
             End Using
         Catch ex As Exception
             RegistrarLog($"Error en bulk insert: {ex.Message}", "ERROR", Session("usuario"), "InsertarBD", "")
@@ -870,6 +889,9 @@ Public Class ProcesoDriveFundacion
                 Session("fecIni") = fecIni
                 Session("diasInc") = diasInc
                 Session("diagnos") = diagnos
+                Session("origenPosibleExiste") = "ProcesoDriveFundacion"
+                Session("fechaDesde") = txtFecDesde.Text
+                Session("fechaHasta") = txtFecHasta.Text
                 Response.Redirect("~/RegistrarValPosibleExiste.aspx", False)
             Else
                 reportarAdvertencia($"El registro tiene estado '{estadoCarga}'. Esta acción solo aplica para 'Empleado no existe'.")
@@ -899,6 +921,9 @@ Public Class ProcesoDriveFundacion
             Session("empresa") = codemp
             Session("id") = ID
             Session("noRadicado") = NO_RADICACION
+            Session("origen") = "ProcesoDriveFundacion"
+            Session("fechaDesde") = txtFecDesde.Text
+            Session("fechaHasta") = txtFecHasta.Text
             If estadoCarga = "Dias incorrectos" Then
                 Response.Redirect("~/RegistrarCorrecFechas.aspx", False)
             End If
@@ -923,6 +948,9 @@ Public Class ProcesoDriveFundacion
                 codemp = dt.Rows(0)("CODEMP").ToString().Trim()
             End If
             Session("empresa") = codemp
+            Session("origen") = "ProcesoDriveFundacion"
+            Session("fechaDesde") = txtFecDesde.Text
+            Session("fechaHasta") = txtFecHasta.Text
             If estadoCarga = "Diagnostico no existe" Then
                 Session("numeroRadicado") = NO_RADICACION
                 Response.Redirect("~/RegistrarAjusteDiagnostico.aspx", False)
@@ -1044,11 +1072,11 @@ Public Class ProcesoDriveFundacion
                 If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
                     codemp = dt.Rows(0)("CODEMP").ToString().Trim()
                 End If
-
                 Session("cc") = cc
                 Session("nit") = nit
                 Session("empresa") = codemp
-
+                Session("fechaDesde") = txtFecDesde.Text
+                Session("fechaHasta") = txtFecHasta.Text
                 Response.Redirect("~/RegistrarEmpleados.aspx?cargaIncap=DesdeGestor", False)
             Else
                 reportarAdvertencia($"El registro tiene estado '{estadoCarga}'. Esta acción solo aplica para 'Empleado no existe'.")
@@ -1080,6 +1108,9 @@ Public Class ProcesoDriveFundacion
             Session("estadoCarga") = estadoCarga
             Session("numRadicado") = numRadicado
             Session("numIdent") = cc
+            Session("origen") = "ProcesoDriveFundacion"
+            Session("fechaDesde") = txtFecDesde.Text
+            Session("fechaHasta") = txtFecHasta.Text
             If estadoCarga.ToUpper() = "origenIncon" Or estadoCarga = "contingenciaIncon" Or estadoCarga = "atencionIncon" Or estadoCarga = "tramiteIncon" Then
                 Response.Redirect("~/RegistrarTipoAusencia.aspx", False)
             End If
@@ -1087,10 +1118,8 @@ Public Class ProcesoDriveFundacion
             reportarError(ex.Message)
         End Try
     End Sub
-    ' REEMPLAZAR ActualizarEstadoCarga completo:
-    Private Sub ActualizarEstadoCarga(noRadicacion As String, cedula As String, nit As String, conn As SqlConnection)
+    Private Sub ActualizarEstadoCarga(noRadicacion As String, cedula As String, nit As String, conn As SqlConnection, fechaRecepcion As Date)
         Try
-            ' Una sola consulta que trae todo lo necesario
             Dim sqlTodo As String = "
             SELECT 
                 r.FECHA_INICIO_INCAPACIDAD, r.FECHA_FIN_INCAPACIDAD, r.DIAS_INCAPACIDAD,
@@ -1107,7 +1136,10 @@ Public Class ProcesoDriveFundacion
                 AND rx.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD
             LEFT JOIN RADICACIONES rp ON rp.NIT = r.NIT AND rp.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
                 AND (rp.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD OR rp.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD)
-            WHERE r.NO_RADICACION = @noRad AND r.NIT = @nit AND r.NUMERO_IDENTIFICACION = @cedula"
+            WHERE r.NO_RADICACION = @noRad 
+              AND r.NIT = @nit 
+              AND r.NUMERO_IDENTIFICACION = @cedula
+              AND CONVERT(DATE, r.FECHA_RECEPCION) = @fechaRec"
 
             Dim estadoCarga As String = "Ok"
             Dim fechaInicio As DateTime = DateTime.MinValue
@@ -1122,6 +1154,7 @@ Public Class ProcesoDriveFundacion
                 cmd.Parameters.AddWithValue("@noRad", noRadicacion)
                 cmd.Parameters.AddWithValue("@nit", nit)
                 cmd.Parameters.AddWithValue("@cedula", cedula)
+                cmd.Parameters.AddWithValue("@fechaRec", fechaRecepcion.ToString("yyyy-MM-dd"))
                 Using rdr = cmd.ExecuteReader()
                     If rdr.Read() Then
                         DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicio)
@@ -1155,10 +1188,14 @@ Public Class ProcesoDriveFundacion
                 End Using
             End Using
 
-            Using cmdUpd As New SqlCommand("UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = @estado WHERE NO_RADICACION = @noRad AND NIT = @nit", conn)
+            Using cmdUpd As New SqlCommand(
+            "UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = @estado 
+             WHERE NO_RADICACION = @noRad AND NIT = @nit 
+             AND CONVERT(DATE, FECHA_RECEPCION) = @fechaRec", conn)
                 cmdUpd.Parameters.AddWithValue("@estado", estadoCarga)
                 cmdUpd.Parameters.AddWithValue("@noRad", noRadicacion)
                 cmdUpd.Parameters.AddWithValue("@nit", nit)
+                cmdUpd.Parameters.AddWithValue("@fechaRec", fechaRecepcion.ToString("yyyy-MM-dd"))
                 cmdUpd.ExecuteNonQuery()
             End Using
 
@@ -1166,7 +1203,6 @@ Public Class ProcesoDriveFundacion
             RegistrarLog($"Error actualizando estado: {ex.Message}", "ERROR", Session("usuario"), "ActualizarEstado", noRadicacion)
         End Try
     End Sub
-
     Private Sub SubirArchivoAzure(contenido As Stream, rutaBlob As String)
         Try
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
@@ -1314,22 +1350,36 @@ Public Class ProcesoDriveFundacion
     Private Function CambiarFechaFormatoFundacion(fechaStr As String) As String
         If String.IsNullOrWhiteSpace(fechaStr) OrElse fechaStr = "0" Then Return "1900-01-01"
 
-        Dim formatosPosibles = {"dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy", "dd-MMM-yyyy", "yyyy-MM-dd"}
+        Dim culturaES As New CultureInfo("es-CO")
+        Dim culturaInv As CultureInfo = CultureInfo.InvariantCulture
 
-        For Each formato In formatosPosibles
-            Try
-                Dim fecha = DateTime.ParseExact(fechaStr.Trim(), formato, CultureInfo.InvariantCulture)
+        Dim formatosES = {"dd/MM/yyyy", "d/M/yyyy", "dd/M/yyyy", "d/MM/yyyy",
+                      "dd-MM-yyyy", "d-M-yyyy", "dd/MM/yy", "d/M/yy"}
+
+        For Each formato In formatosES
+            Dim fecha As DateTime
+            If DateTime.TryParseExact(fechaStr.Trim(), formato, culturaES,
+                                  DateTimeStyles.None, fecha) Then
                 Return fecha.ToString("yyyy-MM-dd")
-            Catch
-            End Try
+            End If
         Next
 
-        Try
-            Dim fecha = DateTime.Parse(fechaStr)
-            Return fecha.ToString("yyyy-MM-dd")
-        Catch
-            Return "1900-01-01"
-        End Try
+        Dim formatosInv = {"dd-MMM-yyyy", "yyyy-MM-dd", "yyyy/MM/dd"}
+
+        For Each formato In formatosInv
+            Dim fecha As DateTime
+            If DateTime.TryParseExact(fechaStr.Trim(), formato, culturaInv,
+                                  DateTimeStyles.None, fecha) Then
+                Return fecha.ToString("yyyy-MM-dd")
+            End If
+        Next
+
+        Dim fechaFinal As DateTime
+        If DateTime.TryParse(fechaStr, culturaES, DateTimeStyles.None, fechaFinal) Then
+            Return fechaFinal.ToString("yyyy-MM-dd")
+        End If
+
+        Return "1900-01-01"
     End Function
 
     Private Function ConvertirAFechaSQL(fechaStr As String) As Object
@@ -2197,6 +2247,8 @@ Public Class ProcesoDriveFundacion
                     cls.Ejecutar(sql)
                     reportarExito($"Empleado encontrado. Estado actualizado a Ok para radicación {numRadicacion}")
                     CargarGridFormularios(fechaIniSelec, fechaFinSelec)
+                    MostrarBotones()
+
                     RegistrarLog($"Estado actualizado de 'Empleado no existe' a 'Ok' para radicación {numRadicacion}",
                              "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
                 Else
@@ -2215,6 +2267,7 @@ Public Class ProcesoDriveFundacion
                     cls.Ejecutar(sql)
                     reportarExito($"Diagnóstico {diagnostico} encontrado. Estado actualizado para radicación {numRadicacion}")
                     CargarGridFormularios(fechaIniSelec, fechaFinSelec)
+                    MostrarBotones()
                     RegistrarLog($"Diagnóstico {diagnostico} validado para radicación {numRadicacion}",
                              "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
                 Else
@@ -2240,13 +2293,16 @@ Public Class ProcesoDriveFundacion
                 If diferenciaEnDias = diasRegistrados Then
                     Using conn As New SqlConnection(databaseO)
                         conn.Open()
-                        ActualizarEstadoCarga(numRadicacion, numeroIdentificacion, nitEmpresa, conn)
+                        Dim fechaSelec As Date = CDate(txtFecDesde.Text)
+                        ActualizarEstadoCarga(numRadicacion, numeroIdentificacion, nitEmpresa, conn, fechaSelec)
                     End Using
                     sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = 'Ok' " &
                       $"WHERE NO_RADICACION = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
                     cls.Ejecutar(sql)
                     reportarExito($"Días correctos ({diferenciaEnDias} días). Estado re-validado para radicación {numRadicacion}")
                     CargarGridFormularios(fechaIniSelec, fechaFinSelec)
+                    MostrarBotones()
+
                     RegistrarLog($"Re-validación por días corregidos para radicación {numRadicacion}",
                              "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
                 Else
@@ -2258,14 +2314,20 @@ Public Class ProcesoDriveFundacion
             Else
                 reportarAdvertencia($"El registro tiene estado '{estado}' y no requiere actualización.")
             End If
-
         Catch ex As Exception
             reportarError("Error al actualizar estado: " & ex.Message)
             RegistrarLog($"Error en btnActualizar_Click: {ex.Message} | StackTrace: {ex.StackTrace}",
                      "ERROR", Session("usuario").ToString(), "ActualizarEstado", "")
         End Try
     End Sub
-
+    Private Sub MostrarBotones()
+        btnCargar.Visible = True
+        btnDescargarExcel.Visible = True
+        btnAzure.Visible = True
+        btnDescargarPdfs.Visible = True
+        imgbttActualizar_Click.Visible = True
+        btnEliminar.Visible = True
+    End Sub
     Protected Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
         Try
             Dim registrosEliminados As Integer = 0
@@ -2433,12 +2495,10 @@ Public Class ProcesoDriveFundacion
                 If Date.TryParse(row("FECHA_RECEPCION").ToString(), fecRec) Then
                     txtFECHA_RECEPCION.Text = fecRec.ToString("yyyy-MM-dd")
                 End If
-
                 txtORIGEN_ENFERMEDAD.Text = row("ORIGEN_ENFERMEDAD").ToString()
                 txtTIPO_CONTINGENCIA.Text = row("TIPO_CONTINGENCIA").ToString()
                 txtTIPO_ATENCION.Text = row("TIPO_ATENCION").ToString()
                 txtTRAMITE.Text = row("TRAMITE").ToString()
-
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal",
                 "document.getElementById('modalEditar').classList.add('show');", True)
             End If
@@ -2448,24 +2508,20 @@ Public Class ProcesoDriveFundacion
         numeroIdent = numeroIdent.Trim()
         numRadicacion = numRadicacion.Trim()
         nit = nit.Trim()
-
         Dim fechaIniSelec As Date
         If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
             lblMensaje.Text = "Fecha inválida. Verifique el campo Fecha Desde."
             lblMensaje.ForeColor = System.Drawing.Color.Red
             Exit Sub
         End If
-
         Dim remoteDir As String = $"PROCESOS_RADICACION/{nit}/{numeroIdent}"
         Dim share As New ShareClient(connectionStringAzure, shareName)
         Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
-
         If Not dirClient.Exists().Value Then
             lblMensaje.Text = $"No existe la carpeta: {remoteDir}"
             lblMensaje.ForeColor = System.Drawing.Color.Red
             Exit Sub
         End If
-
         ' ── Buscar el PDF directamente por nombre ──
         Dim nombreArchivoPdf As String = $"{numRadicacion}.pdf"
         Dim fileClient = dirClient.GetFileClient(nombreArchivoPdf)
@@ -2498,7 +2554,6 @@ Public Class ProcesoDriveFundacion
                 End Using
                 tmpStream.Position = 0
 
-                ' Declarar pdfBytes AQUÍ, dentro del Using
                 Dim pdfBytes As Byte() = tmpStream.ToArray()
 
                 ' Verificar si tiene contraseña
@@ -2510,8 +2565,6 @@ Public Class ProcesoDriveFundacion
                         LogWarning($"No se pudo desbloquear {nombreArchivoPdf}, se copiará con contraseña: {ex.Message}")
                     End Try
                 End If
-
-                ' Ahora pdfBytes está declarado y podemos usarlo
                 Response.Clear()
                 Response.ContentType = "application/pdf"
                 Response.AddHeader("Content-Disposition", $"attachment; filename={nombreArchivoPdf}")
@@ -2688,6 +2741,17 @@ Public Class ProcesoDriveFundacion
         Try
             Dim cell = ws.Cells(row, col)
             If cell Is Nothing OrElse cell.Value Is Nothing Then Return ""
+
+            If TypeOf cell.Value Is Double OrElse TypeOf cell.Value Is Date Then
+                Dim fechaCell As DateTime
+                If TypeOf cell.Value Is Double Then
+                    fechaCell = DateTime.FromOADate(CDbl(cell.Value))
+                Else
+                    fechaCell = CDate(cell.Value)
+                End If
+                Return fechaCell.ToString("dd/MM/yyyy")
+            End If
+
             Return cell.Text.Trim()
         Catch
             Return ""

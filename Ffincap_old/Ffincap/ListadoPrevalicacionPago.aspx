@@ -31,8 +31,8 @@
                     <asp:TextBox ID="txtBusFecFF" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="90px" />
                 </td>          
                 <td>
-                    <asp:Label ID="lblEstados" runat="server" Text="Estado:" CssClass="SeguFijoLabel" />
-                    <asp:DropDownList ID="ddlEstados" runat="server" CssClass="textBoxDatosIngreso" Width="90px"></asp:DropDownList>
+                    <asp:Label ID="lblComprobante" runat="server" Text="Comprobante:" CssClass="SeguFijoLabel" />
+                    <asp:TextBox ID="txtComprobante" runat="server" CssClass ="textBoxDatosIngreso" Width="90px" />
                 </td>
                 <td>
                     <asp:Label ID="lblEPS" runat="server" Text="EPS:" CssClass="SeguFijoLabel" />
@@ -42,10 +42,18 @@
                     <asp:Label ID="lblOrigen" runat="server" Text="Origen:" CssClass="SeguFijoLabel" />
                     <asp:DropDownList ID="ddlOrigen" runat="server" CssClass="textBoxDatosIngreso" Width="90px"></asp:DropDownList>
                 </td>
-                   <td>
-                       <asp:Label ID="lblFecPago" runat="server" Text="Fecha Pago:" CssClass="SeguFijoLabel" />
-                       <asp:TextBox ID="txtFecPago" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="90px" />
-                   </td> 
+             <td>
+                    <asp:Label ID="lblFecPago" runat="server" Text="Fecha Pago:" CssClass="SeguFijoLabel" />
+                    <asp:TextBox ID="txtFecPago" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="90px" />
+                </td>
+                <td>
+                    <asp:Label ID="lblTieneTesoreria" runat="server" Text="Tiene tesorería:" CssClass="SeguFijoLabel" />
+                    <asp:DropDownList ID="ddlTieneTesoreria" runat="server" CssClass="textBoxDatosIngreso" Width="70px">
+                        <asp:ListItem Text="Todos" Value="" />
+                        <asp:ListItem Text="Sí" Value="S" />
+                        <asp:ListItem Text="No" Value="N" />
+                    </asp:DropDownList>
+                </td>
                 <td colspan="4" align="center">
                     <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
                 </td>
@@ -57,6 +65,43 @@
         </table>
     </td>       
         </tr>
+   <%-- BANNER DE ESTADÍSTICAS --%>
+<tr>
+    <td align="center" style="padding: 8px 0;">
+        <table style="width:85%;" cellspacing="0" cellpadding="0">
+            <tr>
+                <td style="width:33%; padding:4px;">
+                    <div style="background:#FFF3CD; border:1px solid #FFC107; border-radius:6px; padding:10px 16px; text-align:center;">
+                        <asp:Label ID="lblContPendiente" runat="server" Text="0"
+                            style="font-size:22px; font-weight:bold; color:#856404; display:block;" />
+                        <span style="font-size:11px; color:#856404;">Registros pendientes (14)</span>
+                        <asp:Label ID="lblValorPendiente" runat="server" Text="$ 0"
+                            style="font-size:13px; font-weight:bold; color:#856404; display:block; margin-top:4px;" />
+                    </div>
+                </td>
+                <td style="width:33%; padding:4px;">
+                    <div style="background:#D1ECF1; border:1px solid #17A2B8; border-radius:6px; padding:10px 16px; text-align:center;">
+                        <asp:Label ID="lblContPagado" runat="server" Text="0"
+                            style="font-size:22px; font-weight:bold; color:#0C5460; display:block;" />
+                        <span style="font-size:11px; color:#0C5460;">Registros pagado / validado</span>
+                        <asp:Label ID="lblValorPagado" runat="server" Text="$ 0"
+                            style="font-size:13px; font-weight:bold; color:#0C5460; display:block; margin-top:4px;" />
+                    </div>
+                </td>
+                <td style="width:33%; padding:4px;">
+                    <div style="background:#D4EDDA; border:1px solid #28A745; border-radius:6px; padding:10px 16px; text-align:center;">
+                        <asp:Label ID="lblContTotal" runat="server" Text="0"
+                            style="font-size:22px; font-weight:bold; color:#155724; display:block;" />
+                        <span style="font-size:11px; color:#155724;">Total registros</span>
+                        <asp:Label ID="lblValorTotal" runat="server" Text="$ 0"
+                            style="font-size:13px; font-weight:bold; color:#155724; display:block; margin-top:4px;" />
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </td>
+</tr>
+
         <tr>
             <td align="center">
                 <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="NUMRAD" 
@@ -105,7 +150,7 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:BoundField DataField="FECRECEMP" HeaderText="Fecha empresa" DataFormatString="{0:dd/MM/yyyy}">
+                          <asp:BoundField DataField="NUMCOMPAG" HeaderText="Comprobante" ItemStyle-ForeColor="Red">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
@@ -121,7 +166,7 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:BoundField DataField="TOTALPAGO" HeaderText="Valor Pagado EPS" DataFormatString="{0:n0}" ItemStyle-ForeColor="Red">
+                        <asp:BoundField DataField="VALAPR" HeaderText="Valor Pagado EPS" DataFormatString="{0:n0}" ItemStyle-ForeColor="Red">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
@@ -160,6 +205,11 @@
                 </asp:GridView>
             </td>
         </tr>
+         <tr>
+     <td colspan="3" style="text-align: center;">
+    <asp:Button ID="btnExcel" runat="server" Text="Exportar Excel" CssClass="myButton" />
+     </td>
+  </tr>
         <tr>
             <td>&nbsp;</td>
         </tr>

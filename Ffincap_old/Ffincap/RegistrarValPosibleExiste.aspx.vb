@@ -95,7 +95,15 @@
     End Sub
     Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
         Try
-            Response.Redirect("~/ListadoCargaIncapacidad.aspx", False)
+            Dim origen As String = If(Session("origenPosibleExiste") IsNot Nothing, Session("origenPosibleExiste").ToString(), "")
+            Session.Remove("origenPosibleExiste")
+
+            Select Case origen
+                Case "ProcesoDriveFundacion"
+                    Response.Redirect("~/ProcesoDriveFundacion.aspx?desde=RegistrarEmpleados", False)
+                Case Else
+                    Response.Redirect("~/ListadoCargaIncapacidad.aspx", False)
+            End Select
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

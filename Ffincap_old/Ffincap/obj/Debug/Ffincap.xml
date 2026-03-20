@@ -13680,18 +13680,18 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoPrevalicacionPago._lblEstados">
+<member name="F:Ffincap.ListadoPrevalicacionPago._lblComprobante">
 <summary>
-Control lblEstados.
+Control lblComprobante.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoPrevalicacionPago._ddlEstados">
+<member name="F:Ffincap.ListadoPrevalicacionPago._txtComprobante">
 <summary>
-Control ddlEstados.
+Control txtComprobante.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -13752,6 +13752,24 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ListadoPrevalicacionPago._lblTieneTesoreria">
+<summary>
+Control lblTieneTesoreria.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoPrevalicacionPago._ddlTieneTesoreria">
+<summary>
+Control ddlTieneTesoreria.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ListadoPrevalicacionPago._btnBusqueda">
 <summary>
 Control btnBusqueda.
@@ -13770,9 +13788,72 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ListadoPrevalicacionPago._lblContPendiente">
+<summary>
+Control lblContPendiente.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoPrevalicacionPago._lblValorPendiente">
+<summary>
+Control lblValorPendiente.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoPrevalicacionPago._lblContPagado">
+<summary>
+Control lblContPagado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoPrevalicacionPago._lblValorPagado">
+<summary>
+Control lblValorPagado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoPrevalicacionPago._lblContTotal">
+<summary>
+Control lblContTotal.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoPrevalicacionPago._lblValorTotal">
+<summary>
+Control lblValorTotal.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ListadoPrevalicacionPago._grdConfi">
 <summary>
 Control grdConfi.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoPrevalicacionPago._btnExcel">
+<summary>
+Control btnExcel.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -22431,6 +22512,15 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.RegistrarEmpleados._hdfEmpleado">
 <summary>
 Control hdfEmpleado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.RegistrarEmpleados._hdfCargaIncap">
+<summary>
+Control hdfCargaIncap.
 </summary>
 <remarks>
 Campo generado automáticamente.
