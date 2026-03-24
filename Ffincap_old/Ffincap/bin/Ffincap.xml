@@ -18180,6 +18180,53 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="M:Ffincap.ProcesoDriveTalma.InterpretarFechaSharePoint(System.String)">
+ <summary>
+ Interpreta las expresiones de fecha de SharePoint en español e inglés.
+ Soporta: "Hace N minutos/horas/días", "Ayer", "hace N días", fechas absolutas, etc.
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerNumeroIdentificacionDelPDF(System.Byte[],System.String)">
+ <summary>
+ Extrae el número de identificación del contenido del PDF.
+ Busca patrones como: CC 12345678, C.C. 12345678, Cédula 12345678, etc.
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConOCR(UglyToad.PdfPig.Content.Page)">
+ <summary>
+ Extrae texto de una página de PDF usando OCR (para imágenes escaneadas)
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConOCRAlternativo(UglyToad.PdfPig.Content.Page)">
+ <summary>
+ Método alternativo para extraer texto cuando GetImage falla
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConOCRTotal(System.Byte[])">
+ <summary>
+ Procesa el PDF completo con OCR (para PDFs que son completamente imágenes)
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ProcesarImagenConOCR(System.Drawing.Bitmap)">
+ <summary>
+ Procesa una imagen con Tesseract OCR
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.PreprocesarImagenParaOCR(System.Drawing.Image)">
+ <summary>
+ Preprocesa la imagen para mejorar la precisión del OCR
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.BitmapToBytes(System.Drawing.Bitmap)">
+ <summary>
+ Convierte Bitmap a arreglo de bytes
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.BuscarNumeroIdentificacionEnTexto(System.String)">
+ <summary>
+ Busca el número de identificación en el texto extraído usando patrones
+ </summary>
+</member>
 <member name="F:Ffincap.RadicacionIncapacidad._form1">
 <summary>
 Control form1.

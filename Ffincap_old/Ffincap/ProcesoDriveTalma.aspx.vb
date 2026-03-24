@@ -21,7 +21,18 @@ Imports OpenQA.Selenium.Support.UI
 Imports UglyToad.PdfPig
 Imports ClosedXML.Excel
 Imports iText.Kernel.Pdf
+Imports iText.Kernel.Pdf.Canvas.Parser
+Imports iText.Kernel.Pdf.Canvas.Parser.Listener
 Imports iText.Kernel.Utils
+Imports iTextPdf = iText.Kernel.Pdf
+Imports iTextLayout = iText.Layout
+Imports iTextIO = iText.IO
+Imports System.Drawing
+Imports System.Drawing.Imaging
+Imports UglyToad.PdfPig.Content
+Imports Tesseract
+
+
 
 Public Class ProcesoDriveTalma
     Inherits System.Web.UI.Page
@@ -1183,12 +1194,9 @@ Public Class ProcesoDriveTalma
         {"profile.default_content_setting_values.automatic_downloads", 1}
     }
         opciones.AddUserProfilePreference("prefs", preferencias)
-
-        ' Eliminar flag de automatización
         opciones.AddExcludedArgument("enable-automation")
         opciones.AddAdditionalOption("useAutomationExtension", False)
 
-        ' Configurar perfil de usuario para mantener la sesión
         Dim perfilTemp As String = Path.Combine(Path.GetTempPath(), "ChromeProfile_" & Guid.NewGuid().ToString())
         opciones.AddArgument("--user-data-dir=" & perfilTemp)
 
@@ -1199,8 +1207,7 @@ Public Class ProcesoDriveTalma
         _driver = New ChromeDriver(servicio, opciones)
 
         ' Navegar directamente a la carpeta compartida
-        _driver.Navigate().GoToUrl(SHAREPOINT_URL)
-
+        _driver.Navigate().GoToUrl("https://lasacol-my.sharepoint.com/:f:/g/personal/julieth_araque_talma_com_co/IgC22t-T0LPcQKb8I3Gkhsb_AZqc1lIq2h-5Eknfaejxkl0?e=5%3aUUhXQz&at=9")
         ' --- Paso 2: Esperar que el usuario haga login manualmente ---
         Dim mensajeLogin As String = "✔ Se abrió Chrome con el SharePoint. " &
         "Por favor complete el login en el navegador.<br/><br/>" &
@@ -1208,20 +1215,19 @@ Public Class ProcesoDriveTalma
         "1. En la ventana de Chrome, ingrese su correo electrónico: julieth.araque@talma.com.co<br/>" &
         "2. Ingrese su contraseña<br/>" &
         "3. Si solicita código de verificación, ingréselo<br/>" &
-        "4. Una vez autenticado, <span style='color:red;font-weight:bold;'>VERIFIQUE QUE PUEDE VER LA CARPETA 'SOPORTES INCAPACIDADES 2026'</span><br/>" &
-        "5. El proceso continuará automáticamente<br/>" &
-        "6. <span style='color:red;font-weight:bold;'>NO CIERRE LA VENTANA DEL NAVEGADOR</span><br/>" &
+        "4. Una vez autenticado, el proceso continuará automáticamente<br/>" &
+        "5. <span style='color:red;font-weight:bold;'>NO CIERRE LA VENTANA DEL NAVEGADOR</span><br/>" &
         "<br/><span style='color:blue;'>Tiene 5 minutos para completar el login.</span>"
 
         MostrarAdvertencia(mensajeLogin)
         Response.Flush()
 
-        ' Esperar login con criterios más flexibles
+        ' Esperar login
         Dim loginExitoso As Boolean = EsperarLoginManualMejorado(300)
-        DepurarEstadoActual()
+
         If Not loginExitoso Then
             MostrarError("Tiempo de espera agotado (5 minutos). No se completó el login. " &
-                     "Por favor, intente nuevamente.")
+                 "Por favor, intente nuevamente.")
             CerrarDriver()
             Return
         End If
@@ -1229,44 +1235,959 @@ Public Class ProcesoDriveTalma
         ' Pequeña pausa para que cargue completamente
         Thread.Sleep(5000)
 
-        ' --- PASO CRÍTICO: Navegar a la carpeta específica ---
+        ' --- Navegar a la carpeta específica ---
         Try
-            ' Intentar navegar directamente a la ruta completa de la carpeta
-            Dim urlCarpeta As String = "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co/_layouts/15/onedrive.aspx?id=/personal/julieth_araque_talma_com_co/Documents/SOPORTES%20INCAPACIDADES%202026"
+            Dim urlCarpeta As String = "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co/Documents/SOPORTES%20INCAPACIDADES%202026"
             _driver.Navigate().GoToUrl(urlCarpeta)
             Thread.Sleep(5000)
-            DepurarEstadoActual()
-            ' Verificar que la carpeta cargó
-            If Not _driver.PageSource.Contains("SOPORTES INCAPACIDADES 2026") AndAlso
-           Not _driver.Url.Contains("SOPORTES") Then
-                _errores.Add("No se pudo navegar a la carpeta específica")
-            End If
+
+            ' Esperar que la página cargue
+            Dim wait As New WebDriverWait(_driver, TimeSpan.FromSeconds(30))
+            wait.Until(Function(d) d.FindElements(By.CssSelector("[role='main']")).Count > 0)
+
+            ' --- AHORA RECORRER LAS CARPETAS Y SUBCARPETAS ---
+            _archivosDescargados.Clear()
+            _errores.Clear()
+
+            ' Llamar al método que recorrerá recursivamente todas las carpetas
+            RecorrerCarpetasRecursivamente(_driver, "/personal/julieth_araque_talma_com_co/Documents/SOPORTES%20INCAPACIDADES%202026", fechaDesde, fechaHasta, 0)
+
         Catch ex As Exception
             _errores.Add("Error navegando a carpeta: " & ex.Message)
+            RegistrarLog(ex.Message, "ERROR", Session("usuario"), "EjecutarProcesoSharePoint", "")
         End Try
 
-        ' --- Paso 3: Obtener el Drive ID con múltiples métodos ---
-        Dim driveId As String = ObtenerDriveIdMultipleMetodos()
-
-        If String.IsNullOrEmpty(driveId) Then
-            MostrarError("No se pudo obtener el identificador del Drive. " &
-                     "Verifique que el login fue exitoso y que tiene acceso a la carpeta.")
-            CerrarDriver()
-            Return
-        End If
-
-        ' --- Paso 4: Recorrer carpetas y subcarpetas ---
-        _archivosDescargados.Clear()
-        _errores.Clear()
-
-        RecorrerCarpetaRecursivaConFallbacks(driveId, RUTA_RAIZ_SHAREPOINT, fechaDesde, fechaHasta)
-
-        ' --- Paso 5: Mostrar resultado final ---
+        ' --- Mostrar resultado final ---
         MostrarResultadoDescarga(fechaDesde, fechaHasta)
-
         CerrarDriver()
     End Sub
 
+    ''' <summary>
+    ''' Interpreta las expresiones de fecha de SharePoint en español e inglés.
+    ''' Soporta: "Hace N minutos/horas/días", "Ayer", "hace N días", fechas absolutas, etc.
+    ''' </summary>
+    Private Function InterpretarFechaSharePoint(textoFecha As String) As Date
+        If String.IsNullOrWhiteSpace(textoFecha) Then Return Date.MinValue
+
+        Dim texto As String = textoFecha.Trim().ToLower()
+        Dim ahora As Date = DateTime.Now
+
+        Try
+            ' ── Expresiones relativas en ESPAÑOL ─────────────────────────────
+
+            Dim mMinutos = System.Text.RegularExpressions.Regex.Match(
+            texto, "hace\s+(\d+)\s+minuto")
+            If mMinutos.Success Then
+                Return ahora.AddMinutes(-CInt(mMinutos.Groups(1).Value))
+            End If
+            Dim mHoras = System.Text.RegularExpressions.Regex.Match(
+            texto, "hace\s+(\d+)\s+hora")
+            If mHoras.Success Then
+                Return ahora.AddHours(-CInt(mHoras.Groups(1).Value))
+            End If
+            Dim mDias = System.Text.RegularExpressions.Regex.Match(
+            texto, "hace\s+(\d+)\s+d[ií]a")
+            If mDias.Success Then
+                Return ahora.AddDays(-CInt(mDias.Groups(1).Value)).Date
+            End If
+
+            Dim mSemanas = System.Text.RegularExpressions.Regex.Match(
+            texto, "hace\s+(\d+)\s+semana")
+            If mSemanas.Success Then
+                Return ahora.AddDays(-CInt(mSemanas.Groups(1).Value) * 7).Date
+            End If
+
+            Dim mMeses = System.Text.RegularExpressions.Regex.Match(
+            texto, "hace\s+(\d+)\s+mes")
+            If mMeses.Success Then
+                Return ahora.AddMonths(-CInt(mMeses.Groups(1).Value)).Date
+            End If
+            If texto = "ayer" Then Return ahora.AddDays(-1).Date
+
+            If texto = "hoy" Then Return ahora.Date
+            Dim mMinEn = System.Text.RegularExpressions.Regex.Match(
+            texto, "(\d+)\s+minute")
+            If mMinEn.Success Then
+                Return ahora.AddMinutes(-CInt(mMinEn.Groups(1).Value))
+            End If
+
+            Dim mHrEn = System.Text.RegularExpressions.Regex.Match(
+            texto, "(\d+)\s+hour")
+            If mHrEn.Success Then
+                Return ahora.AddHours(-CInt(mHrEn.Groups(1).Value))
+            End If
+
+            Dim mDiEn = System.Text.RegularExpressions.Regex.Match(
+            texto, "(\d+)\s+day")
+            If mDiEn.Success Then
+                Return ahora.AddDays(-CInt(mDiEn.Groups(1).Value)).Date
+            End If
+
+            If texto = "yesterday" Then Return ahora.AddDays(-1).Date
+
+            If texto.Contains("just now") OrElse
+           texto.Contains("ahora mismo") OrElse
+           texto.Contains("hace un momento") Then
+                Return ahora
+            End If
+
+            ' ── Fecha absoluta con mes en ESPAÑOL ────────────────────────────
+            Dim textoTrad As String = textoFecha.Trim()
+            textoTrad = textoTrad.Replace("enero", "January").
+                              Replace("febrero", "February").
+                              Replace("marzo", "March").
+                              Replace("abril", "April").
+                              Replace("mayo", "May").
+                              Replace("junio", "June").
+                              Replace("julio", "July").
+                              Replace("agosto", "August").
+                              Replace("septiembre", "September").
+                              Replace("octubre", "October").
+                              Replace("noviembre", "November").
+                              Replace("diciembre", "December")
+
+            Dim resultado As Date
+            If DateTime.TryParse(textoTrad,
+                             System.Globalization.CultureInfo.InvariantCulture,
+                             System.Globalization.DateTimeStyles.None,
+                             resultado) Then
+                Return resultado.Date
+            End If
+
+            ' Intento final con cultura del sistema
+            If DateTime.TryParse(textoTrad, resultado) Then
+                Return resultado.Date
+            End If
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine(
+            $"InterpretarFechaSharePoint error para '{textoFecha}': {ex.Message}")
+        End Try
+
+        Return Date.MinValue
+    End Function
+    Private Sub RecorrerCarpetasRecursivamente(driver As ChromeDriver, rutaActual As String, fechaDesde As Date, fechaHasta As Date, nivel As Integer)
+        Try
+            Dim indentacion As String = New String(" "c, nivel * 2)
+            System.Diagnostics.Debug.WriteLine($"{indentacion}Explorando: {rutaActual}")
+
+            ' Esperar que cargue la página
+            Thread.Sleep(3000)
+
+            ' USAR JAVASCRIPT PARA OBTENER TODOS LOS ELEMENTOS DE LA TABLA
+            Dim scriptObtenerElementos As String = "
+        var elementos = [];
+        
+        // Buscar todas las filas de la tabla (tanto carpetas como archivos)
+        var filas = document.querySelectorAll('[role=""row""], [class*=""ms-DetailsRow""]');
+        
+        for(var i = 0; i < filas.length; i++) {
+            var fila = filas[i];
+            var texto = fila.innerText || fila.textContent || '';
+            
+            if(texto.trim() !== '') {
+                var nombre = '';
+                
+                // Buscar el nombre en diferentes lugares
+                var nombreSpan = fila.querySelector('[data-automationid=""Name""], [class*=""fileName""], [class*=""title""]');
+                if(nombreSpan) {
+                    nombre = nombreSpan.innerText || nombreSpan.textContent || '';
+                }
+                
+                if(nombre === '') {
+                    var lineas = texto.split('\n');
+                    nombre = lineas[0].trim();
+                }
+                
+                // IGNORAR EL ENCABEZADO 'Nombre'
+                if(nombre === 'Nombre' || nombre === 'Name' || nombre === '') {
+                    continue;
+                }
+                
+                // Determinar si es carpeta o archivo
+                var esCarpeta = false;
+                
+                // Verificar por icono de carpeta
+                var iconos = fila.querySelectorAll('[data-icon-name=""Folder""], [icon=""Folder""], i[class*=""Folder""]');
+                if(iconos.length > 0) {
+                    esCarpeta = true;
+                }
+                
+                // Verificar por atributo
+                var ariaLabel = fila.getAttribute('aria-label');
+                if(ariaLabel && (ariaLabel.toLowerCase().indexOf('carpeta') > -1 || ariaLabel.toLowerCase().indexOf('folder') > -1)) {
+                    esCarpeta = true;
+                }
+                
+                // Si el nombre tiene extensión .pdf, es archivo
+                var esPdf = nombre.toLowerCase().indexOf('.pdf') > -1;
+                
+                // Si no es PDF y no se detectó como carpeta por otros métodos, probablemente es carpeta
+                if(!esPdf && !esCarpeta) {
+                    esCarpeta = true;
+                }
+                
+                // Obtener fecha de modificación
+                var fecha = '';
+                var fechaSpan = fila.querySelector('[class*=""date""], [data-automationid=""DateColumn""]');
+                if(fechaSpan) {
+                    fecha = fechaSpan.innerText || fechaSpan.textContent || '';
+                }
+                
+                elementos.push({
+                    nombre: nombre,
+                    esCarpeta: esCarpeta,
+                    esPdf: esPdf,
+                    fecha: fecha
+                });
+            }
+        }
+        
+        return JSON.stringify(elementos);
+        "
+
+            Dim executor As IJavaScriptExecutor = CType(driver, IJavaScriptExecutor)
+            Dim resultadoJson As String = CStr(executor.ExecuteScript(scriptObtenerElementos))
+
+            System.Diagnostics.Debug.WriteLine($"{indentacion}Resultado JSON: {resultadoJson}")
+
+            ' Parsear el JSON
+            Dim elementosList As New List(Of Dictionary(Of String, Object))
+            Try
+                Dim jsonArray As JArray = JArray.Parse(resultadoJson)
+                For Each item As JObject In jsonArray
+                    Dim elemDict As New Dictionary(Of String, Object)
+                    elemDict("nombre") = item("nombre").ToString()
+                    elemDict("esCarpeta") = CBool(item("esCarpeta"))
+                    If item("fecha") IsNot Nothing Then
+                        elemDict("fecha") = item("fecha").ToString()
+                    End If
+                    elementosList.Add(elemDict)
+                Next
+            Catch ex As Exception
+                System.Diagnostics.Debug.WriteLine($"{indentacion}Error parseando JSON: {ex.Message}")
+                System.Diagnostics.Debug.WriteLine($"JSON recibido: {resultadoJson}")
+            End Try
+
+            System.Diagnostics.Debug.WriteLine($"{indentacion}Total elementos encontrados: {elementosList.Count}")
+
+            ' Procesar cada elemento
+            For Each elemInfo In elementosList
+                Dim nombreElemento As String = elemInfo("nombre").ToString()
+                Dim esCarpeta As Boolean = CBool(elemInfo("esCarpeta"))
+                Dim fechaTexto As String = If(elemInfo.ContainsKey("fecha"), elemInfo("fecha").ToString(), "")
+
+                System.Diagnostics.Debug.WriteLine($"{indentacion}  Elemento: '{nombreElemento}' - EsCarpeta: {esCarpeta} - Fecha: {fechaTexto}")
+
+                ' Verificar si es un archivo PDF
+                Dim esPdf As Boolean = nombreElemento.ToLower().EndsWith(".pdf")
+
+                If esPdf Then
+                    ' Es un PDF - procesarlo
+                    System.Diagnostics.Debug.WriteLine($"{indentacion}  📄 PDF encontrado: {nombreElemento}")
+
+                    ' Obtener fecha de modificación
+                    Dim fechaMod As Date = Date.Now
+                    Try
+                        If Not String.IsNullOrEmpty(fechaTexto) Then
+                            ' Convertir fecha en español
+                            fechaTexto = fechaTexto.Replace("enero", "January").Replace("febrero", "February").Replace("marzo", "March")
+                            fechaTexto = fechaTexto.Replace("abril", "April").Replace("mayo", "May").Replace("junio", "June")
+                            fechaTexto = fechaTexto.Replace("julio", "July").Replace("agosto", "August").Replace("septiembre", "September")
+                            fechaTexto = fechaTexto.Replace("octubre", "October").Replace("noviembre", "November").Replace("diciembre", "December")
+
+                            If DateTime.TryParse(fechaTexto, fechaMod) Then
+                                System.Diagnostics.Debug.WriteLine($"{indentacion}    Fecha parseada: {fechaMod:dd/MM/yyyy}")
+                            End If
+                        End If
+                    Catch ex As Exception
+                        System.Diagnostics.Debug.WriteLine($"{indentacion}    Error parseando fecha: {ex.Message}")
+                    End Try
+
+                    ' Verificar rango de fechas
+                    If fechaMod.Date >= fechaDesde.Date AndAlso fechaMod.Date <= fechaHasta.Date Then
+                        ' Buscar el elemento en la página para hacer clic
+                        Try
+                            Dim elementoWeb = driver.FindElement(By.XPath($"//span[contains(text(), '{nombreElemento}')]"))
+                            If elementoWeb IsNot Nothing Then
+                                DescargarYSubirAzureDirecto(elementoWeb, nombreElemento, rutaActual)
+                                _archivosDescargados.Add($"{nombreElemento} | {fechaMod:dd/MM/yyyy} | Carpeta: {rutaActual}")
+                            End If
+                        Catch ex As Exception
+                            System.Diagnostics.Debug.WriteLine($"{indentacion}    Error encontrando elemento PDF: {ex.Message}")
+                        End Try
+                    Else
+                        System.Diagnostics.Debug.WriteLine($"{indentacion}    ⏭️ Fuera de rango: {fechaMod:dd/MM/yyyy}")
+                    End If
+
+                ElseIf esCarpeta Then
+                    ' Es una carpeta - intentar entrar
+                    System.Diagnostics.Debug.WriteLine($"{indentacion}  📁 Carpeta encontrada: {nombreElemento}")
+
+                    Try
+                        ' Buscar el enlace de la carpeta
+                        Dim elementoCarpeta = driver.FindElement(By.XPath($"//span[contains(text(), '{nombreElemento}')]"))
+
+                        If elementoCarpeta IsNot Nothing Then
+                            ' Hacer clic en la carpeta
+                            elementoCarpeta.Click()
+                            System.Diagnostics.Debug.WriteLine($"{indentacion}    Haciendo clic en: {nombreElemento}")
+                            Thread.Sleep(3000)
+
+                            ' Esperar que la página cargue
+                            Try
+                                Dim wait As New WebDriverWait(driver, TimeSpan.FromSeconds(15))
+                                wait.Until(Function(d) d.FindElements(By.CssSelector("[role='row']")).Count > 0)
+                            Catch
+                                Thread.Sleep(2000)
+                            End Try
+
+                            ' Construir nueva ruta
+                            Dim nuevaRuta As String = rutaActual.TrimEnd("/"c) & "/" & nombreElemento.Replace(" ", "%20")
+
+                            ' Llamada recursiva
+                            RecorrerCarpetasRecursivamente(driver, nuevaRuta, fechaDesde, fechaHasta, nivel + 1)
+
+                            ' Volver a la carpeta anterior
+                            driver.Navigate().Back()
+                            System.Diagnostics.Debug.WriteLine($"{indentacion}    Regresando a carpeta anterior")
+                            Thread.Sleep(2000)
+                        End If
+                    Catch ex As Exception
+                        System.Diagnostics.Debug.WriteLine($"{indentacion}    ❌ Error entrando a carpeta '{nombreElemento}': {ex.Message}")
+                    End Try
+                End If
+            Next
+
+            If elementosList.Count = 0 Then
+                System.Diagnostics.Debug.WriteLine($"{indentacion}⚠️ No se encontraron elementos en esta carpeta")
+                System.Diagnostics.Debug.WriteLine($"{indentacion}   URL actual: {driver.Url}")
+                System.Diagnostics.Debug.WriteLine($"{indentacion}   Título: {driver.Title}")
+            End If
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"Error en RecorrerCarpetasRecursivamente: {ex.Message}")
+            _errores.Add($"Error en carpeta {rutaActual}: {ex.Message}")
+        End Try
+    End Sub
+
+
+    Private Sub BuscarElementosConJavaScript(driver As ChromeDriver, fechaDesde As Date, fechaHasta As Date, rutaActual As String, nivel As Integer)
+        Try
+            Dim script As String = "
+        var elementos = document.querySelectorAll('[data-automationid], [role='presentation'], .ms-DetailsRow');
+        var resultados = [];
+        for(var i = 0; i < elementos.length; i++) {
+            var elem = elementos[i];
+            var texto = elem.innerText || elem.textContent || '';
+            var esCarpeta = elem.getAttribute('aria-label') && elem.getAttribute('aria-label').toLowerCase().indexOf('carpeta') > -1;
+            resultados.push({
+                texto: texto.substring(0, 200),
+                esCarpeta: esCarpeta,
+                tienePDF: texto.toLowerCase().indexOf('.pdf') > -1
+            });
+        }
+        return JSON.stringify(resultados);
+        "
+
+            Dim executor As IJavaScriptExecutor = CType(driver, IJavaScriptExecutor)
+            Dim resultado As String = CStr(executor.ExecuteScript(script))
+
+            System.Diagnostics.Debug.WriteLine($"Resultado JavaScript: {resultado.Substring(0, Math.Min(500, resultado.Length))}")
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"Error en BuscarElementosConJavaScript: {ex.Message}")
+        End Try
+    End Sub
+
+    Private Sub DescargarYSubirAzureDirecto(elemento As IWebElement, nombreArchivo As String, rutaCarpeta As String)
+        Try
+            System.Diagnostics.Debug.WriteLine($"Procesando: {nombreArchivo}")
+
+            Dim executor As IJavaScriptExecutor = CType(_driver, IJavaScriptExecutor)
+
+            ' ── Paso 1: Obtener la URL de descarga directa desde SharePoint ──
+            executor.ExecuteScript("arguments[0].scrollIntoView({block: 'center'});", elemento)
+            Thread.Sleep(500)
+            executor.ExecuteScript("arguments[0].click();", elemento)
+            Thread.Sleep(1500)
+
+            ' Extraer la URL directa del archivo seleccionado via JavaScript
+            Dim scriptObtenerUrl As String = "
+        var callback = arguments[arguments.length - 1];
+        try {
+            // Buscar en los elementos seleccionados la URL de descarga
+            var seleccionados = document.querySelectorAll('[aria-selected=""true""]');
+            for (var i = 0; i < seleccionados.length; i++) {
+                var links = seleccionados[i].querySelectorAll('a[href]');
+                for (var j = 0; j < links.length; j++) {
+                    var href = links[j].href;
+                    if (href && href.indexOf('.pdf') > -1) {
+                        callback(href);
+                        return;
+                    }
+                }
+            }
+            // Buscar en toda la página un link con el nombre del archivo
+            var todosLinks = document.querySelectorAll('a[href]');
+            for (var k = 0; k < todosLinks.length; k++) {
+                var h = todosLinks[k].href;
+                if (h && h.toLowerCase().indexOf('" & nombreArchivo.ToLower().Replace("'", "\'") & "') > -1) {
+                    callback(h);
+                    return;
+                }
+            }
+            callback('NO_URL');
+        } catch(e) {
+            callback('ERROR:' + e.message);
+        }
+    "
+
+            _driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(15)
+            Dim urlDescarga As String = CStr(executor.ExecuteAsyncScript(scriptObtenerUrl))
+            System.Diagnostics.Debug.WriteLine($"URL obtenida: {urlDescarga}")
+
+            If String.IsNullOrEmpty(urlDescarga) OrElse
+       urlDescarga = "NO_URL" OrElse
+       urlDescarga.StartsWith("ERROR") Then
+                ' ── Fallback: construir URL manualmente desde la ruta de SharePoint ──
+                Dim rutaEncoded As String = Uri.EscapeDataString(
+            rutaCarpeta.Replace("%20", " ") & "/" & nombreArchivo)
+                urlDescarga = "https://lasacol-my.sharepoint.com/personal/" &
+                      "julieth_araque_talma_com_co/_layouts/15/download.aspx?SourceUrl=" &
+                      rutaEncoded
+                System.Diagnostics.Debug.WriteLine($"URL por fallback: {urlDescarga}")
+            End If
+
+            ' ── Paso 2: Descargar el PDF en memoria usando las cookies de sesión ──
+            Dim pdfBytes As Byte() = Nothing
+
+            ' Método 1: Fetch desde JavaScript (usa la sesión activa del navegador)
+            Dim scriptDescargar As String = "
+        var callback = arguments[arguments.length - 1];
+        fetch('" & urlDescarga.Replace("'", "\'") & "', {
+            credentials: 'include',
+            headers: {
+                'Accept': 'application/pdf,application/octet-stream,*/*'
+            }
+        })
+        .then(function(response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.arrayBuffer();
+        })
+        .then(function(buffer) {
+            var bytes = new Uint8Array(buffer);
+            var binary = '';
+            for (var i = 0; i < bytes.byteLength; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            callback(btoa(binary));
+        })
+        .catch(function(e) {
+            callback('ERROR:' + e.message);
+        });
+    "
+
+            _driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(60)
+            Dim base64Result As String = CStr(executor.ExecuteAsyncScript(scriptDescargar))
+
+            If Not String.IsNullOrEmpty(base64Result) AndAlso
+       Not base64Result.StartsWith("ERROR") Then
+                pdfBytes = Convert.FromBase64String(base64Result)
+                System.Diagnostics.Debug.WriteLine($"✅ PDF descargado en memoria: {pdfBytes.Length} bytes")
+            Else
+                ' Método 2: WebClient con cookies del navegador
+                System.Diagnostics.Debug.WriteLine($"Fetch falló ({base64Result}), intentando WebClient...")
+                Try
+                    Using wc As New WebClient()
+                        Dim cookieStr As String = String.Join("; ",
+                    _driver.Manage().Cookies.AllCookies.Select(
+                        Function(c) c.Name & "=" & c.Value))
+                        wc.Headers.Add(HttpRequestHeader.Cookie, cookieStr)
+                        wc.Headers.Add(HttpRequestHeader.UserAgent,
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+                        wc.Headers.Add(HttpRequestHeader.Accept,
+                    "application/pdf,application/octet-stream")
+                        pdfBytes = wc.DownloadData(urlDescarga)
+                        System.Diagnostics.Debug.WriteLine($"✅ PDF descargado vía WebClient: {pdfBytes.Length} bytes")
+                    End Using
+                Catch ex As Exception
+                    _errores.Add($"Error descargando {nombreArchivo}: {ex.Message}")
+                    Return
+                End Try
+            End If
+
+            If pdfBytes Is Nothing OrElse pdfBytes.Length = 0 Then
+                _errores.Add($"PDF vacío o no descargado: {nombreArchivo}")
+                Return
+            End If
+
+            ' ── Paso 3: Extraer el número de identificación del PDF ──
+            Dim numeroIdentificacion As String = ExtraerNumeroIdentificacionDelPDF(pdfBytes, nombreArchivo)
+            If String.IsNullOrEmpty(numeroIdentificacion) Then
+                _errores.Add($"No se pudo extraer número de identificación del PDF: {nombreArchivo}")
+                Return
+            End If
+
+            System.Diagnostics.Debug.WriteLine($"Número de identificación extraído: {numeroIdentificacion}")
+
+            ' ── Paso 4: Crear estructura de carpetas en Azure con la fecha actual ──
+            Dim fechaActual As Date = DateTime.Now.Date
+            Dim fechaCarpeta As String = fechaActual.ToString("yyyyMMdd")
+
+            ' Construir la ruta en Azure: PROCESOS_RADICACION/892400643/{fechaCarpeta}/{numeroIdentificacion}/
+            Dim azurePath As String = $"PROCESOS_RADICACION/892400643/{fechaCarpeta}/{numeroIdentificacion}"
+
+            System.Diagnostics.Debug.WriteLine($"Ruta Azure destino: {azurePath}/{nombreArchivo}")
+
+            ' ── Paso 5: Subir a Azure File Share ──
+            Try
+                Dim share As New ShareClient(connectionStringAzure, shareName)
+
+                ' Crear estructura de carpetas si no existe
+                Dim partes As String() = azurePath.Split("/"c)
+                Dim rutaAcumulada As String = ""
+                For Each parte In partes
+                    If String.IsNullOrEmpty(parte) Then Continue For
+                    rutaAcumulada = If(String.IsNullOrEmpty(rutaAcumulada), parte, rutaAcumulada & "/" & parte)
+                    Dim dirCheck = share.GetDirectoryClient(rutaAcumulada)
+                    If Not dirCheck.Exists().Value Then
+                        dirCheck.Create()
+                        System.Diagnostics.Debug.WriteLine($"📁 Carpeta creada en Azure: {rutaAcumulada}")
+                    End If
+                Next
+
+                Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(azurePath)
+                Dim fileClient = dirClient.GetFileClient(nombreArchivo)
+
+                ' Si ya existe, agregar sufijo o eliminar según necesidad
+                If fileClient.Exists().Value Then
+                    Dim nombreSinExt As String = Path.GetFileNameWithoutExtension(nombreArchivo)
+                    Dim extension As String = Path.GetExtension(nombreArchivo)
+                    Dim contador As Integer = 1
+                    Dim nuevoNombre As String
+                    Do
+                        nuevoNombre = $"{nombreSinExt}_{contador}{extension}"
+                        fileClient = dirClient.GetFileClient(nuevoNombre)
+                        contador += 1
+                    Loop While fileClient.Exists().Value
+                    System.Diagnostics.Debug.WriteLine($"Archivo ya existe, usando: {nuevoNombre}")
+                End If
+
+                Using ms As New MemoryStream(pdfBytes)
+                    fileClient.Create(ms.Length)
+                    ms.Position = 0
+
+                    Dim blockSize As Integer = 4 * 1024 * 1024 ' 4MB por bloque
+                    Dim buffer(blockSize - 1) As Byte
+                    Dim bytesRead As Integer
+                    Dim offset As Long = 0
+
+                    Do
+                        bytesRead = ms.Read(buffer, 0, blockSize)
+                        If bytesRead > 0 Then
+                            Using chunkStream As New MemoryStream(buffer, 0, bytesRead)
+                                fileClient.UploadRange(New HttpRange(offset, bytesRead), chunkStream)
+                            End Using
+                            offset += bytesRead
+                        End If
+                    Loop While bytesRead > 0
+                End Using
+
+                System.Diagnostics.Debug.WriteLine($"✅ SUBIDO A AZURE: {azurePath}/{nombreArchivo}")
+                _archivosDescargados.Add($"{nombreArchivo} → Azure: {azurePath} (Cédula: {numeroIdentificacion})")
+
+            Catch ex As Exception
+                _errores.Add($"Error subiendo a Azure '{nombreArchivo}': {ex.Message}")
+                RegistrarLog(ex.Message, "ERROR", Session("usuario"), "SubirAzure", nombreArchivo)
+            End Try
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"Error general: {ex.Message}")
+            _errores.Add($"Error procesando '{nombreArchivo}': {ex.Message}")
+            RegistrarLog(ex.Message, "ERROR", Session("usuario"), "DescargarYSubirAzure", nombreArchivo)
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' Extrae el número de identificación del contenido del PDF.
+    ''' Busca patrones como: CC 12345678, C.C. 12345678, Cédula 12345678, etc.
+    ''' </summary>
+
+    Private Function ExtraerNumeroIdentificacionDelPDF(pdfBytes As Byte(), Optional nombreArchivo As String = "") As String
+        Try
+            ' ══════════════════════════════════════════════════════
+            ' NIVEL 1: Extraer del nombre del archivo (más rápido)
+            ' ══════════════════════════════════════════════════════
+            If Not String.IsNullOrEmpty(nombreArchivo) Then
+                Dim numeroDesdeNombre As String = ExtraerNumeroDesdeNombreArchivo(nombreArchivo)
+                If Not String.IsNullOrEmpty(numeroDesdeNombre) Then
+                    System.Diagnostics.Debug.WriteLine($"✅ [NIVEL 1] Número extraído del nombre: {numeroDesdeNombre}")
+                    Return numeroDesdeNombre
+                End If
+            End If
+
+            ' ══════════════════════════════════════════════════════
+            ' NIVEL 2: Extraer texto directamente del PDF (PDF con texto)
+            ' ══════════════════════════════════════════════════════
+            Dim textoCompleto As New System.Text.StringBuilder()
+            Dim pdfTieneTexto As Boolean = False
+
+            Using ms As New MemoryStream(pdfBytes)
+                Try
+                    Using pdfDoc As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(ms)
+                        For Each page As UglyToad.PdfPig.Content.Page In pdfDoc.GetPages()
+                            Dim pageText As String = page.Text
+                            If Not String.IsNullOrWhiteSpace(pageText) Then
+                                textoCompleto.AppendLine(pageText)
+                                pdfTieneTexto = True
+                            End If
+                        Next
+                    End Using
+                Catch ex As Exception
+                    System.Diagnostics.Debug.WriteLine($"[NIVEL 2] Error leyendo texto PDF: {ex.Message}")
+                End Try
+            End Using
+
+            If pdfTieneTexto Then
+                Dim texto As String = textoCompleto.ToString()
+                System.Diagnostics.Debug.WriteLine($"[NIVEL 2] Texto extraído (500 chars): {texto.Substring(0, Math.Min(500, texto.Length))}")
+
+                Dim numeroDesdeTexto As String = BuscarNumeroIdentificacionEnTexto(texto)
+                If Not String.IsNullOrEmpty(numeroDesdeTexto) Then
+                    System.Diagnostics.Debug.WriteLine($"✅ [NIVEL 2] Número encontrado en texto: {numeroDesdeTexto}")
+                    Return numeroDesdeTexto
+                End If
+
+                ' Buscar número genérico 8-12 dígitos en el texto
+                Dim numeroGenerico As String = BuscarNumeroGenerico(texto)
+                If Not String.IsNullOrEmpty(numeroGenerico) Then
+                    System.Diagnostics.Debug.WriteLine($"✅ [NIVEL 2] Número genérico encontrado: {numeroGenerico}")
+                    Return numeroGenerico
+                End If
+            End If
+
+            ' ══════════════════════════════════════════════════════
+            ' NIVEL 3: OCR sobre imágenes incrustadas en el PDF
+            ' ══════════════════════════════════════════════════════
+            If TesseractDisponible() Then
+                System.Diagnostics.Debug.WriteLine("[NIVEL 3] Intentando OCR sobre imágenes del PDF...")
+                Dim textoOCR As String = ExtraerTextoConOCRTotal(pdfBytes)
+
+                If Not String.IsNullOrWhiteSpace(textoOCR) Then
+                    System.Diagnostics.Debug.WriteLine($"[NIVEL 3] Texto OCR (500 chars): {textoOCR.Substring(0, Math.Min(500, textoOCR.Length))}")
+
+                    Dim numeroDesdeOCR As String = BuscarNumeroIdentificacionEnTexto(textoOCR)
+                    If Not String.IsNullOrEmpty(numeroDesdeOCR) Then
+                        System.Diagnostics.Debug.WriteLine($"✅ [NIVEL 3] Número encontrado con OCR: {numeroDesdeOCR}")
+                        Return numeroDesdeOCR
+                    End If
+
+                    Dim numeroGenericoOCR As String = BuscarNumeroGenerico(textoOCR)
+                    If Not String.IsNullOrEmpty(numeroGenericoOCR) Then
+                        System.Diagnostics.Debug.WriteLine($"✅ [NIVEL 3] Número genérico OCR: {numeroGenericoOCR}")
+                        Return numeroGenericoOCR
+                    End If
+                End If
+            Else
+                System.Diagnostics.Debug.WriteLine("[NIVEL 3] Tesseract no disponible, saltando OCR.")
+            End If
+
+            ' ══════════════════════════════════════════════════════
+            ' NIVEL 4: Buscar cualquier número de 8-12 dígitos en 
+            '          el nombre del archivo como último recurso
+            ' ══════════════════════════════════════════════════════
+            If Not String.IsNullOrEmpty(nombreArchivo) Then
+                Dim patronFallback As New System.Text.RegularExpressions.Regex("\b(\d{8,12})\b")
+                Dim matchFallback = patronFallback.Match(Path.GetFileNameWithoutExtension(nombreArchivo))
+                If matchFallback.Success Then
+                    System.Diagnostics.Debug.WriteLine($"✅ [NIVEL 4] Número fallback del nombre: {matchFallback.Groups(1).Value}")
+                    Return matchFallback.Groups(1).Value
+                End If
+            End If
+
+            System.Diagnostics.Debug.WriteLine("❌ No se encontró número de identificación por ningún método.")
+            Return String.Empty
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"Error general extrayendo número: {ex.Message}")
+            RegistrarLog($"Error extrayendo número de identificación: {ex.Message}", "ERROR",
+                     Session("usuario"), "ExtraerNumeroPDF", nombreArchivo)
+            Return String.Empty
+        End Try
+    End Function
+
+    ' ──────────────────────────────────────────────────────────
+    ' Extrae número desde el nombre del archivo
+    ' Soporta:
+    '   1123631486-yovana herrera-040226-230226.pdf
+    '   CC1123631486_nombre.pdf
+    '   nombre_1123631486.pdf
+    '   1123631486.pdf
+    ' ──────────────────────────────────────────────────────────
+    Private Function ExtraerNumeroDesdeNombreArchivo(nombreArchivo As String) As String
+        Try
+            Dim nombre As String = Path.GetFileNameWithoutExtension(nombreArchivo).Trim()
+
+            ' Patrón 1: Empieza con número de 8-12 dígitos seguido de separador
+            Dim m = System.Text.RegularExpressions.Regex.Match(nombre, "^(\d{8,12})[-_ ]")
+            If m.Success Then Return m.Groups(1).Value
+
+            ' Patrón 2: CC / C.C. seguido del número
+            m = System.Text.RegularExpressions.Regex.Match(nombre,
+            "(?:CC|C\.C\.?)(\d{8,12})",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            If m.Success Then Return m.Groups(1).Value
+
+            ' Patrón 3: Número precedido de separador (al final o en medio)
+            m = System.Text.RegularExpressions.Regex.Match(nombre, "[-_ ](\d{8,12})(?:[-_ ]|$)")
+            If m.Success Then Return m.Groups(1).Value
+
+            ' Patrón 4: El nombre completo es solo el número
+            m = System.Text.RegularExpressions.Regex.Match(nombre, "^(\d{8,12})$")
+            If m.Success Then Return m.Groups(1).Value
+
+            Return String.Empty
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"Error extrayendo número del nombre: {ex.Message}")
+            Return String.Empty
+        End Try
+    End Function
+
+    ' ──────────────────────────────────────────────────────────
+    ' Busca número genérico de 8-10 dígitos en un texto
+    ' ──────────────────────────────────────────────────────────
+    Private Function BuscarNumeroGenerico(texto As String) As String
+        Try
+            Dim patron As New System.Text.RegularExpressions.Regex("\b(\d{8,10})\b")
+            For Each m As System.Text.RegularExpressions.Match In patron.Matches(texto)
+                Dim num As String = m.Groups(1).Value
+                ' Descartar números que sean solo ceros o fechas evidentes (ej: 20260206)
+                If Not num.All(Function(c) c = "0"c) AndAlso
+               Not EsFechaEvidente(num) Then
+                    Return num
+                End If
+            Next
+            Return String.Empty
+        Catch
+            Return String.Empty
+        End Try
+    End Function
+
+    ' ──────────────────────────────────────────────────────────
+    ' Descarta números que parecen fechas (yyyyMMdd, ddMMyyyy)
+    ' ──────────────────────────────────────────────────────────
+    Private Function EsFechaEvidente(numero As String) As Boolean
+        Try
+            If numero.Length = 8 Then
+                ' Formato yyyyMMdd
+                Dim d1 As Date
+                If Date.TryParseExact(numero, "yyyyMMdd",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, d1) Then Return True
+                ' Formato ddMMyyyy
+                If Date.TryParseExact(numero, "ddMMyyyy",
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None, d1) Then Return True
+            End If
+            Return False
+        Catch
+            Return False
+        End Try
+    End Function
+
+    ' ──────────────────────────────────────────────────────────
+    ' Verifica si Tesseract está disponible
+    ' ──────────────────────────────────────────────────────────
+    Private Function TesseractDisponible() As Boolean
+        Try
+            Dim tessDataPath As String = Server.MapPath("~/tessdata")
+            If Not Directory.Exists(tessDataPath) Then
+                System.Diagnostics.Debug.WriteLine($"tessdata no encontrado: {tessDataPath}")
+                Return False
+            End If
+            If Not File.Exists(Path.Combine(tessDataPath, "spa.traineddata")) Then
+                System.Diagnostics.Debug.WriteLine("spa.traineddata no encontrado")
+                Return False
+            End If
+            Return True
+        Catch
+            Return False
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Extrae texto de una página de PDF usando OCR (para imágenes escaneadas)
+    ''' </summary>
+    Private Function ExtraerTextoConOCR(page As UglyToad.PdfPig.Content.Page) As String
+        Try
+            ' PdfPig no renderiza páginas a imagen directamente.
+            ' Extraemos las imágenes incrustadas en la página (si las hay).
+            Dim imagenes = page.GetImages()
+            Dim textoOCR As New System.Text.StringBuilder()
+
+            For Each imgData In imagenes
+                Try
+                    Dim rawBytes As Byte() = imgData.RawBytes.ToArray()
+                    Using ms As New MemoryStream(rawBytes)
+                        Using bmp As New Bitmap(ms)
+                            Dim texto As String = ProcesarImagenConOCR(bmp)
+                            If Not String.IsNullOrWhiteSpace(texto) Then
+                                textoOCR.AppendLine(texto)
+                            End If
+                        End Using
+                    End Using
+                Catch ex As Exception
+                    System.Diagnostics.Debug.WriteLine($"Error procesando imagen de página: {ex.Message}")
+                End Try
+            Next
+
+            Return textoOCR.ToString()
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"Error en OCR de página: {ex.Message}")
+            Return String.Empty
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Método alternativo para extraer texto cuando GetImage falla
+    ''' </summary>
+    Private Function ExtraerTextoConOCRAlternativo(page As UglyToad.PdfPig.Content.Page) As String
+        Try
+            ' PdfPig no expone page.Document ni renderizado directo.
+            ' Intentar extraer imágenes incrustadas como fallback.
+            Return ExtraerTextoConOCR(page)
+        Catch ex As Exception
+            Return String.Empty
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Procesa el PDF completo con OCR (para PDFs que son completamente imágenes)
+    ''' </summary>
+    Private Function ExtraerTextoConOCRTotal(pdfBytes As Byte()) As String
+        Dim textoTotal As New System.Text.StringBuilder()
+        Try
+            Using ms As New MemoryStream(pdfBytes)
+                ' ← Calificado con namespace completo
+                Using pdfDoc As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(ms)
+                    For Each page As UglyToad.PdfPig.Content.Page In pdfDoc.GetPages()
+                        Try
+                            Dim textoPagina As String = ExtraerTextoConOCR(page)
+                            If Not String.IsNullOrWhiteSpace(textoPagina) Then
+                                textoTotal.AppendLine(textoPagina)
+                            End If
+                        Catch ex As Exception
+                            System.Diagnostics.Debug.WriteLine($"Error en página {page.Number}: {ex.Message}")
+                        End Try
+                    Next
+                End Using
+            End Using
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"Error en OCR total: {ex.Message}")
+        End Try
+        Return textoTotal.ToString()
+    End Function
+
+    ''' <summary>
+    ''' Procesa una imagen con Tesseract OCR
+    ''' </summary>
+    Private Function ProcesarImagenConOCR(image As Bitmap) As String  ' ← Recibe Bitmap directamente
+        Try
+            Using engine As New TesseractEngine(Server.MapPath("~/tessdata"), "spa", EngineMode.Default)
+                Using imgPreprocesada As Bitmap = PreprocesarImagenParaOCR(image)
+                    Using pixImg As Pix = Pix.LoadFromMemory(BitmapToBytes(imgPreprocesada))
+                        ' ← Calificado para evitar ambigüedad con System.Web.UI.Page y UglyToad Page
+                        Using ocrPage As Tesseract.Page = engine.Process(pixImg)
+                            Dim texto As String = ocrPage.GetText()
+                            System.Diagnostics.Debug.WriteLine($"Texto OCR: {texto.Substring(0, Math.Min(200, texto.Length))}")
+                            Return texto
+                        End Using
+                    End Using
+                End Using
+            End Using
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"Error en ProcesarImagenConOCR: {ex.Message}")
+            Return String.Empty
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Preprocesa la imagen para mejorar la precisión del OCR
+    ''' </summary>
+    Private Function PreprocesarImagenParaOCR(image As Image) As Bitmap
+        Dim bmp As New Bitmap(image)
+
+        ' Convertir a escala de grises
+        For y As Integer = 0 To bmp.Height - 1
+            For x As Integer = 0 To bmp.Width - 1
+                Dim pixel As Color = bmp.GetPixel(x, y)
+                Dim gray As Integer = CInt(pixel.R * 0.3 + pixel.G * 0.59 + pixel.B * 0.11)
+                bmp.SetPixel(x, y, Color.FromArgb(gray, gray, gray))
+            Next
+        Next
+
+        ' Aumentar contraste (opcional)
+        ' Binarizar para mejor OCR
+        Dim umbral As Integer = 128
+        For y As Integer = 0 To bmp.Height - 1
+            For x As Integer = 0 To bmp.Width - 1
+                Dim pixel As Color = bmp.GetPixel(x, y)
+                Dim valor As Integer = If(pixel.R > umbral, 255, 0)
+                bmp.SetPixel(x, y, Color.FromArgb(valor, valor, valor))
+            Next
+        Next
+
+        Return bmp
+    End Function
+
+    ''' <summary>
+    ''' Convierte Bitmap a arreglo de bytes
+    ''' </summary>
+    Private Function BitmapToBytes(bmp As Bitmap) As Byte()
+        Using ms As New MemoryStream()
+            ' ← Calificado con namespace completo
+            bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png)
+            Return ms.ToArray()
+        End Using
+    End Function
+
+    ''' <summary>
+    ''' Busca el número de identificación en el texto extraído usando patrones
+    ''' </summary>
+    Private Function BuscarNumeroIdentificacionEnTexto(texto As String) As String
+        ' Patrón específico para número de cédula (de la imagen: 1123631486)
+        Dim patronCedula As New System.Text.RegularExpressions.Regex(
+        "(?i)(?:C[ÉE]DULA|IDENTIFICACI[OÓ]N|No\.?\s*de\s*Identificaci[oó]n|N[ÚU]MERO\s*DE\s*IDENTIFICACI[OÓ]N)\s*[:]?\s*(\d{8,12})",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+
+        Dim match As System.Text.RegularExpressions.Match = patronCedula.Match(texto)
+        If match.Success Then
+            Return match.Groups(1).Value.Trim()
+        End If
+
+        ' Patrón para formato "No. de Identificación: 1123631486"
+        Dim patronNo As New System.Text.RegularExpressions.Regex(
+        "(?:No\.?\s*Identificaci[oó]n|Identificaci[oó]n\s*No\.?)\s*[:]?\s*(\d{8,12})",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+
+        match = patronNo.Match(texto)
+        If match.Success Then
+            Return match.Groups(1).Value.Trim()
+        End If
+
+        ' Patrón para números después de "Cédula" o "C.C."
+        Dim patronCC As New System.Text.RegularExpressions.Regex(
+        "(?:C[ÉE]DULA|CC|C\.C\.)\s*[:]?\s*(\d{8,12})",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+
+        match = patronCC.Match(texto)
+        If match.Success Then
+            Return match.Groups(1).Value.Trim()
+        End If
+
+        Return String.Empty
+    End Function
     Private Function EsperarLoginManualMejorado(timeoutSegundos As Integer) As Boolean
         Dim inicio As DateTime = DateTime.Now
         Dim esperaMaxima As TimeSpan = TimeSpan.FromSeconds(timeoutSegundos)
@@ -1279,33 +2200,45 @@ Public Class ProcesoDriveTalma
                     Dim tituloActual As String = _driver.Title.ToLower()
                     Dim pageSource As String = _driver.PageSource.ToLower()
 
+                    ' *** CRITERIOS DE LOGIN EXITOSO ***
                     Dim loginExitoso As Boolean = False
 
-                    If tituloActual.Contains("onedrive") OrElse
-                   tituloActual.Contains("INCAPACIDADES") OrElse
-                   tituloActual.Contains("SOPORTES") Then
+                    ' 1. Verificar que estamos en la URL correcta de OneDrive con la carpeta de incapacidades
+                    Dim estaEnCarpetaCorrecta As Boolean = urlActual.Contains("onedrive.aspx") AndAlso
+                                                       (urlActual.Contains("soportes%20incapacidades%202026") OrElse
+                                                        urlActual.Contains("SOPORTES%20INCAPACIDADES%202026"))
 
-                        Dim esPaginaLogin As Boolean = pageSource.Contains("iniciar sesión") OrElse
-                                                  pageSource.Contains("sign in") OrElse
-                                                  pageSource.Contains("password") OrElse
-                                                  pageSource.Contains("código de verificación") OrElse
-                                                  urlActual.Contains("login") OrElse
-                                                  urlActual.Contains("signin")
+                    ' 2. Verificar que el título contiene la información correcta (no es página de login)
+                    Dim tituloCorrecto As Boolean = tituloActual.Contains("onedrive") OrElse
+                                                tituloActual.Contains("soportes") OrElse
+                                                tituloActual.Contains("incapacidades")
 
-                        ' 3. Verificar que la página tiene contenido (no está en blanco)
-                        Dim tieneContenido As Boolean = pageSource.Length > 500
+                    ' 3. Verificar que NO estamos en página de login
+                    Dim esPaginaLogin As Boolean = pageSource.Contains("iniciar sesión") OrElse
+                                               pageSource.Contains("sign in") OrElse
+                                               pageSource.Contains("password") OrElse
+                                               pageSource.Contains("código de verificación") OrElse
+                                               urlActual.Contains("login") OrElse
+                                               urlActual.Contains("signin") OrElse
+                                               urlActual.Contains("guestaccess")  ' <--- Importante: detectar página de invitado
 
-                        ' 4. CRITERIO ESPECÍFICO: La URL contiene la ruta de la carpeta que esperamos
-                        Dim rutaCorrecta As Boolean = urlActual.Contains("soportes%20incapacidades%202026") OrElse
-                                                  urlActual.Contains("SOPORTES%20INCAPACIDADES%202026")
+                    ' 4. Verificar que la página tiene contenido (no está en blanco)
+                    Dim tieneContenido As Boolean = pageSource.Length > 1000
 
-                        ' Si se cumplen los criterios, el login fue exitoso
-                        If Not esPaginaLogin AndAlso (tieneContenido OrElse rutaCorrecta) Then
-                            System.Diagnostics.Debug.WriteLine("✅ LOGIN EXITOSO DETECTADO")
-                            System.Diagnostics.Debug.WriteLine("   URL: " & _driver.Url)
-                            System.Diagnostics.Debug.WriteLine("   Título: " & _driver.Title)
-                            Return True
-                        End If
+                    ' 5. Verificar que hay elementos visibles en la página
+                    Dim tieneElementos As Boolean = False
+                    Try
+                        tieneElementos = _driver.FindElements(By.CssSelector("[data-automationid]")).Count > 0
+                    Catch
+                    End Try
+
+                    ' *** DETECCIÓN DE LOGIN EXITOSO ***
+                    ' Si estamos en la carpeta correcta o tenemos contenido y no es página de login
+                    If (estaEnCarpetaCorrecta OrElse (tituloCorrecto AndAlso tieneContenido AndAlso Not esPaginaLogin)) Then
+                        System.Diagnostics.Debug.WriteLine("✅ LOGIN EXITOSO DETECTADO")
+                        System.Diagnostics.Debug.WriteLine("   URL: " & _driver.Url)
+                        System.Diagnostics.Debug.WriteLine("   Título: " & _driver.Title)
+                        Return True
                     End If
 
                     ' Mostrar cambios de URL para debug
@@ -1319,6 +2252,7 @@ Public Class ProcesoDriveTalma
 
                 Catch ex As Exception
                     ' Ignorar errores mientras se espera
+                    System.Diagnostics.Debug.WriteLine("Esperando... " & ex.Message)
                     Thread.Sleep(1000)
                 End Try
             End While
@@ -1331,8 +2265,6 @@ Public Class ProcesoDriveTalma
             Return False
         End Try
     End Function
-
-
     Private Function ObtenerDriveIdMultipleMetodos() As String
         Dim driveId As String = ""
 
@@ -1766,7 +2698,7 @@ Public Class ProcesoDriveTalma
             Dim urlActual As String = _driver.Url
             If Not urlActual.Contains("lasacol-my.sharepoint.com") Then
                 _driver.Navigate().GoToUrl(
-                "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co/_layouts/15/onedrive.aspx")
+                "https://lasacol-my.sharepoint.com/:f:/g/personal/julieth_araque_talma_com_co/IgC22t-T0LPcQKb8I3Gkhsb_AZqc1lIq2h-5Eknfaejxkl0?e=5%3aUUhXQz&at=9")
                 Thread.Sleep(4000)
             End If
 
@@ -1824,39 +2756,39 @@ Public Class ProcesoDriveTalma
     End Function
 
     Private Sub RecorrerCarpetaRecursivaCorregido(driveId As String,
-                                               rutaCarpeta As String,
-                                               fechaDesde As Date,
-                                               fechaHasta As Date)
+                                              rutaCarpeta As String,
+                                              fechaDesde As Date,
+                                              fechaHasta As Date)
         Try
             System.Diagnostics.Debug.WriteLine("EXPLORANDO: " & rutaCarpeta)
 
             Dim urlActual As String = _driver.Url
             If Not urlActual.Contains("lasacol-my.sharepoint.com") Then
                 _driver.Navigate().GoToUrl(
-                "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co/_layouts/15/onedrive.aspx")
+            "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co/_layouts/15/onedrive.aspx")
                 Thread.Sleep(3000)
             End If
 
             ' ✅ Ruta relativa a /_api — mismas cookies, sin Bearer
             Dim rutaCodificada As String = Uri.EscapeDataString(rutaCarpeta)
             Dim apiRelativa As String =
-            "/_api/v2.0/drives/" & driveId &
-            "/root:" & rutaCodificada & ":/children" &
-            "?$select=name,file,folder,lastModifiedDateTime," &
-            "%40microsoft.graph.downloadUrl&$top=500"
+        "/_api/v2.0/drives/" & driveId &
+        "/root:" & rutaCodificada & ":/children" &
+        "?$select=name,file,folder,lastModifiedDateTime," &
+        "%40microsoft.graph.downloadUrl&$top=500"
 
             Dim scriptAsync As String = "
-            var callback = arguments[arguments.length - 1];
-            fetch('" & apiRelativa.Replace("'", "\'") & "', {
-                credentials: 'include',
-                headers: { 'Accept': 'application/json' }
-            })
-            .then(r => {
-                if (!r.ok) return callback('HTTP_ERROR:' + r.status);
-                return r.json();
-            })
-            .then(data => callback(JSON.stringify(data)))
-            .catch(e => callback('ERROR:' + e.message));
+        var callback = arguments[arguments.length - 1];
+        fetch('" & apiRelativa.Replace("'", "\'") & "', {
+            credentials: 'include',
+            headers: { 'Accept': 'application/json' }
+        })
+        .then(r => {
+            if (!r.ok) return callback('HTTP_ERROR:' + r.status);
+            return r.json();
+        })
+        .then(data => callback(JSON.stringify(data)))
+        .catch(e => callback('ERROR:' + e.message));
         "
 
             _driver.Manage().Timeouts().AsynchronousJavaScript = TimeSpan.FromSeconds(25)
@@ -1866,8 +2798,8 @@ Public Class ProcesoDriveTalma
             System.Diagnostics.Debug.WriteLine("API resultado largo: " & resultado.Length & " chars")
 
             If String.IsNullOrEmpty(resultado) OrElse
-           resultado.StartsWith("ERROR") OrElse
-           resultado.StartsWith("HTTP_ERROR") Then
+       resultado.StartsWith("ERROR") OrElse
+       resultado.StartsWith("HTTP_ERROR") Then
                 _errores.Add("API falló en '" & rutaCarpeta & "': " & resultado)
                 Return
             End If
@@ -1894,18 +2826,20 @@ Public Class ProcesoDriveTalma
                     If Date.TryParse(fechaModStr, fechaMod) Then
                         fechaMod = fechaMod.ToLocalTime()
                         System.Diagnostics.Debug.WriteLine(
-                        "PDF: " & nombre & " | " & fechaMod.ToString("dd/MM/yyyy"))
+                    "PDF: " & nombre & " | " & fechaMod.ToString("dd/MM/yyyy"))
 
                         If fechaMod.Date >= fechaDesde.Date AndAlso
-                       fechaMod.Date <= fechaHasta.Date Then
-                            '  El campo viene como @microsoft.graph.downloadUrl
+                   fechaMod.Date <= fechaHasta.Date Then
+                            ' El campo viene como @microsoft.graph.downloadUrl
                             Dim urlDescarga As String =
-                            item("@microsoft.graph.downloadUrl")?.ToString()
+                        item("@microsoft.graph.downloadUrl")?.ToString()
                             If String.IsNullOrEmpty(urlDescarga) Then
                                 ' Intentar clave alternativa que retorna la API de SharePoint
                                 urlDescarga = item("%40microsoft.graph.downloadUrl")?.ToString()
                             End If
+
                             If Not String.IsNullOrEmpty(urlDescarga) Then
+                                ' Pasar la ruta completa para construir la estructura en Azure
                                 DescargarPdf(urlDescarga, nombre, rutaCarpeta, fechaMod)
                             Else
                                 _errores.Add("Sin URL descarga: " & nombre)
@@ -1922,7 +2856,7 @@ Public Class ProcesoDriveTalma
             Dim nextLink As String = json("@odata.nextLink")?.ToString()
             If Not String.IsNullOrEmpty(nextLink) Then
                 ProcesarPaginaSiguienteCorregido(driveId, nextLink,
-                                             rutaCarpeta, fechaDesde, fechaHasta)
+                                         rutaCarpeta, fechaDesde, fechaHasta)
             End If
 
         Catch ex As Exception
@@ -2317,49 +3251,73 @@ Public Class ProcesoDriveTalma
                           rutaCarpeta As String,
                           fechaModificacion As Date)
         Try
-            Dim subcarpeta As String = Path.Combine(CARPETA_DESTINO,
-                                                 fechaModificacion.ToString("yyyy-MM-dd"))
-            If Not Directory.Exists(subcarpeta) Then
-                Directory.CreateDirectory(subcarpeta)
-                System.Diagnostics.Debug.WriteLine("   📁 Creada carpeta local: " & subcarpeta)
+            ' Construir la ruta en Azure File Storage
+            ' Formato: PROCESOS_RADICACION/892400643/{nit}/{fechaCarpeta}/{numeroIdent}/
+            ' Pero como no tenemos nit y numeroIdent aquí, usamos la estructura de carpetas
+            Dim azurePath As String = $"PROCESOS_RADICACION/892400643/{rutaCarpeta.Replace("/personal/julieth_araque_talma_com_co/Documents/SOPORTES%20INCAPACIDADES%202026/", "").Replace("%20", " ")}"
+
+            ' Limpiar la ruta
+            azurePath = azurePath.TrimStart("/"c).Replace("//", "/")
+
+            System.Diagnostics.Debug.WriteLine($"   📁 Subiendo a Azure: {azurePath}/{nombreArchivo}")
+
+            ' Conectar a Azure File Share
+            Dim share As New ShareClient(connectionStringAzure, shareName)
+            Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(azurePath)
+
+            ' Crear la estructura de directorios si no existe
+            If Not dirClient.Exists().Value Then
+                dirClient.Create()
+                System.Diagnostics.Debug.WriteLine("   📁 Creada carpeta en Azure: " & azurePath)
             End If
 
-            Dim rutaDestino As String = Path.Combine(subcarpeta, nombreArchivo)
+            ' Crear el archivo en Azure
+            Dim fileClient = dirClient.GetFileClient(nombreArchivo)
 
-            If File.Exists(rutaDestino) Then
-                Dim nombreSinExt As String = Path.GetFileNameWithoutExtension(nombreArchivo)
-                Dim ext As String = Path.GetExtension(nombreArchivo)
-                rutaDestino = Path.Combine(subcarpeta,
-                                       nombreSinExt & "_" & DateTime.Now.Ticks.ToString() & ext)
-                System.Diagnostics.Debug.WriteLine("   ⚠️ Archivo existente, renombrado a: " & Path.GetFileName(rutaDestino))
-            End If
-
-            System.Diagnostics.Debug.WriteLine("   ⬇️ DESCARGANDO: " & nombreArchivo)
-            System.Diagnostics.Debug.WriteLine("      → Destino: " & rutaDestino)
-
+            ' Descargar el PDF desde la URL de SharePoint
             Using wc As New WebClient()
+                ' Copiar cookies de autenticación
                 Dim cookieStr As String = String.Join("; ",
                 _driver.Manage().Cookies.AllCookies.Select(
                     Function(c) c.Name & "=" & c.Value))
 
                 wc.Headers.Add(HttpRequestHeader.Cookie, cookieStr)
                 wc.Headers.Add(HttpRequestHeader.UserAgent,
-                           "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+                       "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
                 wc.Headers.Add(HttpRequestHeader.Accept,
-                           "application/pdf,application/octet-stream")
+                       "application/pdf,application/octet-stream")
 
-                wc.DownloadFile(urlDescarga, rutaDestino)
+                ' Descargar el PDF a memoria
+                Dim pdfBytes As Byte() = wc.DownloadData(urlDescarga)
+
+                ' Subir a Azure
+                Using ms As New MemoryStream(pdfBytes)
+                    fileClient.Create(ms.Length)
+                    ms.Position = 0
+
+                    Dim blockSize As Integer = 4 * 1024 * 1024
+                    Dim buffer(blockSize - 1) As Byte
+                    Dim bytesRead As Integer
+                    Dim offset As Long = 0
+
+                    Do
+                        bytesRead = ms.Read(buffer, 0, blockSize)
+                        If bytesRead > 0 Then
+                            Using chunkStream As New MemoryStream(buffer, 0, bytesRead)
+                                fileClient.UploadRange(New HttpRange(offset, bytesRead), chunkStream)
+                            End Using
+                            offset += bytesRead
+                        End If
+                    Loop While bytesRead > 0
+                End Using
             End Using
 
-            System.Diagnostics.Debug.WriteLine("   ✅ DESCARGA COMPLETADA: " & nombreArchivo)
-
-            _archivosDescargados.Add(nombreArchivo &
-                                 " | Modificado: " & fechaModificacion.ToString("dd/MM/yyyy") &
-                                 " | Carpeta: " & rutaCarpeta)
+            System.Diagnostics.Debug.WriteLine($"   ✅ SUBIDO A AZURE: {azurePath}/{nombreArchivo}")
+            _archivosDescargados.Add($"{nombreArchivo} | {fechaModificacion:dd/MM/yyyy} | Azure: {azurePath}")
 
         Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine("   ❌ ERROR DESCARGA: " & ex.Message)
-            _errores.Add("Error descargando '" & nombreArchivo & "': " & ex.Message)
+            System.Diagnostics.Debug.WriteLine($"   ❌ ERROR: {ex.Message}")
+            _errores.Add($"Error subiendo '{nombreArchivo}' a Azure: {ex.Message}")
         End Try
     End Sub
     Private Sub reportarError(ByVal pi_sError As String)

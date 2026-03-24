@@ -31,7 +31,6 @@ Imports OpenQA.Selenium.Chrome
 Imports OpenQA.Selenium.Support.UI
 Imports UglyToad.PdfPig
 
-
 Public Class ProcesoDriveSai
     Inherits System.Web.UI.Page
     Dim cls As New clsDatos
@@ -51,13 +50,11 @@ Public Class ProcesoDriveSai
     Private Const AZURE_RUTA_BASE As String = "PROCESOS_RADICACION/892400643/"
     ' Cache de directorios ya creados para no llamar CreateIfNotExists repetidamente
     Private _directoriosCreados As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)()
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not IsPostBack Then
             OcultarMensajes()
         End If
     End Sub
-
     Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         Try
             Dim fechaIniSelec As Date
@@ -91,7 +88,6 @@ Public Class ProcesoDriveSai
             MostrarAdvertencia("Error al consultar: " & ex.Message)
         End Try
     End Sub
-
     Protected Sub procesoSai()
         OcultarMensajes()
         OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("Ffincap")
@@ -373,7 +369,7 @@ Public Class ProcesoDriveSai
                     Dim noRadicacion As String = $"{ultimos4}{fechaRadicacion}"
 
                     Dim registro As New Dictionary(Of String, String)()
-                    registro("NO_RADICACION") = noRadicacion
+                    registro("1") = noRadicacion
                     registro("NIT") = nit
                     registro("NUMERO_IDENTIFICACION") = cedula
                     registro("FECRECEMP") = fechaSeleccionada.ToString("yyyy-MM-dd")
@@ -1720,7 +1716,6 @@ Public Class ProcesoDriveSai
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub imgbttCrearFechas_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
@@ -1744,7 +1739,6 @@ Public Class ProcesoDriveSai
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub imgbttCrearDiagnostico_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
@@ -1766,7 +1760,6 @@ Public Class ProcesoDriveSai
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub CargarGridFormularios(ByVal fechaIni As Date, ByVal fechaFin As Date, ByVal nit As String)
         Try
             Dim connectionString As String = System.Configuration.ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
@@ -1793,7 +1786,6 @@ Public Class ProcesoDriveSai
             reportarError("Error al cargar el Grid de formularios: " & ex.Message)
         End Try
     End Sub
-
     Private Sub MostrarBotones()
         btnCargar.Visible = True
         btnAzure.Visible = True
@@ -1801,12 +1793,10 @@ Public Class ProcesoDriveSai
         imgbttActualizar_Click.Visible = True
         btnEliminar.Visible = True
     End Sub
-
     Private Sub LogInfo(mensaje As String, Optional identificador As String = "")
         Console.WriteLine($"[INFO] {DateTime.Now:yyyy-MM-dd HH:mm:ss} - {mensaje}")
         RegistrarLog(mensaje, "INFO", Session("usuario"), "PROCESO", identificador)
     End Sub
-
     Private Sub reportarError(ByVal pi_sError As String)
         Try
             Me.lblError.Text = pi_sError
@@ -1818,7 +1808,6 @@ Public Class ProcesoDriveSai
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub OcultarMensajes()
         imgError.Visible = False
         lblError.Visible = False
@@ -1827,13 +1816,11 @@ Public Class ProcesoDriveSai
         imgExito.Visible = False
         lblExito.Visible = False
     End Sub
-
     Private Sub MostrarError(mensaje As String)
         imgError.Visible = True
         lblError.Text = mensaje
         lblError.Visible = True
     End Sub
-
     Private Sub MostrarAdvertencia(mensaje As String)
         imgAdvertencia.Visible = True
         lblAdvertencia.Text = mensaje
@@ -1845,7 +1832,6 @@ Public Class ProcesoDriveSai
         lblExito.Text = mensaje.Replace(vbCrLf, "<br/>").Replace(vbLf, "<br/>")
         lblExito.Visible = True
     End Sub
-
     Private Sub reportarExito(ByVal pi_sMensaje As String)
         Try
             Me.lblExito.Text = pi_sMensaje
@@ -1857,7 +1843,6 @@ Public Class ProcesoDriveSai
             Me.imgExito.Visible = True
         End Try
     End Sub
-
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje
@@ -1869,5 +1854,4 @@ Public Class ProcesoDriveSai
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
 End Class
