@@ -413,7 +413,8 @@ Public Class ProcesoDriveTalma
                                     End If
                                 End Using
 
-                                ' ========== INSERTAR REGISTRO EN LA TABLA ==========
+
+                                ' ========== INSERTAR REGISTRO EN LA TABLA (VERSIÓN CORREGIDA) ==========
                                 Dim feccau As Date = ObtenerFechaFECCAUSai(fechaSeleccionada)
 
                                 ' Limpiar diagnóstico
@@ -421,23 +422,24 @@ Public Class ProcesoDriveTalma
                                 If String.IsNullOrEmpty(diagnostico) Then diagnostico = "9999"
                                 If diagnostico.Length > 10 Then diagnostico = diagnostico.Substring(0, 10)
 
-                                Dim sqlInsert As String =
-                                "INSERT INTO RADICACIONES_RESULTADO_CARGA " &
-                                "(NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION, " &
-                                " FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, " &
-                                " DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, " &
-                                " TRAMITE, DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, PRORGA, " &
-                                " OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, " &
-                                " TXTNUMINCEPS, FLGREL, FECCAU, VALINC, " &
-                                " ESTADO_CARGA, FECUSUARIOCARGA, USUARIO_CARGA) " &
-                                "VALUES " &
-                                "(@noRad, '800139545', @cedula, @fecRecEmp, @fecRecepcion, " &
-                                " @fecInicio, @fecFin, @dias, " &
-                                " @diagnostico, 1, 1, 1, " &
-                                " 1, '1', 1, '1', " &
-                                " '', '', '', '', '', " &
-                                " '', 'S', @feccau, 1, " &
-                                " 'PENDIENTE', @fechaCarga, @usuario)"
+                                ' ========== SQL INSERT CORREGIDO - SIN COMA EXTRA ==========
+                                Dim sqlInsert As String = "
+INSERT INTO RADICACIONES_RESULTADO_CARGA 
+(NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION, 
+ FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, 
+ DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, 
+ TRAMITE, DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, PRORGA, 
+ OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, 
+ TXTNUMINCEPS, FLGREL, FECCAU, VALINC, 
+ ESTADO_CARGA, FECUSUARIOCARGA, USUARIO_CARGA) 
+VALUES 
+(@noRad, '800139545', @cedula, @fecRecEmp, @fecRecepcion, 
+ @fecInicio, @fecFin, @dias, 
+ @diagnostico, 1, 1, 1, 
+ 1, '1', 1, '1', 
+ '', '', '', '', '', 
+ '', 'S', @feccau, 1, 
+ 'PENDIENTE', @fechaCarga, @usuario)"
 
                                 Using cmd As New SqlClient.SqlCommand(sqlInsert, conn)
                                     cmd.Parameters.AddWithValue("@noRad", noRadicacion)
@@ -451,12 +453,13 @@ Public Class ProcesoDriveTalma
                                     cmd.Parameters.AddWithValue("@feccau", feccau.Date)
                                     cmd.Parameters.AddWithValue("@fechaCarga", fechaCarga)
                                     cmd.Parameters.AddWithValue("@usuario", usuarioCarga)
-                                    cmd.ExecuteNonQuery()
+
+                                    Dim rowsAffected As Integer = cmd.ExecuteNonQuery()
+                                    System.Diagnostics.Debug.WriteLine($"      Filas afectadas: {rowsAffected}")
                                 End Using
 
                                 System.Diagnostics.Debug.WriteLine($"      ✅ INSERTADO: {noRadicacion} | Fechas: {datosPDF.FechaInicio:dd/MM/yyyy} - {datosPDF.FechaFin:dd/MM/yyyy} | Días: {datosPDF.Dias}")
                                 registrosInsertados += 1
-
                                 ' ========== ACTUALIZAR ESTADO DE CARGA ==========
                                 Dim estadoCarga As String = "OK"
 
@@ -2290,9 +2293,9 @@ Public Class ProcesoDriveTalma
         End Try
     End Sub
     Private Sub DescargarPdfYSubirAzure(urlDescarga As String,
-                                     nombreArchivo As String,
-                                     rutaCarpeta As String,
-                                     fechaMod As Date)
+                                 nombreArchivo As String,
+                                 rutaCarpeta As String,
+                                 fechaMod As Date)
         Try
             ' Descargar en memoria directamente con HttpClient autenticado
             Dim pdfBytes As Byte() = _httpClient.GetByteArrayAsync(urlDescarga).Result
@@ -2303,34 +2306,68 @@ Public Class ProcesoDriveTalma
             End If
 
             System.Diagnostics.Debug.WriteLine(
-            $"✅ Descargado: {nombreArchivo} ({pdfBytes.Length} bytes)")
+        $"✅ Descargado: {nombreArchivo} ({pdfBytes.Length} bytes)")
 
             ' Extraer número de identificación del PDF
             Dim numeroIdent As String =
-            ExtraerNumeroIdentificacionDelPDF(pdfBytes, nombreArchivo)
+        ExtraerNumeroIdentificacionDelPDF(pdfBytes, nombreArchivo)
             If String.IsNullOrEmpty(numeroIdent) Then
                 _errores.Add($"Sin número de identificación: {nombreArchivo}")
                 Return
             End If
 
+            ' ========== SANITIZAR NOMBRE DE ARCHIVO ==========
+            ' Eliminar caracteres no permitidos en Azure
+            Dim nombreSanitizado As String = SanitizarNombreArchivo(nombreArchivo)
+
             ' Construir ruta Azure
             Dim fechaCarpeta As String = fechaMod.ToString("yyyyMMdd")
             Dim azurePath As String =
-            $"PROCESOS_RADICACION/800139545/{fechaCarpeta}/{numeroIdent}"
+        $"PROCESOS_RADICACION/800139545/{fechaCarpeta}/{numeroIdent}"
 
-            ' Subir a Azure File Share (reutiliza el método existente)
-            SubirBytesAzure(pdfBytes, nombreArchivo, azurePath)
+            ' Subir a Azure File Share con nombre sanitizado
+            SubirBytesAzure(pdfBytes, nombreSanitizado, azurePath)
 
             SyncLock _archivosDescargados
                 _archivosDescargados.Add(
-                $"{nombreArchivo} | {fechaMod:dd/MM/yyyy} | " &
-                $"Cédula: {numeroIdent} | Azure: {azurePath}")
+            $"{nombreArchivo} → {nombreSanitizado} | {fechaMod:dd/MM/yyyy} | " &
+            $"Cédula: {numeroIdent} | Azure: {azurePath}")
             End SyncLock
 
         Catch ex As Exception
             _errores.Add($"Error descargando/subiendo '{nombreArchivo}': {ex.Message}")
+            RegistrarLog($"Error: {ex.Message}", "ERROR", Session("usuario"), "DescargarPdfYSubirAzure", nombreArchivo)
         End Try
     End Sub
+
+    ''' <summary>
+    ''' Sanitiza el nombre del archivo eliminando caracteres no permitidos en Azure
+    ''' </summary>
+    Private Function SanitizarNombreArchivo(nombreOriginal As String) As String
+        ' Eliminar caracteres no permitidos en rutas de Azure
+        Dim caracteresInvalidos As Char() = {
+        "/", "\", ":", "*", "?", """", "<", ">", "|",
+        "á", "é", "í", "ó", "ú", "ñ", "Á", "É", "Í", "Ó", "Ú", "Ñ"
+    }
+
+        Dim nombreSanitizado As String = nombreOriginal
+
+        For Each c In caracteresInvalidos
+            nombreSanitizado = nombreSanitizado.Replace(c, "_")
+        Next
+
+        ' Reemplazar espacios múltiples por uno solo
+        While nombreSanitizado.Contains("  ")
+            nombreSanitizado = nombreSanitizado.Replace("  ", " ")
+        End While
+
+        ' Limitar longitud (Azure tiene límite de 255 caracteres)
+        If nombreSanitizado.Length > 200 Then
+            nombreSanitizado = nombreSanitizado.Substring(0, 200)
+        End If
+
+        Return nombreSanitizado
+    End Function
     Private Sub SubirBytesAzure(pdfBytes As Byte(),
                               nombreArchivo As String,
                               azurePath As String)
@@ -3892,9 +3929,6 @@ Public Class ProcesoDriveTalma
             Dim sb As New System.Text.StringBuilder()
             sb.AppendLine("✔ Se descargaron " & _archivosDescargados.Count & " archivo(s) PDF")
             sb.AppendLine()
-            For Each archivo In _archivosDescargados
-                sb.AppendLine("• " & archivo)
-            Next
             If _errores.Count > 0 Then
                 sb.AppendLine()
                 sb.AppendLine("⚠ Advertencias:")
