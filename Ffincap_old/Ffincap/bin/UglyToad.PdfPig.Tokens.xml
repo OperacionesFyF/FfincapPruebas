@@ -597,7 +597,7 @@
             The inner data of the object.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Tokens.ObjectToken.#ctor(System.Int64,UglyToad.PdfPig.Core.IndirectReference,UglyToad.PdfPig.Tokens.IToken)">
+        <member name="M:UglyToad.PdfPig.Tokens.ObjectToken.#ctor(UglyToad.PdfPig.Core.XrefLocation,UglyToad.PdfPig.Core.IndirectReference,UglyToad.PdfPig.Tokens.IToken)">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.Tokens.ObjectToken"/> from the PDF document at the given offset with the identifier and inner data.
             </summary>

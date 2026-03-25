@@ -277,6 +277,7 @@ Public Class ProcesoDriveTalma
             RegistrarLog(ex.Message, "ERROR", Session("usuario"), "GenerarExcelIncapacidadAzure", "")
         End Try
     End Sub
+
     Private Sub ProcesarPDFsDesdeAzure(fechaSeleccionada As Date, fechaCarpeta As String)
         Try
             Dim nit As String = "800139545"
@@ -301,25 +302,15 @@ Public Class ProcesoDriveTalma
                 conn.Open()
                 System.Diagnostics.Debug.WriteLine("✅ Conexión BD abierta")
 
-                ' Listar todos los elementos en la carpeta
                 Dim itemsList = dirClient.GetFilesAndDirectories().ToList()
-                System.Diagnostics.Debug.WriteLine($"📁 Elementos encontrados en {rutaAzure}: {itemsList.Count}")
 
-                For Each item In itemsList
-                    System.Diagnostics.Debug.WriteLine($"   - {item.Name} | IsDirectory={item.IsDirectory}")
-                Next
-
-                ' Recorrer todas las subcarpetas
                 For Each item As ShareFileItem In itemsList
                     If item.IsDirectory Then
                         Dim numeroIdent As String = item.Name
                         System.Diagnostics.Debug.WriteLine($"📁 Procesando carpeta: {numeroIdent}")
 
                         Dim subDirClient = dirClient.GetSubdirectoryClient(numeroIdent)
-
-                        ' Listar PDFs en esta subcarpeta
                         Dim pdfs = subDirClient.GetFilesAndDirectories().Where(Function(f) Not f.IsDirectory AndAlso f.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)).ToList()
-                        System.Diagnostics.Debug.WriteLine($"   PDFs encontrados: {pdfs.Count}")
 
                         For Each pdfItem As ShareFileItem In pdfs
                             Try
@@ -327,21 +318,16 @@ Public Class ProcesoDriveTalma
 
                                 Dim fileClient = subDirClient.GetFileClient(pdfItem.Name)
                                 Dim pdfBytes As Byte() = DescargarPDFAzure(fileClient)
-                                System.Diagnostics.Debug.WriteLine($"      Tamaño: {pdfBytes.Length} bytes")
 
-                                Dim datosPDF As DatosPDF = ExtraerDatosDelPDF(pdfBytes, pdfItem.Name, fechaSeleccionada)
+                                ' Extraer datos del PDF y del nombre
+                                Dim datosPDF As DatosPDF = ExtraerDatosDelPDFConNombre(pdfBytes, pdfItem.Name, fechaSeleccionada)
 
                                 If datosPDF Is Nothing Then
                                     errores.Add($"No se pudieron extraer datos de: {pdfItem.Name}")
                                     Continue For
                                 End If
 
-                                System.Diagnostics.Debug.WriteLine($"      ID: {datosPDF.NumeroIdentificacion}")
-                                System.Diagnostics.Debug.WriteLine($"      FechaInicio: {datosPDF.FechaInicio}")
-                                System.Diagnostics.Debug.WriteLine($"      FechaFin: {datosPDF.FechaFin}")
-                                System.Diagnostics.Debug.WriteLine($"      Dias: {datosPDF.Dias}")
-                                System.Diagnostics.Debug.WriteLine($"      Diagnostico: {datosPDF.Diagnostico}")
-
+                                ' Validar datos
                                 If String.IsNullOrEmpty(datosPDF.NumeroIdentificacion) Then
                                     errores.Add($"No se pudo extraer identificación de: {pdfItem.Name}")
                                     Continue For
@@ -352,22 +338,68 @@ Public Class ProcesoDriveTalma
                                     Continue For
                                 End If
 
-                                ' Generar número de radicación
+                                ' ========== GENERAR NÚMERO DE RADICACIÓN ==========
                                 Dim fechaRadicacion As String = datosPDF.FechaInicio.ToString("ddMMyy")
                                 Dim ultimos4 As String = If(datosPDF.NumeroIdentificacion.Length >= 4,
                                 datosPDF.NumeroIdentificacion.Substring(datosPDF.NumeroIdentificacion.Length - 4),
                                 datosPDF.NumeroIdentificacion).TrimStart("0"c)
                                 If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
                                 Dim noRadicacion As String = $"{ultimos4}{fechaRadicacion}"
-                                System.Diagnostics.Debug.WriteLine($"      NO_RADICACION: {noRadicacion}")
+                                System.Diagnostics.Debug.WriteLine($"      NO_RADICACION generado: {noRadicacion}")
 
-                                ' Verificar si ya existe
+                                ' ========== RENOMBRAR EL PDF EN AZURE ==========
+                                Dim nuevoNombrePDF As String = $"{noRadicacion}.pdf"
+                                If pdfItem.Name.ToLower() <> nuevoNombrePDF.ToLower() Then
+                                    Try
+                                        System.Diagnostics.Debug.WriteLine($"      Renombrando: {pdfItem.Name} → {nuevoNombrePDF}")
+
+                                        ' Descargar el PDF actual
+                                        Dim pdfBytesOriginal As Byte() = DescargarPDFAzure(fileClient)
+
+                                        ' Crear el nuevo archivo con el nombre de radicación
+                                        Dim nuevoFileClient = subDirClient.GetFileClient(nuevoNombrePDF)
+                                        Using ms As New MemoryStream(pdfBytesOriginal)
+                                            nuevoFileClient.Create(ms.Length)
+                                            ms.Position = 0
+
+                                            Dim blockSize As Integer = 4 * 1024 * 1024
+                                            Dim buffer(blockSize - 1) As Byte
+                                            Dim bytesRead As Integer
+                                            Dim offset As Long = 0
+
+                                            Do
+                                                bytesRead = ms.Read(buffer, 0, blockSize)
+                                                If bytesRead > 0 Then
+                                                    Using chunkStream As New MemoryStream(buffer, 0, bytesRead)
+                                                        nuevoFileClient.UploadRange(New HttpRange(offset, bytesRead), chunkStream)
+                                                    End Using
+                                                    offset += bytesRead
+                                                End If
+                                            Loop While bytesRead > 0
+                                        End Using
+
+                                        ' Eliminar el archivo original
+                                        fileClient.Delete()
+
+                                        ' Actualizar fileClient para apuntar al nuevo nombre
+                                        fileClient = nuevoFileClient
+                                        System.Diagnostics.Debug.WriteLine($"      ✅ PDF renombrado a: {nuevoNombrePDF}")
+
+                                    Catch ex As Exception
+                                        errores.Add($"Error renombrando PDF {pdfItem.Name}: {ex.Message}")
+                                        System.Diagnostics.Debug.WriteLine($"      ❌ Error renombrando: {ex.Message}")
+                                        ' Continuar con el nombre original si falla el renombrado
+                                    End Try
+                                End If
+
+                                ' ========== VERIFICAR SI YA EXISTE EL REGISTRO ==========
                                 Dim sqlCheck As String =
-    "SELECT COUNT(1) FROM RADICACIONES_RESULTADO_CARGA " &
-    "WHERE NO_RADICACION = @noRad AND NIT = @nit " &
-    "AND NUMERO_IDENTIFICACION = @numeroIdent " &
-    "AND FECHA_INICIO_INCAPACIDAD = @fechaInicio " &
-    "AND FECHA_FIN_INCAPACIDAD = @fechaFin"
+                                "SELECT COUNT(1) FROM RADICACIONES_RESULTADO_CARGA " &
+                                "WHERE NO_RADICACION = @noRad AND NIT = @nit " &
+                                "AND NUMERO_IDENTIFICACION = @numeroIdent " &
+                                "AND FECHA_INICIO_INCAPACIDAD = @fechaInicio " &
+                                "AND FECHA_FIN_INCAPACIDAD = @fechaFin"
+
                                 Using cmdCheck As New SqlClient.SqlCommand(sqlCheck, conn)
                                     cmdCheck.Parameters.AddWithValue("@noRad", noRadicacion)
                                     cmdCheck.Parameters.AddWithValue("@nit", nit)
@@ -376,25 +408,59 @@ Public Class ProcesoDriveTalma
                                     cmdCheck.Parameters.AddWithValue("@fechaFin", datosPDF.FechaFin.Date)
                                     Dim existe As Integer = CInt(cmdCheck.ExecuteScalar())
                                     If existe > 0 Then
-                                        System.Diagnostics.Debug.WriteLine($"      ⏭️ Ya existe: {noRadicacion} para cédula {datosPDF.NumeroIdentificacion}")
+                                        System.Diagnostics.Debug.WriteLine($"      ⏭️ Ya existe: {noRadicacion}")
                                         Continue For
                                     End If
                                 End Using
 
+                                ' ========== INSERTAR REGISTRO EN LA TABLA ==========
                                 Dim feccau As Date = ObtenerFechaFECCAUSai(fechaSeleccionada)
 
-                                ' Insertar registro
-                                InsertarRegistro(conn, noRadicacion, datosPDF.NumeroIdentificacion,
-                                           fechaSeleccionada, datosPDF.FechaInicio, datosPDF.FechaFin,
-                                           datosPDF.Dias, datosPDF.Diagnostico, feccau,
-                                           fechaCarga, usuarioCarga)
+                                ' Limpiar diagnóstico
+                                Dim diagnostico As String = datosPDF.Diagnostico
+                                If String.IsNullOrEmpty(diagnostico) Then diagnostico = "9999"
+                                If diagnostico.Length > 10 Then diagnostico = diagnostico.Substring(0, 10)
 
-                                System.Diagnostics.Debug.WriteLine($"      ✅ INSERTADO: {noRadicacion}")
+                                Dim sqlInsert As String =
+                                "INSERT INTO RADICACIONES_RESULTADO_CARGA " &
+                                "(NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION, " &
+                                " FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, " &
+                                " DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, " &
+                                " TRAMITE, DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, PRORGA, " &
+                                " OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, " &
+                                " TXTNUMINCEPS, FLGREL, FECCAU, VALINC, " &
+                                " ESTADO_CARGA, FECUSUARIOCARGA, USUARIO_CARGA) " &
+                                "VALUES " &
+                                "(@noRad, '800139545', @cedula, @fecRecEmp, @fecRecepcion, " &
+                                " @fecInicio, @fecFin, @dias, " &
+                                " @diagnostico, 1, 1, 1, " &
+                                " 1, '1', 1, '1', " &
+                                " '', '', '', '', '', " &
+                                " '', 'S', @feccau, 1, " &
+                                " 'PENDIENTE', @fechaCarga, @usuario)"
+
+                                Using cmd As New SqlClient.SqlCommand(sqlInsert, conn)
+                                    cmd.Parameters.AddWithValue("@noRad", noRadicacion)
+                                    cmd.Parameters.AddWithValue("@cedula", datosPDF.NumeroIdentificacion)
+                                    cmd.Parameters.AddWithValue("@fecRecEmp", fechaSeleccionada.Date)
+                                    cmd.Parameters.AddWithValue("@fecRecepcion", fechaSeleccionada.Date)
+                                    cmd.Parameters.AddWithValue("@fecInicio", datosPDF.FechaInicio.Date)
+                                    cmd.Parameters.AddWithValue("@fecFin", datosPDF.FechaFin.Date)
+                                    cmd.Parameters.AddWithValue("@dias", datosPDF.Dias)
+                                    cmd.Parameters.AddWithValue("@diagnostico", diagnostico)
+                                    cmd.Parameters.AddWithValue("@feccau", feccau.Date)
+                                    cmd.Parameters.AddWithValue("@fechaCarga", fechaCarga)
+                                    cmd.Parameters.AddWithValue("@usuario", usuarioCarga)
+                                    cmd.ExecuteNonQuery()
+                                End Using
+
+                                System.Diagnostics.Debug.WriteLine($"      ✅ INSERTADO: {noRadicacion} | Fechas: {datosPDF.FechaInicio:dd/MM/yyyy} - {datosPDF.FechaFin:dd/MM/yyyy} | Días: {datosPDF.Dias}")
                                 registrosInsertados += 1
 
-                                ' Actualizar estado de carga
+                                ' ========== ACTUALIZAR ESTADO DE CARGA ==========
                                 Dim estadoCarga As String = "OK"
 
+                                ' Verificar si el empleado existe
                                 Dim sqlEmp As String = "SELECT COUNT(1) FROM " & databaseO & "..EMPLEADO WHERE NUMERO_IDENTIFICACION = @cedula AND NIT = @nit"
                                 Using cmdEmp As New SqlClient.SqlCommand(sqlEmp, conn)
                                     cmdEmp.Parameters.AddWithValue("@cedula", datosPDF.NumeroIdentificacion)
@@ -403,7 +469,7 @@ Public Class ProcesoDriveTalma
                                     If existeEmp = 0 Then estadoCarga = "EMPLEADO NO EXISTE"
                                 End Using
 
-                                ' 2. Solo si el empleado existe, verificar duplicado en RADICACIONES
+                                ' Verificar duplicado en RADICACIONES
                                 If estadoCarga = "OK" Then
                                     Dim sqlRad As String =
                                     "SELECT COUNT(1) FROM " & database & "..RADICACIONES " &
@@ -418,27 +484,18 @@ Public Class ProcesoDriveTalma
                                         cmdRad.Parameters.AddWithValue("@fechaInicio", datosPDF.FechaInicio.Date)
                                         cmdRad.Parameters.AddWithValue("@fechaFin", datosPDF.FechaFin.Date)
                                         Dim existeRad As Integer = CInt(cmdRad.ExecuteScalar())
-                                        If existeRad > 0 Then
-                                            estadoCarga = "DUPLICADA"
-                                            System.Diagnostics.Debug.WriteLine($"      ⚠️ DUPLICADA en RADICACIONES: {noRadicacion}")
-                                        End If
+                                        If existeRad > 0 Then estadoCarga = "DUPLICADA"
                                     End Using
                                 End If
 
-                                ' 3. Actualizar ESTADO_CARGA
-                                Try
-                                    Dim sqlUpdate As String = "UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = @estado WHERE NO_RADICACION = @noRad AND NIT = @nit"
-                                    Using cmdUpd As New SqlClient.SqlCommand(sqlUpdate, conn)
-                                        cmdUpd.Parameters.AddWithValue("@estado", estadoCarga)
-                                        cmdUpd.Parameters.AddWithValue("@noRad", noRadicacion)
-                                        cmdUpd.Parameters.AddWithValue("@nit", nit)
-                                        Dim rowsAffected As Integer = cmdUpd.ExecuteNonQuery()
-                                        System.Diagnostics.Debug.WriteLine($"      ✅ ESTADO ACTUALIZADO: {estadoCarga}, filas afectadas: {rowsAffected}")
-                                    End Using
-                                Catch ex As Exception
-                                    System.Diagnostics.Debug.WriteLine($"      ❌ ERROR ACTUALIZANDO ESTADO: {ex.Message}")
-                                    ' No detener el proceso, solo registrar
-                                End Try
+                                ' Actualizar estado
+                                Dim sqlUpdate As String = "UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = @estado WHERE NO_RADICACION = @noRad AND NIT = @nit"
+                                Using cmdUpd As New SqlClient.SqlCommand(sqlUpdate, conn)
+                                    cmdUpd.Parameters.AddWithValue("@estado", estadoCarga)
+                                    cmdUpd.Parameters.AddWithValue("@noRad", noRadicacion)
+                                    cmdUpd.Parameters.AddWithValue("@nit", nit)
+                                    cmdUpd.ExecuteNonQuery()
+                                End Using
 
                             Catch ex As Exception
                                 System.Diagnostics.Debug.WriteLine($"      ❌ ERROR: {ex.Message}")
@@ -467,7 +524,6 @@ Public Class ProcesoDriveTalma
         End Try
     End Sub
 
-
     Private Function DescargarPDFAzure(fileClient As ShareFileClient) As Byte()
         Using ms As New MemoryStream()
             Dim download = fileClient.Download()
@@ -476,6 +532,66 @@ Public Class ProcesoDriveTalma
             End Using
             Return ms.ToArray()
         End Using
+    End Function
+
+    ''' <summary>
+    ''' Extrae los datos del PDF usando OCR y si no encuentra, los toma del nombre del archivo
+    ''' </summary>
+    Private Function ExtraerDatosDelPDFConNombre(pdfBytes As Byte(), nombreArchivo As String, fechaPorDefecto As Date) As DatosPDF
+        Dim resultado As New DatosPDF()
+
+        Try
+            ' ========== 1. EXTRAER NÚMERO DE IDENTIFICACIÓN ==========
+            resultado.NumeroIdentificacion = ExtraerNumeroIdentificacionDelPDF(pdfBytes, nombreArchivo)
+
+            ' ========== 2. EXTRAER TEXTO DEL PDF ==========
+            Dim textoCompleto As String = ExtraerTextoCompletoPDFConOCR(pdfBytes)
+
+            If Not String.IsNullOrEmpty(textoCompleto) Then
+                ' Intentar extraer fechas del texto del PDF
+                resultado.FechaInicio = ExtraerFechaInicioDelTexto(textoCompleto)
+                resultado.FechaFin = ExtraerFechaFinDelTexto(textoCompleto)
+                resultado.Diagnostico = ExtraerDiagnosticoDelTexto(textoCompleto)
+            End If
+
+            ' ========== 3. SI NO SE ENCONTRARON FECHAS EN EL PDF, EXTRAER DEL NOMBRE ==========
+            If resultado.FechaInicio = Date.MinValue OrElse resultado.FechaFin = Date.MinValue Then
+                System.Diagnostics.Debug.WriteLine($"⚠️ No se encontraron fechas en el PDF, extrayendo del nombre: {nombreArchivo}")
+                ExtraerFechasDelNombreArchivo(nombreArchivo, resultado)
+            End If
+
+            ' ========== 4. SI AÚN NO HAY FECHAS, USAR LA FECHA POR DEFECTO ==========
+            If resultado.FechaInicio = Date.MinValue Then
+                resultado.FechaInicio = fechaPorDefecto
+                resultado.FechaFin = fechaPorDefecto
+                resultado.Dias = 1
+            ElseIf resultado.FechaFin = Date.MinValue Then
+                resultado.FechaFin = resultado.FechaInicio
+                resultado.Dias = 1
+            Else
+                resultado.Dias = (resultado.FechaFin - resultado.FechaInicio).Days + 1
+                If resultado.Dias <= 0 Then resultado.Dias = 1
+            End If
+
+            ' ========== 5. SI NO HAY DIAGNÓSTICO, USAR 9999 ==========
+            If String.IsNullOrEmpty(resultado.Diagnostico) Then
+                resultado.Diagnostico = "9999"
+            End If
+
+            ' Debug output
+            System.Diagnostics.Debug.WriteLine($"PDF procesado: {nombreArchivo}")
+            System.Diagnostics.Debug.WriteLine($"  ID: {resultado.NumeroIdentificacion}")
+            System.Diagnostics.Debug.WriteLine($"  Fechas: {resultado.FechaInicio:dd/MM/yyyy} - {resultado.FechaFin:dd/MM/yyyy}")
+            System.Diagnostics.Debug.WriteLine($"  Días: {resultado.Dias}")
+            System.Diagnostics.Debug.WriteLine($"  Diagnóstico: {resultado.Diagnostico}")
+
+        Catch ex As Exception
+            RegistrarLog($"Error extrayendo datos del PDF: {ex.Message}", "ERROR",
+       Session("usuario"), "ExtraerDatosPDF", nombreArchivo)
+            Return Nothing
+        End Try
+
+        Return resultado
     End Function
 
     Private Sub InsertarRegistro(conn As SqlClient.SqlConnection,
@@ -701,8 +817,9 @@ Public Class ProcesoDriveTalma
         Return textoCompleto.ToString()
     End Function
 
+
     ''' <summary>
-    ''' Extrae texto completo del PDF usando iText7
+    ''' Extrae texto del PDF usando iText7
     ''' </summary>
     Private Function ExtraerTextoConIText(pdfBytes As Byte()) As String
         Dim textoCompleto As New System.Text.StringBuilder()
@@ -712,7 +829,6 @@ Public Class ProcesoDriveTalma
                     Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader)
                         For pageNum As Integer = 1 To pdfDoc.GetNumberOfPages()
                             Dim page As iText.Kernel.Pdf.PdfPage = pdfDoc.GetPage(pageNum)
-                            ' Usar SimpleTextExtractionStrategy para preservar el orden
                             Dim strategy As New iText.Kernel.Pdf.Canvas.Parser.Listener.SimpleTextExtractionStrategy()
                             Dim currentText As String = iText.Kernel.Pdf.Canvas.Parser.PdfTextExtractor.GetTextFromPage(page, strategy)
                             textoCompleto.AppendLine(currentText)
@@ -727,9 +843,8 @@ Public Class ProcesoDriveTalma
         Return textoCompleto.ToString()
     End Function
 
-
     ''' <summary>
-    ''' Extrae texto de una página PDF usando OCR - VERSIÓN MEJORADA
+    ''' Extrae texto de una página PDF usando OCR
     ''' </summary>
     Private Function ExtraerTextoPaginaConOCR(page As UglyToad.PdfPig.Content.Page) As String
         Try
@@ -740,26 +855,18 @@ Public Class ProcesoDriveTalma
                 Try
                     Dim rawBytes As Byte() = imgData.RawBytes.ToArray()
 
-                    ' Verificar si los datos son válidos
                     If rawBytes Is Nothing OrElse rawBytes.Length < 100 Then
                         Continue For
                     End If
 
-                    ' Detectar tipo de imagen por los primeros bytes
-                    Dim isJpeg As Boolean = rawBytes(0) = &HFF AndAlso rawBytes(1) = &HD8
-                    Dim isPng As Boolean = rawBytes(0) = &H89 AndAlso rawBytes(1) = &H50 AndAlso rawBytes(2) = &H4E AndAlso rawBytes(3) = &H47
-
                     Dim bmp As Bitmap = Nothing
 
-                    ' Intentar cargar la imagen con diferentes métodos
+                    ' Intentar cargar la imagen
                     Try
-                        ' Método 1: Cargar directamente desde MemoryStream
                         Using ms As New MemoryStream(rawBytes)
                             bmp = New Bitmap(ms)
                         End Using
                     Catch ex1 As Exception
-                        System.Diagnostics.Debug.WriteLine($"Método 1 falló: {ex1.Message}")
-                        ' ── Ya no hay Try exterior ──
                         Dim tempFile = Path.GetTempFileName() & ".jpg"
                         Try
                             File.WriteAllBytes(tempFile, rawBytes)
@@ -768,38 +875,14 @@ Public Class ProcesoDriveTalma
                             End Using
                             File.Delete(tempFile)
                         Catch ex2 As Exception
-                            System.Diagnostics.Debug.WriteLine($"Método 2 falló: {ex2.Message}")
-                            If isJpeg Then
-                                Try
-                                    Using ms2 As New MemoryStream(rawBytes)
-                                        Using img As Image = Image.FromStream(ms2)
-                                            bmp = New Bitmap(img)
-                                        End Using
-                                    End Using
-                                Catch ex3 As Exception
-                                    System.Diagnostics.Debug.WriteLine($"Método 3 falló: {ex3.Message}")
-                                End Try
-                            End If
+                            Continue For
                         End Try
                     End Try
 
                     If bmp IsNot Nothing AndAlso bmp.Width > 0 AndAlso bmp.Height > 0 Then
-                        ' Redimensionar si es muy grande (para mejorar rendimiento)
-                        Dim maxSize As Integer = 2000
-                        If bmp.Width > maxSize OrElse bmp.Height > maxSize Then
-                            Dim newWidth As Integer = If(bmp.Width > maxSize, maxSize, bmp.Width)
-                            Dim newHeight As Integer = If(bmp.Height > maxSize, maxSize, bmp.Height)
-                            Using resized As New Bitmap(bmp, New Size(newWidth, newHeight))
-                                Dim texto As String = ProcesarImagenConOCR(resized)
-                                If Not String.IsNullOrWhiteSpace(texto) Then
-                                    textoTotal.AppendLine(texto)
-                                End If
-                            End Using
-                        Else
-                            Dim texto As String = ProcesarImagenConOCR(bmp)
-                            If Not String.IsNullOrWhiteSpace(texto) Then
-                                textoTotal.AppendLine(texto)
-                            End If
+                        Dim texto As String = ProcesarImagenConOCR(bmp)
+                        If Not String.IsNullOrWhiteSpace(texto) Then
+                            textoTotal.AppendLine(texto)
                         End If
                         bmp.Dispose()
                     End If
@@ -814,7 +897,6 @@ Public Class ProcesoDriveTalma
             Return String.Empty
         End Try
     End Function
-
 
     ''' <summary>
     ''' Extrae fecha de inicio del texto - VERSIÓN MEJORADA CON MÁS PATRONES
@@ -1073,6 +1155,9 @@ Public Class ProcesoDriveTalma
     End Function
 
 
+    ''' <summary>
+    ''' Convierte abreviatura de mes a número (ej: FEB → 2, ENE → 1)
+    ''' </summary>
     Private Function ConvertirMesAbreviaturaANumero(mesAbrev As String) As Integer
         Dim meses As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase) From {
         {"ENE", 1}, {"FEB", 2}, {"MAR", 3}, {"ABR", 4},
@@ -1121,38 +1206,132 @@ Public Class ProcesoDriveTalma
     ''' <summary>
     ''' Extrae fechas del nombre del archivo (formato como: 040226-230226)
     ''' </summary>
+
     Private Sub ExtraerFechasDelNombreArchivo(nombreArchivo As String, datos As DatosPDF)
         Try
             Dim nombreSinExt As String = Path.GetFileNameWithoutExtension(nombreArchivo)
+            Dim anioActual As Integer = DateTime.Now.Year
+            Dim fechaEncontrada As Boolean = False
 
-            ' Buscar patrón de fechas: ddMMyy-ddMMyy
-            Dim patron As New System.Text.RegularExpressions.Regex("(\d{2})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})")
-            Dim match = patron.Match(nombreSinExt)
+            System.Diagnostics.Debug.WriteLine($"Extrayendo fechas del nombre: {nombreSinExt}")
 
+            ' ========== FORMATO 1: (dd-mm-aaaa) o (dd/mm/aaaa) ==========
+            ' Ejemplo: (03-02-2026) o (03/02/2026)
+            Dim patronParentesis As New System.Text.RegularExpressions.Regex("\((\d{1,2})[-/](\d{1,2})[-/](\d{4})\)")
+            Dim match = patronParentesis.Match(nombreSinExt)
             If match.Success Then
-                Dim diaIni = match.Groups(1).Value
-                Dim mesIni = match.Groups(2).Value
-                Dim anioIni = match.Groups(3).Value
-                Dim diaFin = match.Groups(4).Value
-                Dim mesFin = match.Groups(5).Value
-                Dim anioFin = match.Groups(6).Value
-
-                Dim anioCompletoIni = If(CInt(anioIni) > 50, 1900 + CInt(anioIni), 2000 + CInt(anioIni))
-                Dim anioCompletoFin = If(CInt(anioFin) > 50, 1900 + CInt(anioFin), 2000 + CInt(anioFin))
-
-                datos.FechaInicio = New Date(anioCompletoIni, CInt(mesIni), CInt(diaIni))
-                datos.FechaFin = New Date(anioCompletoFin, CInt(mesFin), CInt(diaFin))
-
-                System.Diagnostics.Debug.WriteLine($"Fechas extraídas del nombre: {datos.FechaInicio:dd/MM/yyyy} - {datos.FechaFin:dd/MM/yyyy}")
+                Dim dia = CInt(match.Groups(1).Value)
+                Dim mes = CInt(match.Groups(2).Value)
+                Dim anio = CInt(match.Groups(3).Value)
+                datos.FechaInicio = New Date(anio, mes, dia)
+                datos.FechaFin = datos.FechaInicio
+                fechaEncontrada = True
+                System.Diagnostics.Debug.WriteLine($"   ✅ Fecha encontrada (formato paréntesis): {datos.FechaInicio:dd/MM/yyyy}")
             End If
+
+            ' ========== FORMATO 2: ddMMyy-ddMMyy (6 dígitos cada fecha) ==========
+            ' Ejemplo: 040226-230226 (04/02/2026 - 23/02/2026)
+            If Not fechaEncontrada Then
+                Dim patron6Digitos As New System.Text.RegularExpressions.Regex("(\d{2})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})")
+                match = patron6Digitos.Match(nombreSinExt)
+                If match.Success Then
+                    Dim diaIni = CInt(match.Groups(1).Value)
+                    Dim mesIni = CInt(match.Groups(2).Value)
+                    Dim anioIni = CInt(match.Groups(3).Value)
+                    Dim diaFin = CInt(match.Groups(4).Value)
+                    Dim mesFin = CInt(match.Groups(5).Value)
+                    Dim anioFin = CInt(match.Groups(6).Value)
+
+                    ' Convertir año de 2 dígitos a 4 dígitos
+                    Dim anioCompletoIni = If(anioIni >= 50, 1900 + anioIni, 2000 + anioIni)
+                    Dim anioCompletoFin = If(anioFin >= 50, 1900 + anioFin, 2000 + anioFin)
+
+                    datos.FechaInicio = New Date(anioCompletoIni, mesIni, diaIni)
+                    datos.FechaFin = New Date(anioCompletoFin, mesFin, diaFin)
+                    fechaEncontrada = True
+                    System.Diagnostics.Debug.WriteLine($"   ✅ Fechas encontradas (formato 6 dígitos): {datos.FechaInicio:dd/MM/yyyy} - {datos.FechaFin:dd/MM/yyyy}")
+                End If
+            End If
+
+            ' ========== FORMATO 3: d-dMes o d-Mes (con mes en texto) ==========
+            ' Ejemplo: 3-7FEB (3 al 7 de febrero)
+            If Not fechaEncontrada Then
+                Dim patronRangoMes As New System.Text.RegularExpressions.Regex("(\d+)-(\d+)([A-Za-záéíóúñ]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+                match = patronRangoMes.Match(nombreSinExt)
+                If match.Success Then
+                    Dim diaIni = CInt(match.Groups(1).Value)
+                    Dim diaFin = CInt(match.Groups(2).Value)
+                    Dim mesTexto = match.Groups(3).Value.ToUpper()
+                    Dim mesNumero = ConvertirMesTextoANumero(mesTexto)
+
+                    If mesNumero > 0 Then
+                        datos.FechaInicio = New Date(anioActual, mesNumero, diaIni)
+                        datos.FechaFin = New Date(anioActual, mesNumero, diaFin)
+                        fechaEncontrada = True
+                        System.Diagnostics.Debug.WriteLine($"   ✅ Fechas encontradas (formato rango mes): {datos.FechaInicio:dd/MM/yyyy} - {datos.FechaFin:dd/MM/yyyy}")
+                    End If
+                End If
+            End If
+
+            ' ========== FORMATO 4: ddMMMyy o ddMMM (con mes abreviado) ==========
+            ' Ejemplo: 03FEB26 o 03FEB
+            If Not fechaEncontrada Then
+                Dim patronFechaSimple As New System.Text.RegularExpressions.Regex("(\d{1,2})([A-Za-záéíóúñ]{3})(\d{2})?", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+                match = patronFechaSimple.Match(nombreSinExt)
+                If match.Success Then
+                    Dim dia = CInt(match.Groups(1).Value)
+                    Dim mesTexto = match.Groups(2).Value.ToUpper()
+                    Dim anio = If(match.Groups(3).Success, CInt(match.Groups(3).Value), anioActual Mod 100)
+                    Dim mesNumero = ConvertirMesAbreviaturaANumero(mesTexto)
+
+                    If mesNumero > 0 Then
+                        Dim anioCompleto = If(anio < 50, 2000 + anio, 1900 + anio)
+                        datos.FechaInicio = New Date(anioCompleto, mesNumero, dia)
+                        datos.FechaFin = datos.FechaInicio
+                        fechaEncontrada = True
+                        System.Diagnostics.Debug.WriteLine($"   ✅ Fecha encontrada (formato ddMMM): {datos.FechaInicio:dd/MM/yyyy}")
+                    End If
+                End If
+            End If
+
+            ' ========== FORMATO 5: dd-MM-yyyy o dd/MM/yyyy (fecha suelta) ==========
+            If Not fechaEncontrada Then
+                Dim patronFechaSuelta As New System.Text.RegularExpressions.Regex("(\d{1,2})[-/](\d{1,2})[-/](\d{4})")
+                match = patronFechaSuelta.Match(nombreSinExt)
+                If match.Success Then
+                    Dim dia = CInt(match.Groups(1).Value)
+                    Dim mes = CInt(match.Groups(2).Value)
+                    Dim anio = CInt(match.Groups(3).Value)
+                    datos.FechaInicio = New Date(anio, mes, dia)
+                    datos.FechaFin = datos.FechaInicio
+                    fechaEncontrada = True
+                    System.Diagnostics.Debug.WriteLine($"   ✅ Fecha encontrada (formato suelto): {datos.FechaInicio:dd/MM/yyyy}")
+                End If
+            End If
+
+            ' ========== SI NO SE ENCONTRÓ FECHA, USAR LA FECHA POR DEFECTO ==========
+            If Not fechaEncontrada Then
+                System.Diagnostics.Debug.WriteLine($"   ⚠️ No se encontró fecha en el nombre, usando fecha por defecto")
+                datos.FechaInicio = DateTime.Now.Date
+                datos.FechaFin = DateTime.Now.Date
+            End If
+
+            ' ========== CALCULAR DÍAS ==========
+            If datos.FechaInicio <> Date.MinValue AndAlso datos.FechaFin <> Date.MinValue Then
+                datos.Dias = (datos.FechaFin - datos.FechaInicio).Days + 1
+                If datos.Dias <= 0 Then datos.Dias = 1
+            End If
+
         Catch ex As Exception
             System.Diagnostics.Debug.WriteLine($"Error extrayendo fechas del nombre: {ex.Message}")
+            ' Si hay error, usar fecha por defecto
+            datos.FechaInicio = DateTime.Now.Date
+            datos.FechaFin = DateTime.Now.Date
+            datos.Dias = 1
         End Try
     End Sub
 
-    ''' <summary>
-    ''' Parsea una fecha en diferentes formatos
-    ''' </summary>
+
     ''' <summary>
     ''' Parsea una fecha en diferentes formatos
     ''' </summary>
@@ -3034,7 +3213,7 @@ Public Class ProcesoDriveTalma
     ''' </summary>
     Private Function ProcesarImagenConOCR(image As Bitmap) As String
         Try
-            ' Mejorar el preprocesamiento para mejor OCR
+            ' Preprocesar la imagen para mejor OCR
             Dim bmpProcesada As Bitmap = PreprocesarImagenParaOCRMejorado(image)
 
             Using engine As New TesseractEngine(Server.MapPath("~/tessdata"), "spa", EngineMode.Default)
@@ -3113,6 +3292,9 @@ Public Class ProcesoDriveTalma
 
         Return textoTotal.ToString()
     End Function
+    ''' <summary>
+    ''' Preprocesa la imagen para mejorar la precisión del OCR
+    ''' </summary>
     Private Function PreprocesarImagenParaOCRMejorado(image As Image) As Bitmap
         Dim bmp As New Bitmap(image)
 
@@ -3184,9 +3366,9 @@ Public Class ProcesoDriveTalma
     ''' <summary>
     ''' Convierte Bitmap a arreglo de bytes
     ''' </summary>
+
     Private Function BitmapToBytes(bmp As Bitmap) As Byte()
         Using ms As New MemoryStream()
-            ' ← Calificado con namespace completo
             bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png)
             Return ms.ToArray()
         End Using

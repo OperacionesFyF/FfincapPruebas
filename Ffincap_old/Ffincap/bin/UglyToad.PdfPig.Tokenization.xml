@@ -4,13 +4,14 @@
         <name>UglyToad.PdfPig.Tokenization</name>
     </assembly>
     <members>
-        <member name="M:UglyToad.PdfPig.Tokenization.DictionaryTokenizer.#ctor(System.Boolean,System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Tokens.NameToken},System.Boolean)">
+        <member name="M:UglyToad.PdfPig.Tokenization.DictionaryTokenizer.#ctor(System.Boolean,UglyToad.PdfPig.Core.StackDepthGuard,System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Tokens.NameToken},System.Boolean)">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.Tokenization.DictionaryTokenizer"/>.
             </summary>
             <param name="usePdfDocEncoding">
             Whether to read strings using the PdfDocEncoding.
             </param>
+            <param name="stackDepthGuard"></param>
             <param name="requiredKeys">
             Can be provided to recover from errors with missing dictionary end symbols if the
             set of keys expected in the dictionary are known.
@@ -74,7 +75,7 @@
             https://github.com/apache/pdfbox/blob/0e1c42dace1c3a2631d5309f662de5628b80fda6/pdfbox/src/main/java/org/apache/pdfbox/pdfparser/BaseParser.java#L1319
             </remarks>
         </member>
-        <member name="M:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner.#ctor(UglyToad.PdfPig.Core.IInputBytes,System.Boolean,UglyToad.PdfPig.Tokenization.Scanner.ScannerScope,System.Collections.Generic.IReadOnlyDictionary{UglyToad.PdfPig.Tokens.NameToken,System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Tokens.NameToken}},System.Boolean,System.Boolean)">
+        <member name="M:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner.#ctor(UglyToad.PdfPig.Core.IInputBytes,System.Boolean,UglyToad.PdfPig.Core.StackDepthGuard,UglyToad.PdfPig.Tokenization.Scanner.ScannerScope,System.Collections.Generic.IReadOnlyDictionary{UglyToad.PdfPig.Tokens.NameToken,System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Tokens.NameToken}},System.Boolean,System.Boolean)">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner"/> from the input.
             </summary>

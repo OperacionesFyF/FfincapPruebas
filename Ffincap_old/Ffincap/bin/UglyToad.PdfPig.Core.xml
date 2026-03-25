@@ -1086,6 +1086,41 @@
             Whether the given input bytes are valid UTF8.
             </summary>
         </member>
+        <member name="T:UglyToad.PdfPig.Core.StackDepthGuard">
+            <summary>
+            Provides a guard for tracking and limiting the depth of nested stack operations, such as recursive calls or
+            nested parsing.
+            </summary>
+            <remarks>Use this class to prevent excessive stack usage by enforcing a maximum nesting depth. This is
+            particularly useful in scenarios where untrusted or deeply nested input could cause stack overflows or
+            performance issues.</remarks>
+        </member>
+        <member name="F:UglyToad.PdfPig.Core.StackDepthGuard.Infinite">
+            <summary>
+            Represents a stack depth guard with no effective limit on the allowed depth.
+            </summary>
+            <remarks>Use this instance when stack depth restrictions are not required.</remarks>
+        </member>
+        <member name="M:UglyToad.PdfPig.Core.StackDepthGuard.#ctor(System.Int32)">
+            <summary>
+            Initializes a new instance of the StackDepthGuard class with the specified maximum stack depth.
+            </summary>
+            <param name="maxStackDepth">The maximum allowed stack depth for guarded operations. Must be a positive integer.</param>
+        </member>
+        <member name="M:UglyToad.PdfPig.Core.StackDepthGuard.Enter">
+            <summary>
+            Increments the current nesting depth and checks against the maximum allowed stack depth.
+            </summary>
+            <exception cref="T:UglyToad.PdfPig.Core.PdfDocumentFormatException">Thrown if the maximum allowed nesting depth is exceeded.</exception>
+        </member>
+        <member name="M:UglyToad.PdfPig.Core.StackDepthGuard.Exit">
+            <summary>
+            Decreases the current depth level by one, ensuring that the depth does not become negative.
+            </summary>
+            <remarks>If the current depth is already zero, calling this method has no effect. This method
+            is typically used to track or manage nested operations or scopes where depth must remain
+            non-negative.</remarks>
+        </member>
         <member name="T:UglyToad.PdfPig.Core.StreamInputBytes">
             <inheritdoc />
             <summary>
@@ -1507,6 +1542,56 @@
         <member name="M:UglyToad.PdfPig.Core.WritingExtensions.WriteShort(System.IO.Stream,System.Int16)">
             <summary>
             Write the <see langword="short"/> to the stream as a <see langword="short"/>.
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Core.XrefEntryType">
+            <summary>
+            Indicates where an object is located in the Xref.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Core.XrefEntryType.Free">
+            <summary>
+            Free object.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Core.XrefEntryType.File">
+            <summary>
+            Located as an object in the file.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Core.XrefEntryType.ObjectStream">
+            <summary>
+            Located in a compressed object stream.
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Core.XrefLocation">
+            <summary>
+            Information about where an object is located in the file according to the Xref (or brute force parsing).
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Core.XrefLocation.Type">
+            <summary>
+            Which type of location is indicated.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Core.XrefLocation.Value1">
+            <summary>
+            If <see cref="F:UglyToad.PdfPig.Core.XrefLocation.Type"/> is <see cref="F:UglyToad.PdfPig.Core.XrefEntryType.File"/> then byte offset, otherwise <see cref="F:UglyToad.PdfPig.Core.XrefEntryType.ObjectStream"/> this is the stream number.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Core.XrefLocation.Value2">
+            <summary>
+            If <see cref="F:UglyToad.PdfPig.Core.XrefLocation.Type"/> is <see cref="F:UglyToad.PdfPig.Core.XrefEntryType.ObjectStream"/> then the index of the object in the stream.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Core.XrefLocation.File(System.Int64)">
+            <summary>
+            Create a location mapped to a byte offset in the file.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Core.XrefLocation.Stream(System.Int64,System.Int32)">
+            <summary>
+            Create a location mapped to an index inside and object stream.
             </summary>
         </member>
     </members>

@@ -5462,7 +5462,7 @@
             <summary>
             Get the k nearest neighbours to the pivot element.
             Might return more than k neighbours if points are equidistant.
-            <para>Use <see cref="M:UglyToad.PdfPig.DocumentLayoutAnalysis.KdTree`1.FindNearestNeighbour(UglyToad.PdfPig.DocumentLayoutAnalysis.KdTree{`0}.KdTreeNode{`0},`0,System.Func{`0,UglyToad.PdfPig.Core.PdfPoint},System.Func{UglyToad.PdfPig.Core.PdfPoint,UglyToad.PdfPig.Core.PdfPoint,System.Double})"/> if only looking for the (single) closest point.</para>
+            <para>Use <see cref="M:UglyToad.PdfPig.DocumentLayoutAnalysis.KdTree`1.FindNearestNeighbour(`0,System.Func{`0,UglyToad.PdfPig.Core.PdfPoint},System.Func{UglyToad.PdfPig.Core.PdfPoint,UglyToad.PdfPig.Core.PdfPoint,System.Double},System.Int32@,System.Double@)"/> if only looking for the (single) closest point.</para>
             </summary>
             <param name="pivot">The element for which to find the k nearest neighbours.</param>
             <param name="k">The number of neighbours to return. Might return more than k neighbours if points are equidistant.</param>
@@ -5701,7 +5701,7 @@
             <param name="betweenLineDistance">The estimated between-line distance. Computed as the average peak value of distribution.</param>
             <returns>False if either 'withinLineDistance' or 'betweenLineDistance' is <see cref="F:System.Double.NaN"/>.</returns>
         </member>
-        <member name="M:UglyToad.PdfPig.DocumentLayoutAnalysis.PageSegmenter.DocstrumBoundingBoxes.GetPeakAverageDistance(System.Collections.Generic.IEnumerable{System.Double},System.Int32)">
+        <member name="M:UglyToad.PdfPig.DocumentLayoutAnalysis.PageSegmenter.DocstrumBoundingBoxes.GetPeakAverageDistance(System.Collections.Generic.List{System.Double},System.Int32)">
             <summary>
             Get the average distance value of the peak bucket of the histogram.
             </summary>

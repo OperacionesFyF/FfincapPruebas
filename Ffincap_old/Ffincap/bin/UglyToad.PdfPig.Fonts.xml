@@ -1874,6 +1874,14 @@
         <member name="T:UglyToad.PdfPig.Fonts.SystemFonts.SystemFontFinder">
             <inheritdoc />
         </member>
+        <member name="F:UglyToad.PdfPig.Fonts.SystemFonts.SystemFontFinder.FontsByFirstChar">
+            <summary>
+            Fonts grouped by the upper-case first character of their filename (e.g. 'A' → all fonts
+            whose file starts with 'a' or 'A'). Built lazily from <see cref="F:UglyToad.PdfPig.Fonts.SystemFonts.SystemFontFinder.AvailableFonts"/> so the
+            O(n) grouping is paid only once, turning the per-lookup first-letter scan into an O(1) dict
+            lookup.
+            </summary>
+        </member>
         <member name="F:UglyToad.PdfPig.Fonts.SystemFonts.SystemFontFinder.Instance">
             <summary>
             The instance of <see cref="T:UglyToad.PdfPig.Fonts.SystemFonts.SystemFontFinder"/>.
@@ -3677,7 +3685,7 @@
         </member>
         <member name="M:UglyToad.PdfPig.Fonts.TrueType.Tables.NameTable.#ctor(UglyToad.PdfPig.Fonts.TrueType.TrueTypeHeaderTable,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Fonts.TrueType.Names.TrueTypeNameRecord})">
             <summary>
-            Creaye a new <see cref="T:UglyToad.PdfPig.Fonts.TrueType.Tables.NameTable"/>.
+            Create a new <see cref="T:UglyToad.PdfPig.Fonts.TrueType.Tables.NameTable"/>.
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Fonts.TrueType.Tables.NameTable.GetPostscriptName">
@@ -4710,13 +4718,14 @@
             Parse Adobe Type 1 font format.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Fonts.Type1.Parser.Type1FontParser.Parse(UglyToad.PdfPig.Core.IInputBytes,System.Int32,System.Int32)">
+        <member name="M:UglyToad.PdfPig.Fonts.Type1.Parser.Type1FontParser.Parse(UglyToad.PdfPig.Core.IInputBytes,System.Int32,System.Int32,UglyToad.PdfPig.Core.StackDepthGuard)">
             <summary>
             Parses an embedded Adobe Type 1 font file.
             </summary>
             <param name="inputBytes">The bytes of the font program.</param>
             <param name="length1">The length in bytes of the clear text portion of the font program.</param>
             <param name="length2">The length in bytes of the encrypted portion of the font program.</param>
+            <param name="stackDepthGuard"></param>
             <returns>The parsed type 1 font.</returns>
         </member>
         <member name="M:UglyToad.PdfPig.Fonts.Type1.Parser.Type1FontParser.ReadPfbHeader(UglyToad.PdfPig.Core.IInputBytes)">

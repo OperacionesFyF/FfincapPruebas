@@ -1655,11 +1655,24 @@
         <member name="M:UglyToad.PdfPig.Content.Hyperlink.ToString">
             <inheritdoc />
         </member>
+        <member name="T:UglyToad.PdfPig.Content.IBoundingBox">
+            <summary>
+            Interface for classes with a bounding box
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Content.IBoundingBox.BoundingBox">
+            <summary>
+            Gets the Bounding Box: The rectangle completely containing this object
+            </summary>
+        </member>
         <member name="T:UglyToad.PdfPig.Content.InlineImage">
             <inheritdoc />
             <summary>
             A small image that is completely defined directly inline within a <see cref="T:UglyToad.PdfPig.Content.Page" />'s content stream.
             </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Content.InlineImage.BoundingBox">
+            <inheritdoc />
         </member>
         <member name="P:UglyToad.PdfPig.Content.InlineImage.Bounds">
             <inheritdoc />
@@ -1736,6 +1749,7 @@
         <member name="P:UglyToad.PdfPig.Content.IPdfImage.Bounds">
             <summary>
             The placement rectangle of the image in PDF coordinates.
+            Kept so not major breaking API change. Use instead <see cref="P:UglyToad.PdfPig.Content.IBoundingBox.BoundingBox"/>
             </summary>
         </member>
         <member name="P:UglyToad.PdfPig.Content.IPdfImage.WidthInSamples">
@@ -1926,16 +1940,21 @@
             The width occupied by the character within the PDF content.
             </summary>
         </member>
-        <member name="P:UglyToad.PdfPig.Content.Letter.GlyphRectangle">
+        <member name="P:UglyToad.PdfPig.Content.Letter.BoundingBox">
             <summary>
             Position of the bounding box for the glyph, this is the box surrounding the visible glyph as it appears on the page.
             For example letters with descenders, p, j, etc., will have a box extending below the <see cref="P:UglyToad.PdfPig.Content.Letter.Location"/> they are placed at.
             The width of the glyph may also be more or less than the <see cref="P:UglyToad.PdfPig.Content.Letter.Width"/> allocated for the character in the PDF content.
             </summary>
         </member>
+        <member name="P:UglyToad.PdfPig.Content.Letter.GlyphRectangle">
+            <summary>
+            Gets the Bounding Box: The rectangle completely containing this object.
+            </summary>
+        </member>
         <member name="P:UglyToad.PdfPig.Content.Letter.GlyphRectangleLoose">
             <summary>
-            The loose bounding box for the glyph. Contrary to the <see cref="P:UglyToad.PdfPig.Content.Letter.GlyphRectangle"/>, the loose bounding box will be the same across all glyphes of the same font.
+            The loose bounding box for the glyph. Contrary to the <see cref="P:UglyToad.PdfPig.Content.Letter.BoundingBox"/>, the loose bounding box will be the same across all glyphes of the same font.
             It takes in account the font Ascent and Descent.
             </summary>
         </member>
@@ -3177,8 +3196,13 @@
         <member name="M:UglyToad.PdfPig.Filters.FlateFilter.Decode(System.Memory{System.Byte},UglyToad.PdfPig.Tokens.DictionaryToken,UglyToad.PdfPig.Filters.IFilterProvider,System.Int32)">
             <inheritdoc />
         </member>
-        <member name="M:UglyToad.PdfPig.Filters.FlateFilter.Encode(System.IO.Stream,UglyToad.PdfPig.Tokens.DictionaryToken,System.Int32)">
-            <inheritdoc />
+        <member name="M:UglyToad.PdfPig.Filters.FlateFilter.Encode(System.IO.Stream,UglyToad.PdfPig.Tokens.DictionaryToken)">
+            <summary>
+            Convert a decoded data stream back to the encoded version.
+            </summary>
+            <param name="input">The decoded data.</param>
+            <param name="streamDictionary">The stream dictionary with the parameters to use.</param>
+            <returns>The Flate encoded data.</returns>
         </member>
         <member name="T:UglyToad.PdfPig.Filters.IFilter">
             <summary>
@@ -6408,6 +6432,11 @@
             This entry shall not be used with an Indexed colour space.
             </summary>
         </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.FreeFormGouraudShading.Data">
+            <summary>
+            The decoded stream data containing descriptive data characterizing the shading's gradient fill.
+            </summary>
+        </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.FreeFormGouraudShading.#ctor(System.Boolean,UglyToad.PdfPig.Tokens.StreamToken,UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,System.Nullable{UglyToad.PdfPig.Core.PdfRectangle},System.Double[],System.Int32,System.Int32,System.Int32,System.Double[],UglyToad.PdfPig.Functions.PdfFunction[])">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.FreeFormGouraudShading"/>.
@@ -6458,6 +6487,11 @@
             a superset of that interval. If the value returned by the function for a given colour
             component is out of range, it shall be adjusted to the nearest valid value.
             This entry shall not be used with an Indexed colour space.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.LatticeFormGouraudShading.Data">
+            <summary>
+            The decoded stream data containing descriptive data characterizing the shading's gradient fill.
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.LatticeFormGouraudShading.#ctor(System.Boolean,UglyToad.PdfPig.Tokens.StreamToken,UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,System.Nullable{UglyToad.PdfPig.Core.PdfRectangle},System.Double[],System.Int32,System.Int32,System.Int32,System.Double[],UglyToad.PdfPig.Functions.PdfFunction[])">
@@ -6514,6 +6548,11 @@
             This entry shall not be used with an Indexed colour space.
             </summary>
         </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CoonsPatchMeshesShading.Data">
+            <summary>
+            The decoded stream data containing descriptive data characterizing the shading's gradient fill.
+            </summary>
+        </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.CoonsPatchMeshesShading.#ctor(System.Boolean,UglyToad.PdfPig.Tokens.StreamToken,UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,System.Nullable{UglyToad.PdfPig.Core.PdfRectangle},System.Double[],System.Int32,System.Int32,System.Int32,System.Double[],UglyToad.PdfPig.Functions.PdfFunction[])">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.CoonsPatchMeshesShading"/>.
@@ -6566,6 +6605,11 @@
             If the value returned by the function for a given colour component is out of range, it
             shall be adjusted to the nearest valid value.
             This entry shall not be used with an Indexed colour space.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.TensorProductPatchMeshesShading.Data">
+            <summary>
+            The decoded stream data containing descriptive data characterizing the shading's gradient fill.
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.TensorProductPatchMeshesShading.#ctor(System.Boolean,UglyToad.PdfPig.Tokens.StreamToken,UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,System.Nullable{UglyToad.PdfPig.Core.PdfRectangle},System.Double[],System.Int32,System.Int32,System.Int32,System.Double[],UglyToad.PdfPig.Functions.PdfFunction[])">
@@ -11380,13 +11424,14 @@
             converting it into a collection of operations.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Parser.PageContentParser.#ctor(UglyToad.PdfPig.Graphics.IGraphicsStateOperationFactory,System.Boolean)">
+        <member name="M:UglyToad.PdfPig.Parser.PageContentParser.#ctor(UglyToad.PdfPig.Graphics.IGraphicsStateOperationFactory,UglyToad.PdfPig.Core.StackDepthGuard,System.Boolean)">
             <summary>
             Initialises a new instance of the <see cref="T:UglyToad.PdfPig.Parser.PageContentParser"/> class.
             </summary>
             <param name="operationFactory">
             The factory responsible for creating graphics state operations.
             </param>
+            <param name="stackDepthGuard"></param>
             <param name="useLenientParsing">
             A value indicating whether lenient parsing should be used. Defaults to <c>false</c>.
             </param>
@@ -11487,6 +11532,13 @@
             but will prevent the library throwing where the source PDF has some corrupted text. Also skips XObjects like
             forms and images when missing.
             </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.ParsingOptions.MaxStackDepth">
+            <summary>
+            Gets or sets the maximum allowed stack depth.
+            </summary>
+            <remarks>This property can be used to limit the depth of recursive or nested operations to
+            prevent stack overflows or excessive resource usage.</remarks>
         </member>
         <member name="P:UglyToad.PdfPig.ParsingOptions.FilterProvider">
             <summary>
@@ -13359,6 +13411,91 @@
             Hints to the token writer that we are currently writing page contents.
             </summary>
         </member>
+        <member name="T:UglyToad.PdfPig.Writer.LinkAnnotation">
+            <summary>
+            Represents a link annotation that can be added to a PDF page.
+            Link annotations provide clickable areas that can trigger actions such as navigating to another page or opening a URL.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Writer.LinkAnnotation.AnnotationBorder">
+            <summary>
+            Gets the border style for the link annotation.
+            This is overwritten by the <see cref="P:UglyToad.PdfPig.Writer.LinkAnnotation.AnnotationBorder"/> if both are provided.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Writer.LinkAnnotation.Border">
+            <summary>
+            Gets the border style for the link annotation.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Writer.LinkAnnotation.BorderWidth">
+            <summary>
+            Gets the width of the border for the link annotation.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Writer.LinkAnnotation.Rect">
+            <summary>
+            Gets the rectangle defining the location and size of the link annotation on the page.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Writer.LinkAnnotation.QuadPoints">
+            <summary>
+            Gets the quadrilaterals defining the clickable regions of the link.
+            These are typically used to define precise clickable areas that may not be rectangular.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Writer.LinkAnnotation.Action">
+            <summary>
+            Gets the action to be performed when the link is activated.
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Writer.LinkAnnotation.BorderStyle">
+            <summary>
+            Specifies the border style for a link annotation.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Writer.LinkAnnotation.BorderStyle.Solid">
+            <summary>
+            A solid border.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Writer.LinkAnnotation.BorderStyle.Dashed">
+            <summary>
+            A dashed border.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Writer.LinkAnnotation.BorderStyle.Beveled">
+            <summary>
+            A simulated embossed border that appears to be raised above the surface of the page.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Writer.LinkAnnotation.BorderStyle.Inset">
+            <summary>
+            A simulated engraved border that appears to be recessed below the surface of the page.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Writer.LinkAnnotation.BorderStyle.Underline">
+            <summary>
+            An underline border drawn along the bottom of the annotation rectangle.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Writer.LinkAnnotation.#ctor(UglyToad.PdfPig.Actions.PdfAction,UglyToad.PdfPig.Core.PdfRectangle,UglyToad.PdfPig.Annotations.AnnotationBorder,System.Nullable{UglyToad.PdfPig.Writer.LinkAnnotation.BorderStyle},System.Nullable{System.Int32},System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Annotations.QuadPointsQuadrilateral})">
+            <summary>
+            Creates a new <see cref="T:UglyToad.PdfPig.Writer.LinkAnnotation"/> instance.
+            </summary>
+            <param name="action">The action to be performed when the link is activated.</param>
+            <param name="rect">The rectangle defining the location and size of the link on the page.</param>
+            <param name="annotationBorder">The border style for the link annotation. Optional, overwritten by <see cref="P:UglyToad.PdfPig.Writer.LinkAnnotation.Border"/>.</param>
+            <param name="borderStyle">The border style for the link annotation. Optional.</param>
+            <param name="borderWidth">The width of the border for the link annotation. Optional.</param>
+            <param name="quadPoints">The quadrilaterals defining the clickable regions. Optional.</param>
+        </member>
+        <member name="M:UglyToad.PdfPig.Writer.LinkAnnotation.ToToken">
+            <summary>
+            Converts this link annotation to a PDF dictionary token representation.
+            </summary>
+            <returns>A <see cref="T:UglyToad.PdfPig.Tokens.DictionaryToken"/> representing this link annotation in PDF format.</returns>
+        </member>
         <member name="T:UglyToad.PdfPig.Writer.NoTextTokenWriter">
             <summary>
             Derived class of <see cref="T:UglyToad.PdfPig.Writer.TokenWriter"/> that does not write <see cref="T:UglyToad.PdfPig.Graphics.Operations.TextShowing.ShowText"/> or <see cref="T:UglyToad.PdfPig.Graphics.Operations.TextShowing.ShowTextsWithPositioning"/> operations in streams
@@ -13921,6 +14058,29 @@
             Adds the PNG image represented by the input stream at the specified location.
             </summary>
         </member>
+        <member name="M:UglyToad.PdfPig.Writer.PdfPageBuilder.AddLink(System.String,UglyToad.PdfPig.Core.PdfRectangle)">
+            <summary>
+            Adds a URL link annotation to the page at the specified rectangle area.
+            </summary>
+            <param name="url">The URL to link to</param>
+            <param name="linkArea">The rectangular area on the page that will be clickable</param>
+            <returns>This page builder for method chaining</returns>
+        </member>
+        <member name="M:UglyToad.PdfPig.Writer.PdfPageBuilder.AddLink(UglyToad.PdfPig.Outline.Destinations.ExplicitDestination,UglyToad.PdfPig.Core.PdfRectangle)">
+            <summary>
+            Adds an internal document link annotation to the page at the specified rectangle area.
+            </summary>
+            <param name="destination">The destination within the current document to link to</param>
+            <param name="linkArea">The rectangular area on the page that will be clickable</param>
+            <returns>This page builder for method chaining</returns>
+        </member>
+        <member name="M:UglyToad.PdfPig.Writer.PdfPageBuilder.AddLink(UglyToad.PdfPig.Writer.LinkAnnotation)">
+            <summary>
+            Adds a link annotation to the page.
+            </summary>
+            <param name="link">The link annotation to add</param>
+            <returns>This page builder for method chaining</returns>
+        </member>
         <member name="M:UglyToad.PdfPig.Writer.PdfPageBuilder.CopyFrom(UglyToad.PdfPig.Content.Page)">
             <summary>
             Copy a page from unknown source to this page
@@ -14224,6 +14384,9 @@
             <summary>
             A PostScript image XObject.
             </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.XObjects.XObjectImage.BoundingBox">
+            <inheritdoc />
         </member>
         <member name="P:UglyToad.PdfPig.XObjects.XObjectImage.Bounds">
             <inheritdoc />

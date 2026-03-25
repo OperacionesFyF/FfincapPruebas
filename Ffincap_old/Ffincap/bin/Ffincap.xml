@@ -18180,6 +18180,11 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerDatosDelPDFConNombre(System.Byte[],System.String,System.DateTime)">
+ <summary>
+ Extrae los datos del PDF usando OCR y si no encuentra, los toma del nombre del archivo
+ </summary>
+</member>
 <member name="T:Ffincap.ProcesoDriveTalma.DatosPDF">
  <summary>
  Estructura para almacenar datos extraídos del PDF
@@ -18205,12 +18210,12 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConIText(System.Byte[])">
  <summary>
- Extrae texto completo del PDF usando iText7
+ Extrae texto del PDF usando iText7
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoPaginaConOCR(UglyToad.PdfPig.Content.Page)">
  <summary>
- Extrae texto de una página PDF usando OCR - VERSIÓN MEJORADA
+ Extrae texto de una página PDF usando OCR
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaInicioDelTexto(System.String)">
@@ -18221,6 +18226,11 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaFinDelTexto(System.String)">
  <summary>
  Extrae fecha de fin del texto - VERSIÓN MEJORADA CON MÁS PATRONES
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ConvertirMesAbreviaturaANumero(System.String)">
+ <summary>
+ Convierte abreviatura de mes a número (ej: FEB → 2, ENE → 1)
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ConvertirMesTextoANumero(System.String)">
@@ -18234,9 +18244,6 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ParsearFecha(System.String)">
- <summary>
- Parsea una fecha en diferentes formatos
- </summary>
  <summary>
  Parsea una fecha en diferentes formatos
  </summary>
@@ -18276,6 +18283,11 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="M:Ffincap.ProcesoDriveTalma.ProcesarImagenConOCR(System.Drawing.Bitmap)">
  <summary>
  Procesa una imagen con Tesseract OCR
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.PreprocesarImagenParaOCRMejorado(System.Drawing.Image)">
+ <summary>
+ Preprocesa la imagen para mejorar la precisión del OCR
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.PreprocesarImagenParaOCR(System.Drawing.Image)">
