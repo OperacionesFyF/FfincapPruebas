@@ -45,7 +45,9 @@ Public Class ProcesoDriveTalma
     Dim databaseO As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
-
+    Private Const MAX_NIVEL As Integer = 10
+    Private _cookieHeader As String = ""
+    Private _httpClient As Net.Http.HttpClient = Nothing
 
     Private Const SHAREPOINT_URL As String = "https://lasacol-my.sharepoint.com/:f:/g/personal/julieth_araque_talma_com_co/IgC22t-T0LPcQKb8I3Gkhsb_AZqc1lIq2h-5Eknfaejxkl0?e=5%3aUUhXQz&at=9"
 
@@ -66,7 +68,21 @@ Public Class ProcesoDriveTalma
     "EndpointSuffix=core.windows.net"
 
     Private Const AZURE_CONTAINER As String = "soportes"
-    Private Const AZURE_RUTA_BASE As String = "PROCESOS_RADICACION/892400643/"
+    Private Const AZURE_RUTA_BASE As String = "PROCESOS_RADICACION/800139545/"
+    Private Const SP_BASE As String =
+    "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co"
+    Private Const SP_API As String =
+    "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co" &
+    "/_api/web/GetFolderByServerRelativeUrl('{0}')/Files" &
+    "?$select=Name,TimeLastModified,ServerRelativeUrl" &
+    "&$filter=Name+ne+''" &
+    "&$top=1000"
+    Private Const SP_FOLDERS_API As String =
+    "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co" &
+    "/_api/web/GetFolderByServerRelativeUrl('{0}')/Folders" &
+    "?$select=Name,ServerRelativeUrl" &
+    "&$top=500"
+
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not IsPostBack Then
             OcultarMensajes()
@@ -307,7 +323,7 @@ Public Class ProcesoDriveTalma
                         ' ── Verificar si ya existe el NO_RADICACION ──────────
                         Dim sqlCheck As String =
                         "SELECT COUNT(1) FROM RADICACIONES_RESULTADO_CARGA " &
-                        "WHERE NO_RADICACION = @noRad AND NIT = '892400643'"
+                        "WHERE NO_RADICACION = @noRad AND NIT = '800139545'"
                         Using cmdCheck As New SqlClient.SqlCommand(sqlCheck, conn)
                             cmdCheck.Parameters.AddWithValue("@noRad", noRadicacion)
                             Dim existe As Integer = CInt(cmdCheck.ExecuteScalar())
@@ -329,7 +345,7 @@ Public Class ProcesoDriveTalma
                         " TXTNUMINCEPS, FLGREL, FECCAU, VALINC, " &
                         " ESTADO_CARGA, FECUSUARIOCARGA, USUARIO_CARGA) " &
                         "VALUES " &
-                        "(@noRad, '892400643', @cedula, @fecRecEmp, @fecRecepcion, " &
+                        "(@noRad, '800139545', @cedula, @fecRecEmp, @fecRecepcion, " &
                         " @fecInicio, @fecFin, @dias, " &
                         " @diagnostico, 1, 1, 1, " &
                         " 1, '1', 1, '1', " &
@@ -357,7 +373,7 @@ Public Class ProcesoDriveTalma
                         ' 1. Verificar si el empleado existe
                         Dim sqlEmp As String =
                             "SELECT COUNT(1) FROM " & databaseO & "..EMPLEADO " &
-                            "WHERE NUMERO_IDENTIFICACION = @cedula AND NIT = '892400643'"
+                            "WHERE NUMERO_IDENTIFICACION = @cedula AND NIT = '800139545'"
                         Using cmdEmp As New SqlClient.SqlCommand(sqlEmp, conn)
                             cmdEmp.Parameters.AddWithValue("@cedula", cedula)
                             Dim existeEmp As Integer = CInt(cmdEmp.ExecuteScalar())
@@ -370,7 +386,7 @@ Public Class ProcesoDriveTalma
                         If estadoCarga = "OK" Then
                             Dim sqlRad As String =
                                 "SELECT COUNT(1) FROM " & database & "..RADICACIONES " &
-                                "WHERE NO_RADICACION = @noRad AND NIT = '892400643'"
+                                "WHERE NO_RADICACION = @noRad AND NIT = '800139545'"
                             Using cmdRad As New SqlClient.SqlCommand(sqlRad, conn)
                                 cmdRad.Parameters.AddWithValue("@noRad", noRadicacion)
                                 Dim existeRad As Integer = CInt(cmdRad.ExecuteScalar())
@@ -384,7 +400,7 @@ Public Class ProcesoDriveTalma
                         Dim sqlUpdate As String =
                             "UPDATE RADICACIONES_RESULTADO_CARGA " &
                             "SET ESTADO_CARGA = @estado " &
-                            "WHERE NO_RADICACION = @noRad AND NIT = '892400643'"
+                            "WHERE NO_RADICACION = @noRad AND NIT = '800139545'"
                         Using cmdUpd As New SqlClient.SqlCommand(sqlUpdate, conn)
                             cmdUpd.Parameters.AddWithValue("@estado", estadoCarga)
                             cmdUpd.Parameters.AddWithValue("@noRad", noRadicacion)
@@ -396,7 +412,7 @@ Public Class ProcesoDriveTalma
 
                     Next
                 End Using
-                CargarGridFormularios(fechaSeleccionada, fechaSeleccionada, "892400643")
+                CargarGridFormularios(fechaSeleccionada, fechaSeleccionada, "800139545")
                 btnCargar.Visible = True
                 btnAzure.Visible = True
                 btnDescargarPdfs.Visible = True
@@ -1175,92 +1191,278 @@ Public Class ProcesoDriveTalma
         End Try
     End Sub
     Private Sub EjecutarProcesoSharePoint(fechaDesde As Date, fechaHasta As Date)
-        ' --- Paso 1: Configurar y abrir Chrome ---
-        Dim opciones As New ChromeOptions()
-        opciones.AddArgument("--start-maximized")
-        opciones.AddArgument("--disable-notifications")
-        opciones.AddArgument("--no-sandbox")
-        opciones.AddArgument("--disable-blink-features=AutomationControlled")
-        opciones.AddArgument("--disable-web-security")
-        opciones.AddArgument("--allow-running-insecure-content")
-
-        ' Preferencias de descarga
-        Dim preferencias As New Dictionary(Of String, Object) From {
-        {"download.default_directory", CARPETA_DESTINO},
-        {"download.prompt_for_download", False},
-        {"download.directory_upgrade", True},
-        {"plugins.always_open_pdf_externally", True},
-        {"safebrowsing.enabled", False},
-        {"profile.default_content_setting_values.automatic_downloads", 1}
-    }
-        opciones.AddUserProfilePreference("prefs", preferencias)
-        opciones.AddExcludedArgument("enable-automation")
-        opciones.AddAdditionalOption("useAutomationExtension", False)
-
-        Dim perfilTemp As String = Path.Combine(Path.GetTempPath(), "ChromeProfile_" & Guid.NewGuid().ToString())
-        opciones.AddArgument("--user-data-dir=" & perfilTemp)
-
-        Dim rutaChromeDriver As String = Server.MapPath("~/WebDrivers/")
-        Dim servicio As ChromeDriverService = ChromeDriverService.CreateDefaultService(rutaChromeDriver)
-        servicio.HideCommandPromptWindow = True
-
-        _driver = New ChromeDriver(servicio, opciones)
-
-        ' Navegar directamente a la carpeta compartida
-        _driver.Navigate().GoToUrl("https://lasacol-my.sharepoint.com/:f:/g/personal/julieth_araque_talma_com_co/IgC22t-T0LPcQKb8I3Gkhsb_AZqc1lIq2h-5Eknfaejxkl0?e=5%3aUUhXQz&at=9")
-        ' --- Paso 2: Esperar que el usuario haga login manualmente ---
-        Dim mensajeLogin As String = "✔ Se abrió Chrome con el SharePoint. " &
-        "Por favor complete el login en el navegador.<br/><br/>" &
-        "<strong>INSTRUCCIONES:</strong><br/>" &
-        "1. En la ventana de Chrome, ingrese su correo electrónico: julieth.araque@talma.com.co<br/>" &
-        "2. Ingrese su contraseña<br/>" &
-        "3. Si solicita código de verificación, ingréselo<br/>" &
-        "4. Una vez autenticado, el proceso continuará automáticamente<br/>" &
-        "5. <span style='color:red;font-weight:bold;'>NO CIERRE LA VENTANA DEL NAVEGADOR</span><br/>" &
-        "<br/><span style='color:blue;'>Tiene 5 minutos para completar el login.</span>"
-
-        MostrarAdvertencia(mensajeLogin)
-        Response.Flush()
-
-        ' Esperar login
-        Dim loginExitoso As Boolean = EsperarLoginManualMejorado(300)
-
-        If Not loginExitoso Then
-            MostrarError("Tiempo de espera agotado (5 minutos). No se completó el login. " &
-                 "Por favor, intente nuevamente.")
-            CerrarDriver()
+        ' PASO 1: Login con Selenium (único uso del browser)
+        Dim loginOk As Boolean = HacerLoginYCapturarCookies()
+        If Not loginOk Then
+            MostrarError("No se pudo autenticar en SharePoint.")
             Return
         End If
 
-        ' Pequeña pausa para que cargue completamente
-        Thread.Sleep(5000)
+        ' PASO 2: Recorrer todo vía API REST en paralelo (sin browser)
+        _archivosDescargados.Clear()
+        _errores.Clear()
 
-        ' --- Navegar a la carpeta específica ---
-        Try
-            Dim urlCarpeta As String = "https://lasacol-my.sharepoint.com/personal/julieth_araque_talma_com_co/Documents/SOPORTES%20INCAPACIDADES%202026"
-            _driver.Navigate().GoToUrl(urlCarpeta)
-            Thread.Sleep(5000)
+        Dim sw As New Diagnostics.Stopwatch()
+        sw.Start()
 
-            ' Esperar que la página cargue
-            Dim wait As New WebDriverWait(_driver, TimeSpan.FromSeconds(30))
-            wait.Until(Function(d) d.FindElements(By.CssSelector("[role='main']")).Count > 0)
+        Dim rutaRaiz As String =
+        "/personal/julieth_araque_talma_com_co/Documents/SOPORTES INCAPACIDADES 2026"
 
-            ' --- AHORA RECORRER LAS CARPETAS Y SUBCARPETAS ---
-            _archivosDescargados.Clear()
-            _errores.Clear()
+        ' Recorrer recursivamente con paralelismo por nivel
+        RecorrerApiRecursivo(rutaRaiz, fechaDesde, fechaHasta, 0)
 
-            ' Llamar al método que recorrerá recursivamente todas las carpetas
-            RecorrerCarpetasRecursivamente(_driver, "/personal/julieth_araque_talma_com_co/Documents/SOPORTES%20INCAPACIDADES%202026", fechaDesde, fechaHasta, 0)
+        sw.Stop()
+        System.Diagnostics.Debug.WriteLine($"⏱ Total: {sw.Elapsed.TotalSeconds:F1}s")
 
-        Catch ex As Exception
-            _errores.Add("Error navegando a carpeta: " & ex.Message)
-            RegistrarLog(ex.Message, "ERROR", Session("usuario"), "EjecutarProcesoSharePoint", "")
-        End Try
-
-        ' --- Mostrar resultado final ---
         MostrarResultadoDescarga(fechaDesde, fechaHasta)
         CerrarDriver()
     End Sub
+
+    Private Sub RecorrerApiRecursivo(rutaCarpeta As String,
+                                  fechaDesde As Date,
+                                  fechaHasta As Date,
+                                  nivel As Integer)
+        If nivel > MAX_NIVEL Then Return
+
+        Try
+            ' ── 1. Obtener archivos y carpetas en PARALELO ─────────
+            Dim urlFiles As String = String.Format(SP_API, Uri.EscapeDataString(rutaCarpeta))
+            Dim urlFolders As String = String.Format(SP_FOLDERS_API, Uri.EscapeDataString(rutaCarpeta))
+
+            Dim taskFiles = _httpClient.GetStringAsync(urlFiles)
+            Dim taskFolders = _httpClient.GetStringAsync(urlFolders)
+
+            ' Esperar ambas peticiones simultáneamente
+            Task.WaitAll(taskFiles, taskFolders)
+
+            ' ── 2. Procesar PDFs del nivel actual ──────────────────
+            If taskFiles.IsCompleted AndAlso Not taskFiles.IsFaulted Then
+                ProcesarArchivosDesdJson(taskFiles.Result, rutaCarpeta,
+                                     fechaDesde, fechaHasta)
+            End If
+
+            ' ── 3. Recorrer subcarpetas en paralelo (máx 4 a la vez)
+            If taskFolders.IsCompleted AndAlso Not taskFolders.IsFaulted Then
+                Dim subcarpetas As New List(Of String)()
+                Try
+                    Dim jObj As JObject = JObject.Parse(taskFolders.Result)
+                    Dim results As JArray = TryCast(jObj("d")?("results"), JArray)
+                    If results IsNot Nothing Then
+                        For Each f As JToken In results
+                            Dim nombre As String = f("Name")?.ToString()
+                            ' Excluir carpetas del sistema
+                            If Not String.IsNullOrEmpty(nombre) AndAlso
+                           Not nombre.StartsWith("_") AndAlso
+                           nombre <> "Forms" Then
+                                subcarpetas.Add(f("ServerRelativeUrl")?.ToString())
+                            End If
+                        Next
+                    End If
+                Catch ex As Exception
+                    _errores.Add($"Error parseando carpetas en {rutaCarpeta}: {ex.Message}")
+                End Try
+
+                If subcarpetas.Count > 0 Then
+                    ' Paralelo con máximo 4 hilos simultáneos para no saturar la API
+                    Dim opciones As New ParallelOptions()
+                    opciones.MaxDegreeOfParallelism = 4
+
+                    Parallel.ForEach(subcarpetas, opciones,
+                    Sub(subRuta As String)
+                        RecorrerApiRecursivo(subRuta, fechaDesde, fechaHasta, nivel + 1)
+                    End Sub)
+                End If
+            End If
+
+        Catch ex As Exception
+            _errores.Add($"Error API en '{rutaCarpeta}': {ex.Message}")
+        End Try
+    End Sub
+
+    Private Sub ProcesarArchivosDesdJson(json As String,
+                                      rutaCarpeta As String,
+                                      fechaDesde As Date,
+                                      fechaHasta As Date)
+        Try
+            Dim jObj As JObject = JObject.Parse(json)
+            Dim results As JArray = TryCast(jObj("d")?("results"), JArray)
+            If results Is Nothing OrElse results.Count = 0 Then Return
+
+            For Each f As JToken In results
+                Dim nombre As String = f("Name")?.ToString()
+                If String.IsNullOrEmpty(nombre) OrElse
+               Not nombre.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+                    Continue For
+                End If
+
+                ' La API devuelve la fecha en formato ISO — no necesita traducción
+                Dim fechaStr As String = f("TimeLastModified")?.ToString()
+                Dim fechaMod As Date = Date.Today
+                DateTime.TryParse(fechaStr, fechaMod)
+
+                If fechaMod.Date < fechaDesde.Date OrElse
+               fechaMod.Date > fechaHasta.Date Then
+                    Continue For   ' fuera de rango, saltar
+                End If
+
+                ' URL de descarga directa desde la API
+                Dim serverUrl As String = f("ServerRelativeUrl")?.ToString()
+                Dim urlDescarga As String = SP_BASE & "/_layouts/15/download.aspx" &
+                                        "?SourceUrl=" & Uri.EscapeDataString(serverUrl)
+
+                DescargarPdfYSubirAzure(urlDescarga, nombre, rutaCarpeta, fechaMod)
+            Next
+
+        Catch ex As Exception
+            _errores.Add($"Error procesando archivos en {rutaCarpeta}: {ex.Message}")
+        End Try
+    End Sub
+    Private Sub DescargarPdfYSubirAzure(urlDescarga As String,
+                                     nombreArchivo As String,
+                                     rutaCarpeta As String,
+                                     fechaMod As Date)
+        Try
+            ' Descargar en memoria directamente con HttpClient autenticado
+            Dim pdfBytes As Byte() = _httpClient.GetByteArrayAsync(urlDescarga).Result
+
+            If pdfBytes Is Nothing OrElse pdfBytes.Length < 100 Then
+                _errores.Add($"PDF vacío: {nombreArchivo}")
+                Return
+            End If
+
+            System.Diagnostics.Debug.WriteLine(
+            $"✅ Descargado: {nombreArchivo} ({pdfBytes.Length} bytes)")
+
+            ' Extraer número de identificación del PDF
+            Dim numeroIdent As String =
+            ExtraerNumeroIdentificacionDelPDF(pdfBytes, nombreArchivo)
+            If String.IsNullOrEmpty(numeroIdent) Then
+                _errores.Add($"Sin número de identificación: {nombreArchivo}")
+                Return
+            End If
+
+            ' Construir ruta Azure
+            Dim fechaCarpeta As String = fechaMod.ToString("yyyyMMdd")
+            Dim azurePath As String =
+            $"PROCESOS_RADICACION/800139545/{fechaCarpeta}/{numeroIdent}"
+
+            ' Subir a Azure File Share (reutiliza el método existente)
+            SubirBytesAzure(pdfBytes, nombreArchivo, azurePath)
+
+            SyncLock _archivosDescargados
+                _archivosDescargados.Add(
+                $"{nombreArchivo} | {fechaMod:dd/MM/yyyy} | " &
+                $"Cédula: {numeroIdent} | Azure: {azurePath}")
+            End SyncLock
+
+        Catch ex As Exception
+            _errores.Add($"Error descargando/subiendo '{nombreArchivo}': {ex.Message}")
+        End Try
+    End Sub
+    Private Sub SubirBytesAzure(pdfBytes As Byte(),
+                              nombreArchivo As String,
+                              azurePath As String)
+        Try
+            Dim share As New ShareClient(connectionStringAzure, shareName)
+
+            ' Crear estructura de carpetas
+            Dim partes As String() = azurePath.Split("/"c)
+            Dim rutaAcum As String = ""
+            For Each parte In partes
+                If String.IsNullOrEmpty(parte) Then Continue For
+                rutaAcum = If(String.IsNullOrEmpty(rutaAcum),
+                          parte, rutaAcum & "/" & parte)
+                Dim dir = share.GetDirectoryClient(rutaAcum)
+                If Not dir.Exists().Value Then dir.Create()
+            Next
+
+            Dim dirClient = share.GetDirectoryClient(azurePath)
+            Dim fileClient = dirClient.GetFileClient(nombreArchivo)
+
+            ' Renombrar si ya existe
+            If fileClient.Exists().Value Then
+                Dim base$ = Path.GetFileNameWithoutExtension(nombreArchivo)
+                Dim ext$ = Path.GetExtension(nombreArchivo)
+                Dim n As Integer = 1
+                Do
+                    fileClient = dirClient.GetFileClient($"{base}_{n}{ext}")
+                    n += 1
+                Loop While fileClient.Exists().Value
+            End If
+
+            ' Subir en bloques de 4MB
+            Using ms As New MemoryStream(pdfBytes)
+                fileClient.Create(ms.Length)
+                Dim blockSize As Integer = 4 * 1024 * 1024
+                Dim buf(blockSize - 1) As Byte
+                Dim read As Integer
+                Dim offset As Long = 0
+                Do
+                    read = ms.Read(buf, 0, blockSize)
+                    If read > 0 Then
+                        Using chunk As New MemoryStream(buf, 0, read)
+                            fileClient.UploadRange(New HttpRange(offset, read), chunk)
+                        End Using
+                        offset += read
+                    End If
+                Loop While read > 0
+            End Using
+
+            System.Diagnostics.Debug.WriteLine($"☁ Azure OK: {azurePath}/{nombreArchivo}")
+
+        Catch ex As Exception
+            SyncLock _errores
+                _errores.Add($"Error Azure '{nombreArchivo}': {ex.Message}")
+            End SyncLock
+        End Try
+    End Sub
+
+    Private Function HacerLoginYCapturarCookies() As Boolean
+        Try
+            Dim opciones As New ChromeOptions()
+            opciones.AddArgument("--start-maximized")
+            opciones.AddArgument("--no-sandbox")
+            opciones.AddArgument("--disable-blink-features=AutomationControlled")
+            opciones.AddExcludedArgument("enable-automation")
+
+            Dim rutaChromeDriver As String = Server.MapPath("~/WebDrivers/")
+            Dim servicio As ChromeDriverService =
+            ChromeDriverService.CreateDefaultService(rutaChromeDriver)
+            servicio.HideCommandPromptWindow = True
+            _driver = New ChromeDriver(servicio, opciones)
+
+            _driver.Navigate().GoToUrl(
+            "https://lasacol-my.sharepoint.com/:f:/g/personal/" &
+            "julieth_araque_talma_com_co/" &
+            "IgC22t-T0LPcQKb8I3Gkhsb_AZqc1lIq2h-5Eknfaejxkl0?e=5%3aUUhXQz&at=9")
+
+            ' Esperar login manual
+            Dim loginOk As Boolean = EsperarLoginManualMejorado(TIMEOUT_LOGIN_SEGUNDOS)
+            If Not loginOk Then Return False
+
+            ' ── Capturar cookies en un solo string ─────────────────
+            _cookieHeader = String.Join("; ",
+            _driver.Manage().Cookies.AllCookies.Select(
+                Function(c) c.Name & "=" & c.Value))
+
+            ' ── Construir HttpClient reutilizable con esas cookies ─
+            Dim handler As New Net.Http.HttpClientHandler()
+            handler.UseCookies = False   ' las manejamos manualmente
+            handler.AllowAutoRedirect = True
+
+            _httpClient = New Net.Http.HttpClient(handler)
+            _httpClient.Timeout = TimeSpan.FromSeconds(30)
+            _httpClient.DefaultRequestHeaders.Add("Cookie", _cookieHeader)
+            _httpClient.DefaultRequestHeaders.Add("Accept", "application/json;odata=verbose")
+            _httpClient.DefaultRequestHeaders.Add("User-Agent",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+
+            Return True
+        Catch ex As Exception
+            _errores.Add("Error en login: " & ex.Message)
+            Return False
+        End Try
+    End Function
 
     ''' <summary>
     ''' Interpreta las expresiones de fecha de SharePoint en español e inglés.
@@ -1371,79 +1573,35 @@ Public Class ProcesoDriveTalma
             Dim indentacion As String = New String(" "c, nivel * 2)
             System.Diagnostics.Debug.WriteLine($"{indentacion}Explorando: {rutaActual}")
 
-            ' Esperar que cargue la página
             Thread.Sleep(3000)
 
-            ' USAR JAVASCRIPT PARA OBTENER TODOS LOS ELEMENTOS DE LA TABLA
+            ' Script JS compacto y optimizado
             Dim scriptObtenerElementos As String = "
-        var elementos = [];
-        
-        // Buscar todas las filas de la tabla (tanto carpetas como archivos)
-        var filas = document.querySelectorAll('[role=""row""], [class*=""ms-DetailsRow""]');
-        
-        for(var i = 0; i < filas.length; i++) {
-            var fila = filas[i];
-            var texto = fila.innerText || fila.textContent || '';
+            var filas = document.querySelectorAll('[role=""row""], [class*=""ms-DetailsRow""]');
+            var elementos = [];
+            var skipNames = {'Nombre':1,'Name':1,'':1};
             
-            if(texto.trim() !== '') {
-                var nombre = '';
-                
-                // Buscar el nombre en diferentes lugares
+            for(var i = 0; i < filas.length; i++) {
+                var fila = filas[i];
                 var nombreSpan = fila.querySelector('[data-automationid=""Name""], [class*=""fileName""], [class*=""title""]');
-                if(nombreSpan) {
-                    nombre = nombreSpan.innerText || nombreSpan.textContent || '';
-                }
+                var nombre = nombreSpan ? (nombreSpan.innerText || nombreSpan.textContent || '').trim()
+                                        : (fila.innerText || fila.textContent || '').split('\n')[0].trim();
                 
-                if(nombre === '') {
-                    var lineas = texto.split('\n');
-                    nombre = lineas[0].trim();
-                }
+                if(skipNames[nombre]) continue;
                 
-                // IGNORAR EL ENCABEZADO 'Nombre'
-                if(nombre === 'Nombre' || nombre === 'Name' || nombre === '') {
-                    continue;
-                }
-                
-                // Determinar si es carpeta o archivo
-                var esCarpeta = false;
-                
-                // Verificar por icono de carpeta
-                var iconos = fila.querySelectorAll('[data-icon-name=""Folder""], [icon=""Folder""], i[class*=""Folder""]');
-                if(iconos.length > 0) {
-                    esCarpeta = true;
-                }
-                
-                // Verificar por atributo
-                var ariaLabel = fila.getAttribute('aria-label');
-                if(ariaLabel && (ariaLabel.toLowerCase().indexOf('carpeta') > -1 || ariaLabel.toLowerCase().indexOf('folder') > -1)) {
-                    esCarpeta = true;
-                }
-                
-                // Si el nombre tiene extensión .pdf, es archivo
                 var esPdf = nombre.toLowerCase().indexOf('.pdf') > -1;
+                var esCarpeta = !esPdf && (
+                    fila.querySelector('[data-icon-name=""Folder""]') !== null ||
+                    (function(a){ return a && (a.toLowerCase().indexOf('carpeta') > -1 || a.toLowerCase().indexOf('folder') > -1); })(fila.getAttribute('aria-label')) ||
+                    true
+                );
                 
-                // Si no es PDF y no se detectó como carpeta por otros métodos, probablemente es carpeta
-                if(!esPdf && !esCarpeta) {
-                    esCarpeta = true;
-                }
-                
-                // Obtener fecha de modificación
-                var fecha = '';
                 var fechaSpan = fila.querySelector('[class*=""date""], [data-automationid=""DateColumn""]');
-                if(fechaSpan) {
-                    fecha = fechaSpan.innerText || fechaSpan.textContent || '';
-                }
+                var fecha = fechaSpan ? (fechaSpan.innerText || fechaSpan.textContent || '') : '';
                 
-                elementos.push({
-                    nombre: nombre,
-                    esCarpeta: esCarpeta,
-                    esPdf: esPdf,
-                    fecha: fecha
-                });
+                elementos.push({ nombre: nombre, esCarpeta: esCarpeta, esPdf: esPdf, fecha: fecha });
             }
-        }
-        
-        return JSON.stringify(elementos);
+            return JSON.stringify(elementos);
         "
 
             Dim executor As IJavaScriptExecutor = CType(driver, IJavaScriptExecutor)
@@ -1451,18 +1609,17 @@ Public Class ProcesoDriveTalma
 
             System.Diagnostics.Debug.WriteLine($"{indentacion}Resultado JSON: {resultadoJson}")
 
-            ' Parsear el JSON
+            ' Parsear JSON con capacidad pre-reservada
             Dim elementosList As New List(Of Dictionary(Of String, Object))
             Try
                 Dim jsonArray As JArray = JArray.Parse(resultadoJson)
+                elementosList.Capacity = jsonArray.Count           ' evita re-allocaciones
                 For Each item As JObject In jsonArray
-                    Dim elemDict As New Dictionary(Of String, Object)
-                    elemDict("nombre") = item("nombre").ToString()
-                    elemDict("esCarpeta") = CBool(item("esCarpeta"))
-                    If item("fecha") IsNot Nothing Then
-                        elemDict("fecha") = item("fecha").ToString()
-                    End If
-                    elementosList.Add(elemDict)
+                    elementosList.Add(New Dictionary(Of String, Object) From {
+                    {"nombre", item("nombre").ToString()},
+                    {"esCarpeta", CBool(item("esCarpeta"))},
+                    {"fecha", If(item("fecha")?.ToString(), "")}
+                })
                 Next
             Catch ex As Exception
                 System.Diagnostics.Debug.WriteLine($"{indentacion}Error parseando JSON: {ex.Message}")
@@ -1471,31 +1628,37 @@ Public Class ProcesoDriveTalma
 
             System.Diagnostics.Debug.WriteLine($"{indentacion}Total elementos encontrados: {elementosList.Count}")
 
+            ' Tabla de reemplazo de meses (evita múltiples Replace encadenados)
+            Static meses As Dictionary(Of String, String) = New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
+            {"enero", "January"}, {"febrero", "February"}, {"marzo", "March"},
+            {"abril", "April"}, {"mayo", "May"}, {"junio", "June"},
+            {"julio", "July"}, {"agosto", "August"}, {"septiembre", "September"},
+            {"octubre", "October"}, {"noviembre", "November"}, {"diciembre", "December"}
+        }
+
             ' Procesar cada elemento
             For Each elemInfo In elementosList
                 Dim nombreElemento As String = elemInfo("nombre").ToString()
                 Dim esCarpeta As Boolean = CBool(elemInfo("esCarpeta"))
-                Dim fechaTexto As String = If(elemInfo.ContainsKey("fecha"), elemInfo("fecha").ToString(), "")
+                Dim fechaTexto As String = elemInfo("fecha").ToString()
 
                 System.Diagnostics.Debug.WriteLine($"{indentacion}  Elemento: '{nombreElemento}' - EsCarpeta: {esCarpeta} - Fecha: {fechaTexto}")
 
-                ' Verificar si es un archivo PDF
-                Dim esPdf As Boolean = nombreElemento.ToLower().EndsWith(".pdf")
+                Dim esPdf As Boolean = nombreElemento.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)   ' más rápido que ToLower
 
                 If esPdf Then
-                    ' Es un PDF - procesarlo
                     System.Diagnostics.Debug.WriteLine($"{indentacion}  📄 PDF encontrado: {nombreElemento}")
 
-                    ' Obtener fecha de modificación
                     Dim fechaMod As Date = Date.Now
                     Try
                         If Not String.IsNullOrEmpty(fechaTexto) Then
-                            ' Convertir fecha en español
-                            fechaTexto = fechaTexto.Replace("enero", "January").Replace("febrero", "February").Replace("marzo", "March")
-                            fechaTexto = fechaTexto.Replace("abril", "April").Replace("mayo", "May").Replace("junio", "June")
-                            fechaTexto = fechaTexto.Replace("julio", "July").Replace("agosto", "August").Replace("septiembre", "September")
-                            fechaTexto = fechaTexto.Replace("octubre", "October").Replace("noviembre", "November").Replace("diciembre", "December")
-
+                            ' Reemplazar meses con tabla en lugar de Replace en cadena
+                            For Each kvp In meses
+                                If fechaTexto.IndexOf(kvp.Key, StringComparison.OrdinalIgnoreCase) >= 0 Then
+                                    fechaTexto = fechaTexto.Replace(kvp.Key, kvp.Value)
+                                    Exit For          ' solo puede coincidir un mes
+                                End If
+                            Next
                             If DateTime.TryParse(fechaTexto, fechaMod) Then
                                 System.Diagnostics.Debug.WriteLine($"{indentacion}    Fecha parseada: {fechaMod:dd/MM/yyyy}")
                             End If
@@ -1504,9 +1667,7 @@ Public Class ProcesoDriveTalma
                         System.Diagnostics.Debug.WriteLine($"{indentacion}    Error parseando fecha: {ex.Message}")
                     End Try
 
-                    ' Verificar rango de fechas
                     If fechaMod.Date >= fechaDesde.Date AndAlso fechaMod.Date <= fechaHasta.Date Then
-                        ' Buscar el elemento en la página para hacer clic
                         Try
                             Dim elementoWeb = driver.FindElement(By.XPath($"//span[contains(text(), '{nombreElemento}')]"))
                             If elementoWeb IsNot Nothing Then
@@ -1521,20 +1682,14 @@ Public Class ProcesoDriveTalma
                     End If
 
                 ElseIf esCarpeta Then
-                    ' Es una carpeta - intentar entrar
                     System.Diagnostics.Debug.WriteLine($"{indentacion}  📁 Carpeta encontrada: {nombreElemento}")
-
                     Try
-                        ' Buscar el enlace de la carpeta
                         Dim elementoCarpeta = driver.FindElement(By.XPath($"//span[contains(text(), '{nombreElemento}')]"))
-
                         If elementoCarpeta IsNot Nothing Then
-                            ' Hacer clic en la carpeta
                             elementoCarpeta.Click()
                             System.Diagnostics.Debug.WriteLine($"{indentacion}    Haciendo clic en: {nombreElemento}")
                             Thread.Sleep(3000)
 
-                            ' Esperar que la página cargue
                             Try
                                 Dim wait As New WebDriverWait(driver, TimeSpan.FromSeconds(15))
                                 wait.Until(Function(d) d.FindElements(By.CssSelector("[role='row']")).Count > 0)
@@ -1542,13 +1697,9 @@ Public Class ProcesoDriveTalma
                                 Thread.Sleep(2000)
                             End Try
 
-                            ' Construir nueva ruta
                             Dim nuevaRuta As String = rutaActual.TrimEnd("/"c) & "/" & nombreElemento.Replace(" ", "%20")
-
-                            ' Llamada recursiva
                             RecorrerCarpetasRecursivamente(driver, nuevaRuta, fechaDesde, fechaHasta, nivel + 1)
 
-                            ' Volver a la carpeta anterior
                             driver.Navigate().Back()
                             System.Diagnostics.Debug.WriteLine($"{indentacion}    Regresando a carpeta anterior")
                             Thread.Sleep(2000)
@@ -1570,7 +1721,6 @@ Public Class ProcesoDriveTalma
             _errores.Add($"Error en carpeta {rutaActual}: {ex.Message}")
         End Try
     End Sub
-
 
     Private Sub BuscarElementosConJavaScript(driver As ChromeDriver, fechaDesde As Date, fechaHasta As Date, rutaActual As String, nivel As Integer)
         Try
@@ -1735,8 +1885,8 @@ Public Class ProcesoDriveTalma
             Dim fechaActual As Date = DateTime.Now.Date
             Dim fechaCarpeta As String = fechaActual.ToString("yyyyMMdd")
 
-            ' Construir la ruta en Azure: PROCESOS_RADICACION/892400643/{fechaCarpeta}/{numeroIdentificacion}/
-            Dim azurePath As String = $"PROCESOS_RADICACION/892400643/{fechaCarpeta}/{numeroIdentificacion}"
+            ' Construir la ruta en Azure: PROCESOS_RADICACION/800139545/{fechaCarpeta}/{numeroIdentificacion}/
+            Dim azurePath As String = $"PROCESOS_RADICACION/800139545/{fechaCarpeta}/{numeroIdentificacion}"
 
             System.Diagnostics.Debug.WriteLine($"Ruta Azure destino: {azurePath}/{nombreArchivo}")
 
@@ -3251,10 +3401,8 @@ Public Class ProcesoDriveTalma
                           rutaCarpeta As String,
                           fechaModificacion As Date)
         Try
-            ' Construir la ruta en Azure File Storage
-            ' Formato: PROCESOS_RADICACION/892400643/{nit}/{fechaCarpeta}/{numeroIdent}/
-            ' Pero como no tenemos nit y numeroIdent aquí, usamos la estructura de carpetas
-            Dim azurePath As String = $"PROCESOS_RADICACION/892400643/{rutaCarpeta.Replace("/personal/julieth_araque_talma_com_co/Documents/SOPORTES%20INCAPACIDADES%202026/", "").Replace("%20", " ")}"
+
+            Dim azurePath As String = $"PROCESOS_RADICACION/800139545/{rutaCarpeta.Replace("/personal/julieth_araque_talma_com_co/Documents/SOPORTES%20INCAPACIDADES%202026/", "").Replace("%20", " ")}"
 
             ' Limpiar la ruta
             azurePath = azurePath.TrimStart("/"c).Replace("//", "/")
