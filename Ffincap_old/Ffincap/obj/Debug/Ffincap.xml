@@ -18182,7 +18182,12 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerDatosDelPDFConNombre(System.Byte[],System.String,System.DateTime)">
  <summary>
- Extrae los datos del PDF usando OCR y si no encuentra, los toma del nombre del archivo
+ Extrae los datos del PDF - VERSIÓN RÁPIDA (sin OCR)
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerNumeroDelTextoPDF(System.Byte[])">
+ <summary>
+ Extrae número de identificación solo del texto del PDF (sin OCR)
  </summary>
 </member>
 <member name="T:Ffincap.ProcesoDriveTalma.DatosPDF">
@@ -18236,11 +18241,6 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="M:Ffincap.ProcesoDriveTalma.ConvertirMesTextoANumero(System.String)">
  <summary>
  Convierte nombre de mes en español a número
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechasDelNombreArchivo(System.String,Ffincap.ProcesoDriveTalma.DatosPDF)">
- <summary>
- Extrae fechas del nombre del archivo (formato como: 040226-230226)
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ParsearFecha(System.String)">

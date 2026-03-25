@@ -35,7 +35,7 @@ Public Class ProcesoDriveTalma
     Private Const MAX_NIVEL As Integer = 10
     Private _cookieHeader As String = ""
     Private _httpClient As Net.Http.HttpClient = Nothing
-
+    Private _registrosPendientes As New List(Of String)
     Private Const SHAREPOINT_URL As String = "https://lasacol-my.sharepoint.com/:f:/g/personal/julieth_araque_talma_com_co/IgC22t-T0LPcQKb8I3Gkhsb_AZqc1lIq2h-5Eknfaejxkl0?e=5%3aUUhXQz&at=9"
 
     Private Const CARPETA_DESTINO As String = "\\FILE-SERVER\Operaciones\CAREN"
@@ -538,32 +538,25 @@ VALUES
     End Function
 
     ''' <summary>
-    ''' Extrae los datos del PDF usando OCR y si no encuentra, los toma del nombre del archivo
+    ''' Extrae los datos del PDF - VERSIÓN RÁPIDA (sin OCR)
     ''' </summary>
     Private Function ExtraerDatosDelPDFConNombre(pdfBytes As Byte(), nombreArchivo As String, fechaPorDefecto As Date) As DatosPDF
         Dim resultado As New DatosPDF()
 
         Try
-            ' ========== 1. EXTRAER NÚMERO DE IDENTIFICACIÓN ==========
+            ' ========== 1. EXTRAER NÚMERO DE IDENTIFICACIÓN (SOLO DEL NOMBRE) ==========
             resultado.NumeroIdentificacion = ExtraerNumeroIdentificacionDelPDF(pdfBytes, nombreArchivo)
 
-            ' ========== 2. EXTRAER TEXTO DEL PDF ==========
-            Dim textoCompleto As String = ExtraerTextoCompletoPDFConOCR(pdfBytes)
-
-            If Not String.IsNullOrEmpty(textoCompleto) Then
-                ' Intentar extraer fechas del texto del PDF
-                resultado.FechaInicio = ExtraerFechaInicioDelTexto(textoCompleto)
-                resultado.FechaFin = ExtraerFechaFinDelTexto(textoCompleto)
-                resultado.Diagnostico = ExtraerDiagnosticoDelTexto(textoCompleto)
+            ' Si no se pudo extraer del nombre, intentar del PDF (solo texto, sin OCR)
+            If String.IsNullOrEmpty(resultado.NumeroIdentificacion) Then
+                resultado.NumeroIdentificacion = ExtraerNumeroDelTextoPDF(pdfBytes)
             End If
 
-            ' ========== 3. SI NO SE ENCONTRARON FECHAS EN EL PDF, EXTRAER DEL NOMBRE ==========
-            If resultado.FechaInicio = Date.MinValue OrElse resultado.FechaFin = Date.MinValue Then
-                System.Diagnostics.Debug.WriteLine($"⚠️ No se encontraron fechas en el PDF, extrayendo del nombre: {nombreArchivo}")
-                ExtraerFechasDelNombreArchivo(nombreArchivo, resultado)
-            End If
+            ' ========== 2. EXTRAER FECHAS SOLO DEL NOMBRE DEL ARCHIVO ==========
+            ' (Mucho más rápido que leer el PDF)
+            ExtraerFechasDelNombreArchivo(nombreArchivo, resultado)
 
-            ' ========== 4. SI AÚN NO HAY FECHAS, USAR LA FECHA POR DEFECTO ==========
+            ' ========== 3. SI NO HAY FECHAS, USAR LA FECHA POR DEFECTO ==========
             If resultado.FechaInicio = Date.MinValue Then
                 resultado.FechaInicio = fechaPorDefecto
                 resultado.FechaFin = fechaPorDefecto
@@ -576,77 +569,129 @@ VALUES
                 If resultado.Dias <= 0 Then resultado.Dias = 1
             End If
 
-            ' ========== 5. SI NO HAY DIAGNÓSTICO, USAR 9999 ==========
-            If String.IsNullOrEmpty(resultado.Diagnostico) Then
-                resultado.Diagnostico = "9999"
-            End If
+            ' ========== 4. DIAGNÓSTICO POR DEFECTO ==========
+            resultado.Diagnostico = "9999"
 
-            ' Debug output
             System.Diagnostics.Debug.WriteLine($"PDF procesado: {nombreArchivo}")
             System.Diagnostics.Debug.WriteLine($"  ID: {resultado.NumeroIdentificacion}")
             System.Diagnostics.Debug.WriteLine($"  Fechas: {resultado.FechaInicio:dd/MM/yyyy} - {resultado.FechaFin:dd/MM/yyyy}")
             System.Diagnostics.Debug.WriteLine($"  Días: {resultado.Dias}")
-            System.Diagnostics.Debug.WriteLine($"  Diagnóstico: {resultado.Diagnostico}")
 
         Catch ex As Exception
             RegistrarLog($"Error extrayendo datos del PDF: {ex.Message}", "ERROR",
-       Session("usuario"), "ExtraerDatosPDF", nombreArchivo)
+           Session("usuario"), "ExtraerDatosPDF", nombreArchivo)
             Return Nothing
         End Try
 
         Return resultado
     End Function
 
-    Private Sub InsertarRegistro(conn As SqlClient.SqlConnection,
-                              noRadicacion As String,
-                              cedula As String,
-                              fechaSeleccionada As Date,
-                              fechaInicio As Date,
-                              fechaFin As Date,
-                              dias As Integer,
-                              diagnostico As String,
-                              feccau As Date,
-                              fechaCarga As Date,
-                              usuarioCarga As String)
+    ''' <summary>
+    ''' Extrae número de identificación solo del texto del PDF (sin OCR)
+    ''' </summary>
+    Private Function ExtraerNumeroDelTextoPDF(pdfBytes As Byte()) As String
+        Try
+            Using ms As New MemoryStream(pdfBytes)
+                Using pdfDoc As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(ms)
+                    ' Solo leer primeras 3 páginas para ahorrar tiempo
+                    Dim maxPages As Integer = Math.Min(3, pdfDoc.GetPages().Count)
+                    Dim textoCompleto As New System.Text.StringBuilder()
 
-        ' Limitar diagnóstico a 10 caracteres para evitar truncamiento
-        If diagnostico.Length > 10 Then
-            diagnostico = diagnostico.Substring(0, 10)
-        End If
+                    For i As Integer = 0 To maxPages - 1
+                        Dim page = pdfDoc.GetPages()(i)
+                        textoCompleto.AppendLine(page.Text)
+                    Next
 
-        Dim sqlInsert As String =
-        "INSERT INTO RADICACIONES_RESULTADO_CARGA " &
-        "(NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION, " &
-        " FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, " &
-        " DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, " &
-        " TRAMITE, DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, PRORGA, " &
-        " OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, " &
-        " TXTNUMINCEPS, FLGREL, FECCAU, VALINC, " &
-        " ESTADO_CARGA, FECUSUARIOCARGA, USUARIO_CARGA) " &
-        "VALUES " &
-        "(@noRad, '800139545', @cedula, @fecRecEmp, @fecRecepcion, " &
-        " @fecInicio, @fecFin, @dias, " &
-        " @diagnostico, 1, 1, 1, " &
-        " 1, '1', 1, '1', " &
-        " '', '', '', '', '', " &
-        " '', 'S', @feccau, 1, " &
-        " 'PENDIENTE', @fechaCarga, @usuario)"
+                    Dim texto As String = textoCompleto.ToString()
+                    Return BuscarNumeroIdentificacionEnTexto(texto)
+                End Using
+            End Using
+        Catch
+            Return String.Empty
+        End Try
+    End Function
 
-        Using cmd As New SqlClient.SqlCommand(sqlInsert, conn)
-            cmd.Parameters.AddWithValue("@noRad", noRadicacion)
-            cmd.Parameters.AddWithValue("@cedula", cedula)
-            cmd.Parameters.AddWithValue("@fecRecEmp", fechaSeleccionada.Date)
-            cmd.Parameters.AddWithValue("@fecRecepcion", fechaSeleccionada.Date)
-            cmd.Parameters.AddWithValue("@fecInicio", fechaInicio.Date)
-            cmd.Parameters.AddWithValue("@fecFin", fechaFin.Date)
-            cmd.Parameters.AddWithValue("@dias", dias)
-            cmd.Parameters.AddWithValue("@diagnostico", diagnostico)
-            cmd.Parameters.AddWithValue("@feccau", feccau.Date)
-            cmd.Parameters.AddWithValue("@fechaCarga", fechaCarga)
-            cmd.Parameters.AddWithValue("@usuario", usuarioCarga)
-            cmd.ExecuteNonQuery()
-        End Using
+    Private Sub AcumularRegistro(noRadicacion As String, cedula As String, fechaSeleccionada As Date, fechaInicio As Date, fechaFin As Date, dias As Integer, diagnostico As String, feccau As Date, fechaCarga As Date, usuarioCarga As String)
+        SyncLock _registrosPendientes
+            _registrosPendientes.Add($"{noRadicacion}|{cedula}|{fechaSeleccionada:yyyy-MM-dd}|{fechaInicio:yyyy-MM-dd}|{fechaFin:yyyy-MM-dd}|{dias}|{diagnostico}|{feccau:yyyy-MM-dd}|{fechaCarga:yyyy-MM-dd}|{usuarioCarga}")
+
+            ' Insertar cada 20 registros o al final
+            If _registrosPendientes.Count >= 20 Then
+                InsertarRegistrosBatch()
+            End If
+        End SyncLock
     End Sub
+
+    Private Sub InsertarRegistrosBatch()
+        If _registrosPendientes.Count = 0 Then Return
+
+        Dim registros As List(Of String) = Nothing
+        SyncLock _registrosPendientes
+            registros = New List(Of String)(_registrosPendientes)
+            _registrosPendientes.Clear()
+        End SyncLock
+
+        Try
+            Using conn As New SqlClient.SqlConnection(databaseO)
+                conn.Open()
+                Using tran = conn.BeginTransaction()
+                    Try
+                        For Each registro In registros
+                            Dim partes = registro.Split("|"c)
+                            If partes.Length = 10 Then
+                                Dim sql As String = "
+INSERT INTO RADICACIONES_RESULTADO_CARGA 
+(NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION, 
+ FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, 
+ DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, 
+ TRAMITE, DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, PRORGA, 
+ OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, 
+ TXTNUMINCEPS, FLGREL, FECCAU, VALINC, 
+ ESTADO_CARGA, FECUSUARIOCARGA, USUARIO_CARGA) 
+VALUES 
+(@noRad, '800139545', @cedula, @fecRecEmp, @fecRecepcion, 
+ @fecInicio, @fecFin, @dias, 
+ @diagnostico, 1, 1, 1, 
+ 1, '1', 1, '1', 
+ '', '', '', '', '', 
+ '', 'S', @feccau, 1, 
+ 'PENDIENTE', @fechaCarga, @usuario)"
+
+                                Using cmd As New SqlClient.SqlCommand(sql, conn, tran)
+                                    cmd.Parameters.AddWithValue("@noRad", partes(0))
+                                    cmd.Parameters.AddWithValue("@cedula", partes(1))
+                                    cmd.Parameters.AddWithValue("@fecRecEmp", DateTime.Parse(partes(2)))
+                                    cmd.Parameters.AddWithValue("@fecRecepcion", DateTime.Parse(partes(2)))
+                                    cmd.Parameters.AddWithValue("@fecInicio", DateTime.Parse(partes(3)))
+                                    cmd.Parameters.AddWithValue("@fecFin", DateTime.Parse(partes(4)))
+                                    cmd.Parameters.AddWithValue("@dias", CInt(partes(5)))
+                                    cmd.Parameters.AddWithValue("@diagnostico", partes(6))
+                                    cmd.Parameters.AddWithValue("@feccau", DateTime.Parse(partes(7)))
+                                    cmd.Parameters.AddWithValue("@fechaCarga", DateTime.Parse(partes(8)))
+                                    cmd.Parameters.AddWithValue("@usuario", partes(9))
+                                    cmd.ExecuteNonQuery()
+                                End Using
+                            End If
+                        Next
+                        tran.Commit()
+                        System.Diagnostics.Debug.WriteLine($"✅ Insertados {registros.Count} registros en lote")
+                    Catch
+                        tran.Rollback()
+                        Throw
+                    End Try
+                End Using
+            End Using
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"❌ Error batch insert: {ex.Message}")
+        End Try
+    End Sub
+
+    ' Al final del proceso, insertar los que quedaron
+    Private Sub InsertarRegistrosRestantes()
+        InsertarRegistrosBatch()
+    End Sub
+
+
     ''' <summary>
     ''' Estructura para almacenar datos extraídos del PDF
     ''' </summary>
@@ -1206,131 +1251,73 @@ VALUES
     End Function
 
 
-    ''' <summary>
-    ''' Extrae fechas del nombre del archivo (formato como: 040226-230226)
-    ''' </summary>
-
     Private Sub ExtraerFechasDelNombreArchivo(nombreArchivo As String, datos As DatosPDF)
         Try
             Dim nombreSinExt As String = Path.GetFileNameWithoutExtension(nombreArchivo)
             Dim anioActual As Integer = DateTime.Now.Year
-            Dim fechaEncontrada As Boolean = False
 
-            System.Diagnostics.Debug.WriteLine($"Extrayendo fechas del nombre: {nombreSinExt}")
-
-            ' ========== FORMATO 1: (dd-mm-aaaa) o (dd/mm/aaaa) ==========
-            ' Ejemplo: (03-02-2026) o (03/02/2026)
-            Dim patronParentesis As New System.Text.RegularExpressions.Regex("\((\d{1,2})[-/](\d{1,2})[-/](\d{4})\)")
-            Dim match = patronParentesis.Match(nombreSinExt)
-            If match.Success Then
-                Dim dia = CInt(match.Groups(1).Value)
-                Dim mes = CInt(match.Groups(2).Value)
-                Dim anio = CInt(match.Groups(3).Value)
-                datos.FechaInicio = New Date(anio, mes, dia)
-                datos.FechaFin = datos.FechaInicio
-                fechaEncontrada = True
-                System.Diagnostics.Debug.WriteLine($"   ✅ Fecha encontrada (formato paréntesis): {datos.FechaInicio:dd/MM/yyyy}")
-            End If
-
-            ' ========== FORMATO 2: ddMMyy-ddMMyy (6 dígitos cada fecha) ==========
-            ' Ejemplo: 040226-230226 (04/02/2026 - 23/02/2026)
-            If Not fechaEncontrada Then
-                Dim patron6Digitos As New System.Text.RegularExpressions.Regex("(\d{2})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})")
-                match = patron6Digitos.Match(nombreSinExt)
-                If match.Success Then
-                    Dim diaIni = CInt(match.Groups(1).Value)
-                    Dim mesIni = CInt(match.Groups(2).Value)
-                    Dim anioIni = CInt(match.Groups(3).Value)
-                    Dim diaFin = CInt(match.Groups(4).Value)
-                    Dim mesFin = CInt(match.Groups(5).Value)
-                    Dim anioFin = CInt(match.Groups(6).Value)
-
-                    ' Convertir año de 2 dígitos a 4 dígitos
-                    Dim anioCompletoIni = If(anioIni >= 50, 1900 + anioIni, 2000 + anioIni)
-                    Dim anioCompletoFin = If(anioFin >= 50, 1900 + anioFin, 2000 + anioFin)
-
-                    datos.FechaInicio = New Date(anioCompletoIni, mesIni, diaIni)
-                    datos.FechaFin = New Date(anioCompletoFin, mesFin, diaFin)
-                    fechaEncontrada = True
-                    System.Diagnostics.Debug.WriteLine($"   ✅ Fechas encontradas (formato 6 dígitos): {datos.FechaInicio:dd/MM/yyyy} - {datos.FechaFin:dd/MM/yyyy}")
-                End If
-            End If
-
-            ' ========== FORMATO 3: d-dMes o d-Mes (con mes en texto) ==========
-            ' Ejemplo: 3-7FEB (3 al 7 de febrero)
-            If Not fechaEncontrada Then
-                Dim patronRangoMes As New System.Text.RegularExpressions.Regex("(\d+)-(\d+)([A-Za-záéíóúñ]+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-                match = patronRangoMes.Match(nombreSinExt)
-                If match.Success Then
-                    Dim diaIni = CInt(match.Groups(1).Value)
-                    Dim diaFin = CInt(match.Groups(2).Value)
-                    Dim mesTexto = match.Groups(3).Value.ToUpper()
-                    Dim mesNumero = ConvertirMesTextoANumero(mesTexto)
-
-                    If mesNumero > 0 Then
-                        datos.FechaInicio = New Date(anioActual, mesNumero, diaIni)
-                        datos.FechaFin = New Date(anioActual, mesNumero, diaFin)
-                        fechaEncontrada = True
-                        System.Diagnostics.Debug.WriteLine($"   ✅ Fechas encontradas (formato rango mes): {datos.FechaInicio:dd/MM/yyyy} - {datos.FechaFin:dd/MM/yyyy}")
-                    End If
-                End If
-            End If
-
-            ' ========== FORMATO 4: ddMMMyy o ddMMM (con mes abreviado) ==========
-            ' Ejemplo: 03FEB26 o 03FEB
-            If Not fechaEncontrada Then
-                Dim patronFechaSimple As New System.Text.RegularExpressions.Regex("(\d{1,2})([A-Za-záéíóúñ]{3})(\d{2})?", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-                match = patronFechaSimple.Match(nombreSinExt)
-                If match.Success Then
-                    Dim dia = CInt(match.Groups(1).Value)
-                    Dim mesTexto = match.Groups(2).Value.ToUpper()
-                    Dim anio = If(match.Groups(3).Success, CInt(match.Groups(3).Value), anioActual Mod 100)
-                    Dim mesNumero = ConvertirMesAbreviaturaANumero(mesTexto)
-
-                    If mesNumero > 0 Then
-                        Dim anioCompleto = If(anio < 50, 2000 + anio, 1900 + anio)
-                        datos.FechaInicio = New Date(anioCompleto, mesNumero, dia)
+            ' ========== FORMATO 1: (dd-mm-aaaa) - MÁS RÁPIDO ==========
+            Dim idxIni = nombreSinExt.IndexOf("(")
+            Dim idxFin = nombreSinExt.IndexOf(")")
+            If idxIni >= 0 AndAlso idxFin > idxIni Then
+                Dim fechaStr = nombreSinExt.Substring(idxIni + 1, idxFin - idxIni - 1)
+                Dim partes = fechaStr.Split("-"c, "/"c)
+                If partes.Length = 3 Then
+                    Dim dia = CInt(partes(0))
+                    Dim mes = CInt(partes(1))
+                    Dim anio = CInt(partes(2))
+                    If anio >= 1900 AndAlso anio <= 2100 Then
+                        datos.FechaInicio = New Date(anio, mes, dia)
                         datos.FechaFin = datos.FechaInicio
-                        fechaEncontrada = True
-                        System.Diagnostics.Debug.WriteLine($"   ✅ Fecha encontrada (formato ddMMM): {datos.FechaInicio:dd/MM/yyyy}")
+                        System.Diagnostics.Debug.WriteLine($"   ✅ Fecha encontrada: {datos.FechaInicio:dd/MM/yyyy}")
+                        Return
                     End If
                 End If
             End If
 
-            ' ========== FORMATO 5: dd-MM-yyyy o dd/MM/yyyy (fecha suelta) ==========
-            If Not fechaEncontrada Then
-                Dim patronFechaSuelta As New System.Text.RegularExpressions.Regex("(\d{1,2})[-/](\d{1,2})[-/](\d{4})")
-                match = patronFechaSuelta.Match(nombreSinExt)
-                If match.Success Then
-                    Dim dia = CInt(match.Groups(1).Value)
-                    Dim mes = CInt(match.Groups(2).Value)
-                    Dim anio = CInt(match.Groups(3).Value)
-                    datos.FechaInicio = New Date(anio, mes, dia)
-                    datos.FechaFin = datos.FechaInicio
-                    fechaEncontrada = True
-                    System.Diagnostics.Debug.WriteLine($"   ✅ Fecha encontrada (formato suelto): {datos.FechaInicio:dd/MM/yyyy}")
+            ' ========== FORMATO 2: ddMMyy-ddMMyy ==========
+            Dim patron6Digitos = System.Text.RegularExpressions.Regex.Match(nombreSinExt, "(\d{2})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})")
+            If patron6Digitos.Success Then
+                Dim diaIni = CInt(patron6Digitos.Groups(1).Value)
+                Dim mesIni = CInt(patron6Digitos.Groups(2).Value)
+                Dim anioIni = CInt(patron6Digitos.Groups(3).Value)
+                Dim diaFin = CInt(patron6Digitos.Groups(4).Value)
+                Dim mesFin = CInt(patron6Digitos.Groups(5).Value)
+                Dim anioFin = CInt(patron6Digitos.Groups(6).Value)
+
+                Dim anioCompletoIni = If(anioIni >= 50, 1900 + anioIni, 2000 + anioIni)
+                Dim anioCompletoFin = If(anioFin >= 50, 1900 + anioFin, 2000 + anioFin)
+
+                datos.FechaInicio = New Date(anioCompletoIni, mesIni, diaIni)
+                datos.FechaFin = New Date(anioCompletoFin, mesFin, diaFin)
+                System.Diagnostics.Debug.WriteLine($"   ✅ Fechas encontradas: {datos.FechaInicio:dd/MM/yyyy} - {datos.FechaFin:dd/MM/yyyy}")
+                Return
+            End If
+
+            ' ========== FORMATO 3: d-dMes ==========
+            Dim patronRango = System.Text.RegularExpressions.Regex.Match(nombreSinExt, "(\d+)-(\d+)([A-Za-z]{3})", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            If patronRango.Success Then
+                Dim diaIni = CInt(patronRango.Groups(1).Value)
+                Dim diaFin = CInt(patronRango.Groups(2).Value)
+                Dim mesTexto = patronRango.Groups(3).Value.ToUpper()
+                Dim mesNumero = ConvertirMesAbreviaturaANumero(mesTexto)
+
+                If mesNumero > 0 Then
+                    datos.FechaInicio = New Date(anioActual, mesNumero, diaIni)
+                    datos.FechaFin = New Date(anioActual, mesNumero, diaFin)
+                    System.Diagnostics.Debug.WriteLine($"   ✅ Fechas encontradas: {datos.FechaInicio:dd/MM/yyyy} - {datos.FechaFin:dd/MM/yyyy}")
+                    Return
                 End If
             End If
 
-            ' ========== SI NO SE ENCONTRÓ FECHA, USAR LA FECHA POR DEFECTO ==========
-            If Not fechaEncontrada Then
-                System.Diagnostics.Debug.WriteLine($"   ⚠️ No se encontró fecha en el nombre, usando fecha por defecto")
-                datos.FechaInicio = DateTime.Now.Date
-                datos.FechaFin = DateTime.Now.Date
-            End If
-
-            ' ========== CALCULAR DÍAS ==========
-            If datos.FechaInicio <> Date.MinValue AndAlso datos.FechaFin <> Date.MinValue Then
-                datos.Dias = (datos.FechaFin - datos.FechaInicio).Days + 1
-                If datos.Dias <= 0 Then datos.Dias = 1
-            End If
-
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine($"Error extrayendo fechas del nombre: {ex.Message}")
-            ' Si hay error, usar fecha por defecto
+            ' ========== SI NO SE ENCONTRÓ ==========
             datos.FechaInicio = DateTime.Now.Date
             datos.FechaFin = DateTime.Now.Date
-            datos.Dias = 1
+            System.Diagnostics.Debug.WriteLine($"   ⚠️ No se encontró fecha, usando hoy")
+
+        Catch ex As Exception
+            datos.FechaInicio = DateTime.Now.Date
+            datos.FechaFin = DateTime.Now.Date
         End Try
     End Sub
 
@@ -2168,27 +2155,15 @@ VALUES
         RecorrerApiRecursivo(rutaRaiz, fechaDesde, fechaHasta, 0)
 
         sw.Stop()
-        System.Diagnostics.Debug.WriteLine($"⏱ Descarga completada: {sw.Elapsed.TotalSeconds:F1}s")
+        System.Diagnostics.Debug.WriteLine($"⏱ Proceso completado: {sw.Elapsed.TotalSeconds:F1}s")
 
         MostrarResultadoDescarga(fechaDesde, fechaHasta)
         CerrarDriver()
 
         ' ═══════════════════════════════════════════════════════════════
-        ' PASO 3: PROCESAR LOS PDFS EN AZURE E INSERTAR EN BASE DE DATOS
+        ' ⚠️ NO LLAMAR A ProcesarPDFsDesdeAzure - YA SE HIZO TODO EN LA DESCARGA
         ' ═══════════════════════════════════════════════════════════════
-        System.Diagnostics.Debug.WriteLine("Iniciando procesamiento de PDFs para BD...")
-
-        ' Para cada fecha en el rango, procesar los PDFs en Azure
-        Dim fechaActual As Date = fechaDesde
-        While fechaActual <= fechaHasta
-            Dim fechaCarpeta As String = fechaActual.ToString("yyyyMMdd")
-            System.Diagnostics.Debug.WriteLine($"Procesando carpeta: {fechaCarpeta}")
-
-
-            fechaActual = fechaActual.AddDays(1)
-        End While
-
-        System.Diagnostics.Debug.WriteLine("Procesamiento de BD completado")
+        System.Diagnostics.Debug.WriteLine("✅ Proceso completado (descarga, procesamiento e inserción en BD)")
     End Sub
 
     Private Sub RecorrerApiRecursivo(rutaCarpeta As String,
@@ -2423,17 +2398,14 @@ VALUES
                 Loop While fileClient.Exists().Value
                 System.Diagnostics.Debug.WriteLine($"   ⚠️ Archivo ya existía, usando: {nombreFinal}")
             End If
-
             ' Subir en bloques de 4MB
             Using ms As New MemoryStream(pdfBytes)
                 fileClient.Create(ms.Length)
                 ms.Position = 0
-
                 Dim blockSize As Integer = 4 * 1024 * 1024
                 Dim buffer(blockSize - 1) As Byte
                 Dim bytesRead As Integer
                 Dim offset As Long = 0
-
                 Do
                     bytesRead = ms.Read(buffer, 0, blockSize)
                     If bytesRead > 0 Then
@@ -2444,9 +2416,7 @@ VALUES
                     End If
                 Loop While bytesRead > 0
             End Using
-
             System.Diagnostics.Debug.WriteLine($"   ☁ Azure OK: {azurePath}/{nombreFinal}")
-
         Catch ex As Exception
             System.Diagnostics.Debug.WriteLine($"   ❌ Error subiendo a Azure: {ex.Message}")
             ' No lanzar excepción, solo registrar el error
@@ -2454,10 +2424,10 @@ VALUES
         End Try
     End Sub
 
-
     ''' <summary>
     ''' Inserta el registro directamente en la base de datos
     ''' </summary>
+
     Private Sub InsertarRegistroDirecto(noRadicacion As String,
                                   cedula As String,
                                   fechaSeleccionada As Date,
