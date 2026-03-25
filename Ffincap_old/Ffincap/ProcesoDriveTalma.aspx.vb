@@ -2184,8 +2184,6 @@ VALUES
             Dim fechaCarpeta As String = fechaActual.ToString("yyyyMMdd")
             System.Diagnostics.Debug.WriteLine($"Procesando carpeta: {fechaCarpeta}")
 
-            ' Llamar al procesamiento que lee los PDFs de Azure y los inserta en BD
-            ProcesarPDFsDesdeAzure(fechaActual, fechaCarpeta)
 
             fechaActual = fechaActual.AddDays(1)
         End While
@@ -2305,41 +2303,233 @@ VALUES
                 Return
             End If
 
-            System.Diagnostics.Debug.WriteLine(
-        $"✅ Descargado: {nombreArchivo} ({pdfBytes.Length} bytes)")
+            System.Diagnostics.Debug.WriteLine($"✅ Descargado: {nombreArchivo} ({pdfBytes.Length} bytes)")
 
-            ' Extraer número de identificación del PDF
-            Dim numeroIdent As String =
-        ExtraerNumeroIdentificacionDelPDF(pdfBytes, nombreArchivo)
-            If String.IsNullOrEmpty(numeroIdent) Then
-                _errores.Add($"Sin número de identificación: {nombreArchivo}")
+            ' ========== 1. EXTRAER DATOS DEL PDF ==========
+            Dim datosPDF As DatosPDF = ExtraerDatosDelPDFConNombre(pdfBytes, nombreArchivo, fechaMod.Date)
+
+            If datosPDF Is Nothing Then
+                _errores.Add($"No se pudieron extraer datos de: {nombreArchivo}")
                 Return
             End If
 
-            ' ========== SANITIZAR NOMBRE DE ARCHIVO ==========
-            ' Eliminar caracteres no permitidos en Azure
-            Dim nombreSanitizado As String = SanitizarNombreArchivo(nombreArchivo)
+            If String.IsNullOrEmpty(datosPDF.NumeroIdentificacion) Then
+                _errores.Add($"No se pudo extraer identificación de: {nombreArchivo}")
+                Return
+            End If
 
-            ' Construir ruta Azure
+            If datosPDF.FechaInicio = Date.MinValue OrElse datosPDF.FechaFin = Date.MinValue Then
+                datosPDF.FechaInicio = fechaMod.Date
+                datosPDF.FechaFin = fechaMod.Date
+                datosPDF.Dias = 1
+            Else
+                datosPDF.Dias = (datosPDF.FechaFin - datosPDF.FechaInicio).Days + 1
+                If datosPDF.Dias <= 0 Then datosPDF.Dias = 1
+            End If
+
+            If String.IsNullOrEmpty(datosPDF.Diagnostico) Then datosPDF.Diagnostico = "9999"
+
+            System.Diagnostics.Debug.WriteLine($"   📊 Datos extraídos:")
+            System.Diagnostics.Debug.WriteLine($"      ID: {datosPDF.NumeroIdentificacion}")
+            System.Diagnostics.Debug.WriteLine($"      Fechas: {datosPDF.FechaInicio:dd/MM/yyyy} - {datosPDF.FechaFin:dd/MM/yyyy}")
+            System.Diagnostics.Debug.WriteLine($"      Días: {datosPDF.Dias}")
+            System.Diagnostics.Debug.WriteLine($"      Diagnóstico: {datosPDF.Diagnostico}")
+
+            ' ========== 2. GENERAR NÚMERO DE RADICACIÓN ==========
+            Dim fechaRadicacion As String = datosPDF.FechaInicio.ToString("ddMMyy")
+            Dim ultimos4 As String = If(datosPDF.NumeroIdentificacion.Length >= 4,
+            datosPDF.NumeroIdentificacion.Substring(datosPDF.NumeroIdentificacion.Length - 4),
+            datosPDF.NumeroIdentificacion).TrimStart("0"c)
+            If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
+            Dim noRadicacion As String = $"{ultimos4}{fechaRadicacion}"
+            System.Diagnostics.Debug.WriteLine($"   📝 NO_RADICACION generado: {noRadicacion}")
+
+            ' ========== 3. RENOMBRAR EL PDF EN MEMORIA (sin subir original) ==========
+            Dim nuevoNombrePDF As String = $"{noRadicacion}.pdf"
+            System.Diagnostics.Debug.WriteLine($"   🔄 Renombrando: {nombreArchivo} → {nuevoNombrePDF}")
+
+            ' ========== 4. CONSTRUIR RUTA AZURE CON EL NUEVO NOMBRE ==========
             Dim fechaCarpeta As String = fechaMod.ToString("yyyyMMdd")
-            Dim azurePath As String =
-        $"PROCESOS_RADICACION/800139545/{fechaCarpeta}/{numeroIdent}"
+            Dim azurePath As String = $"PROCESOS_RADICACION/800139545/{fechaCarpeta}/{datosPDF.NumeroIdentificacion}"
 
-            ' Subir a Azure File Share con nombre sanitizado
-            SubirBytesAzure(pdfBytes, nombreSanitizado, azurePath)
+            ' ========== 5. SUBIR A AZURE CON EL NOMBRE DE RADICACIÓN ==========
+            SubirBytesAzureConNombre(pdfBytes, nuevoNombrePDF, azurePath)
+
+            ' ========== 6. INSERTAR EN BASE DE DATOS ==========
+            Dim usuarioCarga As String = If(Session("usuario")?.ToString(), "SISTEMA")
+            Dim fechaCarga As Date = Date.Today
+            Dim feccau As Date = ObtenerFechaFECCAUSai(fechaMod)
+
+            InsertarRegistroDirecto(noRadicacion,
+                               datosPDF.NumeroIdentificacion,
+                               fechaMod.Date,
+                               datosPDF.FechaInicio,
+                               datosPDF.FechaFin,
+                               datosPDF.Dias,
+                               datosPDF.Diagnostico,
+                               feccau,
+                               fechaCarga,
+                               usuarioCarga)
 
             SyncLock _archivosDescargados
                 _archivosDescargados.Add(
-            $"{nombreArchivo} → {nombreSanitizado} | {fechaMod:dd/MM/yyyy} | " &
-            $"Cédula: {numeroIdent} | Azure: {azurePath}")
+            $"{nombreArchivo} → {nuevoNombrePDF} | {fechaMod:dd/MM/yyyy} | " &
+            $"Cédula: {datosPDF.NumeroIdentificacion} | NO_RAD: {noRadicacion}")
             End SyncLock
 
         Catch ex As Exception
-            _errores.Add($"Error descargando/subiendo '{nombreArchivo}': {ex.Message}")
-            RegistrarLog($"Error: {ex.Message}", "ERROR", Session("usuario"), "DescargarPdfYSubirAzure", nombreArchivo)
+            _errores.Add($"Error procesando '{nombreArchivo}': {ex.Message}")
+            RegistrarLog($"Error: {ex.Message}", "ERROR", Session("usuario"), "DescargarYSubirAzure", nombreArchivo)
+        End Try
+    End Sub
+    ''' <summary>
+    ''' Sube el PDF a Azure con el nombre especificado (sin renombrar después)
+    ''' </summary>
+    Private Sub SubirBytesAzureConNombre(pdfBytes As Byte(), nombreArchivo As String, azurePath As String)
+        Try
+            ' ========== SANITIZAR NOMBRE DEL ARCHIVO ==========
+            Dim nombreSanitizado As String = SanitizarNombreArchivo(nombreArchivo)
+
+            Dim share As New ShareClient(connectionStringAzure, shareName)
+
+            ' Crear estructura de carpetas
+            Dim partes As String() = azurePath.Split("/"c)
+            Dim rutaAcum As String = ""
+
+            For Each parte In partes
+                If String.IsNullOrEmpty(parte) Then Continue For
+                rutaAcum = If(String.IsNullOrEmpty(rutaAcum), parte, rutaAcum & "/" & parte)
+
+                Dim dir = share.GetDirectoryClient(rutaAcum)
+                If Not dir.Exists().Value Then
+                    dir.Create()
+                    System.Diagnostics.Debug.WriteLine($"   📁 Carpeta creada: {rutaAcum}")
+                End If
+            Next
+
+            Dim dirClient = share.GetDirectoryClient(azurePath)
+            Dim nombreFinal As String = nombreSanitizado
+            Dim fileClient = dirClient.GetFileClient(nombreFinal)
+
+            ' Si ya existe, buscar un nombre alternativo
+            If fileClient.Exists().Value Then
+                Dim base$ = Path.GetFileNameWithoutExtension(nombreSanitizado)
+                Dim ext$ = Path.GetExtension(nombreSanitizado)
+                Dim n As Integer = 1
+                Do
+                    nombreFinal = $"{base}_{n}{ext}"
+                    fileClient = dirClient.GetFileClient(nombreFinal)
+                    n += 1
+                Loop While fileClient.Exists().Value
+                System.Diagnostics.Debug.WriteLine($"   ⚠️ Archivo ya existía, usando: {nombreFinal}")
+            End If
+
+            ' Subir en bloques de 4MB
+            Using ms As New MemoryStream(pdfBytes)
+                fileClient.Create(ms.Length)
+                ms.Position = 0
+
+                Dim blockSize As Integer = 4 * 1024 * 1024
+                Dim buffer(blockSize - 1) As Byte
+                Dim bytesRead As Integer
+                Dim offset As Long = 0
+
+                Do
+                    bytesRead = ms.Read(buffer, 0, blockSize)
+                    If bytesRead > 0 Then
+                        Using chunkStream As New MemoryStream(buffer, 0, bytesRead)
+                            fileClient.UploadRange(New HttpRange(offset, bytesRead), chunkStream)
+                        End Using
+                        offset += bytesRead
+                    End If
+                Loop While bytesRead > 0
+            End Using
+
+            System.Diagnostics.Debug.WriteLine($"   ☁ Azure OK: {azurePath}/{nombreFinal}")
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"   ❌ Error subiendo a Azure: {ex.Message}")
+            ' No lanzar excepción, solo registrar el error
+            RegistrarLog($"Error subiendo a Azure: {ex.Message}", "ERROR", Session("usuario"), "SubirBytesAzureConNombre", nombreArchivo)
         End Try
     End Sub
 
+
+    ''' <summary>
+    ''' Inserta el registro directamente en la base de datos
+    ''' </summary>
+    Private Sub InsertarRegistroDirecto(noRadicacion As String,
+                                  cedula As String,
+                                  fechaSeleccionada As Date,
+                                  fechaInicio As Date,
+                                  fechaFin As Date,
+                                  dias As Integer,
+                                  diagnostico As String,
+                                  feccau As Date,
+                                  fechaCarga As Date,
+                                  usuarioCarga As String)
+        Try
+            ' Limpiar diagnóstico
+            If diagnostico.Length > 10 Then
+                diagnostico = diagnostico.Substring(0, 10)
+            End If
+
+            Dim sqlInsert As String = "
+INSERT INTO RADICACIONES_RESULTADO_CARGA 
+(NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION, 
+ FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, 
+ DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, 
+ TRAMITE, DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, PRORGA, 
+ OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, 
+ TXTNUMINCEPS, FLGREL, FECCAU, VALINC, 
+ ESTADO_CARGA, FECUSUARIOCARGA, USUARIO_CARGA) 
+VALUES 
+(@noRad, '800139545', @cedula, @fecRecEmp, @fecRecepcion, 
+ @fecInicio, @fecFin, @dias, 
+ @diagnostico, 1, 1, 1, 
+ 1, '1', 1, '1', 
+ '', '', '', '', '', 
+ '', 'S', @feccau, 1, 
+ 'PENDIENTE', @fechaCarga, @usuario)"
+
+            Using conn As New SqlClient.SqlConnection(databaseO)
+                conn.Open()
+                Using cmd As New SqlClient.SqlCommand(sqlInsert, conn)
+                    cmd.Parameters.AddWithValue("@noRad", noRadicacion)
+                    cmd.Parameters.AddWithValue("@cedula", cedula)
+                    cmd.Parameters.AddWithValue("@fecRecEmp", fechaSeleccionada.Date)
+                    cmd.Parameters.AddWithValue("@fecRecepcion", fechaSeleccionada.Date)
+                    cmd.Parameters.AddWithValue("@fecInicio", fechaInicio.Date)
+                    cmd.Parameters.AddWithValue("@fecFin", fechaFin.Date)
+                    cmd.Parameters.AddWithValue("@dias", dias)
+                    cmd.Parameters.AddWithValue("@diagnostico", diagnostico)
+                    cmd.Parameters.AddWithValue("@feccau", feccau.Date)
+                    cmd.Parameters.AddWithValue("@fechaCarga", fechaCarga)
+                    cmd.Parameters.AddWithValue("@usuario", usuarioCarga)
+
+                    cmd.ExecuteNonQuery()
+                    System.Diagnostics.Debug.WriteLine($"   ✅ INSERTADO BD: {noRadicacion}")
+                End Using
+            End Using
+
+            ' ========== RECARGAR EL GRID DESPUÉS DE INSERTAR ==========
+            Dim nit As String = "800139545"
+            Dim fechaDesde As Date = fechaSeleccionada.Date
+            Dim fechaHasta As Date = fechaSeleccionada.Date
+
+            ' Recargar el grid en el hilo principal
+            If Not String.IsNullOrEmpty(txtFecDesde.Text) AndAlso Not String.IsNullOrEmpty(txtFecHasta.Text) Then
+                If Date.TryParse(txtFecDesde.Text, fechaDesde) AndAlso Date.TryParse(txtFecHasta.Text, fechaHasta) Then
+                    CargarGridFormularios(fechaDesde, fechaHasta, nit)
+                End If
+            End If
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"   ❌ Error en BD: {ex.Message}")
+            RegistrarLog($"Error insertando {noRadicacion}: {ex.Message}", "ERROR", usuarioCarga, "InsertarRegistro", noRadicacion)
+            Throw
+        End Try
+    End Sub
     ''' <summary>
     ''' Sanitiza el nombre del archivo eliminando caracteres no permitidos en Azure
     ''' </summary>

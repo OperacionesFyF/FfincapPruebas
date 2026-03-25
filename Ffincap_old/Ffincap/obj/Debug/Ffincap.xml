@@ -18253,6 +18253,16 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
  Extrae diagnóstico avanzado usando patrones más flexibles
  </summary>
 </member>
+<member name="M:Ffincap.ProcesoDriveTalma.SubirBytesAzureConNombre(System.Byte[],System.String,System.String)">
+ <summary>
+ Sube el PDF a Azure con el nombre especificado (sin renombrar después)
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.InsertarRegistroDirecto(System.String,System.String,System.DateTime,System.DateTime,System.DateTime,System.Int32,System.String,System.DateTime,System.DateTime,System.String)">
+ <summary>
+ Inserta el registro directamente en la base de datos
+ </summary>
+</member>
 <member name="M:Ffincap.ProcesoDriveTalma.SanitizarNombreArchivo(System.String)">
  <summary>
  Sanitiza el nombre del archivo eliminando caracteres no permitidos en Azure
