@@ -1,7 +1,6 @@
 ﻿Imports System.Data.SqlClient
 Imports System.Globalization
 Imports System.IO
-Imports System.Security.Cryptography.X509Certificates
 Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
 Imports ClosedXML.Excel

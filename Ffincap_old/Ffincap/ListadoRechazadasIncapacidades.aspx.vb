@@ -1,5 +1,4 @@
-﻿Imports System.Security.Cryptography.X509Certificates
-Imports Azure.Storage.Files.Shares
+﻿Imports Azure.Storage.Files.Shares
 
 Public Class ListadoRechazadasIncapacidades
     Inherits System.Web.UI.Page

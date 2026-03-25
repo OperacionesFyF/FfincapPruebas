@@ -18180,6 +18180,72 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="T:Ffincap.ProcesoDriveTalma.DatosPDF">
+ <summary>
+ Estructura para almacenar datos extraídos del PDF
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerDatosDelPDF(System.Byte[],System.String,System.DateTime)">
+ <summary>
+ Extrae los datos del PDF usando OCR y patrones de texto
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerDiagnosticoDelTexto(System.String)">
+ <summary>
+ Extrae diagnóstico del texto del PDF
+ </summary>
+ <summary>
+ Extrae diagnóstico del texto del PDF - VERSIÓN MEJORADA
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoCompletoPDFConOCR(System.Byte[])">
+ <summary>
+ Extrae texto completo del PDF usando iText7 primero, luego PdfPig
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConIText(System.Byte[])">
+ <summary>
+ Extrae texto completo del PDF usando iText7
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoPaginaConOCR(UglyToad.PdfPig.Content.Page)">
+ <summary>
+ Extrae texto de una página PDF usando OCR - VERSIÓN MEJORADA
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaInicioDelTexto(System.String)">
+ <summary>
+ Extrae fecha de inicio del texto - VERSIÓN MEJORADA CON MÁS PATRONES
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaFinDelTexto(System.String)">
+ <summary>
+ Extrae fecha de fin del texto - VERSIÓN MEJORADA CON MÁS PATRONES
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ConvertirMesTextoANumero(System.String)">
+ <summary>
+ Convierte nombre de mes en español a número
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechasDelNombreArchivo(System.String,Ffincap.ProcesoDriveTalma.DatosPDF)">
+ <summary>
+ Extrae fechas del nombre del archivo (formato como: 040226-230226)
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ParsearFecha(System.String)">
+ <summary>
+ Parsea una fecha en diferentes formatos
+ </summary>
+ <summary>
+ Parsea una fecha en diferentes formatos
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerDiagnosticoAvanzado(System.String)">
+ <summary>
+ Extrae diagnóstico avanzado usando patrones más flexibles
+ </summary>
+</member>
 <member name="M:Ffincap.ProcesoDriveTalma.InterpretarFechaSharePoint(System.String)">
  <summary>
  Interpreta las expresiones de fecha de SharePoint en español e inglés.

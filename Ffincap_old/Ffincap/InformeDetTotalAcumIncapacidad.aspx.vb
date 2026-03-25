@@ -1,6 +1,4 @@
-﻿Imports OfficeOpenXml.FormulaParsing.Excel.Functions
-
-Public Class InformeDetTotalAcumIncapacidad
+﻿Public Class InformeDetTotalAcumIncapacidad
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos

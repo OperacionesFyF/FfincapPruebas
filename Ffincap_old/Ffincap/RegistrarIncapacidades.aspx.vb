@@ -1,10 +1,7 @@
-﻿Imports IO = System.IO
-Imports System.Data.SqlClient
-Imports System.Security.Cryptography.X509Certificates
+﻿Imports System.Data.SqlClient
 Imports Azure
 Imports Azure.Storage.Files.Shares
-Imports iTextSharp.text
-Imports iTextSharp.text.pdf
+Imports IO = System.IO
 
 Public Class RegistrarIncapacidades
     Inherits System.Web.UI.Page

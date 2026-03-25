@@ -1,6 +1,5 @@
 ﻿Imports System.Data.SqlClient
 Imports System.IO
-Imports Microsoft.Reporting.WebForms
 
 Public Class ListadoCargaPagos
     Inherits System.Web.UI.Page

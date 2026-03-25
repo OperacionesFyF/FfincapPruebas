@@ -1,6 +1,4 @@
 ﻿Imports System.Data.SqlClient
-Imports System.Net
-Imports System.Net.Mail
 Imports System.Threading.Tasks
 Imports Azure.Identity
 Imports Microsoft.Graph

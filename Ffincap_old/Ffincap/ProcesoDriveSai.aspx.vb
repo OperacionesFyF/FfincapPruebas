@@ -1,35 +1,13 @@
-﻿Imports System
-Imports System.Collections.Generic
-Imports System.Data.SqlClient
-Imports System.Globalization
+﻿Imports System.Data.SqlClient
 Imports System.IO
 Imports System.IO.Compression
-Imports System.Net
-Imports System.Security.Cryptography.X509Certificates
-Imports System.Text.RegularExpressions
-Imports System.Threading
-Imports System.Threading.Tasks
-Imports System.Web.UI
 Imports Azure
-Imports Azure.Identity
 Imports Azure.Storage.Blobs
-Imports Azure.Storage.Blobs.Models
 Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
-Imports ClosedXML.Excel
 Imports iText.Kernel.Pdf
-Imports iText.Kernel.Utils
-Imports MailKit
-Imports MailKit.Net.Imap
-Imports MailKit.Search
-Imports Microsoft.Graph
 Imports MimeKit
-Imports Newtonsoft.Json.Linq
 Imports OfficeOpenXml.FormulaParsing.Excel.Functions
-Imports OpenQA.Selenium
-Imports OpenQA.Selenium.Chrome
-Imports OpenQA.Selenium.Support.UI
-Imports UglyToad.PdfPig
 
 Public Class ProcesoDriveSai
     Inherits System.Web.UI.Page
@@ -161,8 +139,7 @@ Public Class ProcesoDriveSai
 
                 For Each zipStream In archivosZip
                     Dim archivosEnMemoria As New Dictionary(Of String, MemoryStream)()
-                    Using zip As IO.Compression.ZipArchive = New IO.Compression.ZipArchive(
-                    zipStream, IO.Compression.ZipArchiveMode.Read)
+                    Using zip As New System.IO.Compression.ZipArchive(zipStream, System.IO.Compression.ZipArchiveMode.Read)
                         For Each entry In zip.Entries
                             If String.IsNullOrEmpty(entry.Name) Then Continue For
                             Dim msEntry As New MemoryStream()
@@ -237,8 +214,8 @@ Public Class ProcesoDriveSai
                     If motivo.Equals("INCAPACIDAD ENTREGA DOCUMENTOS FISICOS",
                                 StringComparison.OrdinalIgnoreCase) Then Continue For
 
-                    Dim cedula As String = Text.RegularExpressions.Regex.Replace(
-                        If(worksheet.Cells(row, 2).Text?.Trim(), ""), "\D", "")
+                    Dim cedula As String = Regex.Replace(
+    If(worksheet.Cells(row, 2).Text?.Trim(), ""), "\D", "")
                     Dim nombre As String = If(worksheet.Cells(row, 3).Text?.Trim(), "").ToUpper()
                     Dim apellidos As String = If(worksheet.Cells(row, 4).Text?.Trim(), "").ToUpper()
 

@@ -1,5 +1,4 @@
-﻿Imports System.Data.SqlClient
-Public Class DescuadreTesoreria
+﻿Public Class DescuadreTesoreria
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos

@@ -1,5 +1,4 @@
 Imports System.IO
-Imports System.Security.Cryptography.X509Certificates
 Imports Azure.Storage.Files.Shares
 
 Public Class ListadoCierreContable

@@ -1,35 +1,16 @@
-﻿Imports System
-Imports System.Collections.Generic
-Imports System.Data.SqlClient
+﻿Imports System.Data.SqlClient
 Imports System.Globalization
 Imports System.IO
 Imports System.IO.Compression
-Imports System.Net
-Imports System.Security.Cryptography.X509Certificates
-Imports System.Text.RegularExpressions
-Imports System.Threading
 Imports System.Threading.Tasks
-Imports System.Web.UI
 Imports Azure
-Imports Azure.Identity
-Imports Azure.Storage.Blobs
-Imports Azure.Storage.Blobs.Models
 Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
-Imports ClosedXML.Excel
 Imports iText.Kernel.Pdf
-Imports iText.Kernel.Utils
 Imports MailKit
 Imports MailKit.Net.Imap
 Imports MailKit.Search
-Imports Microsoft.Graph
 Imports MimeKit
-Imports Newtonsoft.Json.Linq
-Imports OfficeOpenXml.FormulaParsing.Excel.Functions
-Imports OpenQA.Selenium
-Imports OpenQA.Selenium.Chrome
-Imports OpenQA.Selenium.Support.UI
-Imports UglyToad.PdfPig
 
 Public Class ProcesoDriveFundacion
     Inherits System.Web.UI.Page

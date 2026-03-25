@@ -1,6 +1,5 @@
 ﻿Imports System.Data.SqlClient
 Imports System.IO
-Imports System.Security.Cryptography.X509Certificates
 Imports Azure.Storage.Files.Shares
 Public Class ListadoIncapacidadesTotales
     Inherits System.Web.UI.Page

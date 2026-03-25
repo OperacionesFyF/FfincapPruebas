@@ -1,8 +1,6 @@
 ﻿Imports System.Data.SqlClient
 Imports System.Globalization
-Imports System.Runtime.InteropServices
 Imports ClosedXML.Excel
-Imports DocumentFormat.OpenXml.Drawing.Diagrams
 Public Class CajaSincuadrar
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"

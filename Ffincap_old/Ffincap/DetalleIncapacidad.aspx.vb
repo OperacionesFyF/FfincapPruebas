@@ -1,4 +1,3 @@
-Imports System.Security.Cryptography.X509Certificates
 Imports Azure
 Imports Azure.Storage.Files.Shares
 Public Class DetalleIncapacida

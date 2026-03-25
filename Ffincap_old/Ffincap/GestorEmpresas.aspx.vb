@@ -1,8 +1,4 @@
 ﻿Imports System.Data.SqlClient
-Imports System.IO
-Imports System.Security.Cryptography.X509Certificates
-Imports Azure.Storage.Files.Shares
-Imports Azure.Storage.Files.Shares.Models
 
 Public Class GestorEmpresas
     Inherits System.Web.UI.Page
