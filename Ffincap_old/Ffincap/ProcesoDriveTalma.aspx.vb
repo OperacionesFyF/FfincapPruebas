@@ -518,7 +518,7 @@ WHERE ID = @id"
                                           fechaCarpeta As String)
         Try
             ' Procesar directamente los PDFs desde Azure sin usar Excel
-            ProcesarPDFsDesdeAzure(fechaSeleccionada, fechaCarpeta)
+            ProcesarPDFsDesdeAzureParalelo(fechaSeleccionada, fechaCarpeta)
 
         Catch ex As Exception
             MostrarError("Error al procesar radicaciones desde PDFs: " & ex.Message)
@@ -568,7 +568,8 @@ WHERE ID = @id"
                                 Dim pdfBytes As Byte() = DescargarPDFAzure(fileClient)
 
                                 ' Extraer datos del PDF y del nombre
-                                Dim datosPDF As DatosPDF = ExtraerDatosDelPDFConNombre(pdfBytes, pdfItem.Name, fechaSeleccionada)
+
+                                Dim datosPDF As DatosPDF = ExtraerDatosDelPDFRapido(pdfBytes, pdfItem.Name, fechaSeleccionada)
 
                                 If datosPDF Is Nothing Then
                                     errores.Add($"No se pudieron extraer datos de: {pdfItem.Name}")
@@ -791,6 +792,523 @@ VALUES
     End Function
 
     ''' <summary>
+    ''' Extrae los datos del PDF - VERSIÓN ULTRARRÁPIDA
+    ''' Solo lee las primeras páginas y usa métodos más eficientes
+    ''' </summary>
+    Private Function ExtraerDatosDelPDFRapido(pdfBytes As Byte(), nombreArchivo As String, fechaPorDefecto As Date) As DatosPDF
+        Dim resultado As New DatosPDF()
+
+        Try
+            ' ========== 1. PRIMERO INTENTAR DEL NOMBRE (MÁS RÁPIDO) ==========
+            resultado.NumeroIdentificacion = ExtraerNumeroDesdeNombreArchivo(nombreArchivo)
+            ExtraerFechasDelNombreArchivo(nombreArchivo, resultado)
+
+            ' ========== 2. SI FALTAN DATOS, LEER PDF PERO SOLO LO ESENCIAL ==========
+            Dim necesitaPDF As Boolean = False
+
+            If String.IsNullOrEmpty(resultado.NumeroIdentificacion) Then
+                necesitaPDF = True
+            End If
+
+            If resultado.FechaInicio = Date.MinValue OrElse resultado.FechaFin = Date.MinValue Then
+                necesitaPDF = True
+            End If
+
+            ' ========== 3. LEER PDF SOLO SI ES NECESARIO Y SOLO PRIMERAS PÁGINAS ==========
+            If necesitaPDF Then
+                ' Leer SOLO primeras 3 páginas (donde suele estar la info)
+                Dim maxPages As Integer = 3
+                Dim texto As String = ExtraerTextoPDFRapido(pdfBytes, maxPages)
+
+                If Not String.IsNullOrEmpty(texto) Then
+                    ' Extraer número si no se tenía
+                    If String.IsNullOrEmpty(resultado.NumeroIdentificacion) Then
+                        resultado.NumeroIdentificacion = BuscarNumeroIdentificacionEnTexto(texto)
+                    End If
+
+                    ' Extraer fechas si no se tenían
+                    If resultado.FechaInicio = Date.MinValue Then
+                        resultado.FechaInicio = ExtraerFechaInicioDelTexto(texto)
+                    End If
+                    If resultado.FechaFin = Date.MinValue Then
+                        resultado.FechaFin = ExtraerFechaFinDelTexto(texto)
+                    End If
+                End If
+            End If
+
+            ' ========== 4. VALORES POR DEFECTO ==========
+            If String.IsNullOrEmpty(resultado.NumeroIdentificacion) Then
+                resultado.NumeroIdentificacion = "0"
+            End If
+
+            If resultado.FechaInicio = Date.MinValue Then
+                resultado.FechaInicio = fechaPorDefecto
+                resultado.FechaFin = fechaPorDefecto
+                resultado.Dias = 1
+            ElseIf resultado.FechaFin = Date.MinValue Then
+                resultado.FechaFin = resultado.FechaInicio
+                resultado.Dias = 1
+            Else
+                resultado.Dias = (resultado.FechaFin - resultado.FechaInicio).Days + 1
+                If resultado.Dias <= 0 Then resultado.Dias = 1
+            End If
+
+            If String.IsNullOrEmpty(resultado.Diagnostico) Then
+                resultado.Diagnostico = "9999"
+            End If
+
+            Return resultado
+
+        Catch ex As Exception
+            RegistrarLog($"Error extrayendo datos PDF: {ex.Message}", "ERROR", Session("usuario"), "ExtraerDatosPDF", nombreArchivo)
+            Return Nothing
+        End Try
+    End Function
+
+    ' ================================================================
+    ' MÉTODOS FALTANTES - OPTIMIZADOS PARA AZURE
+    ' ================================================================
+
+    ''' <summary>
+    ''' Extrae texto del PDF SOLO de las primeras N páginas - MÁXIMA VELOCIDAD
+    ''' </summary>
+    Private Function ExtraerTextoPDFRapido(pdfBytes As Byte(), maxPages As Integer) As String
+        Dim textoCompleto As New System.Text.StringBuilder()
+
+        Try
+            Using ms As New MemoryStream(pdfBytes)
+                Using pdfDoc As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(ms)
+                    Dim totalPages = Math.Min(maxPages, pdfDoc.GetPages().Count)
+
+                    ' Procesar páginas en paralelo
+                    Dim pageTexts(totalPages - 1) As String
+                    Parallel.For(0, totalPages, Sub(i)
+                                                    Try
+                                                        pageTexts(i) = pdfDoc.GetPages()(i).Text
+                                                    Catch
+                                                        pageTexts(i) = ""
+                                                    End Try
+                                                End Sub)
+
+                    For i = 0 To totalPages - 1
+                        If Not String.IsNullOrEmpty(pageTexts(i)) Then
+                            textoCompleto.AppendLine(pageTexts(i))
+                        End If
+                    Next
+                End Using
+            End Using
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"Error extraiendo texto: {ex.Message}")
+        End Try
+
+        Return textoCompleto.ToString()
+    End Function
+
+    ''' <summary>
+    ''' Extrae texto de imagen PDF - OPTIMIZADO (sin OCR pesado)
+    ''' </summary>
+    Private Function ExtraerTextoDeImagenPDF(pdfBytes As Byte()) As String
+        ' En Azure, evitar OCR - retornar vacío
+        Return ""
+    End Function
+
+    ''' <summary>
+    ''' Extrae texto completo con OCR - NO USAR EN AZURE
+    ''' </summary>
+    Private Function ExtraerTextoCompletoPDFConOCR(pdfBytes As Byte()) As String
+        ' En Azure, evitar OCR - usar solo texto del PDF
+        Return ExtraerTextoPDFRapido(pdfBytes, 3)
+    End Function
+
+    ''' <summary>
+    ''' Extrae texto completo con OCR total - NO USAR EN AZURE
+    ''' </summary>
+    Private Function ExtraerTextoConOCRTotal(pdfBytes As Byte()) As String
+        ' En Azure, evitar OCR
+        Return ""
+    End Function
+
+    ''' <summary>
+    ''' Extrae número del texto PDF
+    ''' </summary>
+    Private Function ExtraerNumeroDelTextoPDF(pdfBytes As Byte()) As String
+        Try
+            Dim texto As String = ExtraerTextoPDFRapido(pdfBytes, 3)
+            Return BuscarNumeroIdentificacionEnTexto(texto)
+        Catch
+            Return ""
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Busca número de identificación en texto
+    ''' </summary>
+    Private Function BuscarNumeroIdentificacionEnTexto(texto As String) As String
+        If String.IsNullOrEmpty(texto) Then Return ""
+
+        ' Patrones rápidos sin Regex complejos
+        Dim palabrasClave As String() = {"CÉDULA", "CEDULA", "IDENTIFICACIÓN", "IDENTIFICACION", "CC", "C.C.", "No."}
+
+        For Each palabra In palabrasClave
+            Dim idx = texto.IndexOf(palabra, StringComparison.OrdinalIgnoreCase)
+            If idx >= 0 Then
+                Dim inicio = idx + palabra.Length
+                Dim fin = Math.Min(inicio + 30, texto.Length)
+                Dim subTexto = texto.Substring(inicio, fin - inicio)
+
+                ' Extraer números
+                Dim numStr As String = ""
+                For Each c As Char In subTexto
+                    If Char.IsDigit(c) Then
+                        numStr &= c
+                    ElseIf numStr.Length > 0 Then
+                        Exit For
+                    End If
+                Next
+
+                If numStr.Length >= 8 AndAlso numStr.Length <= 12 Then
+                    Return numStr
+                End If
+            End If
+        Next
+
+        ' Buscar cualquier número de 8-12 dígitos
+        Dim numActual As String = ""
+        For Each c As Char In texto
+            If Char.IsDigit(c) Then
+                numActual &= c
+            Else
+                If numActual.Length >= 8 AndAlso numActual.Length <= 12 Then
+                    Return numActual
+                End If
+                numActual = ""
+            End If
+        Next
+
+        Return ""
+    End Function
+
+    ''' <summary>
+    ''' Extrae fecha de inicio del texto
+    ''' </summary>
+    Private Function ExtraerFechaInicioDelTexto(texto As String) As Date
+        Return ExtraerFechaDelTextoGenerico(texto, True)
+    End Function
+
+    ''' <summary>
+    ''' Extrae fecha de fin del texto
+    ''' </summary>
+    Private Function ExtraerFechaFinDelTexto(texto As String) As Date
+        Return ExtraerFechaDelTextoGenerico(texto, False)
+    End Function
+
+    ''' <summary>
+    ''' Extrae fecha genérica del texto
+    ''' </summary>
+    Private Function ExtraerFechaDelTextoGenerico(texto As String, esInicio As Boolean) As Date
+        If String.IsNullOrEmpty(texto) Then Return Date.MinValue
+
+        Dim palabraClave As String = If(esInicio, "INICIO", "FIN")
+        Dim idx = texto.IndexOf(palabraClave, StringComparison.OrdinalIgnoreCase)
+
+        If idx < 0 Then
+            palabraClave = If(esInicio, "DESDE", "HASTA")
+            idx = texto.IndexOf(palabraClave, StringComparison.OrdinalIgnoreCase)
+        End If
+
+        If idx >= 0 Then
+            Dim inicio = idx + palabraClave.Length
+            Dim fin = Math.Min(inicio + 50, texto.Length)
+            Dim subTexto = texto.Substring(inicio, fin - inicio)
+
+            ' Buscar fecha en formato dd/mm/yyyy
+            Dim fecha As Date = ExtraerFechaDeSubtexto(subTexto)
+            If fecha <> Date.MinValue Then Return fecha
+        End If
+
+        Return Date.MinValue
+    End Function
+
+
+
+    ''' <summary>
+    ''' Procesar imagen con OCR - NO USAR EN AZURE
+    ''' </summary>
+    Private Function ProcesarImagenConOCR(image As Bitmap) As String
+        ' En Azure, evitar OCR
+        Return ""
+    End Function
+
+    ''' <summary>
+    ''' Renombrar PDF en Azure
+    ''' </summary>
+    Private Sub RenombrarPDFEnAzure(fileClient As ShareFileClient, dirClient As ShareDirectoryClient, nombreOriginal As String, nuevoNombre As String)
+        Try
+            ' Descargar el PDF actual
+            Dim pdfBytes As Byte() = DescargarPDFAzure(fileClient)
+
+            ' Crear el nuevo archivo
+            Dim nuevoFileClient = dirClient.GetFileClient(nuevoNombre)
+            Using ms As New MemoryStream(pdfBytes)
+                nuevoFileClient.Create(ms.Length)
+                ms.Position = 0
+
+                ' Subir en bloques de 4MB
+                Dim blockSize As Integer = 4 * 1024 * 1024
+                Dim buffer(blockSize - 1) As Byte
+                Dim bytesRead As Integer
+                Dim offset As Long = 0
+
+                Do
+                    bytesRead = ms.Read(buffer, 0, blockSize)
+                    If bytesRead > 0 Then
+                        Using chunkStream As New MemoryStream(buffer, 0, bytesRead)
+                            nuevoFileClient.UploadRange(New HttpRange(offset, bytesRead), chunkStream)
+                        End Using
+                        offset += bytesRead
+                    End If
+                Loop While bytesRead > 0
+            End Using
+
+            ' Eliminar el archivo original
+            fileClient.Delete()
+
+            System.Diagnostics.Debug.WriteLine($"   ✅ Renombrado: {nombreOriginal} → {nuevoNombre}")
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"   ❌ Error renombrando: {ex.Message}")
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' Mover archivo a carpeta PENDIENTES
+    ''' </summary>
+    Private Sub MoverAPendientes(fileClient As ShareFileClient, nombreArchivo As String, fechaMod As Date)
+        Try
+            Dim fechaCarpeta As String = fechaMod.ToString("yyyyMMdd")
+            Dim rutaPendientes As String = $"PROCESOS_RADICACION/800139545/{fechaCarpeta}/PENDIENTES"
+            Dim share As New ShareClient(connectionStringAzure, shareName)
+
+            ' Crear carpeta PENDIENTES si no existe
+            Dim dirPendientes As ShareDirectoryClient = share.GetDirectoryClient(rutaPendientes)
+            If Not dirPendientes.Exists().Value Then
+                dirPendientes.Create()
+            End If
+
+            ' Descargar el PDF
+            Dim pdfBytes As Byte() = DescargarPDFAzure(fileClient)
+
+            ' Crear nombre único para el pendiente
+            Dim timestamp As String = DateTime.Now.ToString("yyyyMMddHHmmssfff")
+            Dim nombreBase As String = Path.GetFileNameWithoutExtension(nombreArchivo)
+            Dim nuevoNombre As String = $"PEND_{timestamp}_{nombreBase}.pdf"
+
+            ' Subir a pendientes
+            Dim nuevoFileClient = dirPendientes.GetFileClient(nuevoNombre)
+            Using ms As New MemoryStream(pdfBytes)
+                nuevoFileClient.Create(ms.Length)
+                ms.Position = 0
+
+                Dim blockSize As Integer = 4 * 1024 * 1024
+                Dim buffer(blockSize - 1) As Byte
+                Dim bytesRead As Integer
+                Dim offset As Long = 0
+
+                Do
+                    bytesRead = ms.Read(buffer, 0, blockSize)
+                    If bytesRead > 0 Then
+                        Using chunkStream As New MemoryStream(buffer, 0, bytesRead)
+                            nuevoFileClient.UploadRange(New HttpRange(offset, bytesRead), chunkStream)
+                        End Using
+                        offset += bytesRead
+                    End If
+                Loop While bytesRead > 0
+            End Using
+
+            ' Eliminar el archivo original
+            fileClient.Delete()
+
+            System.Diagnostics.Debug.WriteLine($"   📁 Movido a PENDIENTES: {nombreArchivo} → {nuevoNombre}")
+            RegistrarLog($"PDF sin identificación movido a PENDIENTES: {nombreArchivo}", "WARNING", Session("usuario")?.ToString(), "MoverAPendientes", nombreArchivo)
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"   ❌ Error moviendo a pendientes: {ex.Message}")
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' Extrae números de un texto - SIN REGEX (más rápido)
+    ''' </summary>
+    Private Function ExtraerNumerosDelTexto(texto As String) As String
+        Dim sb As New System.Text.StringBuilder()
+
+        For Each c As Char In texto
+            If Char.IsDigit(c) Then
+                sb.Append(c)
+            ElseIf sb.Length > 0 Then
+                ' Terminó el número
+                Exit For
+            End If
+        Next
+
+        Return sb.ToString()
+    End Function
+
+    ''' <summary>
+    ''' Busca número genérico en texto - SIN REGEX
+    ''' </summary>
+    Private Function BuscarNumeroGenericoRapido(texto As String) As String
+        Dim numeroActual As New System.Text.StringBuilder()
+        Dim mejorNumero As String = ""
+
+        For Each c As Char In texto
+            If Char.IsDigit(c) Then
+                numeroActual.Append(c)
+            Else
+                If numeroActual.Length >= 8 AndAlso numeroActual.Length <= 12 Then
+                    Dim num = numeroActual.ToString()
+                    ' Validar que no sea una fecha
+                    If Not EsFechaEvidente(num) Then
+                        Return num  ' Devolver el primero que encuentre
+                    End If
+                End If
+                numeroActual.Clear()
+            End If
+        Next
+
+        ' Verificar al final
+        If numeroActual.Length >= 8 AndAlso numeroActual.Length <= 12 Then
+            Dim num = numeroActual.ToString()
+            If Not EsFechaEvidente(num) Then
+                Return num
+            End If
+        End If
+
+        Return ""
+    End Function
+
+    ''' <summary>
+    ''' Extrae fecha del texto - VERSIÓN OPTIMIZADA (sin múltiples Regex)
+    ''' </summary>
+    Private Function ExtraerFechaDelTextoRapido(texto As String, esFechaInicio As Boolean) As Date
+        If String.IsNullOrEmpty(texto) Then Return Date.MinValue
+
+        Dim etiqueta As String = If(esFechaInicio, "INICIO", "FIN")
+
+        ' Buscar la etiqueta en el texto
+        Dim idx = texto.IndexOf(etiqueta, StringComparison.OrdinalIgnoreCase)
+        If idx < 0 Then
+            ' Intentar con "DESDE" para inicio o "HASTA" para fin
+            etiqueta = If(esFechaInicio, "DESDE", "HASTA")
+            idx = texto.IndexOf(etiqueta, StringComparison.OrdinalIgnoreCase)
+        End If
+
+        If idx >= 0 Then
+            ' Extraer los siguientes 50 caracteres donde debería estar la fecha
+            Dim inicio = idx + etiqueta.Length
+            Dim fin = Math.Min(inicio + 50, texto.Length)
+            Dim subTexto = texto.Substring(inicio, fin - inicio)
+
+            ' Buscar fecha en formato dd/mm/yyyy o dd-mm-yyyy
+            Dim fecha As Date = ExtraerFechaDeSubtexto(subTexto)
+            If fecha <> Date.MinValue Then Return fecha
+
+            ' Buscar fecha en formato "dd de MES de yyyy"
+            fecha = ExtraerFechaTexto(subTexto)
+            If fecha <> Date.MinValue Then Return fecha
+        End If
+
+        ' Búsqueda genérica de fechas en todo el texto (solo si no se encontró antes)
+        Return ExtraerFechaGenerica(texto)
+    End Function
+
+    ''' <summary>
+    ''' Extrae fecha en formato dd/mm/yyyy - MUY RÁPIDO
+    ''' </summary>
+    Private Function ExtraerFechaDeSubtexto(texto As String) As Date
+        Dim numeros As New List(Of String)()
+        Dim sb As New System.Text.StringBuilder()
+
+        For Each c As Char In texto
+            If Char.IsDigit(c) Then
+                sb.Append(c)
+            ElseIf sb.Length > 0 Then
+                numeros.Add(sb.ToString())
+                sb.Clear()
+            End If
+        Next
+        If sb.Length > 0 Then numeros.Add(sb.ToString())
+
+        ' Buscar 3 números consecutivos que parezcan una fecha
+        For i = 0 To numeros.Count - 3
+            Dim d1 = numeros(i)
+            Dim d2 = numeros(i + 1)
+            Dim d3 = numeros(i + 2)
+
+            ' Probar diferentes combinaciones
+            Dim fecha As Date
+
+            ' dd/mm/yyyy
+            If d1.Length <= 2 AndAlso d2.Length <= 2 AndAlso d3.Length = 4 Then
+                If Date.TryParseExact($"{d1}/{d2}/{d3}", "dd/MM/yyyy", Nothing, Globalization.DateTimeStyles.None, fecha) Then
+                    Return fecha
+                End If
+                If Date.TryParseExact($"{d1}/{d2}/{d3}", "d/M/yyyy", Nothing, Globalization.DateTimeStyles.None, fecha) Then
+                    Return fecha
+                End If
+            End If
+
+            ' yyyy/mm/dd
+            If d1.Length = 4 AndAlso d2.Length <= 2 AndAlso d3.Length <= 2 Then
+                If Date.TryParseExact($"{d1}/{d2}/{d3}", "yyyy/MM/dd", Nothing, Globalization.DateTimeStyles.None, fecha) Then
+                    Return fecha
+                End If
+            End If
+        Next
+
+        Return Date.MinValue
+    End Function
+
+    ''' <summary>
+    ''' Extrae fecha en formato "dd de MES de yyyy"
+    ''' </summary>
+    Private Function ExtraerFechaTexto(texto As String) As Date
+        Dim meses As String() = {"ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+                              "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"}
+
+        For i = 0 To meses.Length - 1
+            Dim idx = texto.IndexOf(meses(i), StringComparison.OrdinalIgnoreCase)
+            If idx >= 0 Then
+                ' Buscar números antes y después
+                Dim antes = texto.Substring(0, idx).TrimEnd()
+                Dim despues = texto.Substring(idx + meses(i).Length).TrimStart()
+
+                ' Extraer el día (número antes del mes)
+                Dim dia As Integer = 0
+                Dim pos = antes.LastIndexOfAny(New Char() {"0"c, "1"c, "2"c, "3"c, "4"c, "5"c, "6"c, "7"c, "8"c, "9"c})
+                If pos >= 0 Then
+                    Dim numStr = ""
+                    While pos >= 0 AndAlso Char.IsDigit(antes(pos))
+                        numStr = antes(pos) & numStr
+                        pos -= 1
+                    End While
+                    Integer.TryParse(numStr, dia)
+                End If
+
+                ' Extraer el año (número después del mes)
+                Dim anio As Integer = 0
+                Dim nums = System.Text.RegularExpressions.Regex.Match(despues, "\d{4}")
+                If nums.Success Then Integer.TryParse(nums.Value, anio)
+
+                If dia > 0 AndAlso anio > 0 Then
+                    Return New Date(anio, i + 1, dia)
+                End If
+            End If
+        Next
+
+        Return Date.MinValue
+    End Function
+    ''' <summary>
     ''' Extrae los datos del PDF - VERSIÓN RÁPIDA (sin OCR)
     ''' </summary>
     Private Function ExtraerDatosDelPDFConNombre(pdfBytes As Byte(), nombreArchivo As String, fechaPorDefecto As Date) As DatosPDF
@@ -839,30 +1357,6 @@ VALUES
         Return resultado
     End Function
 
-    ''' <summary>
-    ''' Extrae número de identificación solo del texto del PDF (sin OCR)
-    ''' </summary>
-    Private Function ExtraerNumeroDelTextoPDF(pdfBytes As Byte()) As String
-        Try
-            Using ms As New MemoryStream(pdfBytes)
-                Using pdfDoc As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(ms)
-                    ' Solo leer primeras 3 páginas para ahorrar tiempo
-                    Dim maxPages As Integer = Math.Min(3, pdfDoc.GetPages().Count)
-                    Dim textoCompleto As New System.Text.StringBuilder()
-
-                    For i As Integer = 0 To maxPages - 1
-                        Dim page = pdfDoc.GetPages()(i)
-                        textoCompleto.AppendLine(page.Text)
-                    Next
-
-                    Dim texto As String = textoCompleto.ToString()
-                    Return BuscarNumeroIdentificacionEnTexto(texto)
-                End Using
-            End Using
-        Catch
-            Return String.Empty
-        End Try
-    End Function
 
     Private Sub AcumularRegistro(noRadicacion As String, cedula As String, fechaSeleccionada As Date, fechaInicio As Date, fechaFin As Date, dias As Integer, diagnostico As String, feccau As Date, fechaCarga As Date, usuarioCarga As String)
         SyncLock _registrosPendientes
@@ -1059,403 +1553,189 @@ VALUES
         Return "9999"
     End Function
 
-    ''' <summary>
-    ''' Extrae texto completo del PDF usando iText7 primero, luego PdfPig
-    ''' </summary>
-    Private Function ExtraerTextoCompletoPDFConOCR(pdfBytes As Byte()) As String
-        ' 1. Primero intentar con iText7
-        Dim texto As String = ExtraerTextoConIText(pdfBytes)
-        If Not String.IsNullOrWhiteSpace(texto) AndAlso texto.Length > 100 Then
-            System.Diagnostics.Debug.WriteLine("✅ Texto extraído con iText7")
-            Return texto
-        End If
 
-        ' 2. Luego con PdfPig
-        Dim textoCompleto As New System.Text.StringBuilder()
-        Try
-            Using ms As New MemoryStream(pdfBytes)
-                Using pdfDoc As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(ms)
-                    For Each page As UglyToad.PdfPig.Content.Page In pdfDoc.GetPages()
-                        Dim pageText As String = page.Text
-                        If Not String.IsNullOrWhiteSpace(pageText) Then
-                            textoCompleto.AppendLine(pageText)
-                        End If
-                    Next
-                End Using
-            End Using
-            If textoCompleto.Length > 100 Then
-                System.Diagnostics.Debug.WriteLine("✅ Texto extraído con PdfPig")
-                Return textoCompleto.ToString()
-            End If
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine($"Error en PdfPig: {ex.Message}")
-        End Try
 
-        ' 3. Finalmente con OCR en todas las páginas
-        System.Diagnostics.Debug.WriteLine("Usando OCR para extraer texto...")
-        textoCompleto.Clear()
+
+
+
+
+
+    Private Function ExtraerDatosDelPDFUltraRapido(pdfBytes As Byte(), nombreArchivo As String, fechaPorDefecto As Date) As DatosPDF
+        Dim resultado As New DatosPDF()
 
         Try
-            Using ms As New MemoryStream(pdfBytes)
-                Using pdfDoc As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(ms)
-                    For Each page As UglyToad.PdfPig.Content.Page In pdfDoc.GetPages()
-                        Dim textoOCR As String = ExtraerTextoPaginaConOCR(page)
-                        If Not String.IsNullOrWhiteSpace(textoOCR) Then
-                            textoCompleto.AppendLine(textoOCR)
-                        End If
-                    Next
-                End Using
-            End Using
+            ' ========== 1. EXTRAER DEL NOMBRE DEL ARCHIVO (0 ms) ==========
+            resultado.NumeroIdentificacion = ExtraerNumeroDesdeNombreArchivo(nombreArchivo)
+            ExtraerFechasDelNombreArchivo(nombreArchivo, resultado)
 
-            If textoCompleto.Length > 0 Then
-                System.Diagnostics.Debug.WriteLine($"✅ Texto extraído con OCR: {textoCompleto.Length} caracteres")
-                Return textoCompleto.ToString()
+            ' ========== 2. SI EL NOMBRE NO TIENE DATOS, USAR DEFAULTS (NO LEER PDF) ==========
+            If String.IsNullOrEmpty(resultado.NumeroIdentificacion) Then
+                ' NO LEER PDF - usar default temporal
+                resultado.NumeroIdentificacion = "0"
             End If
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine($"Error en OCR: {ex.Message}")
-        End Try
 
-        Return textoCompleto.ToString()
+            If resultado.FechaInicio = Date.MinValue Then
+                resultado.FechaInicio = fechaPorDefecto
+                resultado.FechaFin = fechaPorDefecto
+                resultado.Dias = 1
+            End If
+
+            resultado.Diagnostico = "9999"
+
+            System.Diagnostics.Debug.WriteLine($"⚡ PDF procesado (solo nombre): {nombreArchivo} - ID: {resultado.NumeroIdentificacion}")
+
+            Return resultado
+
+        Catch ex As Exception
+            RegistrarLog($"Error: {ex.Message}", "ERROR", Session("usuario"), "ExtraerDatosPDF", nombreArchivo)
+            Return Nothing
+        End Try
     End Function
 
-
-    ''' <summary>
-    ''' Extrae texto del PDF usando iText7
-    ''' </summary>
-    Private Function ExtraerTextoConIText(pdfBytes As Byte()) As String
-        Dim textoCompleto As New System.Text.StringBuilder()
+    ' ✅ CAMBIO: Procesar TODOS los PDFs en paralelo con máximo 10 hilos
+    Private Sub ProcesarPDFsDesdeAzureParalelo(fechaSeleccionada As Date, fechaCarpeta As String)
         Try
-            Using ms As New MemoryStream(pdfBytes)
-                Using pdfReader As New iText.Kernel.Pdf.PdfReader(ms)
-                    Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader)
-                        For pageNum As Integer = 1 To pdfDoc.GetNumberOfPages()
-                            Dim page As iText.Kernel.Pdf.PdfPage = pdfDoc.GetPage(pageNum)
-                            Dim strategy As New iText.Kernel.Pdf.Canvas.Parser.Listener.SimpleTextExtractionStrategy()
-                            Dim currentText As String = iText.Kernel.Pdf.Canvas.Parser.PdfTextExtractor.GetTextFromPage(page, strategy)
-                            textoCompleto.AppendLine(currentText)
-                        Next
-                    End Using
-                End Using
-            End Using
-            System.Diagnostics.Debug.WriteLine($"iText extrajo {textoCompleto.Length} caracteres")
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine($"Error en iText: {ex.Message}")
-        End Try
-        Return textoCompleto.ToString()
-    End Function
+            Dim nit As String = "800139545"
+            Dim rutaAzure As String = $"PROCESOS_RADICACION/{nit}/{fechaCarpeta}"
+            Dim share As New ShareClient(connectionStringAzure, shareName)
+            Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(rutaAzure)
 
-    ''' <summary>
-    ''' Extrae texto de una página PDF usando OCR
-    ''' </summary>
-    Private Function ExtraerTextoPaginaConOCR(page As UglyToad.PdfPig.Content.Page) As String
-        Try
-            Dim imagenes = page.GetImages()
-            Dim textoTotal As New System.Text.StringBuilder()
+            If Not dirClient.Exists().Value Then
+                MostrarError($"No existe la carpeta en Azure: {rutaAzure}")
+                Return
+            End If
 
-            For Each imgData In imagenes
-                Try
-                    Dim rawBytes As Byte() = imgData.RawBytes.ToArray()
+            ' ========== RECOLECTAR TODOS LOS PDFS ==========
+            Dim todosLosPdfs As New List(Of (carpeta As String, archivo As ShareFileItem))
 
-                    If rawBytes Is Nothing OrElse rawBytes.Length < 100 Then
-                        Continue For
-                    End If
-
-                    Dim bmp As Bitmap = Nothing
-
-                    ' Intentar cargar la imagen
-                    Try
-                        Using ms As New MemoryStream(rawBytes)
-                            bmp = New Bitmap(ms)
-                        End Using
-                    Catch ex1 As Exception
-                        Dim tempFile = Path.GetTempFileName() & ".jpg"
-                        Try
-                            File.WriteAllBytes(tempFile, rawBytes)
-                            Using fs As New FileStream(tempFile, FileMode.Open, FileAccess.Read)
-                                bmp = New Bitmap(fs)
-                            End Using
-                            File.Delete(tempFile)
-                        Catch ex2 As Exception
-                            Continue For
-                        End Try
-                    End Try
-
-                    If bmp IsNot Nothing AndAlso bmp.Width > 0 AndAlso bmp.Height > 0 Then
-                        Dim texto As String = ProcesarImagenConOCR(bmp)
-                        If Not String.IsNullOrWhiteSpace(texto) Then
-                            textoTotal.AppendLine(texto)
+            For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
+                If item.IsDirectory Then
+                    Dim subDirClient = dirClient.GetSubdirectoryClient(item.Name)
+                    For Each pdfItem As ShareFileItem In subDirClient.GetFilesAndDirectories()
+                        If Not pdfItem.IsDirectory AndAlso pdfItem.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+                            todosLosPdfs.Add((item.Name, pdfItem))
                         End If
-                        bmp.Dispose()
-                    End If
-                Catch ex As Exception
-                    System.Diagnostics.Debug.WriteLine($"Error procesando imagen: {ex.Message}")
-                End Try
+                    Next
+                End If
             Next
 
-            Return textoTotal.ToString()
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine($"Error en ExtraerTextoPaginaConOCR: {ex.Message}")
-            Return String.Empty
-        End Try
-    End Function
+            If todosLosPdfs.Count = 0 Then
+                MostrarAdvertencia("No se encontraron PDFs para procesar.")
+                Return
+            End If
 
-    ''' <summary>
-    ''' Extrae fecha de inicio del texto - VERSIÓN MEJORADA CON MÁS PATRONES
-    ''' </summary>
+            System.Diagnostics.Debug.WriteLine($"📊 Total PDFs a procesar: {todosLosPdfs.Count}")
 
-    Private Function ExtraerFechaInicioDelTexto(texto As String) As Date
-        ' Patrones adicionales para los formatos específicos de tus PDFs
-        Dim patronesAdicionales As String() = {
-        "FECHA INICIO:\s*([A-ZÁÉÍÓÚÑ\s]+?)\s*(\d{1,2})\s*DE\s*([A-ZÁÉÍÓÚÑ]+)\s*DE\s*(\d{4})",
-        "Fecha inicio:\s*([A-ZÁÉÍÓÚÑ\s]+?)\s*(\d{1,2})\s*DE\s*([A-ZÁÉÍÓÚÑ]+)\s*DE\s*(\d{4})",
-        "INICIO:\s*([A-ZÁÉÍÓÚÑ\s]+?)\s*(\d{1,2})\s*DE\s*([A-ZÁÉÍÓÚÑ]+)\s*DE\s*(\d{4})",
-        "DESDE:\s*([A-ZÁÉÍÓÚÑ\s]+?)\s*(\d{1,2})\s*DE\s*([A-ZÁÉÍÓÚÑ]+)\s*DE\s*(\d{4})",
-        "Periodo certificado: Desde:\s*([A-ZÁÉÍÓÚÑ\s]+?)\s*(\d{1,2})-([A-Za-z]+)-(\d{4})",
-        "Fecha inicial de la incapacidad:\s*(\d{4}-\d{2}-\d{2})",
-        "Fecha de inicio de la incapacidad:\s*(\d{4}-\d{2}-\d{2})"
-    }
+            ' ========== PROCESAR EN PARALELO CON MÁXIMO 10 HILOS ==========
+            Dim registrosInsertados As Integer = 0
+            Dim errores As New Concurrent.ConcurrentBag(Of String)
+            Dim lockObj As New Object()
 
-        Dim match As System.Text.RegularExpressions.Match = Nothing
+            Parallel.ForEach(todosLosPdfs, New ParallelOptions() With {.MaxDegreeOfParallelism = 10},
+            Sub(pdfInfo)
+                Try
+                    Dim numeroIdent As String = pdfInfo.carpeta
+                    Dim pdfItem = pdfInfo.archivo
+                    Dim subDirClient = dirClient.GetSubdirectoryClient(numeroIdent)
+                    Dim fileClient = subDirClient.GetFileClient(pdfItem.Name)
 
-        ' Primero buscar patrones con días en texto
-        For Each patron In patronesAdicionales
-            match = System.Text.RegularExpressions.Regex.Match(texto, patron,
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase Or
-            System.Text.RegularExpressions.RegexOptions.Multiline)
-            If match.Success Then
-                If match.Groups.Count = 5 Then
-                    ' Formato: [texto dia] [numero] DE [mes] DE [año]
-                    Dim dia As String = match.Groups(2).Value
-                    Dim mesTexto As String = match.Groups(3).Value.ToUpper()
-                    Dim anio As String = match.Groups(4).Value
-                    Dim mesNumero As Integer = ConvertirMesTextoANumero(mesTexto)
-                    If mesNumero > 0 Then
-                        Dim fecha As Date = New Date(CInt(anio), mesNumero, CInt(dia))
-                        If fecha <> Date.MinValue Then Return fecha
+                    ' Descargar PDF (solo una vez)
+                    Dim pdfBytes As Byte() = DescargarPDFAzure(fileClient)
+
+                    ' Extraer datos SOLO del nombre (ULTRA RÁPIDO)
+                    Dim datosPDF As DatosPDF = ExtraerDatosDelPDFUltraRapido(pdfBytes, pdfItem.Name, fechaSeleccionada)
+
+                    If datosPDF Is Nothing Then
+                        errores.Add($"No se pudieron extraer datos de: {pdfItem.Name}")
+                        Return
                     End If
-                ElseIf match.Groups.Count >= 2 Then
-                    Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-                    If fecha <> Date.MinValue Then Return fecha
-                End If
+
+                    ' Validar datos
+                    If datosPDF.NumeroIdentificacion = "0" Then
+                        ' Archivo sin identificación - mover a pendientes
+                        MoverAPendientes(fileClient, pdfItem.Name, fechaSeleccionada)
+                        Return
+                    End If
+
+                    ' Generar número de radicación
+                    Dim fechaRadicacion As String = datosPDF.FechaInicio.ToString("ddMMyy")
+                    Dim ultimos4 As String = If(datosPDF.NumeroIdentificacion.Length >= 4,
+                        datosPDF.NumeroIdentificacion.Substring(datosPDF.NumeroIdentificacion.Length - 4),
+                        datosPDF.NumeroIdentificacion).TrimStart("0"c)
+                    If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
+                    Dim noRadicacion As String = $"{ultimos4}{fechaRadicacion}"
+
+                    ' Renombrar PDF (solo si es necesario)
+                    Dim nuevoNombrePDF As String = $"{noRadicacion}.pdf"
+                    If pdfItem.Name.ToLower() <> nuevoNombrePDF.ToLower() Then
+                        RenombrarPDFEnAzure(fileClient, subDirClient, pdfItem.Name, nuevoNombrePDF)
+                    End If
+
+                    ' Insertar en BD (USANDO ACUMULADOR)
+                    Dim feccau As Date = ObtenerFechaFECCAUSai(fechaSeleccionada)
+                    Dim diagnostico As String = If(String.IsNullOrEmpty(datosPDF.Diagnostico), "9999", datosPDF.Diagnostico)
+
+                    ' ACUMULAR para batch insert
+                    AcumularRegistro(noRadicacion, datosPDF.NumeroIdentificacion, fechaSeleccionada,
+                                    datosPDF.FechaInicio, datosPDF.FechaFin, datosPDF.Dias,
+                                    diagnostico, feccau, Date.Today, Session("usuario")?.ToString())
+
+                    Interlocked.Increment(registrosInsertados)
+
+                Catch ex As Exception
+                    errores.Add($"Error procesando {pdfInfo.archivo.Name}: {ex.Message}")
+                End Try
+            End Sub)
+
+            ' Insertar registros restantes
+            InsertarRegistrosRestantes()
+
+            ' Actualizar UI
+            CargarGridFormularios(fechaSeleccionada, fechaSeleccionada, nit)
+            MostrarBotones()
+
+            Dim mensaje As String = $"⚡ PROCESADO EN PARALELO: {registrosInsertados} registros en {todosLosPdfs.Count} PDFs"
+            If errores.Count > 0 Then
+                mensaje &= $"<br/>Errores: {String.Join("<br/>", errores.Take(5))}"
+                MostrarAdvertencia(mensaje)
+            Else
+                MostrarExito(mensaje)
             End If
-        Next
 
-        ' Formato 1: Fecha inicial: 3/02/2026
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+INICIAL\s*:?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
+        Catch ex As Exception
+            MostrarError($"Error procesando PDFs: {ex.Message}")
+        End Try
+    End Sub
 
-        ' Formato 2: Fecha inicio: 3/02/2026
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+INICIO\s*:?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
+    ' ✅ CAMBIO: Subir directo sin desbloquear (ahorra tiempo)
+    Private Sub SubirBytesAzureDirecto(pdfBytes As Byte(), nombreArchivo As String, azurePath As String)
+        Try
+            Dim share As New ShareClient(connectionStringAzure, shareName)
 
-        ' Formato 3: Fecha de inicio de la incapacidad: 2026-02-02
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+DE\s+INICIO\s+DE\s+LA\s+INCAPACIDAD\s*:?\s*(\d{4}-\d{2}-\d{2})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
+            ' Crear estructura de carpetas
+            Dim partes As String() = azurePath.Split("/"c)
+            Dim rutaAcum As String = ""
+            For Each parte In partes
+                If String.IsNullOrEmpty(parte) Then Continue For
+                rutaAcum = If(String.IsNullOrEmpty(rutaAcum), parte, rutaAcum & "/" & parte)
+                Dim dir = share.GetDirectoryClient(rutaAcum)
+                If Not dir.Exists().Value Then dir.Create()
+            Next
 
-        ' Formato 4: Fecha inicial de la incapacidad: 2026-02-05
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+INICIAL\s+DE\s+LA\s+INCAPACIDAD\s*:?\s*(\d{4}-\d{2}-\d{2})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
+            Dim dirClient = share.GetDirectoryClient(azurePath)
+            Dim fileClient = dirClient.GetFileClient(nombreArchivo)
 
-        ' Formato 5: Fecha Inicio: MARTES 03 DE FEBRERO DE 2026
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+INICIO\s*:?\s*([A-ZÁÉÍÓÚÑ\s]+?)\s*(\d{1,2})\s*DE\s*([A-ZÁÉÍÓÚÑ]+)\s*DE\s*(\d{4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim dia As String = match.Groups(2).Value
-            Dim mesTexto As String = match.Groups(3).Value.ToUpper()
-            Dim anio As String = match.Groups(4).Value
-            Dim mesNumero As Integer = ConvertirMesTextoANumero(mesTexto)
-            If mesNumero > 0 Then
-                Dim fecha As Date = New Date(CInt(anio), mesNumero, CInt(dia))
-                System.Diagnostics.Debug.WriteLine($"✅ Fecha encontrada (formato texto): {fecha:dd/MM/yyyy}")
-                If fecha <> Date.MinValue Then Return fecha
-            End If
-        End If
+            ' Subir en un solo bloque si es pequeño
+            Using ms As New MemoryStream(pdfBytes)
+                fileClient.Create(ms.Length)
+                ms.Position = 0
+                fileClient.UploadRange(New HttpRange(0, ms.Length), ms) ' Una sola operación
+            End Using
 
-        ' Formato 6: Desde: Martes, 3-Feb-2026
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "DESDE\s*:?\s*[A-ZÁÉÍÓÚÑa-záéíóúñ,\s]+(\d{1,2})-([A-Za-z]+)-(\d{4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim dia As String = match.Groups(1).Value
-            Dim mesTexto As String = match.Groups(2).Value.ToUpper()
-            Dim anio As String = match.Groups(3).Value
-            Dim mesNumero As Integer = ConvertirMesAbreviaturaANumero(mesTexto)
-            If mesNumero > 0 Then
-                Dim fecha As Date = New Date(CInt(anio), mesNumero, CInt(dia))
-                If fecha <> Date.MinValue Then Return fecha
-            End If
-        End If
-
-        ' Formato 7: DESDE: 3/02/2026
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "DESDE\s*:?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        ' Formato 8: Fecha inicial de la incapacidad: 2026-02-05 (con guiones)
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+INICIAL\s+DE\s+LA\s+INCAPACIDAD\s*:?\s*(\d{4}-\d{2}-\d{2})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        ' Formato 9: Fecha de inicio de la incapacidad: 2026-02-05 (con guiones)
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+DE\s+INICIO\s+DE\s+LA\s+INCAPACIDAD\s*:?\s*(\d{4}-\d{2}-\d{2})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        ' Formato 10: DESDE: 03/02/2026
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "DESDE\s*:?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        ' Formato 11: Fecha inicio: 2026-02-05 (formato ISO sin texto adicional)
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+INICIO\s*:?\s*(\d{4}-\d{2}-\d{2})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        Return Date.MinValue
-    End Function
-
-    ''' <summary>
-    ''' Extrae fecha de fin del texto - VERSIÓN MEJORADA CON MÁS PATRONES
-    ''' </summary>
-    Private Function ExtraerFechaFinDelTexto(texto As String) As Date
-        ' Formato 1: Fecha final: 5/02/2026
-        Dim match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+FINAL\s*:?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        ' Formato 2: Fecha fin: 5/02/2026
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+FIN\s*:?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        ' Formato 3: Fecha fin: 2026-02-06 (formato ISO)
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+FIN\s*:?\s*(\d{4}-\d{2}-\d{2})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        ' Formato 4: Fecha terminación de la incapacidad: 2026-02-06
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+TERMINACI[ÓO]N\s+DE\s+LA\s+INCAPACIDAD\s*:?\s*(\d{4}-\d{2}-\d{2})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        ' Formato 5: Fecha final de la incapacidad: 2026-02-09
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+FINAL\s+DE\s+LA\s+INCAPACIDAD\s*:?\s*(\d{4}-\d{2}-\d{2})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        ' Formato 6: Fecha Fin: JUEVES 05 DE FEBRERO DE 2026
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FECHA\s+FIN\s*:?\s*([A-ZÁÉÍÓÚÑ\s]+?)\s*(\d{1,2})\s*DE\s*([A-ZÁÉÍÓÚÑ]+)\s*DE\s*(\d{4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim dia As String = match.Groups(2).Value
-            Dim mesTexto As String = match.Groups(3).Value.ToUpper()
-            Dim anio As String = match.Groups(4).Value
-            Dim mesNumero As Integer = ConvertirMesTextoANumero(mesTexto)
-            If mesNumero > 0 Then
-                Dim fecha As Date = New Date(CInt(anio), mesNumero, CInt(dia))
-                If fecha <> Date.MinValue Then Return fecha
-            End If
-        End If
-
-        ' Formato 7: Hasta: Sábado, 7-Feb-2026
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "HASTA\s*:?\s*[A-ZÁÉÍÓÚÑa-záéíóúñ,\s]+(\d{1,2})-([A-Za-z]+)-(\d{4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim dia As String = match.Groups(1).Value
-            Dim mesTexto As String = match.Groups(2).Value.ToUpper()
-            Dim anio As String = match.Groups(3).Value
-            Dim mesNumero As Integer = ConvertirMesAbreviaturaANumero(mesTexto)
-            If mesNumero > 0 Then
-                Dim fecha As Date = New Date(CInt(anio), mesNumero, CInt(dia))
-                If fecha <> Date.MinValue Then Return fecha
-            End If
-        End If
-
-        ' Formato 8: HASTA: 5/02/2026
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "HASTA\s*:?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        ' Formato 9: FIN: 5/02/2026
-        match = System.Text.RegularExpressions.Regex.Match(texto,
-    "FIN\s*:?\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
-    System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-        If match.Success Then
-            Dim fecha As Date = ParsearFecha(match.Groups(1).Value)
-            If fecha <> Date.MinValue Then Return fecha
-        End If
-
-        Return Date.MinValue
-    End Function
-
-
+        Catch ex As Exception
+            RegistrarLog($"Error subiendo a Azure: {ex.Message}", "ERROR", Session("usuario"), "SubirAzure", nombreArchivo)
+        End Try
+    End Sub
     ''' <summary>
     ''' Convierte abreviatura de mes a número (ej: FEB → 2, ENE → 1)
     ''' </summary>
@@ -4400,14 +4680,105 @@ VALUES
         End Try
     End Function
 
-    ' ──────────────────────────────────────────────────────────
-    ' Extrae número desde el nombre del archivo
-    ' Soporta:
-    '   1123631486-yovana herrera-040226-230226.pdf
-    '   CC1123631486_nombre.pdf
-    '   nombre_1123631486.pdf
-    '   1123631486.pdf
-    ' ──────────────────────────────────────────────────────────
+
+    ''' <summary>
+    ''' Extrae texto de una página PDF usando OCR
+    ''' </summary>
+    Private Function ExtraerTextoConOCR(page As UglyToad.PdfPig.Content.Page) As String
+        Try
+            Dim imagenes = page.GetImages()
+            Dim textoTotal As New System.Text.StringBuilder()
+
+            For Each imgData In imagenes
+                Try
+                    Dim rawBytes As Byte() = imgData.RawBytes.ToArray()
+
+                    If rawBytes Is Nothing OrElse rawBytes.Length < 100 Then
+                        Continue For
+                    End If
+
+                    Dim bmp As Bitmap = Nothing
+
+                    ' Intentar cargar la imagen
+                    Try
+                        Using ms As New MemoryStream(rawBytes)
+                            bmp = New Bitmap(ms)
+                        End Using
+                    Catch
+                        ' Si falla, continuar con la siguiente imagen
+                        Continue For
+                    End Try
+
+                    If bmp IsNot Nothing AndAlso bmp.Width > 0 AndAlso bmp.Height > 0 Then
+                        Dim texto As String = ProcesarImagenConOCR(bmp)
+                        If Not String.IsNullOrWhiteSpace(texto) Then
+                            textoTotal.AppendLine(texto)
+                        End If
+                        bmp.Dispose()
+                    End If
+                Catch
+                    Continue For
+                End Try
+            Next
+
+            Return textoTotal.ToString()
+        Catch ex As Exception
+            Return String.Empty
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Extrae fecha genérica del texto (último recurso)
+    ''' </summary>
+    Private Function ExtraerFechaGenerica(texto As String) As Date
+        Try
+            ' Buscar cualquier patrón de fecha en el texto
+            Dim formatos As String() = {
+            "\b(\d{1,2})[/-](\d{1,2})[/-](\d{4})\b",           ' dd/mm/yyyy
+            "\b(\d{4})[/-](\d{1,2})[/-](\d{1,2})\b",           ' yyyy/mm/dd
+            "\b(\d{1,2})\s+de\s+([A-Za-záéíóúñ]+)\s+de\s+(\d{4})\b"  ' dd de MES de yyyy
+        }
+
+            For Each formato In formatos
+                Dim match = System.Text.RegularExpressions.Regex.Match(texto, formato, System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+                If match.Success Then
+                    Dim dia, mes, anio As Integer
+
+                    If match.Groups.Count = 4 Then
+                        ' Determinar qué grupo corresponde a qué
+                        If formato.Contains("de") Then
+                            ' Formato texto: "dd de MES de yyyy"
+                            Integer.TryParse(match.Groups(1).Value, dia)
+                            mes = ConvertirMesTextoANumero(match.Groups(2).Value)
+                            Integer.TryParse(match.Groups(3).Value, anio)
+                        ElseIf match.Groups(1).Value.Length = 4 Then
+                            ' Formato yyyy/mm/dd
+                            Integer.TryParse(match.Groups(1).Value, anio)
+                            Integer.TryParse(match.Groups(2).Value, mes)
+                            Integer.TryParse(match.Groups(3).Value, dia)
+                        Else
+                            ' Formato dd/mm/yyyy
+                            Integer.TryParse(match.Groups(1).Value, dia)
+                            Integer.TryParse(match.Groups(2).Value, mes)
+                            Integer.TryParse(match.Groups(3).Value, anio)
+                        End If
+
+                        If dia > 0 AndAlso mes > 0 AndAlso mes <= 12 AndAlso anio > 0 Then
+                            Try
+                                Return New Date(anio, mes, dia)
+                            Catch
+                            End Try
+                        End If
+                    End If
+                End If
+            Next
+
+            Return Date.MinValue
+        Catch ex As Exception
+            Return Date.MinValue
+        End Try
+    End Function
+
     Private Function ExtraerNumeroDesdeNombreArchivo(nombreArchivo As String) As String
         Try
             Dim nombre As String = Path.GetFileNameWithoutExtension(nombreArchivo).Trim()
@@ -4446,12 +4817,12 @@ VALUES
             For Each m As System.Text.RegularExpressions.Match In patron.Matches(texto)
                 Dim num As String = m.Groups(1).Value
                 If Not num.All(Function(c) c = "0"c) AndAlso
-           Not EsFechaEvidente(num) Then
+               Not EsFechaEvidente(num) Then
                     Return num
                 End If
             Next
             Return String.Empty
-        Catch        ' ← AQUÍ ESTÁ EL PROBLEMA: Catch vacío sin tipo ni cuerpo
+        Catch ex As Exception  ' ← CORREGIDO: Ahora tiene tipo de excepción
             Return String.Empty
         End Try
     End Function
@@ -4498,163 +4869,8 @@ VALUES
         End Try
     End Function
 
-    ''' <summary>
-    ''' Extrae texto de una página de PDF usando OCR (para imágenes escaneadas)
-    ''' </summary>
-    Private Function ExtraerTextoConOCR(page As UglyToad.PdfPig.Content.Page) As String
-        Try
-            ' PdfPig no renderiza páginas a imagen directamente.
-            ' Extraemos las imágenes incrustadas en la página (si las hay).
-            Dim imagenes = page.GetImages()
-            Dim textoOCR As New System.Text.StringBuilder()
 
-            For Each imgData In imagenes
-                Try
-                    Dim rawBytes As Byte() = imgData.RawBytes.ToArray()
-                    Using ms As New MemoryStream(rawBytes)
-                        Using bmp As New Bitmap(ms)
-                            Dim texto As String = ProcesarImagenConOCR(bmp)
-                            If Not String.IsNullOrWhiteSpace(texto) Then
-                                textoOCR.AppendLine(texto)
-                            End If
-                        End Using
-                    End Using
-                Catch ex As Exception
-                    System.Diagnostics.Debug.WriteLine($"Error procesando imagen de página: {ex.Message}")
-                End Try
-            Next
 
-            Return textoOCR.ToString()
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine($"Error en OCR de página: {ex.Message}")
-            Return String.Empty
-        End Try
-    End Function
-
-    ''' <summary>
-    ''' Método alternativo para extraer texto cuando GetImage falla
-    ''' </summary>
-    Private Function ExtraerTextoConOCRAlternativo(page As UglyToad.PdfPig.Content.Page) As String
-        Try
-            ' PdfPig no expone page.Document ni renderizado directo.
-            ' Intentar extraer imágenes incrustadas como fallback.
-            Return ExtraerTextoConOCR(page)
-        Catch ex As Exception
-            Return String.Empty
-        End Try
-    End Function
-
-    ''' <summary>
-    ''' Procesa el PDF completo con OCR (para PDFs que son completamente imágenes)
-    ''' </summary>
-    Private Function ExtraerTextoConOCRTotal(pdfBytes As Byte()) As String
-        Dim textoTotal As New System.Text.StringBuilder()
-        Try
-            Using ms As New MemoryStream(pdfBytes)
-                ' ← Calificado con namespace completo
-                Using pdfDoc As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(ms)
-                    For Each page As UglyToad.PdfPig.Content.Page In pdfDoc.GetPages()
-                        Try
-                            Dim textoPagina As String = ExtraerTextoConOCR(page)
-                            If Not String.IsNullOrWhiteSpace(textoPagina) Then
-                                textoTotal.AppendLine(textoPagina)
-                            End If
-                        Catch ex As Exception
-                            System.Diagnostics.Debug.WriteLine($"Error en página {page.Number}: {ex.Message}")
-                        End Try
-                    Next
-                End Using
-            End Using
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine($"Error en OCR total: {ex.Message}")
-        End Try
-        Return textoTotal.ToString()
-    End Function
-
-    ''' <summary>
-    ''' Procesa una imagen con Tesseract OCR
-    ''' </summary>
-    Private Function ProcesarImagenConOCR(image As Bitmap) As String
-        Try
-            ' Preprocesar la imagen para mejor OCR
-            Dim bmpProcesada As Bitmap = PreprocesarImagenParaOCRMejorado(image)
-
-            Using engine As New TesseractEngine(Server.MapPath("~/tessdata"), "spa", EngineMode.Default)
-                ' Configurar opciones para mejor reconocimiento
-                engine.SetVariable("tessedit_char_whitelist", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,-:áéíóúñÁÉÍÓÚÑ/()")
-                engine.SetVariable("preserve_interword_spaces", "1")
-
-                Using pixImg As Pix = Pix.LoadFromMemory(BitmapToBytes(bmpProcesada))
-                    Using ocrPage As Tesseract.Page = engine.Process(pixImg)
-                        Dim texto As String = ocrPage.GetText()
-                        Return texto
-                    End Using
-                End Using
-            End Using
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine($"Error en OCR: {ex.Message}")
-            Return String.Empty
-        End Try
-    End Function
-    Private Function ExtraerTextoDeImagenPDF(pdfBytes As Byte()) As String
-        Dim textoTotal As New System.Text.StringBuilder()
-
-        Try
-            Using ms As New MemoryStream(pdfBytes)
-                Using pdfDoc As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(ms)
-                    For Each page As UglyToad.PdfPig.Content.Page In pdfDoc.GetPages()
-                        Try
-                            ' Intentar diferentes métodos para extraer imágenes
-                            Dim imagenes = page.GetImages()
-
-                            For Each imgData In imagenes
-                                Try
-                                    Dim rawBytes As Byte() = imgData.RawBytes.ToArray()
-
-                                    ' Intentar cargar la imagen con diferentes métodos
-                                    Dim bmp As Bitmap = Nothing
-
-                                    ' Método 1: Directo
-                                    Try
-                                        Using msImg As New MemoryStream(rawBytes)
-                                            bmp = New Bitmap(msImg)
-                                        End Using
-                                    Catch ex1 As Exception
-                                        ' Método 2: Guardar temporal
-                                        Dim tempFile = Path.GetTempFileName() & ".jpg"
-                                        Try
-                                            File.WriteAllBytes(tempFile, rawBytes)
-                                            bmp = New Bitmap(tempFile)
-                                            File.Delete(tempFile)
-                                        Catch ex2 As Exception
-                                            ' Si ambos métodos fallan, continuar con la siguiente imagen
-                                            Continue For
-                                        End Try
-                                    End Try
-
-                                    If bmp IsNot Nothing Then
-                                        Dim textoOCR As String = ProcesarImagenConOCR(bmp)
-                                        If Not String.IsNullOrWhiteSpace(textoOCR) Then
-                                            textoTotal.AppendLine(textoOCR)
-                                        End If
-                                        bmp.Dispose()
-                                    End If
-                                Catch ex As Exception
-                                    System.Diagnostics.Debug.WriteLine($"Error procesando imagen: {ex.Message}")
-                                End Try
-                            Next
-                        Catch ex As Exception
-                            System.Diagnostics.Debug.WriteLine($"Error en página {page.Number}: {ex.Message}")
-                        End Try
-                    Next
-                End Using
-            End Using
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine($"Error general en OCR: {ex.Message}")
-        End Try
-
-        Return textoTotal.ToString()
-    End Function
     ''' <summary>
     ''' Preprocesa la imagen para mejorar la precisión del OCR
     ''' </summary>
@@ -4737,42 +4953,7 @@ VALUES
         End Using
     End Function
 
-    ''' <summary>
-    ''' Busca el número de identificación en el texto extraído usando patrones
-    ''' </summary>
-    Private Function BuscarNumeroIdentificacionEnTexto(texto As String) As String
-        ' Patrón específico para número de cédula (de la imagen: 1123631486)
-        Dim patronCedula As New System.Text.RegularExpressions.Regex(
-        "(?i)(?:C[ÉE]DULA|IDENTIFICACI[OÓ]N|No\.?\s*de\s*Identificaci[oó]n|N[ÚU]MERO\s*DE\s*IDENTIFICACI[OÓ]N)\s*[:]?\s*(\d{8,12})",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase)
 
-        Dim match As System.Text.RegularExpressions.Match = patronCedula.Match(texto)
-        If match.Success Then
-            Return match.Groups(1).Value.Trim()
-        End If
-
-        ' Patrón para formato "No. de Identificación: 1123631486"
-        Dim patronNo As New System.Text.RegularExpressions.Regex(
-        "(?:No\.?\s*Identificaci[oó]n|Identificaci[oó]n\s*No\.?)\s*[:]?\s*(\d{8,12})",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-
-        match = patronNo.Match(texto)
-        If match.Success Then
-            Return match.Groups(1).Value.Trim()
-        End If
-
-        ' Patrón para números después de "Cédula" o "C.C."
-        Dim patronCC As New System.Text.RegularExpressions.Regex(
-        "(?:C[ÉE]DULA|CC|C\.C\.)\s*[:]?\s*(\d{8,12})",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-
-        match = patronCC.Match(texto)
-        If match.Success Then
-            Return match.Groups(1).Value.Trim()
-        End If
-
-        Return String.Empty
-    End Function
     Private Function EsperarLoginManualMejorado(timeoutSegundos As Integer) As Boolean
         Dim inicio As DateTime = DateTime.Now
         Dim esperaMaxima As TimeSpan = TimeSpan.FromSeconds(timeoutSegundos)

@@ -18180,14 +18180,100 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerDatosDelPDFConNombre(System.Byte[],System.String,System.DateTime)">
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerDatosDelPDFRapido(System.Byte[],System.String,System.DateTime)">
  <summary>
- Extrae los datos del PDF - VERSIÓN RÁPIDA (sin OCR)
+ Extrae los datos del PDF - VERSIÓN ULTRARRÁPIDA
+ Solo lee las primeras páginas y usa métodos más eficientes
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoPDFRapido(System.Byte[],System.Int32)">
+ <summary>
+ Extrae texto del PDF SOLO de las primeras N páginas - MÁXIMA VELOCIDAD
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoDeImagenPDF(System.Byte[])">
+ <summary>
+ Extrae texto de imagen PDF - OPTIMIZADO (sin OCR pesado)
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoCompletoPDFConOCR(System.Byte[])">
+ <summary>
+ Extrae texto completo con OCR - NO USAR EN AZURE
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConOCRTotal(System.Byte[])">
+ <summary>
+ Extrae texto completo con OCR total - NO USAR EN AZURE
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerNumeroDelTextoPDF(System.Byte[])">
  <summary>
- Extrae número de identificación solo del texto del PDF (sin OCR)
+ Extrae número del texto PDF
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.BuscarNumeroIdentificacionEnTexto(System.String)">
+ <summary>
+ Busca número de identificación en texto
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaInicioDelTexto(System.String)">
+ <summary>
+ Extrae fecha de inicio del texto
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaFinDelTexto(System.String)">
+ <summary>
+ Extrae fecha de fin del texto
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaDelTextoGenerico(System.String,System.Boolean)">
+ <summary>
+ Extrae fecha genérica del texto
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ProcesarImagenConOCR(System.Drawing.Bitmap)">
+ <summary>
+ Procesar imagen con OCR - NO USAR EN AZURE
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.RenombrarPDFEnAzure(Azure.Storage.Files.Shares.ShareFileClient,Azure.Storage.Files.Shares.ShareDirectoryClient,System.String,System.String)">
+ <summary>
+ Renombrar PDF en Azure
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.MoverAPendientes(Azure.Storage.Files.Shares.ShareFileClient,System.String,System.DateTime)">
+ <summary>
+ Mover archivo a carpeta PENDIENTES
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerNumerosDelTexto(System.String)">
+ <summary>
+ Extrae números de un texto - SIN REGEX (más rápido)
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.BuscarNumeroGenericoRapido(System.String)">
+ <summary>
+ Busca número genérico en texto - SIN REGEX
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaDelTextoRapido(System.String,System.Boolean)">
+ <summary>
+ Extrae fecha del texto - VERSIÓN OPTIMIZADA (sin múltiples Regex)
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaDeSubtexto(System.String)">
+ <summary>
+ Extrae fecha en formato dd/mm/yyyy - MUY RÁPIDO
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaTexto(System.String)">
+ <summary>
+ Extrae fecha en formato "dd de MES de yyyy"
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerDatosDelPDFConNombre(System.Byte[],System.String,System.DateTime)">
+ <summary>
+ Extrae los datos del PDF - VERSIÓN RÁPIDA (sin OCR)
  </summary>
 </member>
 <member name="T:Ffincap.ProcesoDriveTalma.DatosPDF">
@@ -18206,31 +18292,6 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
  </summary>
  <summary>
  Extrae diagnóstico del texto del PDF - VERSIÓN MEJORADA
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoCompletoPDFConOCR(System.Byte[])">
- <summary>
- Extrae texto completo del PDF usando iText7 primero, luego PdfPig
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConIText(System.Byte[])">
- <summary>
- Extrae texto del PDF usando iText7
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoPaginaConOCR(UglyToad.PdfPig.Content.Page)">
- <summary>
- Extrae texto de una página PDF usando OCR
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaInicioDelTexto(System.String)">
- <summary>
- Extrae fecha de inicio del texto - VERSIÓN MEJORADA CON MÁS PATRONES
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaFinDelTexto(System.String)">
- <summary>
- Extrae fecha de fin del texto - VERSIÓN MEJORADA CON MÁS PATRONES
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ConvertirMesAbreviaturaANumero(System.String)">
@@ -18290,22 +18351,12 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConOCR(UglyToad.PdfPig.Content.Page)">
  <summary>
- Extrae texto de una página de PDF usando OCR (para imágenes escaneadas)
+ Extrae texto de una página PDF usando OCR
  </summary>
 </member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConOCRAlternativo(UglyToad.PdfPig.Content.Page)">
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaGenerica(System.String)">
  <summary>
- Método alternativo para extraer texto cuando GetImage falla
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConOCRTotal(System.Byte[])">
- <summary>
- Procesa el PDF completo con OCR (para PDFs que son completamente imágenes)
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ProcesarImagenConOCR(System.Drawing.Bitmap)">
- <summary>
- Procesa una imagen con Tesseract OCR
+ Extrae fecha genérica del texto (último recurso)
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.PreprocesarImagenParaOCRMejorado(System.Drawing.Image)">
@@ -18321,11 +18372,6 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="M:Ffincap.ProcesoDriveTalma.BitmapToBytes(System.Drawing.Bitmap)">
  <summary>
  Convierte Bitmap a arreglo de bytes
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.BuscarNumeroIdentificacionEnTexto(System.String)">
- <summary>
- Busca el número de identificación en el texto extraído usando patrones
  </summary>
 </member>
 <member name="F:Ffincap.RadicacionIncapacidad._form1">
