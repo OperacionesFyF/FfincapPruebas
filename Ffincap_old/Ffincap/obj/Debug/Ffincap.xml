@@ -18337,12 +18337,6 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
  Sanitiza el nombre del archivo eliminando caracteres no permitidos en Azure
  </summary>
 </member>
-<member name="M:Ffincap.ProcesoDriveTalma.InterpretarFechaSharePoint(System.String)">
- <summary>
- Interpreta las expresiones de fecha de SharePoint en español e inglés.
- Soporta: "Hace N minutos/horas/días", "Ayer", "hace N días", fechas absolutas, etc.
- </summary>
-</member>
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerNumeroIdentificacionDelPDF(System.Byte[],System.String)">
  <summary>
  Extrae el número de identificación del contenido del PDF.
