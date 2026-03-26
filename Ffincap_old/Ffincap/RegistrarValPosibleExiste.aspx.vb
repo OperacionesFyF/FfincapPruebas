@@ -99,6 +99,8 @@
             Session.Remove("origenPosibleExiste")
 
             Select Case origen
+                Case "ProcesoDriveTalma"
+                    Response.Redirect("~/ProcesoDriveTalma.aspx?desde=RegistrarEmpleados", False)
                 Case "ProcesoDriveFundacion"
                     Response.Redirect("~/ProcesoDriveFundacion.aspx?desde=RegistrarEmpleados", False)
                 Case Else

@@ -244,7 +244,10 @@
 
     Protected Sub btnNuevoRegistro_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnNuevoRegistro.Click
         Try
-            If Request.QueryString("cargaIncap") = "DesdeGestor" Then
+
+            If Request.QueryString("cargaIncap") = "DesdeGestorT" Then
+                Response.Redirect("~/ProcesoDriveTalma.aspx?desde=RegistrarEmpleados", False)
+            ElseIf Request.QueryString("cargaIncap") = "DesdeGestor" Then
                 Response.Redirect("~/ProcesoDriveFundacion.aspx?desde=RegistrarEmpleados", False)
             Else
                 Response.Redirect("~/RegistrarEmpleados.aspx", False)

@@ -18253,6 +18253,14 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
  Extrae diagnóstico avanzado usando patrones más flexibles
  </summary>
 </member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerRutaCarpetaDesdeUrl(System.String)">
+ <summary>
+ Extrae la ruta de la carpeta desde la URL de SharePoint
+ </summary>
+ <summary>
+ Extrae la ruta de la carpeta desde la URL de SharePoint
+ </summary>
+</member>
 <member name="M:Ffincap.ProcesoDriveTalma.SubirBytesAzureConNombre(System.Byte[],System.String,System.String)">
  <summary>
  Sube el PDF a Azure con el nombre especificado (sin renombrar después)

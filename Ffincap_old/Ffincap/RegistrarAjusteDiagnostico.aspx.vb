@@ -61,7 +61,10 @@
         Try
             Dim origen As String = If(Session("origen") IsNot Nothing, Session("origen").ToString(), "")
             Session.Remove("origen")
-            If origen = "ProcesoDriveFundacion" Then
+
+            If origen = "ProcesoDriveTalma" Then
+                Response.Redirect("~/ProcesoDriveTalma.aspx?desde=RegistrarEmpleados", False)
+            ElseIf origen = "ProcesoDriveFundacion" Then
                 Response.Redirect("~/ProcesoDriveFundacion.aspx?desde=RegistrarEmpleados", False)
             Else
                 Response.Redirect("~/ListadoCargaIncapacidad.aspx", False)

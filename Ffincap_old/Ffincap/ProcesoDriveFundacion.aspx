@@ -4,19 +4,16 @@
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/formsDos.css"/>
 <style type="text/css">
-.Grilla {
-    width: 90%;
-    table-layout: fixed;
-    border-collapse: collapse;
-    white-space: normal;  
-}
-.Grilla td, .Grilla th {
-    padding: 2px 1px;   
-    font-size: 12px;
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-    white-space: normal; 
-}
+ .Grilla {
+     width: 75%;
+     table-layout: fixed;
+     border-collapse: collapse;
+     white-space: nowrap;
+ }
+    .Grilla td, .Grilla th {
+        padding: 2px 1px;   
+        font-size: 12px;
+    }
     .editable {
         min-width: 100px;
         padding: 4px;
@@ -56,6 +53,7 @@
     .btn-accion:hover {
         background-color: #0056b3;
     }   
+    /* MODAL STYLES - ESPECÍFICO PARA ESTE FORMULARIO */
     #modalEditar {
         display: none !important;
         position: fixed;
@@ -195,6 +193,7 @@
         }
     }
 </style>
+
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <div class="SegundaCajaOpaca" style="width: 750px; margin: 0 auto;">
