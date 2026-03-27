@@ -473,6 +473,69 @@ Partial Public Class DetalleIncapacida
     Protected WithEvents btnRegresar As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Control grdConfi.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents grdConfi As Global.System.Web.UI.WebControls.GridView
+
+    '''<summary>
+    '''Control imgErrorDos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents imgErrorDos As Global.System.Web.UI.WebControls.Image
+
+    '''<summary>
+    '''Control lblErrorDos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblErrorDos As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control imgAdvertenciaDos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents imgAdvertenciaDos As Global.System.Web.UI.WebControls.Image
+
+    '''<summary>
+    '''Control lblAdvertenciaDos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblAdvertenciaDos As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control imgExitoDos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents imgExitoDos As Global.System.Web.UI.WebControls.Image
+
+    '''<summary>
+    '''Control lblExitoDos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblExitoDos As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
     '''Control Button1.
     '''</summary>
     '''<remarks>

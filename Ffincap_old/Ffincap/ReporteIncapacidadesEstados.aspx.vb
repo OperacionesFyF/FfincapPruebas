@@ -1,3 +1,10 @@
+Imports System.Data.SqlClient
+Imports System.Globalization
+Imports System.IO
+Imports Azure.Storage.Files.Shares
+Imports Azure.Storage.Files.Shares.Models
+
+
 Public Class ReporteIncapacidadesEstados
     Inherits System.Web.UI.Page
 
@@ -7,6 +14,8 @@ Public Class ReporteIncapacidadesEstados
     Dim sql As String
     Dim ds, ds2 As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+
 #End Region
 
 #Region "Acciones Forma"
@@ -16,6 +25,7 @@ Public Class ReporteIncapacidadesEstados
             inicializarAdvertencia()
             inicializarError()
             inicializarExito()
+            CargarEstado()
 
             'If Not IsPostBack Then
             '    cargarValoresForma()
@@ -29,7 +39,56 @@ Public Class ReporteIncapacidadesEstados
 #End Region
 
 #Region "Acciones objetos"
+    Private Sub CargarEstado()
+        Try
+            ' Obtener el perfil del usuario desde la sesión
+            Dim perfilUsuario As Integer = 0
+            If Session("idperfil") IsNot Nothing Then
+                perfilUsuario = Convert.ToInt32(Session("idperfil"))
+            End If
 
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = ""
+
+                If perfilUsuario = 4 Then
+                    sql = "
+                    SELECT 
+                        ESTADO_INCAPACIDAD,
+                        UPPER(DESCIPCION_ESTADO_INCAPACIDAD) AS DESCIPCION_ESTADO_INCAPACIDAD
+                    FROM estados_incapacidad 
+                    WHERE ESTADO_INCAPACIDAD = 3
+                    ORDER BY DESCIPCION_ESTADO_INCAPACIDAD;"
+                Else
+                    sql = "
+                    SELECT 
+                        ESTADO_INCAPACIDAD,
+                        UPPER(DESCIPCION_ESTADO_INCAPACIDAD) AS DESCIPCION_ESTADO_INCAPACIDAD
+                    FROM estados_incapacidad 
+                    WHERE ESTADO_INCAPACIDAD NOT IN (20, 8, 6)
+                    ORDER BY DESCIPCION_ESTADO_INCAPACIDAD;"
+                End If
+
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlEstado.DataSource = reader
+                ddlEstado.DataTextField = "DESCIPCION_ESTADO_INCAPACIDAD"
+                ddlEstado.DataValueField = "ESTADO_INCAPACIDAD"
+                ddlEstado.DataBind()
+                reader.Close()
+            End Using
+
+            ' Cambiar el texto del primer elemento según el perfil
+            If perfilUsuario = 4 Then
+                ddlEstado.Items.Insert(0, New ListItem("--Seleccionar Estado--", ""))
+            Else
+                ddlEstado.Items.Insert(0, New ListItem("--Seleccionar Estado--", ""))
+            End If
+
+        Catch ex As Exception
+            reportarError("Error al cargar Estados: " & ex.Message)
+        End Try
+    End Sub
     Protected Sub btnBuscar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBuscar.Click
         Try
             Dim codemp As String = Session("empresa")?.ToString().Trim()

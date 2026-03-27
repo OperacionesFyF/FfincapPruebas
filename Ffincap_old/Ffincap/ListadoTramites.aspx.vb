@@ -19,6 +19,15 @@ Public Class ListadoTramites
             inicializarError()
             inicializarExito()
             If Not IsPostBack Then
+                ' ── Cargar perfil del usuario ──────────────────────────────
+                sql = $"SELECT idperfil FROM usuarios WHERE email = '{Session("Email")}'"
+                ds = cls.CrearDS(sql)
+                If ds.Tables(0).Rows.Count > 0 Then
+                    Session("perfilUsuario") = Convert.ToInt32(ds.Tables(0).Rows(0)("idperfil"))
+                Else
+                    Session("perfilUsuario") = 0
+                End If
+                ' ───────────────────────────────────────────────────────────
                 cargarListado()
             End If
         Catch ex As Exception
@@ -63,6 +72,9 @@ Public Class ListadoTramites
     End Sub
     Protected Sub imgbttRechazada_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
+            ' ── Bloqueo servidor: perfil 4 no puede rechazar ───────────────
+            If Convert.ToInt32(Session("perfilUsuario")) = 4 Then Return
+            ' ──────────────────────────────────────────────────────────────
             Dim fila As GridViewRow
             Dim estado As String
             If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12") Then
@@ -95,6 +107,9 @@ Public Class ListadoTramites
     End Sub
     Protected Sub imgbttAutorizaPago_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
+            ' ── Bloqueo servidor: perfil 4 no puede autorizar pago ─────────
+            If Convert.ToInt32(Session("perfilUsuario")) = 4 Then Return
+            ' ──────────────────────────────────────────────────────────────
             Dim fila As GridViewRow
             Dim estado As String
             If obtenerFilaEstado(sender, fila, estado) Then
@@ -111,6 +126,9 @@ Public Class ListadoTramites
     End Sub
     Protected Sub imgbttAutorizaSinPago_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
+            ' ── Bloqueo servidor: perfil 4 no puede autorizar sin pago ─────
+            If Convert.ToInt32(Session("perfilUsuario")) = 4 Then Return
+            ' ──────────────────────────────────────────────────────────────
             Dim fila As GridViewRow
             Dim estado As String
             If obtenerFilaEstado(sender, fila, estado) Then
@@ -219,34 +237,26 @@ Public Class ListadoTramites
         End Try
     End Sub
 
-    Protected Sub grdConfi_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
-        If e.Row.RowType = DataControlRowType.DataRow Then
-            Try
-                Dim nit = DataBinder.Eval(e.Row.DataItem, "NIT").ToString()
-                Dim numeroIdent = DataBinder.Eval(e.Row.DataItem, "NUMERO_IDENTIFICACION").ToString()
-                Dim numeroRadicacion = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
+    Protected Sub grdConfi_DataBound(sender As Object, e As EventArgs) Handles grdConfi.DataBound
+        Try
+            Dim perfil As Integer = 0
+            If Session("perfilUsuario") IsNot Nothing Then
+                perfil = Convert.ToInt32(Session("perfilUsuario"))
+            End If
 
-                Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
-                Dim shareName As String = "soportes"
-                Dim shareClient As New ShareClient(connectionString, shareName)
-                Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
-                Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
-
-                Dim btnUnirYDescargarPdfs As ImageButton = CType(e.Row.FindControl("UnirYDescargarPdfs"), ImageButton)
-
-                If btnUnirYDescargarPdfs IsNot Nothing Then
-
-                    Try
-                        btnUnirYDescargarPdfs.Visible = fileClient.Exists()
-                    Catch ex As Exception
-                        btnUnirYDescargarPdfs.Visible = False
-                    End Try
-                End If
-
-            Catch ex As Exception
-
-            End Try
-        End If
+            If perfil = 4 Then
+                ' Ocultar columnas por HeaderText
+                For Each col As DataControlField In grdConfi.Columns
+                    If col.HeaderText = "Rechazada" OrElse
+                   col.HeaderText = "Autoriza pago" OrElse
+                   col.HeaderText = "Autoriza sin pago" Then
+                        col.Visible = False
+                    End If
+                Next
+            End If
+        Catch ex As Exception
+            ' Manejar error silenciosamente
+        End Try
     End Sub
 
     Private Sub MostrarPdfDesdeAzure()

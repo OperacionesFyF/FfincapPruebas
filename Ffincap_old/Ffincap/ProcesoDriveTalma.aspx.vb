@@ -19,8 +19,6 @@ Imports Tesseract
 Imports UglyToad.PdfPig
 Imports UglyToad.PdfPig.Content
 
-
-
 Public Class ProcesoDriveTalma
     Inherits System.Web.UI.Page
     Dim cls As New clsDatos

@@ -113,7 +113,7 @@ Public Class ListadoIncapacidadesEmpresas
                 queryInicio = "SELECT TOP 200 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' "
             End If
             If nit = "2" Then
-                queryInicioBase = "SELECT TOP 200 * FROM " & database & "..RADICACIONES WHERE  IN ('800070965','800226175','830054090','830501720','860007335','860013626','860079456','860501448','860502036','890300383','900164089','900716160','900780571','901040215','901043534','901196014','901489480','901521912','901528731') "
+                queryInicioBase = "SELECT TOP 200 * FROM " & database & "..RADICACIONES WHERE NIT IN ('800070965','800226175','830054090','830501720','860007335','860013626','860079456','860501448','860502036','890300383','900164089','900716160','900780571','901040215','901043534','901196014','901489480','901521912','901528731') "
             ElseIf nit = "1" Then
                 queryInicioBase = "SELECT TOP 200 * FROM " & database & "..RADICACIONES  "
             Else
@@ -140,7 +140,7 @@ Public Class ListadoIncapacidadesEmpresas
                 Me.grdConfi.DataSource = ds
                 Me.grdConfi.DataBind()
             Else
-                ds = cls.CrearDS(queryInicioBase)
+                ds = cls.CrearDS(queryInicioBase & queryFinalBase)
                 If ds.Tables(0).Rows.Count = 0 Then
                     reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de busqueda.")
                 End If

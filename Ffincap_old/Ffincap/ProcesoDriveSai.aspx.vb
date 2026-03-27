@@ -283,14 +283,15 @@ Public Class ProcesoDriveSai
                         Dim nuevoNombre As String = $"{ultimos4}{fechaInicioStr}.pdf"
                         Dim rutaBlob As String = AZURE_RUTA_BASE & fechaCarpeta & "/" &
                                                  registroEncontrado.cedula & "/" & nuevoNombre
-                        rutaBlob = ObtenerRutaBlobDisponible(rutaBlob)
+                        rutaBlob = GenerarRutaUnica(rutaBlob)
+
 
                         pdfStream.Position = 0
                         SubirArchivoAzure(pdfStream, rutaBlob)
                     Else
                         Dim rutaPendiente As String = AZURE_RUTA_BASE & fechaCarpeta &
                                                       "/PENDIENTES/" & nombreArchivo
-                        rutaPendiente = ObtenerRutaBlobDisponible(rutaPendiente)
+                        rutaPendiente = GenerarRutaUnica(rutaPendiente)
                         pdfStream.Position = 0
                         SubirArchivoAzure(pdfStream, rutaPendiente)
                         MostrarAdvertencia($"PDF '{nombreArchivo}': sin coincidencia. Guardado en PENDIENTES.")
@@ -308,11 +309,8 @@ Public Class ProcesoDriveSai
         End Try
     End Sub
 
-    ' ══════════════════════════════════════════════════════════════════════════════
-    '  PASO 1: Leer Excel y construir lista de registros (igual que Fundación)
-    ' ══════════════════════════════════════════════════════════════════════════════
     Private Function LeerRegistrosExcelSai(excelStream As MemoryStream,
-                                           fechaSeleccionada As Date) As List(Of Dictionary(Of String, String))
+                                       fechaSeleccionada As Date) As List(Of Dictionary(Of String, String))
         Dim registros As New List(Of Dictionary(Of String, String))()
         Try
             excelStream.Position = 0
@@ -325,7 +323,7 @@ Public Class ProcesoDriveSai
                 For row As Integer = 4 To rowCount
                     Dim motivo As String = If(worksheet.Cells(row, 16).Text?.Trim(), "")
                     If motivo.Equals("INCAPACIDAD ENTREGA DOCUMENTOS FISICOS",
-                          StringComparison.OrdinalIgnoreCase) Then Continue For
+                      StringComparison.OrdinalIgnoreCase) Then Continue For
 
                     Dim cedula As String = If(worksheet.Cells(row, 2).Text?.Trim(), "")
                     If String.IsNullOrEmpty(cedula) Then Continue For
@@ -341,12 +339,13 @@ Public Class ProcesoDriveSai
 
                     Dim fechaRadicacion As String = fechaInicio.ToString("ddMMyy")
                     Dim ultimos4 As String = If(cedula.Length >= 4,
-                        cedula.Substring(cedula.Length - 4), cedula).TrimStart("0"c)
+                    cedula.Substring(cedula.Length - 4), cedula).TrimStart("0"c)
                     If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
                     Dim noRadicacion As String = $"{ultimos4}{fechaRadicacion}"
 
                     Dim registro As New Dictionary(Of String, String)()
-                    registro("1") = noRadicacion
+                    ' ⚠️ CAMBIAR: usar "NO_RADICACION" en lugar de "1"
+                    registro("NO_RADICACION") = noRadicacion
                     registro("NIT") = nit
                     registro("NUMERO_IDENTIFICACION") = cedula
                     registro("FECRECEMP") = fechaSeleccionada.ToString("yyyy-MM-dd")
@@ -377,10 +376,6 @@ Public Class ProcesoDriveSai
         End Try
         Return registros
     End Function
-
-    ' ══════════════════════════════════════════════════════════════════════════════
-    '  PASO 2: Bulk-insert + validación en una sola pasada (igual que Fundación)
-    ' ══════════════════════════════════════════════════════════════════════════════
     Private Sub InsertarRegistrosSaiBD(registros As List(Of Dictionary(Of String, String)),
                                        fechaSeleccionada As Date)
         If registros.Count = 0 Then Return
@@ -736,13 +731,10 @@ Public Class ProcesoDriveSai
             Dim bytes(CInt(pdfStream.Length) - 1) As Byte
             pdfStream.Read(bytes, 0, bytes.Length)
 
-            Dim tieneTexto As Boolean = False
-
             Using pdf As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(bytes)
                 For Each pagina In pdf.GetPages()
                     Dim texto As String = pagina.Text?.Trim()
                     If Not String.IsNullOrWhiteSpace(texto) Then
-                        tieneTexto = True
                         Dim matches = Regex.Matches(texto, "\d{6,13}")
                         For Each m As Match In matches
                             cedulas.Add(m.Value)
@@ -751,42 +743,50 @@ Public Class ProcesoDriveSai
                 Next
             End Using
 
-            If Not tieneTexto OrElse cedulas.Count = 0 Then
-                Try
-                    Dim tessDataPath As String = Server.MapPath("~/tessdata")
-                    Using pdfStream2 As New MemoryStream(bytes)
-                        Using pdfDoc As PdfiumViewer.PdfDocument = PdfiumViewer.PdfDocument.Load(pdfStream2)
-                            For pageIndex As Integer = 0 To pdfDoc.PageCount - 1
-                                Dim dpi As Integer = 300
-                                Dim size = pdfDoc.PageSizes(pageIndex)
-                                Dim width As Integer = CInt(size.Width * dpi / 72)
-                                Dim height As Integer = CInt(size.Height * dpi / 72)
-                                Using image As System.Drawing.Image = pdfDoc.Render(pageIndex, width, height, dpi, dpi, False)
-                                    Using ms As New MemoryStream()
-                                        image.Save(ms, System.Drawing.Imaging.ImageFormat.Png)
-                                        ms.Position = 0
-                                        Using engine As New Tesseract.TesseractEngine(tessDataPath, "spa", Tesseract.EngineMode.Default)
-                                            engine.SetVariable("tessedit_char_whitelist", "0123456789")
-                                            Using img As Tesseract.Pix = Tesseract.Pix.LoadFromMemory(ms.ToArray())
-                                                Using page As Tesseract.Page = engine.Process(img)
-                                                    Dim textoOcr As String = page.GetText()?.Trim()
-                                                    If Not String.IsNullOrWhiteSpace(textoOcr) Then
-                                                        Dim matchesOcr = Regex.Matches(textoOcr, "\d{6,13}")
-                                                        For Each m As Match In matchesOcr
-                                                            cedulas.Add(m.Value)
-                                                        Next
-                                                    End If
-                                                End Using
+            ' ✅ SALIR TEMPRANO: si ya encontramos cédulas válidas, NO hacer OCR
+            Dim cedurasValidas = cedulas _
+            .Select(Function(c) Regex.Replace(c, "\D", "")) _
+            .Where(Function(c) c.Length >= 6 AndAlso c.Length <= 13) _
+            .Distinct().ToList()
+
+            If cedurasValidas.Count > 0 Then Return cedurasValidas
+
+            ' Solo llega aquí si PdfPig no encontró nada (PDF escaneado)
+            Try
+                Dim tessDataPath As String = Server.MapPath("~/tessdata")
+                Using pdfStream2 As New MemoryStream(bytes)
+                    Using pdfDoc As PdfiumViewer.PdfDocument = PdfiumViewer.PdfDocument.Load(pdfStream2)
+                        For pageIndex As Integer = 0 To pdfDoc.PageCount - 1
+                            ' ✅ Bajar de 300 a 150dpi — suficiente para dígitos, 4x más rápido
+                            Dim dpi As Integer = 150
+                            Dim size = pdfDoc.PageSizes(pageIndex)
+                            Dim width As Integer = CInt(size.Width * dpi / 72)
+                            Dim height As Integer = CInt(size.Height * dpi / 72)
+                            Using image As System.Drawing.Image = pdfDoc.Render(pageIndex, width, height, dpi, dpi, False)
+                                Using ms As New MemoryStream()
+                                    image.Save(ms, System.Drawing.Imaging.ImageFormat.Png)
+                                    ms.Position = 0
+                                    Using engine As New Tesseract.TesseractEngine(tessDataPath, "spa", Tesseract.EngineMode.LstmOnly) ' ✅ LstmOnly es más rápido que Default
+                                        engine.SetVariable("tessedit_char_whitelist", "0123456789")
+                                        Using img As Tesseract.Pix = Tesseract.Pix.LoadFromMemory(ms.ToArray())
+                                            Using page As Tesseract.Page = engine.Process(img)
+                                                Dim textoOcr As String = page.GetText()?.Trim()
+                                                If Not String.IsNullOrWhiteSpace(textoOcr) Then
+                                                    Dim matchesOcr = Regex.Matches(textoOcr, "\d{6,13}")
+                                                    For Each m As Match In matchesOcr
+                                                        cedulas.Add(m.Value)
+                                                    Next
+                                                End If
                                             End Using
                                         End Using
                                     End Using
                                 End Using
-                            Next
-                        End Using
+                            End Using
+                        Next
                     End Using
-                Catch exOcr As Exception
-                End Try
-            End If
+                End Using
+            Catch exOcr As Exception
+            End Try
 
         Catch ex As Exception
             MostrarAdvertencia("Error leyendo PDF: " & nombreArchivo & " → " & ex.Message)
@@ -795,35 +795,27 @@ Public Class ProcesoDriveSai
         Return cedulas _
         .Select(Function(c) Regex.Replace(c, "\D", "")) _
         .Where(Function(c) c.Length >= 6 AndAlso c.Length <= 13) _
-        .Distinct() _
-        .ToList()
+        .Distinct().ToList()
     End Function
 
-    Private Function ObtenerRutaBlobDisponible(rutaBlob As String) As String
-        Try
-            Dim serviceClient As New BlobServiceClient(AZURE_CONNECTION_STRING)
-            Dim containerClient As BlobContainerClient = serviceClient.GetBlobContainerClient(AZURE_CONTAINER)
+    Dim _nombresUsados As New HashSet(Of String)()
 
-            If Not containerClient.GetBlobClient(rutaBlob).Exists().Value Then
-                Return rutaBlob
-            End If
-
-            Dim dir As String = rutaBlob.Substring(0, rutaBlob.LastIndexOf("/"c) + 1)
-            Dim nombre As String = Path.GetFileNameWithoutExtension(rutaBlob)
-            Dim ext As String = Path.GetExtension(rutaBlob)
-            Dim contador As Integer = 1
-            Dim nueva As String
-
-            Do
-                nueva = dir & nombre & "_" & contador & ext
-                contador += 1
-            Loop While containerClient.GetBlobClient(nueva).Exists().Value
-
-            Return nueva
-
-        Catch
+    Private Function GenerarRutaUnica(rutaBlob As String) As String
+        If Not _nombresUsados.Contains(rutaBlob) Then
+            _nombresUsados.Add(rutaBlob)
             Return rutaBlob
-        End Try
+        End If
+        Dim dir As String = rutaBlob.Substring(0, rutaBlob.LastIndexOf("/"c) + 1)
+        Dim nombre As String = Path.GetFileNameWithoutExtension(rutaBlob)
+        Dim ext As String = Path.GetExtension(rutaBlob)
+        Dim contador As Integer = 1
+        Dim nueva As String
+        Do
+            nueva = dir & nombre & "_" & contador & ext
+            contador += 1
+        Loop While _nombresUsados.Contains(nueva)
+        _nombresUsados.Add(nueva)
+        Return nueva
     End Function
 
     Private Function DeterminarTipoTramite(origen As String, contingencia As String,

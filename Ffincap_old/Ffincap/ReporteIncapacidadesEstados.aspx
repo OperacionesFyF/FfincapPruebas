@@ -48,26 +48,13 @@
 
     <!-- Estado -->
     <tr>
-        <td class="primeraColumna">
-            <asp:Label ID="lblEstado" runat="server" Text="Estado:" CssClass="labelFijo" />
-        </td>
-        <td>
-            <asp:DropDownList ID="ddlEstado" runat="server" CssClass="textBoxDatosIngreso">
-                <asp:ListItem Text="-- Seleccione --" Value="" />
-                <asp:ListItem Text="Autorizado pago parcial" Value="10" />
-                <asp:ListItem Text="Autorizado para pago" Value="5" />
-                <asp:ListItem Text="Autorizado sin pago" Value="9" />
-                <asp:ListItem Text="Devuelta" Value="3" />
-                <asp:ListItem Text="Eliminada" Value="6" />
-                <asp:ListItem Text="Pagado" Value="7" />
-                <asp:ListItem Text="Pago parcial" Value="11" />
-                <asp:ListItem Text="Radicada" Value="1" />
-                <asp:ListItem Text="Rechazada" Value="4" />
-                <asp:ListItem Text="Reenviado" Value="8" />
-                <asp:ListItem Text="Tramitada" Value="2" />
-            </asp:DropDownList>
-        </td>
-    </tr>
+     <td width="180px">
+         <asp:Label ID="lblEstado" runat="server" Text="EPS: *" CssClass="SeguFijoLabel" />
+     </td>
+     <td>
+         <asp:DropDownList ID="ddlEstado" runat="server" CssClass="textBoxDatosIngreso" Width="350px" />
+     </td>
+ </tr>
 
     <!-- Botón Buscar -->
     <tr>

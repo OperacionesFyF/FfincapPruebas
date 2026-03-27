@@ -5,6 +5,7 @@ Public Class DetalleIncapacida
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
+    Dim ds As DataSet
     Dim dsDos As DataSet
     Dim mdIncap As New ModelIncapacidad
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
@@ -24,7 +25,6 @@ Public Class DetalleIncapacida
             End If
         End If
     End Sub
-
 #Region "Acciones objetos"
     Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
         Try
@@ -38,7 +38,7 @@ Public Class DetalleIncapacida
         Try
             Dim sql As String = "SELECT TOP 1 * FROM " & database & "..RADICACIONES WHERE NUMRAD = '" & numRadicado & "' AND NIT = '" & nit & "'"
             Dim ds As DataSet = cls.CrearDS(sql)
-
+            Dim NUMRAD As String = ""
             If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = ds.Tables(0).Rows(0)
 
@@ -58,7 +58,7 @@ Public Class DetalleIncapacida
                 txtFecCausacion.Text = If(IsDBNull(row("FECCAU")), "", CDate(row("FECCAU")).ToString("dd/MM/yyyy"))
                 txtValorIncapacidad.Text = row("VALINC").ToString()
                 txtDescripcion.Text = row("OBSERV").ToString()
-                Dim NUMRAD As String = row("NUMRAD").ToString()
+                NUMRAD = row("NUMRAD").ToString()
 
                 Dim diagnostico As String = row("DIAGNOSTICO").ToString()
                 Dim origenEnfermedad As String = row("ORIGEN_ENFERMEDAD").ToString()
@@ -136,7 +136,7 @@ Public Class DetalleIncapacida
                 Else
                     txtDevolucion.Text = "Sin Cansual de devolucion"
                 End If
-
+                cargarListadoCargaPagos(NUMRAD)
             Else
                 errorNumRadicado.Text = "No se encontró información para el radicado."
             End If
@@ -194,6 +194,46 @@ Public Class DetalleIncapacida
     End Sub
     Protected Sub btnSubirPDF_Click(sender As Object, e As EventArgs)
         divUploadControls.Visible = True
+    End Sub
+    Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
+        Me.grdConfi.PageIndex = e.NewPageIndex
+        Dim radicado As String = Session("numRadicado")
+        cargarListadoCargaPagos(radicado)
+    End Sub
+    Private Sub cargarListadoCargaPagos(NUMRAD As String)
+        Try
+            If String.IsNullOrEmpty(NUMRAD) Then
+                lblErrorDos.Text = "Número de radicado vacío en sesión."
+                lblErrorDos.Visible = True
+                Return
+            End If
+
+            sql = "SELECT NUMRAD, IDPAGO, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB, OBSERV, FECPAG, NUMCOMPAG " &
+              "FROM " & database & "..HISPAGOS " &
+              "WHERE NUMRAD = '" & NUMRAD & "' " &
+              "ORDER BY FECPAG DESC"
+
+            ds = cls.CrearDS(sql)
+
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 Then
+                Me.grdConfi.DataSource = ds.Tables(0)
+                Me.grdConfi.DataBind()
+                Me.grdConfi.Visible = True
+
+                If ds.Tables(0).Rows.Count = 0 Then
+                    lblErrorDos.Text = "No hay pagos registrados para este radicado."
+                    lblErrorDos.Visible = True
+                End If
+            Else
+                lblErrorDos.Text = "No se obtuvo resultado de la consulta."
+                lblErrorDos.Visible = True
+            End If
+
+        Catch ex As Exception
+            lblErrorDos.Text = "Error al cargar pagos: " & ex.Message
+            lblErrorDos.Visible = True
+            imgErrorDos.Visible = True
+        End Try
     End Sub
     Protected Sub btnConfirmarSubida_Click(sender As Object, e As EventArgs)
         Try
