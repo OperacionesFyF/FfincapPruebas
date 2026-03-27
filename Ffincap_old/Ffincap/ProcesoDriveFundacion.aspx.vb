@@ -30,7 +30,6 @@ Public Class ProcesoDriveFundacion
     Private Const CONTRASENA_CORREO As String = "mdqy dhzq jufr hscb"
     Private Const FOLDER_CORREO As String = "GESTIONADOS"
     Private _directoriosCreados As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)()
-
     Private pdfDescargado As Integer = 0
     Private pdfSinContra As Integer = 0
     Private pdfConContra As Integer = 0
@@ -407,26 +406,58 @@ Public Class ProcesoDriveFundacion
         Try
             excelStream.Position = 0
 
+            ' DEBUG: Guardar el Excel temporalmente para verificar
+            Dim tempPath = Path.GetTempPath() & "debug_excel_" & DateTime.Now.Ticks & ".xlsx"
+            File.WriteAllBytes(tempPath, excelStream.ToArray())
+            LogInfo($"Excel guardado temporalmente en: {tempPath}")
+
             Using package As New OfficeOpenXml.ExcelPackage(excelStream)
                 Dim worksheet = package.Workbook.Worksheets(0)
-                Dim rowCount As Integer = 0
-                If worksheet.Dimension IsNot Nothing Then
-                    rowCount = worksheet.Dimension.End.Row
+                LogInfo($"Nombre de la hoja: {worksheet.Name}")
+
+                ' Verificar dimensiones
+                If worksheet.Dimension Is Nothing Then
+                    LogError("El Excel no tiene dimensiones definidas - está vacío")
+                    Return registros
+                End If
+
+                Dim rowCount = worksheet.Dimension.End.Row
+                Dim colCount = worksheet.Dimension.End.Column
+                LogInfo($"Excel tiene {rowCount} filas y {colCount} columnas")
+
+                ' DEBUG: Mostrar las primeras 5 filas con todas las columnas
+                For row As Integer = 1 To Math.Min(rowCount, 5)
+                    Dim rowData As New List(Of String)
+                    For col As Integer = 1 To Math.Min(colCount, 15)
+                        rowData.Add($"Col{col}='{GetCell(worksheet, row, col)}'")
+                    Next
+                    LogInfo($"FILA {row}: {String.Join(", ", rowData)}")
+                Next
+
+                ' Buscar dónde están los datos reales
+                Dim startRow As Integer = 0
+                For row As Integer = 1 To Math.Min(rowCount, 20)
+                    Dim testCedula = GetCell(worksheet, row, 13)
+                    If Not String.IsNullOrWhiteSpace(testCedula) AndAlso IsNumeric(testCedula) Then
+                        startRow = row
+                        LogInfo($"Encontrada primera fila con cédula en fila {row}: '{testCedula}'")
+                        Exit For
+                    End If
+                Next
+
+                If startRow = 0 Then
+                    LogError("No se encontró ninguna fila con cédula válida en las primeras 20 filas")
+                    Return registros
                 End If
 
                 Dim ibcDatos As Dictionary(Of String, Integer) = CargarIbcDesdeAzure()
-                LogInfo($"Excel tiene {rowCount} filas totales")
 
-                For row As Integer = 2 To rowCount
+                ' Empezar desde la fila donde se encontró la primera cédula
+                For row As Integer = startRow To rowCount
+                    ' CORREGIDO: Usar columna 8 para número radicado (columna H)
+                    Dim cellNumRadicado As String = GetCell(worksheet, row, 8)
                     Dim cellCedula As String = GetCell(worksheet, row, 13)
-
-                    If String.IsNullOrWhiteSpace(cellCedula) Then
-                        LogInfo($"Fila {row}: Saltada - Sin cédula")
-                        Continue For
-                    End If
-
                     Dim cellEmpresa As String = GetCell(worksheet, row, 15)
-                    Dim cellNumRadicado As String = GetCell(worksheet, row, 9)
                     Dim cellFecRecEmp As String = GetCell(worksheet, row, 12)
                     Dim cellFecIni As String = GetCell(worksheet, row, 21)
                     Dim cellFecFin As String = GetCell(worksheet, row, 22)
@@ -435,14 +466,31 @@ Public Class ProcesoDriveFundacion
                     Dim cellAusencia As String = GetCell(worksheet, row, 23)
                     Dim cellObservaciones As String = GetCell(worksheet, row, 29)
 
-                    personasExcel += 1
-                    LogInfo($"Fila {row}: Procesando - Cédula: {cellCedula}, Radicado: {cellNumRadicado}, Empresa: {cellEmpresa}")
+                    LogInfo($"Fila {row} - Datos crudos: Radicado='{cellNumRadicado}', Cédula='{cellCedula}', Empresa='{cellEmpresa}'")
+
+                    If String.IsNullOrWhiteSpace(cellCedula) Then
+                        LogInfo($"Fila {row}: Saltada - Sin cédula")
+                        Continue For
+                    End If
+
+                    ' Procesar radicado - extraer la parte después del guión bajo si existe
+                    Dim radicadoLimpio As String = ""
+                    If Not String.IsNullOrEmpty(cellNumRadicado) Then
+                        If cellNumRadicado.Contains("_") Then
+                            radicadoLimpio = cellNumRadicado.Split("_"c)(1)
+                        Else
+                            radicadoLimpio = cellNumRadicado
+                        End If
+                        radicadoLimpio = LimpiarNumero(radicadoLimpio)
+                    End If
 
                     Dim cedulaLimpia As String = LimpiarNumero(cellCedula)
-                    Dim numRadicadoLimpio As String = LimpiarNumero(cellNumRadicado)
                     Dim diasLimpio As String = LimpiarNumero(cellDias)
                     Dim nitEmpresa As String = ObtenerNitEmpresa(cellEmpresa)
 
+                    LogInfo($"Fila {row}: Procesando - Cédula: {cedulaLimpia}, Radicado limpio: {radicadoLimpio}, NIT: {nitEmpresa}")
+
+                    ' Resto del código igual...
                     Dim origen As String = "1"
                     Dim contingencia As String = "1"
                     Dim tramite As String = "1"
@@ -452,7 +500,6 @@ Public Class ProcesoDriveFundacion
                         origen = codigos.origen
                         contingencia = codigos.contingencia
                         tramite = codigos.tramite
-                        LogInfo($"Fila {row}: Ausencia '{cellAusencia}' mapeada a Origen:{origen}, Contingencia:{contingencia}, Trámite:{tramite}")
                     End If
 
                     Dim fechaInicio As String = CambiarFechaFormatoFundacion(cellFecIni)
@@ -467,7 +514,7 @@ Public Class ProcesoDriveFundacion
                     End If
 
                     Dim registro As New Dictionary(Of String, String)()
-                    registro("NO_RADICACION") = numRadicadoLimpio
+                    registro("NO_RADICACION") = radicadoLimpio
                     registro("NIT") = nitEmpresa
                     registro("NUMERO_IDENTIFICACION") = cedulaLimpia
                     registro("FECRECEMP") = fechaRecEmp
@@ -491,7 +538,7 @@ Public Class ProcesoDriveFundacion
                     registro("USUARIO_CARGA") = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "SISTEMA")
 
                     registros.Add(registro)
-                    LogInfo($"Fila {row}: Registro creado - NIT: {nitEmpresa}, Radicado: {numRadicadoLimpio}")
+                    LogInfo($"Fila {row}: Registro CREADO exitosamente - Radicado: {radicadoLimpio}")
                 Next
             End Using
 
@@ -504,6 +551,7 @@ Public Class ProcesoDriveFundacion
 
         Return registros
     End Function
+
     Private Sub ProcesarZipFundacion(zipStream As MemoryStream, asuntoCorreo As String,
     registrosExcel As List(Of Dictionary(Of String, String)),
     idxCedula As Dictionary(Of String, Dictionary(Of String, String)),
@@ -2721,20 +2769,29 @@ Public Class ProcesoDriveFundacion
     Private Function GetCell(ws As OfficeOpenXml.ExcelWorksheet, row As Integer, col As Integer) As String
         Try
             Dim cell = ws.Cells(row, col)
-            If cell Is Nothing OrElse cell.Value Is Nothing Then Return ""
-
-            If TypeOf cell.Value Is Double OrElse TypeOf cell.Value Is Date Then
-                Dim fechaCell As DateTime
-                If TypeOf cell.Value Is Double Then
-                    fechaCell = DateTime.FromOADate(CDbl(cell.Value))
-                Else
-                    fechaCell = CDate(cell.Value)
-                End If
-                Return fechaCell.ToString("dd/MM/yyyy")
+            If cell Is Nothing OrElse cell.Value Is Nothing Then
+                Return ""
             End If
 
-            Return cell.Text.Trim()
-        Catch
+            ' Manejar diferentes tipos de datos
+            If TypeOf cell.Value Is DateTime Then
+                Return DirectCast(cell.Value, DateTime).ToString("dd/MM/yyyy")
+            ElseIf TypeOf cell.Value Is Double Then
+                Dim dbl = CDbl(cell.Value)
+                ' Si es fecha (número OLE)
+                If dbl > 40000 AndAlso dbl < 50000 Then
+                    Return DateTime.FromOADate(dbl).ToString("dd/MM/yyyy")
+                End If
+                Return dbl.ToString()
+            ElseIf TypeOf cell.Value Is Decimal Then
+                Return CDec(cell.Value).ToString()
+            ElseIf TypeOf cell.Value Is Integer Then
+                Return CInt(cell.Value).ToString()
+            Else
+                Return cell.Text.Trim()
+            End If
+        Catch ex As Exception
+            LogInfo($"Error GetCell(row={row}, col={col}): {ex.Message}")
             Return ""
         End Try
     End Function

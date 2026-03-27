@@ -8,8 +8,7 @@ Imports Azure.Storage.Files.Shares.Models
 Imports iText.Kernel.Pdf
 Imports MimeKit
 Imports OfficeOpenXml.FormulaParsing.Excel.Functions
-Imports System.Threading.Tasks
-Imports System.Collections.Concurrent
+
 Public Class ProcesoDriveSai
     Inherits System.Web.UI.Page
     Dim cls As New clsDatos
@@ -32,15 +31,6 @@ Public Class ProcesoDriveSai
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not IsPostBack Then
             OcultarMensajes()
-
-            If Request.QueryString("procesando") = "true" Then
-                Dim fechaStr As String = Request.QueryString("fecha")
-                If Not String.IsNullOrEmpty(fechaStr) Then
-                    Dim fecha As Date = Date.Parse(fechaStr)
-                    Task.Run(Sub() ProcesarSaiBackground(fecha))
-                    MostrarAdvertencia("Procesando en segundo plano. Recargue la página en unos momentos.")
-                End If
-            End If
         End If
     End Sub
     Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
@@ -59,27 +49,19 @@ Public Class ProcesoDriveSai
 
             Dim Nit As String = "892400643"
             Dim fechaFormateada As String = fechaIniSelec.ToString("yyyy-MM-dd")
-
-            ' ✅ OPTIMIZACIÓN 1: Usar parámetros (evita SQL injection y mejora caché)
             Dim sql As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
-                        "WHERE FECHA_RECEPCION = @fecha AND NIT = @nit"
+                            "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
+                            "AND NIT='" & Nit & "'"
 
-            Using conn As New SqlConnection(databaseO)
-                Using cmd As New SqlCommand(sql, conn)
-                    cmd.Parameters.AddWithValue("@fecha", fechaFormateada)
-                    cmd.Parameters.AddWithValue("@nit", Nit)
-                    conn.Open()
-                    Dim existeRegistro As Boolean = Convert.ToInt32(cmd.ExecuteScalar()) > 0
+            ds = cls.CrearDS(sql)
+            Dim existeRegistro As Boolean = (ds.Tables(0).Rows.Count > 0 AndAlso CInt(ds.Tables(0).Rows(0)(0)) > 0)
 
-                    If existeRegistro Then
-                        CargarGridFormularios(fechaIniSelec, fechaFinSelec, Nit)
-                        MostrarBotones()
-                    Else
-                        Response.Redirect($"ProcesoDriveSai.aspx?procesando=true&fecha={fechaIniSelec:yyyy-MM-dd}", False)
-                        Return
-                    End If
-                End Using
-            End Using
+            If existeRegistro Then
+                CargarGridFormularios(fechaIniSelec, fechaFinSelec, Nit)
+                MostrarBotones()
+            Else
+                procesoSai()
+            End If
         Catch ex As Exception
             MostrarAdvertencia("Error al consultar: " & ex.Message)
         End Try
@@ -179,108 +161,10 @@ Public Class ProcesoDriveSai
             MostrarError("Error en el proceso SAI: " & ex.Message)
         End Try
     End Sub
-    Private Sub ProcesarSaiBackground(fechaSeleccionada As Date)
-        Try
-            Task.Run(Sub()
-                         Try
-                             OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("Ffincap")
-                             ProcesarCorreoSai(fechaSeleccionada)
-                         Catch ex As Exception
-                             RegistrarLog($"Error background: {ex.Message}", "ERROR", "SYSTEM", "ProcesarSaiBackground", "")
-                         End Try
-                     End Sub).Wait(TimeSpan.FromSeconds(30))
 
-        Catch ex As AggregateException
-            RegistrarLog($"Timeout en procesamiento: {ex.Message}", "ERROR", "SYSTEM", "ProcesarSaiBackground", "")
-        End Try
-    End Sub
-
-    Private Sub ProcesarCorreoSai(fechaSeleccionada As Date)
-        Try
-            Dim host As String = "imap.gmail.com"
-            Dim usuario As String = "operaciones.incap@gmail.com"
-            Dim contrasena As String = "mdqy dhzq jufr hscb"
-
-            Using client As New MailKit.Net.Imap.ImapClient()
-                ' ✅ OPTIMIZACIÓN 5: Timeout de conexión
-                client.Connect(host, 993, True)
-                client.Authenticate(usuario, contrasena)
-
-                Dim fechaFormateada As String = fechaSeleccionada.ToString("dd-MM-yyyy")
-                Dim folder = client.GetFolder("INBOX/SAI/1_Recepcion incapacidades")
-                folder.Open(MailKit.FolderAccess.ReadOnly)
-
-                Dim query = MailKit.Search.SearchQuery.SubjectContains($"Ausentismo SAI ""{fechaFormateada}""")
-                Dim mensajes = folder.Search(query)
-
-                If mensajes.Count = 0 Then
-                    RegistrarLog($"No se encontraron correos para {fechaFormateada}", "INFO", "SYSTEM", "ProcesarCorreoSai", "")
-                    Return
-                End If
-
-                ' ✅ OPTIMIZACIÓN 6: Procesar solo el primer ZIP y Excel (más rápido)
-                Dim excelStream As MemoryStream = Nothing
-                Dim zipStream As MemoryStream = Nothing
-
-                For Each uid In mensajes
-                    Dim mimeMessage = folder.GetMessage(uid)
-                    For Each adjunto In mimeMessage.Attachments
-                        Dim mimePart = TryCast(adjunto, MimeKit.MimePart)
-                        If mimePart Is Nothing Then Continue For
-                        Dim nombreArchivo As String = mimePart.FileName
-                        Dim ms As New MemoryStream()
-                        mimePart.Content.DecodeTo(ms)
-                        ms.Position = 0
-
-                        If nombreArchivo.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) AndAlso zipStream Is Nothing Then
-                            zipStream = ms
-                        ElseIf (nombreArchivo.EndsWith(".xlsx") OrElse nombreArchivo.EndsWith(".xlsm")) AndAlso excelStream Is Nothing Then
-                            excelStream = ms
-                        End If
-
-                        If zipStream IsNot Nothing AndAlso excelStream IsNot Nothing Then Exit For
-                    Next
-                    If zipStream IsNot Nothing AndAlso excelStream IsNot Nothing Then Exit For
-                Next
-
-                client.Disconnect(True)
-
-                If excelStream Is Nothing Then
-                    RegistrarLog("No se encontró archivo Excel", "ERROR", "SYSTEM", "ProcesarCorreoSai", "")
-                    Return
-                End If
-                If zipStream Is Nothing Then
-                    RegistrarLog("No se encontró archivo ZIP", "ERROR", "SYSTEM", "ProcesarCorreoSai", "")
-                    Return
-                End If
-
-                ' ✅ OPTIMIZACIÓN 7: Procesar ZIP en memoria sin extraer todos los archivos
-                Dim archivosEnMemoria As New Dictionary(Of String, MemoryStream)()
-                Using zip As New ZipArchive(zipStream, ZipArchiveMode.Read)
-                    For Each entry In zip.Entries
-                        If String.IsNullOrEmpty(entry.Name) OrElse Not entry.Name.ToLower().EndsWith(".pdf") Then Continue For
-                        Dim msEntry As New MemoryStream()
-                        Using entryStream = entry.Open()
-                            entryStream.CopyTo(msEntry)
-                        End Using
-                        msEntry.Position = 0
-                        archivosEnMemoria(entry.FullName) = msEntry
-
-                        ' ✅ Limitar a primeros 50 PDFs para velocidad
-                        If archivosEnMemoria.Count >= 50 Then Exit For
-                    Next
-                End Using
-
-                excelStream.Position = 0
-                MoverArchivosPdfSaiAzure(archivosEnMemoria, excelStream, fechaSeleccionada)
-
-                RegistrarLog($"Proceso SAI completado: {archivosEnMemoria.Count} PDFs procesados", "INFO", "SYSTEM", "ProcesarCorreoSai", "")
-
-            End Using
-        Catch ex As Exception
-            RegistrarLog($"Error en proceso SAI: {ex.Message}", "ERROR", "SYSTEM", "ProcesarCorreoSai", "")
-        End Try
-    End Sub
+    ' ══════════════════════════════════════════════════════════════════════════════
+    '  AZURE UPLOAD — con caché de directorios para evitar CreateIfNotExists repetido
+    ' ══════════════════════════════════════════════════════════════════════════════
     Private Sub SubirArchivoAzure(contenido As Stream, rutaBlob As String)
         Try
             Dim shareClient As New ShareClient(AZURE_CONNECTION_STRING, "soportes")
@@ -399,15 +283,14 @@ Public Class ProcesoDriveSai
                         Dim nuevoNombre As String = $"{ultimos4}{fechaInicioStr}.pdf"
                         Dim rutaBlob As String = AZURE_RUTA_BASE & fechaCarpeta & "/" &
                                                  registroEncontrado.cedula & "/" & nuevoNombre
-                        rutaBlob = GenerarRutaUnica(rutaBlob)
-
+                        rutaBlob = ObtenerRutaBlobDisponible(rutaBlob)
 
                         pdfStream.Position = 0
                         SubirArchivoAzure(pdfStream, rutaBlob)
                     Else
                         Dim rutaPendiente As String = AZURE_RUTA_BASE & fechaCarpeta &
                                                       "/PENDIENTES/" & nombreArchivo
-                        rutaPendiente = GenerarRutaUnica(rutaPendiente)
+                        rutaPendiente = ObtenerRutaBlobDisponible(rutaPendiente)
                         pdfStream.Position = 0
                         SubirArchivoAzure(pdfStream, rutaPendiente)
                         MostrarAdvertencia($"PDF '{nombreArchivo}': sin coincidencia. Guardado en PENDIENTES.")
@@ -425,8 +308,11 @@ Public Class ProcesoDriveSai
         End Try
     End Sub
 
+    ' ══════════════════════════════════════════════════════════════════════════════
+    '  PASO 1: Leer Excel y construir lista de registros (igual que Fundación)
+    ' ══════════════════════════════════════════════════════════════════════════════
     Private Function LeerRegistrosExcelSai(excelStream As MemoryStream,
-                                       fechaSeleccionada As Date) As List(Of Dictionary(Of String, String))
+                                           fechaSeleccionada As Date) As List(Of Dictionary(Of String, String))
         Dim registros As New List(Of Dictionary(Of String, String))()
         Try
             excelStream.Position = 0
@@ -439,7 +325,7 @@ Public Class ProcesoDriveSai
                 For row As Integer = 4 To rowCount
                     Dim motivo As String = If(worksheet.Cells(row, 16).Text?.Trim(), "")
                     If motivo.Equals("INCAPACIDAD ENTREGA DOCUMENTOS FISICOS",
-                      StringComparison.OrdinalIgnoreCase) Then Continue For
+                          StringComparison.OrdinalIgnoreCase) Then Continue For
 
                     Dim cedula As String = If(worksheet.Cells(row, 2).Text?.Trim(), "")
                     If String.IsNullOrEmpty(cedula) Then Continue For
@@ -455,13 +341,12 @@ Public Class ProcesoDriveSai
 
                     Dim fechaRadicacion As String = fechaInicio.ToString("ddMMyy")
                     Dim ultimos4 As String = If(cedula.Length >= 4,
-                    cedula.Substring(cedula.Length - 4), cedula).TrimStart("0"c)
+                        cedula.Substring(cedula.Length - 4), cedula).TrimStart("0"c)
                     If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
                     Dim noRadicacion As String = $"{ultimos4}{fechaRadicacion}"
 
                     Dim registro As New Dictionary(Of String, String)()
-                    ' ⚠️ CAMBIAR: usar "NO_RADICACION" en lugar de "1"
-                    registro("NO_RADICACION") = noRadicacion
+                    registro("1") = noRadicacion
                     registro("NIT") = nit
                     registro("NUMERO_IDENTIFICACION") = cedula
                     registro("FECRECEMP") = fechaSeleccionada.ToString("yyyy-MM-dd")
@@ -492,6 +377,10 @@ Public Class ProcesoDriveSai
         End Try
         Return registros
     End Function
+
+    ' ══════════════════════════════════════════════════════════════════════════════
+    '  PASO 2: Bulk-insert + validación en una sola pasada (igual que Fundación)
+    ' ══════════════════════════════════════════════════════════════════════════════
     Private Sub InsertarRegistrosSaiBD(registros As List(Of Dictionary(Of String, String)),
                                        fechaSeleccionada As Date)
         If registros.Count = 0 Then Return
@@ -847,92 +736,94 @@ Public Class ProcesoDriveSai
             Dim bytes(CInt(pdfStream.Length) - 1) As Byte
             pdfStream.Read(bytes, 0, bytes.Length)
 
-            ' ✅ OPTIMIZACIÓN 8: Solo extraer primeras 3 páginas
-            Dim pageCount As Integer = 0
+            Dim tieneTexto As Boolean = False
+
             Using pdf As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(bytes)
-                For Each pagina In pdf.GetPages().Take(3)
+                For Each pagina In pdf.GetPages()
                     Dim texto As String = pagina.Text?.Trim()
                     If Not String.IsNullOrWhiteSpace(texto) Then
+                        tieneTexto = True
                         Dim matches = Regex.Matches(texto, "\d{6,13}")
                         For Each m As Match In matches
                             cedulas.Add(m.Value)
                         Next
                     End If
-                    pageCount += 1
-                    If pageCount >= 3 Then Exit For
                 Next
             End Using
 
-            Dim cedurasValidas = cedulas _
-            .Select(Function(c) Regex.Replace(c, "\D", "")) _
-            .Where(Function(c) c.Length >= 6 AndAlso c.Length <= 13) _
-            .Distinct().ToList()
-
-            If cedurasValidas.Count > 0 Then Return cedurasValidas
-
-            ' ✅ OPTIMIZACIÓN 9: OCR solo si es necesario y solo primera página
-            Try
-                Dim tessDataPath As String = Server.MapPath("~/tessdata")
-                Using pdfStream2 As New MemoryStream(bytes)
-                    Using pdfDoc As PdfiumViewer.PdfDocument = PdfiumViewer.PdfDocument.Load(pdfStream2)
-                        ' Solo primera página para OCR
-                        Dim dpi As Integer = 150
-                        Dim size = pdfDoc.PageSizes(0)
-                        Dim width As Integer = CInt(size.Width * dpi / 72)
-                        Dim height As Integer = CInt(size.Height * dpi / 72)
-                        Using image As System.Drawing.Image = pdfDoc.Render(0, width, height, dpi, dpi, False)
-                            Using ms As New MemoryStream()
-                                image.Save(ms, System.Drawing.Imaging.ImageFormat.Png)
-                                ms.Position = 0
-                                Using engine As New Tesseract.TesseractEngine(tessDataPath, "spa", Tesseract.EngineMode.LstmOnly)
-                                    engine.SetVariable("tessedit_char_whitelist", "0123456789")
-                                    Using img As Tesseract.Pix = Tesseract.Pix.LoadFromMemory(ms.ToArray())
-                                        Using page As Tesseract.Page = engine.Process(img)
-                                            Dim textoOcr As String = page.GetText()?.Trim()
-                                            If Not String.IsNullOrWhiteSpace(textoOcr) Then
-                                                Dim matchesOcr = Regex.Matches(textoOcr, "\d{6,13}")
-                                                For Each m As Match In matchesOcr
-                                                    cedulas.Add(m.Value)
-                                                Next
-                                            End If
+            If Not tieneTexto OrElse cedulas.Count = 0 Then
+                Try
+                    Dim tessDataPath As String = Server.MapPath("~/tessdata")
+                    Using pdfStream2 As New MemoryStream(bytes)
+                        Using pdfDoc As PdfiumViewer.PdfDocument = PdfiumViewer.PdfDocument.Load(pdfStream2)
+                            For pageIndex As Integer = 0 To pdfDoc.PageCount - 1
+                                Dim dpi As Integer = 300
+                                Dim size = pdfDoc.PageSizes(pageIndex)
+                                Dim width As Integer = CInt(size.Width * dpi / 72)
+                                Dim height As Integer = CInt(size.Height * dpi / 72)
+                                Using image As System.Drawing.Image = pdfDoc.Render(pageIndex, width, height, dpi, dpi, False)
+                                    Using ms As New MemoryStream()
+                                        image.Save(ms, System.Drawing.Imaging.ImageFormat.Png)
+                                        ms.Position = 0
+                                        Using engine As New Tesseract.TesseractEngine(tessDataPath, "spa", Tesseract.EngineMode.Default)
+                                            engine.SetVariable("tessedit_char_whitelist", "0123456789")
+                                            Using img As Tesseract.Pix = Tesseract.Pix.LoadFromMemory(ms.ToArray())
+                                                Using page As Tesseract.Page = engine.Process(img)
+                                                    Dim textoOcr As String = page.GetText()?.Trim()
+                                                    If Not String.IsNullOrWhiteSpace(textoOcr) Then
+                                                        Dim matchesOcr = Regex.Matches(textoOcr, "\d{6,13}")
+                                                        For Each m As Match In matchesOcr
+                                                            cedulas.Add(m.Value)
+                                                        Next
+                                                    End If
+                                                End Using
+                                            End Using
                                         End Using
                                     End Using
                                 End Using
-                            End Using
+                            Next
                         End Using
                     End Using
-                End Using
-            Catch exOcr As Exception
-            End Try
+                Catch exOcr As Exception
+                End Try
+            End If
 
         Catch ex As Exception
-            RegistrarLog($"Error leyendo PDF: {ex.Message}", "WARNING", "SYSTEM", "ExtraerCedulas", nombreArchivo)
+            MostrarAdvertencia("Error leyendo PDF: " & nombreArchivo & " → " & ex.Message)
         End Try
 
         Return cedulas _
         .Select(Function(c) Regex.Replace(c, "\D", "")) _
         .Where(Function(c) c.Length >= 6 AndAlso c.Length <= 13) _
-        .Distinct().ToList()
+        .Distinct() _
+        .ToList()
     End Function
 
-    Dim _nombresUsados As New HashSet(Of String)()
+    Private Function ObtenerRutaBlobDisponible(rutaBlob As String) As String
+        Try
+            Dim serviceClient As New BlobServiceClient(AZURE_CONNECTION_STRING)
+            Dim containerClient As BlobContainerClient = serviceClient.GetBlobContainerClient(AZURE_CONTAINER)
 
-    Private Function GenerarRutaUnica(rutaBlob As String) As String
-        If Not _nombresUsados.Contains(rutaBlob) Then
-            _nombresUsados.Add(rutaBlob)
+            If Not containerClient.GetBlobClient(rutaBlob).Exists().Value Then
+                Return rutaBlob
+            End If
+
+            Dim dir As String = rutaBlob.Substring(0, rutaBlob.LastIndexOf("/"c) + 1)
+            Dim nombre As String = Path.GetFileNameWithoutExtension(rutaBlob)
+            Dim ext As String = Path.GetExtension(rutaBlob)
+            Dim contador As Integer = 1
+            Dim nueva As String
+
+            Do
+                nueva = dir & nombre & "_" & contador & ext
+                contador += 1
+            Loop While containerClient.GetBlobClient(nueva).Exists().Value
+
+            Return nueva
+
+        Catch
             Return rutaBlob
-        End If
-        Dim dir As String = rutaBlob.Substring(0, rutaBlob.LastIndexOf("/"c) + 1)
-        Dim nombre As String = Path.GetFileNameWithoutExtension(rutaBlob)
-        Dim ext As String = Path.GetExtension(rutaBlob)
-        Dim contador As Integer = 1
-        Dim nueva As String
-        Do
-            nueva = dir & nombre & "_" & contador & ext
-            contador += 1
-        Loop While _nombresUsados.Contains(nueva)
-        _nombresUsados.Add(nueva)
-        Return nueva
+        End Try
     End Function
 
     Private Function DeterminarTipoTramite(origen As String, contingencia As String,
