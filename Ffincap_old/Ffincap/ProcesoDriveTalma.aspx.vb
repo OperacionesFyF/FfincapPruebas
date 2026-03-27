@@ -625,11 +625,11 @@ WHERE ID = @id"
 
                                         ' Actualizar fileClient para apuntar al nuevo nombre
                                         fileClient = nuevoFileClient
-                                        System.Diagnostics.Debug.WriteLine($"      ✅ PDF renombrado a: {nuevoNombrePDF}")
+                                        System.Diagnostics.Debug.WriteLine($" PDF renombrado a: {nuevoNombrePDF}")
 
                                     Catch ex As Exception
                                         errores.Add($"Error renombrando PDF {pdfItem.Name}: {ex.Message}")
-                                        System.Diagnostics.Debug.WriteLine($"      ❌ Error renombrando: {ex.Message}")
+                                        System.Diagnostics.Debug.WriteLine($"Error renombrando: {ex.Message}")
                                         ' Continuar con el nombre original si falla el renombrado
                                     End Try
                                 End If
@@ -4501,16 +4501,12 @@ VALUES
                     Catch
                     End Try
 
-                    ' *** DETECCIÓN DE LOGIN EXITOSO ***
-                    ' Si estamos en la carpeta correcta o tenemos contenido y no es página de login
                     If (estaEnCarpetaCorrecta OrElse (tituloCorrecto AndAlso tieneContenido AndAlso Not esPaginaLogin)) Then
                         System.Diagnostics.Debug.WriteLine("✅ LOGIN EXITOSO DETECTADO")
                         System.Diagnostics.Debug.WriteLine("   URL: " & _driver.Url)
                         System.Diagnostics.Debug.WriteLine("   Título: " & _driver.Title)
                         Return True
                     End If
-
-                    ' Mostrar cambios de URL para debug
                     If urlActual <> urlAnterior Then
                         System.Diagnostics.Debug.WriteLine("URL actual: " & _driver.Url)
                         System.Diagnostics.Debug.WriteLine("Título actual: " & _driver.Title)
@@ -4520,7 +4516,6 @@ VALUES
                     Thread.Sleep(1000)
 
                 Catch ex As Exception
-                    ' Ignorar errores mientras se espera
                     System.Diagnostics.Debug.WriteLine("Esperando... " & ex.Message)
                     Thread.Sleep(1000)
                 End Try
@@ -4534,13 +4529,6 @@ VALUES
             Return False
         End Try
     End Function
-
-
-
-
-
-
-
     Private Function ObtenerDriveId() As String
         Try
 
@@ -4582,10 +4570,8 @@ VALUES
                 _errores.Add("Sesión no autenticada al llamar API.")
                 Return String.Empty
             End If
-
             Dim json As JObject = JObject.Parse(resultado)
             Dim drives As JArray = TryCast(json("value"), JArray)
-
             If drives IsNot Nothing Then
                 For Each drive As JToken In drives
                     If drive("driveType")?.ToString() = "personal" Then
@@ -4596,19 +4582,12 @@ VALUES
                     Return drives(0)("id").ToString()
                 End If
             End If
-
         Catch ex As Exception
             _errores.Add("Error al obtener DriveId: " & ex.Message)
         End Try
 
         Return String.Empty
     End Function
-
-
-
-
-
-
     Private Sub reportarError(ByVal pi_sError As String)
         Try
             Me.lblError.Text = pi_sError

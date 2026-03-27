@@ -1,6 +1,7 @@
 ﻿Imports System.Data.SqlClient
 Imports System.IO
 Imports System.IO.Compression
+Imports System.Threading.Tasks
 Imports Azure
 Imports Azure.Storage.Blobs
 Imports Azure.Storage.Files.Shares
@@ -162,14 +163,11 @@ Public Class ProcesoDriveSai
         End Try
     End Sub
 
-    ' ══════════════════════════════════════════════════════════════════════════════
-    '  AZURE UPLOAD — con caché de directorios para evitar CreateIfNotExists repetido
-    ' ══════════════════════════════════════════════════════════════════════════════
-    Private Sub SubirArchivoAzure(contenido As Stream, rutaBlob As String)
-        Try
-            Dim shareClient As New ShareClient(AZURE_CONNECTION_STRING, "soportes")
-            shareClient.CreateIfNotExists()
 
+    Private Sub SubirArchivoAzureFast(shareClient As ShareClient,
+                                   contenido As Byte(),
+                                   rutaBlob As String)
+        Try
             Dim partes = rutaBlob.Split("/"c)
             Dim dirActual = shareClient.GetRootDirectoryClient()
 
@@ -177,29 +175,25 @@ Public Class ProcesoDriveSai
                 dirActual = dirActual.GetSubdirectoryClient(partes(i))
                 Dim rutaActual = String.Join("/", partes.Take(i + 1))
                 If _directoriosCreados.TryAdd(rutaActual, True) Then
-                    dirActual.CreateIfNotExists()
+                    dirActual.CreateIfNotExists()   ' solo 1 vez por directorio
                 End If
             Next
 
-            contenido.Position = 0
-            Dim datos(CInt(contenido.Length) - 1) As Byte
-            contenido.Read(datos, 0, datos.Length)
-
             Dim fileClient = dirActual.GetFileClient(partes(partes.Length - 1))
-            fileClient.Create(datos.Length)
-            Using ms As New MemoryStream(datos)
-                Dim httpRange As New HttpRange(0, datos.Length)
-                fileClient.UploadRange(httpRange, ms)
+            fileClient.Create(contenido.Length)
+            Using ms As New MemoryStream(contenido)
+                fileClient.UploadRange(New HttpRange(0, contenido.Length), ms)
             End Using
-
         Catch ex As Exception
-            MostrarAdvertencia("Error subiendo a Azure FileShare '" & rutaBlob & "': " & ex.Message)
+            RegistrarLog($"Error subiendo '{rutaBlob}': {ex.Message}",
+                     "ERROR", Session("usuario"), "SubirAzure", rutaBlob)
         End Try
     End Sub
 
+
     Private Sub MoverArchivosPdfSaiAzure(archivosEnMemoria As Dictionary(Of String, MemoryStream),
-                                          excelStream As MemoryStream,
-                                          fechaSeleccionada As Date)
+                                      excelStream As MemoryStream,
+                                      fechaSeleccionada As Date)
         Try
             excelStream.Position = 0
             Using workbook As New OfficeOpenXml.ExcelPackage(excelStream)
@@ -207,100 +201,126 @@ Public Class ProcesoDriveSai
                 Dim rowCount As Integer = worksheet.Dimension.End.Row
                 Dim fechaCarpeta As String = fechaSeleccionada.ToString("yyyyMMdd")
 
-                Dim registrosExcel As New List(Of (fila As Integer, cedula As String, nombre As String, apellidos As String))
-
+                ' Leer registros Excel una sola vez
+                Dim registrosExcel As New List(Of (fila As Integer, cedula As String,
+                                               nombre As String, apellidos As String))
                 For row As Integer = 4 To rowCount
                     Dim motivo As String = If(worksheet.Cells(row, 16).Text?.Trim(), "")
                     If motivo.Equals("INCAPACIDAD ENTREGA DOCUMENTOS FISICOS",
-                                StringComparison.OrdinalIgnoreCase) Then Continue For
-
+                            StringComparison.OrdinalIgnoreCase) Then Continue For
                     Dim cedula As String = Regex.Replace(
-    If(worksheet.Cells(row, 2).Text?.Trim(), ""), "\D", "")
+                    If(worksheet.Cells(row, 2).Text?.Trim(), ""), "\D", "")
                     Dim nombre As String = If(worksheet.Cells(row, 3).Text?.Trim(), "").ToUpper()
                     Dim apellidos As String = If(worksheet.Cells(row, 4).Text?.Trim(), "").ToUpper()
-
                     If Not String.IsNullOrEmpty(cedula) Then
                         registrosExcel.Add((row, cedula, nombre, apellidos))
                     End If
                 Next
 
-                Dim archivosPdf = archivosEnMemoria.Where(
-                    Function(kv) kv.Key.ToLower().EndsWith(".pdf")).ToList()
+                Dim archivosPdf = archivosEnMemoria _
+                .Where(Function(kv) kv.Key.ToLower().EndsWith(".pdf")) _
+                .ToList()
 
                 If archivosPdf.Count = 0 Then
                     MostrarAdvertencia("No se encontraron PDFs dentro del ZIP.")
                     Return
                 End If
 
-                For Each kvPdf In archivosPdf
-                    Dim nombreArchivo As String = Path.GetFileName(kvPdf.Key)
-                    Dim pdfStream As MemoryStream = kvPdf.Value
+                ' ── Preparar cliente Azure UNA SOLA VEZ para todos los PDFs ──
+                Dim shareClient As New ShareClient(AZURE_CONNECTION_STRING, "soportes")
+                shareClient.CreateIfNotExists()
 
-                    Dim registroEncontrado As (fila As Integer, cedula As String, nombre As String, apellidos As String) = Nothing
-                    Dim metodoUsado As String = ""
-
-                    pdfStream.Position = 0
-                    Dim cedulasEncontradas = ExtraerCedulasDesdePdfStreamSai(pdfStream, nombreArchivo)
-
-                    If cedulasEncontradas.Count > 0 Then
-                        Dim candidatos As New List(Of (fila As Integer, cedula As String, nombre As String, apellidos As String))
-                        For Each reg In registrosExcel
-                            If cedulasEncontradas.Any(Function(c) CedulaCoincideSai(reg.cedula, c)) Then
-                                candidatos.Add(reg)
-                            End If
-                        Next
-
-                        If candidatos.Count = 1 Then
-                            registroEncontrado = candidatos(0)
-                            metodoUsado = "CEDULA_PDF"
-                        ElseIf candidatos.Count > 1 Then
-                            registroEncontrado = DesambiguarPorNombrePdf(nombreArchivo, candidatos)
-                            metodoUsado = "CEDULA_PDF+NOMBRE"
-                        End If
-                    End If
-
-                    If registroEncontrado.cedula Is Nothing Then
-                        registroEncontrado = BuscarRegistroPorNombrePdf(nombreArchivo, registrosExcel)
-                        If registroEncontrado.cedula IsNot Nothing Then
-                            metodoUsado = "NOMBRE_PDF"
-                        End If
-                    End If
-
-                    If registroEncontrado.cedula IsNot Nothing Then
-                        Dim row As Integer = registroEncontrado.fila
-                        Dim fechaInicioStr As String = ""
-                        Try
-                            fechaInicioStr = DateTime.Parse(worksheet.Cells(row, 8).Text).ToString("ddMMyy")
-                        Catch
-                            fechaInicioStr = fechaSeleccionada.ToString("ddMMyy")
-                        End Try
-
-                        Dim ultimos4 As String = If(registroEncontrado.cedula.Length >= 4,
-                            registroEncontrado.cedula.Substring(registroEncontrado.cedula.Length - 4),
-                            registroEncontrado.cedula).TrimStart("0"c)
-                        If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
-
-                        Dim nuevoNombre As String = $"{ultimos4}{fechaInicioStr}.pdf"
-                        Dim rutaBlob As String = AZURE_RUTA_BASE & fechaCarpeta & "/" &
-                                                 registroEncontrado.cedula & "/" & nuevoNombre
-                        rutaBlob = ObtenerRutaBlobDisponible(rutaBlob)
-
-                        pdfStream.Position = 0
-                        SubirArchivoAzure(pdfStream, rutaBlob)
-                    Else
-                        Dim rutaPendiente As String = AZURE_RUTA_BASE & fechaCarpeta &
-                                                      "/PENDIENTES/" & nombreArchivo
-                        rutaPendiente = ObtenerRutaBlobDisponible(rutaPendiente)
-                        pdfStream.Position = 0
-                        SubirArchivoAzure(pdfStream, rutaPendiente)
-                        MostrarAdvertencia($"PDF '{nombreArchivo}': sin coincidencia. Guardado en PENDIENTES.")
-                    End If
+                ' ── Leer datos de Excel que se necesitan por fila (thread-safe pre-fetch) ──
+                Dim fechasInicio As New System.Collections.Concurrent.ConcurrentDictionary(Of Integer, String)()
+                For row As Integer = 4 To rowCount
+                    Try
+                        Dim fi As String = DateTime.Parse(worksheet.Cells(row, 8).Text).ToString("ddMMyy")
+                        fechasInicio(row) = fi
+                    Catch
+                        fechasInicio(row) = fechaSeleccionada.ToString("ddMMyy")
+                    End Try
                 Next
 
-                ' ── Insertar en BD con el método optimizado ──
+                ' ── Subida PARALELA — hasta 6 PDFs simultáneos ──
+                Dim advertencias As New System.Collections.Concurrent.ConcurrentBag(Of String)()
+                Dim lockObj As New Object()
+
+                Parallel.ForEach(archivosPdf,
+                New ParallelOptions() With {.MaxDegreeOfParallelism = 6},
+                Sub(kvPdf)
+                    Try
+                        Dim nombreArchivo As String = Path.GetFileName(kvPdf.Key)
+                        Dim pdfStream As MemoryStream = kvPdf.Value
+                        Dim registroEncontrado As (fila As Integer, cedula As String,
+                                                   nombre As String, apellidos As String) = Nothing
+
+                        ' 1. Intentar por cédula en el PDF
+                        pdfStream.Position = 0
+                        Dim cedulasEncontradas = ExtraerCedulasDesdePdfStreamSai(pdfStream, nombreArchivo)
+
+                        If cedulasEncontradas.Count > 0 Then
+                            Dim candidatos As New List(Of (fila As Integer, cedula As String,
+                                                           nombre As String, apellidos As String))
+                            SyncLock lockObj   ' registrosExcel es lectura concurrente — ok sin lock
+                            End SyncLock
+                            For Each reg In registrosExcel
+                                If cedulasEncontradas.Any(Function(c) CedulaCoincideSai(reg.cedula, c)) Then
+                                    candidatos.Add(reg)
+                                End If
+                            Next
+                            If candidatos.Count = 1 Then
+                                registroEncontrado = candidatos(0)
+                            ElseIf candidatos.Count > 1 Then
+                                registroEncontrado = DesambiguarPorNombrePdf(nombreArchivo, candidatos)
+                            End If
+                        End If
+
+                        ' 2. Fallback por nombre
+                        If registroEncontrado.cedula Is Nothing Then
+                            registroEncontrado = BuscarRegistroPorNombrePdf(nombreArchivo, registrosExcel)
+                        End If
+
+                        ' 3. Construir ruta y subir
+                        Dim rutaBlob As String
+                        If registroEncontrado.cedula IsNot Nothing Then
+                            Dim fechaInicioStr As String = Nothing
+                            If Not fechasInicio.TryGetValue(registroEncontrado.fila, fechaInicioStr) Then
+                                fechaInicioStr = fechaSeleccionada.ToString("ddMMyy")
+                            End If
+                            Dim ultimos4 As String = If(registroEncontrado.cedula.Length >= 4,
+                                registroEncontrado.cedula.Substring(registroEncontrado.cedula.Length - 4),
+                                registroEncontrado.cedula).TrimStart("0"c)
+                            If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
+                            Dim nuevoNombre As String = $"{ultimos4}{fechaInicioStr}.pdf"
+                            rutaBlob = AZURE_RUTA_BASE & fechaCarpeta & "/" &
+                                       registroEncontrado.cedula & "/" & nuevoNombre
+                        Else
+                            rutaBlob = AZURE_RUTA_BASE & fechaCarpeta & "/PENDIENTES/" & nombreArchivo
+                            advertencias.Add($"PDF '{nombreArchivo}': sin coincidencia. Guardado en PENDIENTES.")
+                        End If
+
+                        ' 4. Leer bytes UNA SOLA VEZ (evita seek concurrente)
+                        Dim bytes As Byte()
+                        SyncLock pdfStream
+                            pdfStream.Position = 0
+                            bytes = pdfStream.ToArray()
+                        End SyncLock
+
+                        SubirArchivoAzureFast(shareClient, bytes, rutaBlob)
+
+                    Catch ex As Exception
+                        advertencias.Add($"Error procesando '{Path.GetFileName(kvPdf.Key)}': {ex.Message}")
+                    End Try
+                End Sub)
+
+                ' Mostrar advertencias acumuladas
+                For Each adv In advertencias
+                    MostrarAdvertencia(adv)
+                Next
+
+                ' ── Insertar en BD ──
                 excelStream.Position = 0
                 GenerarExcelIncapacidadAzure(excelStream, fechaSeleccionada, fechaCarpeta)
-
             End Using
 
         Catch ex As Exception
@@ -308,9 +328,6 @@ Public Class ProcesoDriveSai
         End Try
     End Sub
 
-    ' ══════════════════════════════════════════════════════════════════════════════
-    '  PASO 1: Leer Excel y construir lista de registros (igual que Fundación)
-    ' ══════════════════════════════════════════════════════════════════════════════
     Private Function LeerRegistrosExcelSai(excelStream As MemoryStream,
                                            fechaSeleccionada As Date) As List(Of Dictionary(Of String, String))
         Dim registros As New List(Of Dictionary(Of String, String))()
@@ -378,22 +395,20 @@ Public Class ProcesoDriveSai
         Return registros
     End Function
 
-    ' ══════════════════════════════════════════════════════════════════════════════
-    '  PASO 2: Bulk-insert + validación en una sola pasada (igual que Fundación)
-    ' ══════════════════════════════════════════════════════════════════════════════
     Private Sub InsertarRegistrosSaiBD(registros As List(Of Dictionary(Of String, String)),
-                                       fechaSeleccionada As Date)
+                                    fechaSeleccionada As Date)
         If registros.Count = 0 Then Return
         Try
             Using conn As New SqlConnection(databaseO)
                 conn.Open()
 
-                ' 1. Obtener radicados ya existentes de una sola vez
+                ' 1. Verificar existentes en UNA query
                 Dim radicadosExistentes As New HashSet(Of String)()
-                Dim rads = String.Join(",", registros.Select(Function(r) "'" & r("NO_RADICACION") & "'"))
+                Dim listaRads = String.Join(",",
+                registros.Select(Function(r) "'" & r("1").Replace("'", "''") & "'"))
                 Using cmd As New SqlCommand(
-                    $"SELECT NO_RADICACION FROM RADICACIONES_RESULTADO_CARGA " &
-                    $"WHERE NO_RADICACION IN ({rads}) AND NIT='892400643'", conn)
+                $"SELECT NO_RADICACION FROM RADICACIONES_RESULTADO_CARGA " &
+                $"WHERE NO_RADICACION IN ({listaRads}) AND NIT='892400643'", conn)
                     Using rdr = cmd.ExecuteReader()
                         While rdr.Read()
                             radicadosExistentes.Add(rdr(0).ToString())
@@ -401,11 +416,11 @@ Public Class ProcesoDriveSai
                     End Using
                 End Using
 
-                ' 2. Filtrar solo nuevos
-                Dim nuevos = registros.Where(Function(r) Not radicadosExistentes.Contains(r("NO_RADICACION"))).ToList()
+                Dim nuevos = registros.Where(
+                Function(r) Not radicadosExistentes.Contains(r("1"))).ToList()
                 If nuevos.Count = 0 Then Return
 
-                ' 3. Armar DataTable para bulk insert
+                ' 2. Bulk insert (igual que antes)
                 Dim dt As New DataTable()
                 dt.Columns.Add("NO_RADICACION")
                 dt.Columns.Add("NIT")
@@ -439,25 +454,20 @@ Public Class ProcesoDriveSai
                 For Each reg In nuevos
                     Dim diasVal As Integer = 0
                     Integer.TryParse(reg("DIAS_INCAPACIDAD"), diasVal)
-                    Dim valincVal As Decimal = 1
                     dt.Rows.Add(
-                        reg("NO_RADICACION"), reg("NIT"), reg("NUMERO_IDENTIFICACION"),
-                        ConvertirFechaSQL(reg("FECRECEMP")),
-                        ConvertirFechaSQL(reg("FECHA_RECEPCION")),
-                        ConvertirFechaSQL(reg("FECHA_INICIO_INCAPACIDAD")),
-                        ConvertirFechaSQL(reg("FECHA_FIN_INCAPACIDAD")),
-                        diasVal,
-                        reg("DIAGNOSTICO"), "1", "1", "1", "1", "1", "1", "1",
-                        "", "", "", "", "", "", "S",
-                        ConvertirFechaSQL(reg("FECCAU")),
-                        valincVal,
-                        "PENDIENTE",
-                        If(reg("USUARIO_CARGA"), "SISTEMA"),
-                        Date.Today
-                    )
+                    reg("1"), reg("NIT"), reg("NUMERO_IDENTIFICACION"),
+                    ConvertirFechaSQL(reg("FECRECEMP")),
+                    ConvertirFechaSQL(reg("FECHA_RECEPCION")),
+                    ConvertirFechaSQL(reg("FECHA_INICIO_INCAPACIDAD")),
+                    ConvertirFechaSQL(reg("FECHA_FIN_INCAPACIDAD")),
+                    diasVal, reg("DIAGNOSTICO"),
+                    "1", "1", "1", "1", "1", "1", "1",
+                    "", "", "", "", "", "", "S",
+                    ConvertirFechaSQL(reg("FECCAU")),
+                    CDec(1), "PENDIENTE",
+                    If(reg("USUARIO_CARGA"), "SISTEMA"), Date.Today)
                 Next
 
-                ' 4. Bulk insert
                 Using bulk As New SqlBulkCopy(conn)
                     bulk.DestinationTableName = "RADICACIONES_RESULTADO_CARGA"
                     For Each col As DataColumn In dt.Columns
@@ -466,26 +476,109 @@ Public Class ProcesoDriveSai
                     bulk.WriteToServer(dt)
                 End Using
 
-                ' 5. Actualizar estado de cada registro con UNA sola query JOIN
-                For Each reg In nuevos
-                    Dim fecRec As Date = DateTime.MinValue
-                    DateTime.TryParse(reg("FECHA_RECEPCION"), fecRec)
-                    ActualizarEstadoCargaSai(reg("NO_RADICACION"), reg("NUMERO_IDENTIFICACION"),
-                                             reg("NIT"), conn, fecRec)
-                Next
+                ' 3. ── BATCH: validar y actualizar TODOS en 2 queries en lugar de N*2 ──
+                '    Query 1: traer datos de validación para todos los nuevos de una vez
+                Dim noRads = String.Join(",",
+                nuevos.Select(Function(r) "'" & r("1").Replace("'", "''") & "'"))
+                Dim fechaRecStr As String = fechaSeleccionada.ToString("yyyy-MM-dd")
+
+                Dim sqlBatch As String = "
+                SELECT
+                    r.NO_RADICACION,
+                    r.FECHA_INICIO_INCAPACIDAD, r.FECHA_FIN_INCAPACIDAD, r.DIAS_INCAPACIDAD,
+                    r.ORIGEN_ENFERMEDAD, r.TIPO_CONTINGENCIA, r.TIPO_ATENCION, r.TRAMITE,
+                    CAST(CASE WHEN e.NUMERO_IDENTIFICACION IS NULL THEN 0 ELSE 1 END AS BIT) AS EMP_EXISTE,
+                    CAST(CASE WHEN d.DIAGNOSTICO         IS NULL THEN 0 ELSE 1 END AS BIT) AS DIAG_EXISTE,
+                    CAST(CASE WHEN rx.NUMRAD             IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_EXACTA,
+                    CAST(CASE WHEN rp.NUMRAD             IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_PARCIAL
+                FROM RADICACIONES_RESULTADO_CARGA r
+                LEFT JOIN EMPLEADO e
+                       ON e.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
+                      AND e.NIT_EMPRESA = r.NIT
+                LEFT JOIN DIAGNOSTICOS d ON d.DIAGNOSTICO = r.DIAGNOSTICO
+                LEFT JOIN RADICACIONES rx
+                       ON rx.NIT = r.NIT
+                      AND rx.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
+                      AND rx.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD
+                      AND rx.FECHA_FIN_INCAPACIDAD    = r.FECHA_FIN_INCAPACIDAD
+                LEFT JOIN RADICACIONES rp
+                       ON rp.NIT = r.NIT
+                      AND rp.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
+                      AND (rp.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD
+                           OR rp.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD)
+                WHERE r.NO_RADICACION IN (" & noRads & ")
+                  AND r.NIT = '892400643'
+                  AND CONVERT(DATE, r.FECHA_RECEPCION) = '" & fechaRecStr & "'"
+
+                ' Calcular estado por cada registro en memoria (sin más round-trips)
+                Dim estadosPorRad As New Dictionary(Of String, String)()
+                Using cmd As New SqlCommand(sqlBatch, conn)
+                    Using rdr = cmd.ExecuteReader()
+                        While rdr.Read()
+                            Dim noRad As String = rdr("NO_RADICACION").ToString()
+                            Dim estado As String = "OK"
+                            Dim fIni As DateTime, fFin As DateTime
+                            Dim dias As Integer = 0
+                            DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fIni)
+                            DateTime.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), fFin)
+                            Integer.TryParse(rdr("DIAS_INCAPACIDAD").ToString(), dias)
+
+                            If Not CBool(rdr("EMP_EXISTE")) Then
+                                estado = "Empleado no existe"
+                            ElseIf Not CBool(rdr("DIAG_EXISTE")) Then
+                                estado = "Diagnostico no existe"
+                            Else
+                                Dim resTram = DeterminarTipoTramite(
+                                rdr("ORIGEN_ENFERMEDAD").ToString().Trim(),
+                                rdr("TIPO_CONTINGENCIA").ToString().Trim(),
+                                rdr("TIPO_ATENCION").ToString().Trim(),
+                                rdr("TRAMITE").ToString().Trim())
+                                If resTram <> "ok" Then
+                                    estado = resTram
+                                ElseIf fIni <> DateTime.MinValue AndAlso fFin <> DateTime.MinValue Then
+                                    Dim diff = (fFin - fIni).Days + 1
+                                    If diff <> dias Then
+                                        estado = "Dias incorrectos"
+                                    ElseIf CBool(rdr("RAD_EXACTA")) Then
+                                        estado = "DUPLICADA"
+                                    ElseIf CBool(rdr("RAD_PARCIAL")) Then
+                                        estado = "Posible existe"
+                                    End If
+                                End If
+                            End If
+                            estadosPorRad(noRad) = estado
+                        End While
+                    End Using
+                End Using
+
+                ' Query 2: UN SOLO UPDATE masivo con CASE WHEN
+                If estadosPorRad.Count > 0 Then
+                    Dim sbCase As New System.Text.StringBuilder()
+                    sbCase.Append("UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = CASE NO_RADICACION ")
+                    For Each kvp In estadosPorRad
+                        sbCase.Append($" WHEN '{kvp.Key.Replace("'", "''")}' THEN '{kvp.Value.Replace("'", "''")}'")
+                    Next
+                    sbCase.Append($" END WHERE NO_RADICACION IN ({noRads})")
+                    sbCase.Append($"   AND NIT='892400643'")
+                    sbCase.Append($"   AND CONVERT(DATE,FECHA_RECEPCION)='{fechaRecStr}'")
+
+                    Using cmdUpd As New SqlCommand(sbCase.ToString(), conn)
+                        cmdUpd.CommandTimeout = 60
+                        cmdUpd.ExecuteNonQuery()
+                    End Using
+                End If
+
             End Using
 
         Catch ex As Exception
             MostrarError("Error en bulk insert SAI: " & ex.Message)
-            RegistrarLog($"Error bulk insert SAI: {ex.Message}", "ERROR", Session("usuario"), "InsertarBD", "")
+            RegistrarLog($"Error bulk insert SAI: {ex.Message}", "ERROR",
+                     Session("usuario"), "InsertarBD", "")
             Throw
         End Try
     End Sub
 
-    ' ══════════════════════════════════════════════════════════════════════════════
-    '  PASO 3: Validación en UN SOLO round-trip con JOINs (clave de la optimización)
-    '          Reemplaza los 7 queries individuales del código original
-    ' ══════════════════════════════════════════════════════════════════════════════
+
     Private Sub ActualizarEstadoCargaSai(noRadicacion As String, cedula As String,
                                          nit As String, conn As SqlConnection,
                                          fechaRecepcion As Date)
@@ -799,31 +892,13 @@ Public Class ProcesoDriveSai
         .ToList()
     End Function
 
-    Private Function ObtenerRutaBlobDisponible(rutaBlob As String) As String
-        Try
-            Dim serviceClient As New BlobServiceClient(AZURE_CONNECTION_STRING)
-            Dim containerClient As BlobContainerClient = serviceClient.GetBlobContainerClient(AZURE_CONTAINER)
-
-            If Not containerClient.GetBlobClient(rutaBlob).Exists().Value Then
-                Return rutaBlob
-            End If
-
-            Dim dir As String = rutaBlob.Substring(0, rutaBlob.LastIndexOf("/"c) + 1)
-            Dim nombre As String = Path.GetFileNameWithoutExtension(rutaBlob)
-            Dim ext As String = Path.GetExtension(rutaBlob)
-            Dim contador As Integer = 1
-            Dim nueva As String
-
-            Do
-                nueva = dir & nombre & "_" & contador & ext
-                contador += 1
-            Loop While containerClient.GetBlobClient(nueva).Exists().Value
-
-            Return nueva
-
-        Catch
-            Return rutaBlob
-        End Try
+    Private Function GenerarRutaBlobUnica(rutaBlob As String) As String
+        ' En vez de preguntar a Azure si existe, agregamos timestamp si hay colisión
+        Dim dir As String = rutaBlob.Substring(0, rutaBlob.LastIndexOf("/"c) + 1)
+        Dim nombre As String = Path.GetFileNameWithoutExtension(rutaBlob)
+        Dim ext As String = Path.GetExtension(rutaBlob)
+        ' Timestamp de ticks garantiza unicidad sin roundtrip a Azure
+        Return dir & nombre & "_" & DateTime.Now.Ticks.ToString() & ext
     End Function
 
     Private Function DeterminarTipoTramite(origen As String, contingencia As String,
