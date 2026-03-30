@@ -345,4 +345,112 @@ Partial Public Class ListadoCargaPagos
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents btnCerrarModal As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control myModalAsociar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents myModalAsociar As Global.System.Web.UI.HtmlControls.HtmlGenericControl
+
+    '''<summary>
+    '''Control txtNuevoNoRadicacion.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtNuevoNoRadicacion As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control textoResultadoAsociar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents textoResultadoAsociar As Global.System.Web.UI.HtmlControls.HtmlGenericControl
+
+    '''<summary>
+    '''Control btnBuscarAsociar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnBuscarAsociar As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnConfirmarAsociar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnConfirmarAsociar As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnCerrarModalAsociar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnCerrarModalAsociar As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control hdfIdAsociar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfIdAsociar As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hdfNitAsociar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfNitAsociar As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hdfNumIdentAsociar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfNumIdentAsociar As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hdfFecIniAsociar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfFecIniAsociar As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hdfFecFinAsociar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfFecFinAsociar As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hdfEstadoCargaAsociar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfEstadoCargaAsociar As Global.System.Web.UI.WebControls.HiddenField
 End Class

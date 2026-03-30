@@ -146,27 +146,28 @@ Public Class ListadoCargaPagos
                 End If
             End If
             queryInicio = "SELECT 
-                P.ID,
-                P.NIT,
-                P.NO_RADICACION,
-                P.NUMERO_IDENTIFICACION,
-                P.FECHA_INICIO,
-                P.FECHA_FIN,
-                P.DIAS_RECONOCIDOS,
-                P.NO_AUTORIZADOR,
-                P.VALOR_PAGADO,
-                P.FECHA_PAGO,
-                P.OBSERVACION_EPS_ARL,
-                P.RC_NO_COMPROBANTE_PAGO,
-                P.ESTADO_CARGA,
-                R.ORIGEN_ENFERMEDAD,
-                R.ESTADO_INCAPACIDAD 
-            FROM " & database & "..PAGOS_RESULTADO_CARGA P 
-            LEFT JOIN " & database & "..RADICACIONES R 
-                ON P.NO_RADICACION = R.NO_RADICACION 
-                AND P.NIT = R.NIT
-                AND P.NUMERO_IDENTIFICACION = R.NUMERO_IDENTIFICACION
-            WHERE 1=1 AND R.ESTADO_INCAPACIDAD NOT IN (8,6) "
+                    P.ID,
+                    P.NIT,
+                    P.NO_RADICACION,
+                    P.NUMERO_IDENTIFICACION,
+                    P.FECHA_INICIO,
+                    P.FECHA_FIN,
+                    P.DIAS_RECONOCIDOS,
+                    P.NO_AUTORIZADOR,
+                    P.VALOR_PAGADO,
+                    P.FECHA_PAGO,
+                    P.OBSERVACION_EPS_ARL,
+                    P.RC_NO_COMPROBANTE_PAGO,
+                    P.ESTADO_CARGA,
+                    R.ORIGEN_ENFERMEDAD,
+                    R.ESTADO_INCAPACIDAD 
+                FROM " & database & "..PAGOS_RESULTADO_CARGA P 
+                LEFT JOIN " & database & "..RADICACIONES R 
+                    ON P.NO_RADICACION = R.NO_RADICACION 
+                    AND P.NIT = R.NIT
+                    AND P.NUMERO_IDENTIFICACION = R.NUMERO_IDENTIFICACION
+                WHERE 1=1 
+                AND (R.ESTADO_INCAPACIDAD NOT IN (8,6) OR R.ESTADO_INCAPACIDAD IS NULL) "
             queryInicioBase = queryInicio
             If nitEmpresa <> "" Then
                 queryInicio = queryInicio & palabraAnd & " P.NIT = '" & nitEmpresa & "' "
@@ -384,6 +385,138 @@ Public Class ListadoCargaPagos
             reportarError(ex.Message)
         End Try
     End Sub
+    Protected Sub imgbttAsociar_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim boton As ImageButton = CType(sender, ImageButton)
+            Dim celda As TableCell = boton.Parent
+            Dim fila As GridViewRow = CType(celda.Parent, GridViewRow)
+
+            hdfIdAsociar.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
+            hdfNitAsociar.Value = fila.Cells(1).Text
+            hdfNumIdentAsociar.Value = fila.Cells(3).Text
+            hdfFecIniAsociar.Value = fila.Cells(4).Text
+            hdfFecFinAsociar.Value = fila.Cells(5).Text
+            hdfEstadoCargaAsociar.Value = fila.Cells(14).Text
+
+            txtNuevoNoRadicacion.Text = ""
+            textoResultadoAsociar.InnerHtml = ""
+            btnConfirmarAsociar.Visible = False
+            myModalAsociar.Style("display") = "block"
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub btnBuscarAsociar_Click(ByVal sender As Object, ByVal e As EventArgs)
+        Try
+            Dim nuevoRad As String = txtNuevoNoRadicacion.Text.Trim()
+            If String.IsNullOrWhiteSpace(nuevoRad) Then
+                textoResultadoAsociar.InnerHtml = "<p style='color:red;'>Debe ingresar un número de radicación.</p>"
+                btnConfirmarAsociar.Visible = False
+                Exit Sub
+            End If
+
+            Dim nit As String = hdfNitAsociar.Value
+            Dim numIdent As String = hdfNumIdentAsociar.Value
+            Dim fecIni As String = ""
+            Dim fecFin As String = ""
+
+            Dim dtTemp As DateTime
+            If DateTime.TryParse(hdfFecIniAsociar.Value, dtTemp) Then
+                fecIni = dtTemp.ToString("yyyy-MM-dd")
+            End If
+            If DateTime.TryParse(hdfFecFinAsociar.Value, dtTemp) Then
+                fecFin = dtTemp.ToString("yyyy-MM-dd")
+            End If
+
+            ' Buscar la radicación con el nuevo número
+            Dim sqlBuscar As String = $"SELECT TOP 1 NUMRAD, NO_RADICACION, NIT, NUMERO_IDENTIFICACION, " &
+                                  $"FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, ESTADO_INCAPACIDAD " &
+                                  $"FROM {database}..RADICACIONES " &
+                                  $"WHERE NO_RADICACION = '{nuevoRad}'"
+            Dim dsRad As DataSet = cls.CrearDS(sqlBuscar)
+
+            If dsRad.Tables(0).Rows.Count = 0 Then
+                textoResultadoAsociar.InnerHtml = "<p style='color:red;'>No se encontró ninguna radicación con ese número.</p>"
+                btnConfirmarAsociar.Visible = False
+                Exit Sub
+            End If
+
+            Dim row = dsRad.Tables(0).Rows(0)
+            Dim fecIniRad As String = CDate(row("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM-dd")
+            Dim fecFinRad As String = CDate(row("FECHA_FIN_INCAPACIDAD")).ToString("yyyy-MM-dd")
+            Dim estadoIncap As String = row("ESTADO_INCAPACIDAD").ToString()
+
+            Dim nuevoCargaEstado As String = ""
+            Dim colorEstado As String = "green"
+            Dim mensajeEstado As String = ""
+
+            If fecIniRad = fecIni AndAlso fecFinRad = fecFin Then
+                nuevoCargaEstado = "Ok"
+                mensajeEstado = "✔ Las fechas coinciden exactamente. Se marcará como <b>Ok</b>."
+            Else
+                nuevoCargaEstado = "Fechas diferentes"
+                colorEstado = "orange"
+                mensajeEstado = $"⚠ Fechas diferentes. Pago: {fecIni} - {fecFin} | Radicación: {fecIniRad} - {fecFinRad}. Se marcará como <b>Fechas diferentes</b>."
+            End If
+
+            ' Mostrar resumen al usuario
+            Dim html As String =
+            "<table style='width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;'>" &
+            "<tr style='background:#f0f0f0;'><td style='padding:5px;border:1px solid #ccc;font-weight:bold;'>Campo</td><td style='padding:5px;border:1px solid #ccc;font-weight:bold;'>Valor</td></tr>" &
+            $"<tr><td style='padding:5px;border:1px solid #ccc;'>No. Radicación</td><td style='padding:5px;border:1px solid #ccc;'>{row("NO_RADICACION")}</td></tr>" &
+            $"<tr><td style='padding:5px;border:1px solid #ccc;'>NIT</td><td style='padding:5px;border:1px solid #ccc;'>{row("NIT")}</td></tr>" &
+            $"<tr><td style='padding:5px;border:1px solid #ccc;'>Identificación</td><td style='padding:5px;border:1px solid #ccc;'>{row("NUMERO_IDENTIFICACION")}</td></tr>" &
+            $"<tr><td style='padding:5px;border:1px solid #ccc;'>Fecha inicio</td><td style='padding:5px;border:1px solid #ccc;'>{fecIniRad}</td></tr>" &
+            $"<tr><td style='padding:5px;border:1px solid #ccc;'>Fecha fin</td><td style='padding:5px;border:1px solid #ccc;'>{fecFinRad}</td></tr>" &
+            $"<tr><td style='padding:5px;border:1px solid #ccc;'>Estado incapacidad</td><td style='padding:5px;border:1px solid #ccc;'>{estadoIncap}</td></tr>" &
+            "</table>" &
+            $"<p style='margin-top:10px;color:{colorEstado};'>{mensajeEstado}</p>"
+
+            textoResultadoAsociar.InnerHtml = html
+            btnConfirmarAsociar.Visible = True
+
+            hdfEstadoCargaAsociar.Value = nuevoCargaEstado
+
+        Catch ex As Exception
+            textoResultadoAsociar.InnerHtml = $"<p style='color:red;'>Error: {ex.Message}</p>"
+            btnConfirmarAsociar.Visible = False
+        End Try
+    End Sub
+
+    Protected Sub btnConfirmarAsociar_Click(ByVal sender As Object, ByVal e As EventArgs)
+        Try
+            Dim nuevoRad As String = txtNuevoNoRadicacion.Text.Trim()
+            Dim id As String = hdfIdAsociar.Value
+            Dim nuevoCargaEstado As String = hdfEstadoCargaAsociar.Value
+            If String.IsNullOrWhiteSpace(nuevoRad) OrElse String.IsNullOrWhiteSpace(id) Then
+                textoResultadoAsociar.InnerHtml = "<p style='color:red;'>Datos incompletos para confirmar.</p>"
+                Exit Sub
+            End If
+            Dim sqlUpdate As String = $"UPDATE {database}..PAGOS_RESULTADO_CARGA " &
+                                  $"SET NO_RADICACION = '{nuevoRad}', " &
+                                  $"    ESTADO_CARGA = '{nuevoCargaEstado}' " &
+                                  $"WHERE ID = '{id}'"
+            cls.Ejecutar(sqlUpdate)
+            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+            $"VALUES ('Asociación manual: ID {id} → NO_RADICACION {nuevoRad}, ESTADO_CARGA {nuevoCargaEstado}', " &
+            "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
+            $"'INFO', '{Session("usuario")}', 'AsociarRadicacion', '{nuevoRad}')"
+            cls.Ejecutar(logSql)
+            myModalAsociar.Style("display") = "none"
+            btnConfirmarAsociar.Visible = False
+            reportarExito($"Radicación asociada correctamente. NO_RADICACION: {nuevoRad} | Estado: {nuevoCargaEstado}")
+            cargarBusqueda()
+        Catch ex As Exception
+            reportarError("Error al confirmar asociación: " & ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub btnCerrarModalAsociar_Click(ByVal sender As Object, ByVal e As EventArgs)
+        myModalAsociar.Style("display") = "none"
+    End Sub
+
+
     Protected Sub imgbttCorregirFechas_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
@@ -453,14 +586,10 @@ Public Class ListadoCargaPagos
                 Dim observacion As String = Me.hdfObservacion.Value
                 Dim recibo As String = Me.hdfReciboTesoreria.Value
 
-                ' 1. Actualizar PAGOS_RESULTADO_CARGA a OkTesoreria (solo este registro)
                 sql = $"UPDATE {database}..PAGOS_RESULTADO_CARGA " &
                       $"SET ESTADO_CARGA = 'OkTesoreria' " &
                         $"WHERE ID = '{hdfId.Value}' "
                 cls.Ejecutar(sql)
-
-                ' 2. Verificar si aún quedan incapacidades con "Pago ya reportado"
-                '    para el mismo NIT y entidad (que aún no han sido confirmadas)
                 sql = $"SELECT COUNT(*) AS PENDIENTES " &
                       $"FROM {database}..PAGOS_RESULTADO_CARGA " &
                       $"WHERE NIT = '{nitP}' " &
@@ -469,7 +598,7 @@ Public Class ListadoCargaPagos
                 Dim dsPendientes As DataSet = cls.CrearDS(sql)
                 Dim pendientes As Integer = Convert.ToInt32(dsPendientes.Tables(0).Rows(0)("PENDIENTES"))
 
-                ' 3. Solo desactivar TESORERIA_CONFLICTO cuando ya no queden pendientes
+                ' 3. Solo desactivar TESRERIA_CONFLICTO cuando ya no queden pendientes
                 If pendientes = 0 Then
                     sql = $"UPDATE {database}..TESORERIA_CONFLICTO " &
                           $"SET ACTIVO = 0, " &

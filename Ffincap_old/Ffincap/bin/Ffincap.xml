@@ -10405,6 +10405,114 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ListadoCargaPagos._myModalAsociar">
+<summary>
+Control myModalAsociar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._txtNuevoNoRadicacion">
+<summary>
+Control txtNuevoNoRadicacion.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._textoResultadoAsociar">
+<summary>
+Control textoResultadoAsociar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._btnBuscarAsociar">
+<summary>
+Control btnBuscarAsociar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._btnConfirmarAsociar">
+<summary>
+Control btnConfirmarAsociar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._btnCerrarModalAsociar">
+<summary>
+Control btnCerrarModalAsociar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._hdfIdAsociar">
+<summary>
+Control hdfIdAsociar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._hdfNitAsociar">
+<summary>
+Control hdfNitAsociar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._hdfNumIdentAsociar">
+<summary>
+Control hdfNumIdentAsociar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._hdfFecIniAsociar">
+<summary>
+Control hdfFecIniAsociar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._hdfFecFinAsociar">
+<summary>
+Control hdfFecFinAsociar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoCargaPagos._hdfEstadoCargaAsociar">
+<summary>
+Control hdfEstadoCargaAsociar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ListadoCargaPagosAntiguo._lblBusNumRad">
 <summary>
 Control lblBusNumRad.
@@ -18243,10 +18351,39 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerDatosDelPDFRapido(System.Byte[],System.String,System.DateTime)">
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaDelTexto(System.String,System.Boolean)">
  <summary>
- Extrae los datos del PDF - VERSIÓN ULTRARRÁPIDA
- Solo lee las primeras páginas y usa métodos más eficientes
+ Extrae fecha del texto con patrones mejorados
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.BuscarCedulaEnTextoRapido(System.String)">
+ <summary>
+ Busca cédula en texto - MÁS RÁPIDO (sin Regex)
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.BuscarNumeroEnTextoRapido(System.String)">
+ <summary>
+ Busca cualquier número de 7-12 dígitos en texto - SIN REGEX
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaRapida(System.String,System.Boolean)">
+ <summary>
+ Extrae fecha del texto - RÁPIDO (solo patrones comunes)
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaFormatoRapido(System.String)">
+ <summary>
+ Extrae fecha en formato dd/mm/yyyy - MUY RÁPIDO
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaTextoRapido(System.String)">
+ <summary>
+ Extrae fecha en formato "dd de MES de yyyy" - RÁPIDO
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoPrimeraPagina(System.Byte[])">
+ <summary>
+ Extrae texto SOLO de la primera página - MÁXIMA VELOCIDAD
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoPDFRapido(System.Byte[],System.Int32)">
@@ -18267,6 +18404,9 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConOCRTotal(System.Byte[])">
  <summary>
  Extrae texto completo con OCR total - NO USAR EN AZURE
+ </summary>
+ <summary>
+ Extrae texto completo del PDF usando OCR (para PDFs escaneados)
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerNumeroDelTextoPDF(System.Byte[])">
@@ -18385,10 +18525,16 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
  Extrae la ruta de la carpeta desde la URL de SharePoint
  </summary>
 </member>
-<member name="M:Ffincap.ProcesoDriveTalma.SubirBytesAzureConNombre(System.Byte[],System.String,System.String)">
+<member name="M:Ffincap.ProcesoDriveTalma.ExtraerNumeroDeImagenConOCR(System.Byte[],System.String)">
+ <summary>
+ Extrae número de identificación de una imagen usando OCR
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.SubirArchivoAzure(System.Byte[],System.String,System.String)">
  <summary>
  Sube el PDF a Azure con el nombre especificado (sin renombrar después)
  </summary>
+ 
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.InsertarRegistroDirecto(System.String,System.String,System.DateTime,System.DateTime,System.DateTime,System.Int32,System.String,System.DateTime,System.DateTime,System.String)">
  <summary>
@@ -18408,7 +18554,12 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerTextoConOCR(UglyToad.PdfPig.Content.Page)">
  <summary>
- Extrae texto de una página PDF usando OCR
+ Extrae texto de una página PDF usando OCR - MEJORADO
+ </summary>
+</member>
+<member name="M:Ffincap.ProcesoDriveTalma.EsCedulaValida(System.String)">
+ <summary>
+ Valida si un número es una cédula colombiana válida
  </summary>
 </member>
 <member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaGenerica(System.String)">

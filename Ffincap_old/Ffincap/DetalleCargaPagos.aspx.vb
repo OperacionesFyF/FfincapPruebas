@@ -390,6 +390,7 @@ Public Class DetalleCargaPagos
             fechaFinStr = If(String.IsNullOrEmpty(Me.txtFecFinal.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecFinal.Text).ToString("yyyy-MM-dd") & "'")
             Dim diasIncapacidad As String = If(String.IsNullOrEmpty(Me.txtDiasInc.Text), "0", Me.txtDiasInc.Text.Trim())
             Dim NoRadicacion As String = If(String.IsNullOrEmpty(Me.txtNumRadicado.Text), "0", Me.txtNumRadicado.Text.Trim())
+            Dim NoComprobante As String = If(String.IsNullOrEmpty(Me.txtOriEnfermedadPosExi.Text), "0", Me.txtOriEnfermedadPosExi.Text.Trim())
             Dim diasIncapacidadp As String = If(String.IsNullOrEmpty(Me.txtDiasIncPosExi.Text), "0", Me.txtDiasIncPosExi.Text.Trim())
             Dim ValorPagado As String = If(String.IsNullOrEmpty(Me.txtValor.Text), "0", Me.txtValor.Text.Trim())
             Dim valorIncap As String = If(String.IsNullOrEmpty(Me.txtValorIncap.Text), "0", Me.txtValorIncap.Text.Trim())
@@ -419,14 +420,15 @@ Public Class DetalleCargaPagos
               "TIPO_CONTINGENCIA = " & TiposContinge & ", " &
               "TIPO_ATENCION = " & TiposAtencio & ", " &
               "DIAS_INCAPACIDAD = " & diasIncapacidad & ", " &
-             "OBSERV = '" & Observaciones & "', " &
+              "OBSERV = '" & Observaciones & "', " &
               "VALINC = " & valorIncap & ", " &
               "PRORGA = '" & prorroga & "' " &
               "WHERE NUMRAD = '" & numrad & "'"
             cls.Ejecutar(sql)
             sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
               "DIAS_RECONOCIDOS = " & diasIncapacidadp & ", " &
-              "VALOR_PAGADO = " & ValorPagado & " " &
+              "VALOR_PAGADO = " & ValorPagado & ", " &
+              "RC_NO_COMPROBANTE_PAGO = '" & NoComprobante & "' " &
               "WHERE ID = '" & Id & "'"
             cls.Ejecutar(sql)
 

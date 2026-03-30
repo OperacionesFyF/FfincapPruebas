@@ -158,6 +158,14 @@
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField> 
+                        <asp:TemplateField HeaderText="Asociar">
+                            <ItemTemplate>
+                                <asp:ImageButton ID="imgbttAsociar" runat="server" AlternateText="Asociar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                                    ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Asociar radicación" Height="15px" OnClick="imgbttAsociar_Click" />
+                            </ItemTemplate>
+                            <HeaderStyle HorizontalAlign="Center"/>
+                            <ItemStyle HorizontalAlign="Center" />
+                        </asp:TemplateField>
                         <asp:BoundField DataField="RC_NO_COMPROBANTE_PAGO" HeaderText="Num comprobante pago" Visible="False" />
                         <asp:BoundField DataField="OBSERVACION_EPS_ARL" HeaderText="Observacion" Visible="False" />
                     </Columns>
@@ -243,4 +251,26 @@
             <asp:Button ID="btnCerrarModal" runat="server" Text="Cerrar" CssClass="miBoton btnEliminar" />
         </div>
     </div> 
+    <div id="myModalAsociar" class="modal" style="display: none;" runat="server">
+    <div class="modal-content">
+        <h2 style="text-align: center;">Asociar Radicación</h2>
+        <hr class="hrModal"/>
+        <br />
+        <asp:Label runat="server" Text="Nuevo No. Radicación: " CssClass="SeguFijoLabel" />
+        <asp:TextBox ID="txtNuevoNoRadicacion" runat="server" CssClass="textBoxDatosIngreso" Width="200px" />
+        <br /><br />
+        <div id="textoResultadoAsociar" runat="server"></div>
+        <hr class="hrModal"/>
+        <br />
+        <asp:Button ID="btnBuscarAsociar" runat="server" Text="Buscar" CssClass="miBoton btnRegistrar" OnClick="btnBuscarAsociar_Click" />
+        <asp:Button ID="btnConfirmarAsociar" runat="server" Text="Confirmar" CssClass="miBoton btnRegistrar" Visible="False" OnClick="btnConfirmarAsociar_Click" />
+        <asp:Button ID="btnCerrarModalAsociar" runat="server" Text="Cerrar" CssClass="miBoton btnEliminar" OnClick="btnCerrarModalAsociar_Click" />
+        <asp:HiddenField ID="hdfIdAsociar" runat="server" />
+        <asp:HiddenField ID="hdfNitAsociar" runat="server" />
+        <asp:HiddenField ID="hdfNumIdentAsociar" runat="server" />
+        <asp:HiddenField ID="hdfFecIniAsociar" runat="server" />
+        <asp:HiddenField ID="hdfFecFinAsociar" runat="server" />
+        <asp:HiddenField ID="hdfEstadoCargaAsociar" runat="server" />
+    </div>
+</div>
 </asp:Content>

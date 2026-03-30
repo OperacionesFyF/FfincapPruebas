@@ -245,7 +245,7 @@
                     <asp:Label ID="lblOriEnfermedadPosExi" runat="server" Text="Comprobante pago:" CssClass="SeguFijoLabel"/>
                 </td>
                 <td width="21%">
-                    <asp:TextBox class="seleccion" ID="txtOriEnfermedadPosExi" runat="server" CssClass="textBoxIngresoDatos" Enabled="False" />
+                    <asp:TextBox class="seleccion" ID="txtOriEnfermedadPosExi" runat="server" CssClass="textBoxIngresoDatos"  />
                 </td>
              </tr>
             <tr >

@@ -1409,16 +1409,36 @@ Public Class RegistrarIncapacidades
         ds = cls.CrearDS(sql)
         hdfNumRad.Value = ds.Tables(0).Rows(0)("NUMRAD").ToString()
         sql = $"INSERT INTO {database}..RADICACIONES_DOCUMENTOS_ANEXOS 
-            (NO_RADICACION, DOCUMENTO_ANEXO) 
-            VALUES ('{hdfNumRad.Value}', '{documentos}')"
+        (NO_RADICACION, DOCUMENTO_ANEXO) 
+        VALUES ('{hdfNumRad.Value}', '{documentos}')"
         cls.Ejecutar(sql)
+
         log = $"
+            INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)
+            VALUES (
+            'Documentos anexos para radicado {hdfNumRad.Value}: {documentos}',
+            SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time',
+            'INFO', '{Session("usuario")}', 'InsertarDocumentoAnexo', '{hdfNumRad.Value}')"
+        cls.Ejecutar(log)
+
+        Dim sqlCheckRtaeps As String = $"SELECT COUNT(*) FROM {database}..RTAEPS WHERE NUMRAD = '{hdfNumRad.Value}'"
+        Dim dsCheckRtaeps As DataSet = cls.CrearDS(sqlCheckRtaeps)
+        Dim existeRtaeps As Boolean = Convert.ToInt32(dsCheckRtaeps.Tables(0).Rows(0)(0)) > 0
+
+        If Not existeRtaeps Then
+            Dim sqlInsertRtaeps As String = $"INSERT INTO {database}..RTAEPS (NUMLOTE, NUMRAD, NUMDIAREC, ULTNUMDIAREC, FECCOB, FECPAG) " &
+                                        $"VALUES ('{hdfNumRad.Value}', '{hdfNumRad.Value}', '0', '0', NULL, NULL)"
+            cls.Ejecutar(sqlInsertRtaeps)
+
+            Dim logRtaeps As String = $"
                 INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)
                 VALUES (
-                'Documentos anexos para radicado {hdfNumRad.Value}: {documentos}',
+                'INSERT RTAEPS para NUMRAD {hdfNumRad.Value}',
                 SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time',
-                'INFO', '{Session("usuario")}', 'InsertarDocumentoAnexo', '{hdfNumRad.Value}')"
-        cls.Ejecutar(log)
+                'INFO', '{Session("usuario")}', 'InsertarRTAEPS', '{hdfNumRad.Value}')"
+            cls.Ejecutar(logRtaeps)
+        End If
+
         ocultarProcesamientoOk()
         reportarExito("Se registró correctamente")
         Me.btnRegresar.Visible = True
