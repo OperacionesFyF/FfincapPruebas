@@ -3,53 +3,38 @@ Imports System.Globalization
 Imports System.IO
 Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
-
-
 Public Class ReporteIncapacidadesEstados
     Inherits System.Web.UI.Page
-
 #Region "Propiedades Forma"
-
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds, ds2 As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
-
 #End Region
-
 #Region "Acciones Forma"
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
             inicializarAdvertencia()
             inicializarError()
             inicializarExito()
-            CargarEstado()
-
-            'If Not IsPostBack Then
-            '    cargarValoresForma()
-            'End If
-
+            If Not IsPostBack Then
+                CargarEstado()
+            End If
         Catch ex As Exception
             reportarError("Load2 - " & ex.Message)
         End Try
     End Sub
-
 #End Region
-
 #Region "Acciones objetos"
     Private Sub CargarEstado()
         Try
-            ' Obtener el perfil del usuario desde la sesión
             Dim perfilUsuario As Integer = 0
             If Session("idperfil") IsNot Nothing Then
                 perfilUsuario = Convert.ToInt32(Session("idperfil"))
             End If
-
             Using con As New SqlConnection(connectionString)
                 Dim sql As String = ""
-
                 If perfilUsuario = 4 Then
                     sql = "
                     SELECT 
@@ -67,7 +52,6 @@ Public Class ReporteIncapacidadesEstados
                     WHERE ESTADO_INCAPACIDAD NOT IN (20, 8, 6)
                     ORDER BY DESCIPCION_ESTADO_INCAPACIDAD;"
                 End If
-
                 Dim cmd As New SqlCommand(sql, con)
                 con.Open()
                 Dim reader As SqlDataReader = cmd.ExecuteReader()
@@ -77,14 +61,11 @@ Public Class ReporteIncapacidadesEstados
                 ddlEstado.DataBind()
                 reader.Close()
             End Using
-
-            ' Cambiar el texto del primer elemento según el perfil
             If perfilUsuario = 4 Then
                 ddlEstado.Items.Insert(0, New ListItem("--Seleccionar Estado--", ""))
             Else
                 ddlEstado.Items.Insert(0, New ListItem("--Seleccionar Estado--", ""))
             End If
-
         Catch ex As Exception
             reportarError("Error al cargar Estados: " & ex.Message)
         End Try
@@ -94,53 +75,40 @@ Public Class ReporteIncapacidadesEstados
             Dim codemp As String = Session("empresa")?.ToString().Trim()
             Dim Email As String = Session("Email")?.ToString().Trim()
             Dim nit As String = ""
-
             Dim sqlNIT As String = "SELECT NIT FROM " & database & "..empresas WHERE CODEMP = '" & codemp & "'"
             Dim dsNIT As DataSet = cls.CrearDS(sqlNIT)
             If dsNIT IsNot Nothing AndAlso dsNIT.Tables.Count > 0 AndAlso dsNIT.Tables(0).Rows.Count > 0 Then
                 nit = dsNIT.Tables(0).Rows(0)("NIT").ToString().Trim()
             End If
-
             Dim parametros As New Dictionary(Of String, Object)
             parametros.Add("FI", txtFechaInicial.Text.Trim())
             parametros.Add("FF", txtFechaFinal.Text.Trim())
             parametros.Add("NUMEROIDENTIFICACION", txtNumeroIdentificacion.Text.Trim())
             parametros.Add("ESTADO", ddlEstado.SelectedValue)
-
             Dim codempresaFinal As String = ""
             Select Case nit
                 Case "2"
                     parametros.Add("Fundacion", "True")
                     codempresaFinal = ""
-
                 Case "1"
                     parametros.Add("Fundacion", "False")
                     codempresaFinal = ""
-
                 Case Else
                     parametros.Add("Fundacion", "False")
                     codempresaFinal = codemp
             End Select
-
             parametros.Add("CODEMPRESA", codempresaFinal)
             Session("ReportePath") = "/FFincap/InformeEstados"
             Session("ParametrosReporte") = parametros
             Response.Redirect("~/frmReporte.aspx", False)
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
 #End Region
-
 #Region "Funciones usuario"
-
-
 #End Region
-
 #Region "Procesamiento OK"
-
     Private Sub ocultarProcesamientoOk()
         Try
             Dim prefijos As String() = {"lbl", "txt", "img", "tbl", "btn", "ddl", "gv", "mvi", "check"}
@@ -167,9 +135,7 @@ Public Class ReporteIncapacidadesEstados
             End If
         Next
     End Sub
-
 #End Region
-
 #Region "Control Error - Advertencia"
 
     Private Sub reportarError(ByVal pi_sError As String)
@@ -242,5 +208,4 @@ Public Class ReporteIncapacidadesEstados
     End Sub
 
 #End Region
-
 End Class

@@ -116,21 +116,21 @@
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField>
-                                                <asp:TemplateField HeaderText="pdf">
-    <ItemTemplate>
-       <asp:ImageButton ID="UnirYDescargarPdfs" runat="server" 
-    AlternateText="Seleccionar" 
-    ImageAlign="Middle" 
-    CssClass="imagenGrilla" 
-    ImageUrl="~/Imagenes/pdf.png" 
-    ToolTip="Seleccionar" 
-    Height="15px" 
-    OnClick="UnirYDescargarPdfs_Click"  
-     Visible="false" />
-    </ItemTemplate>
-    <HeaderStyle HorizontalAlign="Center"/>
-    <ItemStyle HorizontalAlign="Center" />
-</asp:TemplateField>  
+                     <asp:TemplateField HeaderText="pdf">
+                                <ItemTemplate>
+                                   <asp:ImageButton ID="UnirYDescargarPdfs" runat="server" 
+                                AlternateText="Seleccionar" 
+                                ImageAlign="Middle" 
+                                CssClass="imagenGrilla" 
+                                ImageUrl="~/Imagenes/pdf.png" 
+                                ToolTip="Seleccionar" 
+                                Height="15px" 
+                                OnClick="UnirYDescargarPdfs_Click"  
+                                 Visible="false" />
+                                </ItemTemplate>
+                                <HeaderStyle HorizontalAlign="Center"/>
+                                <ItemStyle HorizontalAlign="Center" />
+                            </asp:TemplateField>  
                     </Columns>
                     <FooterStyle CssClass="footer" />
                     <HeaderStyle HorizontalAlign="Center" />

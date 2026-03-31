@@ -1,10 +1,7 @@
 ﻿Imports Azure.Storage.Files.Shares
-
 Public Class ListadoReenvioIncapacidades
     Inherits System.Web.UI.Page
-
 #Region "Propiedades Forma"
-
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds As DataSet
@@ -12,7 +9,6 @@ Public Class ListadoReenvioIncapacidades
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
-
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -35,7 +31,6 @@ Public Class ListadoReenvioIncapacidades
         End Try
     End Sub
 #End Region
-
 #Region "Acciones objetos"
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try
@@ -76,7 +71,6 @@ Public Class ListadoReenvioIncapacidades
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub imgbttDetalleSeleccion_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
@@ -109,12 +103,9 @@ Public Class ListadoReenvioIncapacidades
               "NUMERO_IDENTIFICACION = '" & Me.hdfNumIdentificacion.Value & "' AND " &
               "FECHA_INICIO_INCAPACIDAD = '" & fechaInicioSql & "' AND " &
               "FECHA_FIN_INCAPACIDAD = '" & fechaFinalSql & "'"
-
             cls.Ejecutar(sql)
             ocultarMensajes()
-
             mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
-
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
                                "('Se actualizó ESTADO_INCAPACIDAD a 12 en RADICACIONES - NO_RADICACION: " & Me.hdfNumRadicado.Value &
                                ", NIT: " & nit &
@@ -123,9 +114,7 @@ Public Class ListadoReenvioIncapacidades
                                ", FECHA_FIN_INCAPACIDAD: " & fechaFinalSql &
                                "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
                                "', 'ActualizarEstadoIncapacidad', '" & Me.hdfNumRadicado.Value & "')"
-
             cls.Ejecutar(logSql)
-
             sql = "SELECT * " &
               "FROM " & database & "..RADICACIONES " &
               "WHERE NIT = '" & nit & "' AND " &
@@ -134,13 +123,11 @@ Public Class ListadoReenvioIncapacidades
             grdConfi.DataSource = ds
             grdConfi.DataBind()
             reportarExito("Se actualizó correctamente la incapacidad: " & Me.hdfNumRadicado.Value)
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
         Me.myModal.Style("display") = "none"
     End Sub
-
     Protected Sub btnCerrarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCerrarModal.Click
         Me.myModal.Style("display") = "none"
     End Sub
@@ -211,7 +198,6 @@ Public Class ListadoReenvioIncapacidades
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub grdConfi_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
             Try

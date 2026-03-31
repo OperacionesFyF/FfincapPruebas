@@ -25,55 +25,41 @@
             Else
                 btnNuevoRegistro.Visible = True
             End If
-
-
             If Not IsPostBack Then
                 hdfCargaIncap.Value = Request.QueryString("cargaIncap")
                 If Request.UrlReferrer IsNot Nothing Then
                     Session("paginaAnteriorEmpleado") = Request.UrlReferrer.ToString()
                 End If
-
                 sql = "SELECT TIPO_IDENTIFICACION FROM " & database & "..TIPOS_IDENTIFICACION"
                 ds = cls.CrearDS(sql)
                 ddlTipoIdentificacion.DataSource = ds
                 ddlTipoIdentificacion.DataTextField = "TIPO_IDENTIFICACION"
                 ddlTipoIdentificacion.DataBind()
-
                 sql = "SELECT DESCRIPCION_TIPO_EMPLEADO FROM " & database & "..TIPOS_EMPLEADO"
                 ds = cls.CrearDS(sql)
                 ddlTipoEmpleado.DataSource = ds
                 ddlTipoEmpleado.DataTextField = "DESCRIPCION_TIPO_EMPLEADO"
                 ddlTipoEmpleado.DataBind()
-
-
                 sql = "SELECT NOMBRE_AREA FROM AREAS ORDER BY CASE WHEN AREA = 51 THEN 0 ELSE 1 END, NOMBRE_AREA"
                 ds = cls.CrearDS(sql)
                 ddlArea.DataSource = ds
                 ddlArea.DataTextField = "NOMBRE_AREA"
                 ddlArea.DataBind()
-
-
                 sql = "SELECT NOMBRE_EPS FROM EPSS ORDER BY CASE WHEN EPS = 99 THEN 0 ELSE 1 END, NOMBRE_EPS"
                 ds = cls.CrearDS(sql)
                 ddlEps.DataSource = ds
                 ddlEps.DataTextField = "NOMBRE_EPS"
                 ddlEps.DataBind()
-
-
                 sql = "SELECT NOMBRE_AFP FROM AFPS ORDER BY CASE WHEN AFP = 99 THEN 0 ELSE 1 END, NOMBRE_AFP"
                 ds = cls.CrearDS(sql)
                 ddlAfp.DataSource = ds
                 ddlAfp.DataTextField = "NOMBRE_AFP"
                 ddlAfp.DataBind()
-
-
                 sql = "SELECT NOMBRE_ARL FROM ARLS R LEFT JOIN EMPRESAS S ON R.ARL = S.ARL WHERE CODEMP = '" & Session("empresa") & "'"
                 ds = cls.CrearDS(sql)
                 ddlArl.DataSource = ds
                 ddlArl.DataTextField = "NOMBRE_ARL"
                 ddlArl.DataBind()
-
-
                 If cargaIncap = "si" Or cargaIncap = "DesdeCarga" Or cargaIncap = "DesdeGestor" Then
                     txtNumIdentificacion.Text = cc
                     sql = "SELECT EMPRESA FROM " & database & "..EMPRESAS WHERE NIT = '" & Session("nit") & "'"
@@ -84,17 +70,14 @@
                     txtNumIdentificacion.Text = cc
                     sql = "SELECT EMPRESA FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
                 End If
-
                 ds = cls.CrearDS(sql)
                 ddlNit.DataSource = ds
                 ddlNit.DataTextField = "EMPRESA"
                 ddlNit.DataBind()
-
                 If Not String.IsNullOrEmpty(cc) Then
                     hdfEmpleado.Value = cc
                     cargardetalle()
                 End If
-
                 Session.Remove("cc")
             End If
         Catch ex As Exception
@@ -114,15 +97,12 @@
             Dim sql As String = "DELETE FROM " & database & "..EMPLEADO WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "'"
             cls.Ejecutar(sql)
             Dim logMessage As String = "Se eliminó el empleado con identificación: " & numIdentificacion & " por el usuario: " & usuario
-
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
                                "VALUES ('" & logMessage.Replace("'", "''") & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & usuario & "', 'EliminarEmpleado', '" & numIdentificacion & "')"
             cls.Ejecutar(logSql)
-
             ocultarProcesamientoOk()
             reportarExito("Se eliminó correctamente el perfil seleccionado.")
             ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoEmpleados.aspx'; }, 3000);", True)
-
         Catch ex As Exception
             Dim errorLogMessage As String = "Error al eliminar el empleado con identificación: " & hdfEmpleado.Value &
                                         ". Mensaje de error: " & ex.Message
@@ -166,7 +146,6 @@
                 cls.Ejecutar($"INSERT INTO {database}..HISTORICO_EPSS (NUM_IDENTIFICACION_EMPLEADO, CODEPS, FECHA_INICIAL, FECHA_FINAL, ESTADO) VALUES ('{txtNumIdentificacion.Text}', '{eps}', '{fechaActual}', '{fechaActualFinDate:yyyy-MM-dd}', '1')")
                 ocultarProcesamientoOk()
                 reportarExito("Se registró correctamente")
-
                 If hdfCargaIncap.Value = "DesdeGestor" Then
                     btnRegresarCuatro.Visible = True
                 ElseIf hdfCargaIncap.Value = "DesdeCarga" Then
@@ -225,7 +204,6 @@
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnRegresarTres_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresarTres.Click
         Try
             Response.Redirect("~/ListadoCargaIncapacidad.aspx", False)
@@ -233,7 +211,6 @@
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnRegresarCuatro_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresarCuatro.Click
         Try
             Response.Redirect("~/ProcesoDriveFundacion.aspx?desde=RegistrarEmpleados", False)
@@ -241,7 +218,6 @@
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnNuevoRegistro_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnNuevoRegistro.Click
         Try
 

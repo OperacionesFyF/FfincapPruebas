@@ -194,8 +194,7 @@
             padding: 12px 24px;
             box-shadow: 0 2px 6px rgba(0,0,0,0.08);
             min-width: 400px;
-            text-align: left;
-        ">
+            text-align: left;">
             <asp:Label ID="lblResumen" runat="server" style="font-weight:bold;" />
         </div>
     </td>

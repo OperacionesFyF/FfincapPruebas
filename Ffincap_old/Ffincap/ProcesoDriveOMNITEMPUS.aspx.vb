@@ -36,7 +36,6 @@ Public Class ProcesoDriveOMNITEMPUS
     End Sub
     Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         Try
-            ' 1. Validar fechas PRIMERO, antes de cualquier consulta
             Dim fechaIniSelec As Date
             Dim fechaFinSelec As Date
 
@@ -50,7 +49,6 @@ Public Class ProcesoDriveOMNITEMPUS
             End If
 
             Dim Nit As String = "800106962"
-            ' 2. Consultar con fecha correctamente formateada entre comillas simples
             Dim fechaFormateada As String = fechaIniSelec.ToString("yyyy-MM-dd")
             Dim sql As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
                             "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
@@ -74,59 +72,46 @@ Public Class ProcesoDriveOMNITEMPUS
             MostrarAdvertencia("Error al consultar: " & ex.Message)
         End Try
     End Sub
-
     Protected Sub procesoOMNITEMPUS()
         OcultarMensajes()
         OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("Ffincap")
-
         If String.IsNullOrEmpty(txtFecDesde.Text) Then
             MostrarError("Debe ingresar una fecha antes de buscar.")
             Return
         End If
-
         Dim fechaSeleccionada As Date
         If Not Date.TryParse(txtFecDesde.Text, fechaSeleccionada) Then
             MostrarError("La fecha ingresada no tiene un formato válido.")
             Return
         End If
-
         Try
             Dim host As String = "imap.gmail.com"
             Dim usuario As String = "operaciones.incap@gmail.com"
-            Dim contrasena As String = "mdqy dhzq jufr hscb"
-
+            Dim contrasena As String = "mbfz olbs zonw gdgx"
             Using client As New MailKit.Net.Imap.ImapClient()
                 client.Connect(host, 993, True)
                 client.Authenticate(usuario, contrasena)
-
                 Dim fechaFormateada As String = fechaSeleccionada.ToString("dd-MM-yyyy")
                 Dim folder = client.GetFolder("INBOX/SAI/1_Recepcion incapacidades")
                 folder.Open(MailKit.FolderAccess.ReadOnly)
-
                 Dim query = MailKit.Search.SearchQuery.SubjectContains(
                 $"Ausentismo OMNITEMPUS ""{fechaFormateada}""")
                 Dim mensajes = folder.Search(query)
-
                 If mensajes.Count = 0 Then
                     MostrarAdvertencia("No se encontraron correos para la fecha: " & fechaFormateada)
                     Return
                 End If
-
                 Dim archivosZip As New List(Of MemoryStream)()
                 Dim archivosExcel As New List(Of MemoryStream)()
-
                 For Each uid In mensajes
                     Dim mimeMessage = folder.GetMessage(uid)
-
                     For Each adjunto In mimeMessage.Attachments
                         Dim mimePart = TryCast(adjunto, MimeKit.MimePart)
                         If mimePart Is Nothing Then Continue For
-
                         Dim nombreArchivo As String = mimePart.FileName
                         Dim ms As New MemoryStream()
                         mimePart.Content.DecodeTo(ms)
                         ms.Position = 0
-
                         If nombreArchivo.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) Then
                             archivosZip.Add(ms)
                         ElseIf nombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) OrElse
@@ -135,9 +120,7 @@ Public Class ProcesoDriveOMNITEMPUS
                         End If
                     Next
                 Next
-
                 client.Disconnect(True)
-
                 If archivosExcel.Count = 0 Then
                     MostrarAdvertencia("No se encontró archivo Excel en los adjuntos del correo.")
                     Return
@@ -146,9 +129,7 @@ Public Class ProcesoDriveOMNITEMPUS
                     MostrarAdvertencia("No se encontró archivo ZIP en los adjuntos del correo.")
                     Return
                 End If
-
                 Dim excelStream As MemoryStream = archivosExcel(0)
-
                 For Each zipStream In archivosZip
                     Dim archivosEnMemoria As New Dictionary(Of String, MemoryStream)()
 
@@ -163,50 +144,34 @@ Public Class ProcesoDriveOMNITEMPUS
                             archivosEnMemoria(entry.FullName) = msEntry
                         Next
                     End Using
-
                     excelStream.Position = 0
                     MoverArchivosPdfSaiAzure(archivosEnMemoria, excelStream, fechaSeleccionada)
                 Next
-
             End Using
-
             MostrarExito(" Proceso SAI completado para la fecha: " & fechaSeleccionada.ToString("dd/MM/yyyy"))
-
         Catch ex As Exception
             MostrarError("Error en el proceso SAI: " & ex.Message)
         End Try
     End Sub
-
     Private Sub SubirArchivoAzure(contenido As Stream, rutaBlob As String)
         Try
             Dim shareClient As New ShareClient(AZURE_CONNECTION_STRING, "soportes")
             shareClient.CreateIfNotExists()
-
             Dim partes = rutaBlob.Split("/"c)
             Dim dirActual = shareClient.GetRootDirectoryClient()
-
             For i = 0 To partes.Length - 2
                 dirActual = dirActual.GetSubdirectoryClient(partes(i))
                 dirActual.CreateIfNotExists()
             Next
-
-            ' Leer todo el contenido en un byte array
             contenido.Position = 0
             Dim datos(CInt(contenido.Length) - 1) As Byte
             contenido.Read(datos, 0, datos.Length)
-
             Dim fileClient = dirActual.GetFileClient(partes(partes.Length - 1))
-
-            ' Crear el archivo con el tamaño exacto
             fileClient.Create(datos.Length)
-
-            ' Subir usando MemoryStream fresco con los bytes
             Using ms As New MemoryStream(datos)
-                ' Llamar UploadRange con tipos del SDK sin calificación ambigua
                 Dim httpRange As New HttpRange(0, datos.Length)
                 fileClient.UploadRange(httpRange, ms)
             End Using
-
         Catch ex As Exception
             MostrarAdvertencia("Error subiendo a Azure FileShare '" & rutaBlob & "': " & ex.Message)
         End Try
@@ -227,7 +192,6 @@ Public Class ProcesoDriveOMNITEMPUS
                     ms.Position = 0
                     archivosEnMemoria(entry.FullName) = ms
 
-                    ' Identificar el Excel dentro del ZIP
                     If entry.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) OrElse
                    entry.Name.EndsWith(".xlsm", StringComparison.OrdinalIgnoreCase) Then
                         archivoExcelNombre = entry.FullName

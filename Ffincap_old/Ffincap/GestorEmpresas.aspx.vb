@@ -56,7 +56,7 @@ Public Class GestorEmpresas
                 ddlEMPRESA.DataBind()
                 reader.Close()
             End Using
-            ddlEMPRESA.Items.Insert(0, New ListItem("--Seleccionar EPS--", ""))
+            ddlEMPRESA.Items.Insert(0, New ListItem("--Seleccionar EMPRESA--", ""))
         Catch ex As Exception
             reportarError("Error al cargar EPS: " & ex.Message)
         End Try
@@ -96,6 +96,10 @@ Public Class GestorEmpresas
             ElseIf nitSeleccionado = "860015536" Then
                 ' HUSI
                 Response.Redirect("GestionarFormWeb.aspx")
+
+            ElseIf nitSeleccionado = "800139545" Then
+                ' TALMA
+                Response.Redirect("ProcesoDriveTalma.aspx")
 
             Else
                 reportarAdvertencia("La empresa seleccionada no tiene un proceso asignado.")

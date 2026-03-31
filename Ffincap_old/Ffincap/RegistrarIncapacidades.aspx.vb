@@ -20,9 +20,7 @@ Public Class RegistrarIncapacidades
         Try
             Dim numeroRadicado As String
             Dim tramite As String
-
             tramite = Request.QueryString.Item("tramite")
-
             If tramite = "listadoCargaPagosN" AndAlso Session("nitempresaC") IsNot Nothing AndAlso Session("nitempresaC").ToString() <> "" Then
                 Me.txtNit.Text = Session("nitempresaC").ToString()
                 Me.hdfNitSesion.Value = Session("nitempresaC").ToString()
@@ -32,10 +30,8 @@ Public Class RegistrarIncapacidades
                 Me.txtNit.Text = ds.Tables(0).Rows(0).Item("NIT").ToString
                 Me.hdfNitSesion.Value = ds.Tables(0).Rows(0).Item("NIT").ToString
             End If
-
             If Not IsPostBack Then
                 numeroRadicado = Session("numRadicado")
-
                 sql = "SELECT DIADES FROM " & database & "..DIAGNOSTICOS GROUP BY DIADES"
                 ds = cls.CrearDS(sql)
                 Me.ddlDiagnostico.DataSource = ds
@@ -75,7 +71,6 @@ Public Class RegistrarIncapacidades
                     Dim dtFinal As DateTime
                     Dim formatos() As String = {"dd/MM/yyyy", "yyyy-MM-dd", "d/MM/yyyy", "dd/M/yyyy"}
                     Dim cultura As Globalization.CultureInfo = Globalization.CultureInfo.InvariantCulture
-
                     If DateTime.TryParseExact(fecInicia, formatos, cultura, Globalization.DateTimeStyles.None, dtInicio) Then
                         Me.txtFecInicia.Text = dtInicio.ToString("yyyy-MM-dd")
                     End If
@@ -292,15 +287,11 @@ Public Class RegistrarIncapacidades
                     Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
                     directoryClient.CreateIfNotExists()
                     Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
-
-                    ' Leer el nuevo PDF
                     Dim newPdfBytes As Byte()
                     Using ms As New IO.MemoryStream()
                         fuPDF.PostedFile.InputStream.CopyTo(ms)
                         newPdfBytes = ms.ToArray()
                     End Using
-
-                    ' Verificar si ya existe un PDF en Azure
                     Dim finalPdfBytes As Byte()
                     Dim fileExists As Boolean = False
                     Try
@@ -311,14 +302,11 @@ Public Class RegistrarIncapacidades
                     End Try
 
                     If fileExists Then
-                        ' Descargar el PDF existente
                         Dim existingPdfBytes As Byte()
                         Using ms As New IO.MemoryStream()
                             fileClient.Download().Value.Content.CopyTo(ms)
                             existingPdfBytes = ms.ToArray()
                         End Using
-
-                        ' Combinar según posición elegida
                         If rblPosicion.SelectedValue = "primero" Then
                             finalPdfBytes = MergePdfs(newPdfBytes, existingPdfBytes)
                         Else
@@ -327,8 +315,6 @@ Public Class RegistrarIncapacidades
                     Else
                         finalPdfBytes = newPdfBytes
                     End If
-
-                    ' Subir el PDF final
                     fileClient.Create(finalPdfBytes.Length)
                     Dim bufferSize As Integer = 4 * 1024 * 1024
                     Dim position As Long = 0
@@ -345,7 +331,6 @@ Public Class RegistrarIncapacidades
                             End If
                         Loop While bytesRead > 0
                     End Using
-
                     ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
                     "alert('El archivo PDF se ha combinado y subido correctamente a Azure Files.');", True)
                     fuPDF.Visible = False
@@ -365,7 +350,6 @@ Public Class RegistrarIncapacidades
             "alert('Error al subir el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
         End Try
     End Sub
-
     Private Function MergePdfs(firstPdf As Byte(), secondPdf As Byte()) As Byte()
         Using outputMs As New IO.MemoryStream()
             Using doc As New iTextSharp.text.Document()
@@ -419,7 +403,6 @@ Public Class RegistrarIncapacidades
                 RegistrarRadicacionCargaPagos()
                 Exit Sub
             End If
-
             Dim nuevoRegistro As Boolean = Me.hdfNumRadicado.Value = "0"
             Dim nitEmpresa As String = Me.hdfNitSesion.Value
             Dim nombre As String
@@ -1412,7 +1395,6 @@ Public Class RegistrarIncapacidades
         (NO_RADICACION, DOCUMENTO_ANEXO) 
         VALUES ('{hdfNumRad.Value}', '{documentos}')"
         cls.Ejecutar(sql)
-
         log = $"
             INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)
             VALUES (
@@ -1420,16 +1402,13 @@ Public Class RegistrarIncapacidades
             SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time',
             'INFO', '{Session("usuario")}', 'InsertarDocumentoAnexo', '{hdfNumRad.Value}')"
         cls.Ejecutar(log)
-
         Dim sqlCheckRtaeps As String = $"SELECT COUNT(*) FROM {database}..RTAEPS WHERE NUMRAD = '{hdfNumRad.Value}'"
         Dim dsCheckRtaeps As DataSet = cls.CrearDS(sqlCheckRtaeps)
         Dim existeRtaeps As Boolean = Convert.ToInt32(dsCheckRtaeps.Tables(0).Rows(0)(0)) > 0
-
         If Not existeRtaeps Then
             Dim sqlInsertRtaeps As String = $"INSERT INTO {database}..RTAEPS (NUMLOTE, NUMRAD, NUMDIAREC, ULTNUMDIAREC, FECCOB, FECPAG) " &
                                         $"VALUES ('{hdfNumRad.Value}', '{hdfNumRad.Value}', '0', '0', NULL, NULL)"
             cls.Ejecutar(sqlInsertRtaeps)
-
             Dim logRtaeps As String = $"
                 INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)
                 VALUES (
@@ -1438,7 +1417,6 @@ Public Class RegistrarIncapacidades
                 'INFO', '{Session("usuario")}', 'InsertarRTAEPS', '{hdfNumRad.Value}')"
             cls.Ejecutar(logRtaeps)
         End If
-
         ocultarProcesamientoOk()
         reportarExito("Se registró correctamente")
         Me.btnRegresar.Visible = True

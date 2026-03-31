@@ -27,7 +27,7 @@ Public Class ProcesoDriveFundacion
     Private Const RUTA_AZURE_BASE As String = "PROCESOS_RADICACION/"
     Private Const HOST_IMAP As String = "imap.gmail.com"
     Private Const USUARIO_CORREO As String = "operaciones.incap@gmail.com"
-    Private Const CONTRASENA_CORREO As String = "mdqy dhzq jufr hscb"
+    Private Const CONTRASENA_CORREO As String = "mbfz olbs zonw gdgx"
     Private Const FOLDER_CORREO As String = "GESTIONADOS"
     Private _directoriosCreados As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)()
     Private pdfDescargado As Integer = 0

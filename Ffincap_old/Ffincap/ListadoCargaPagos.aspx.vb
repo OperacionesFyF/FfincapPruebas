@@ -1,6 +1,5 @@
 ﻿Imports System.Data.SqlClient
 Imports System.IO
-
 Public Class ListadoCargaPagos
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -91,7 +90,6 @@ Public Class ListadoCargaPagos
             grdConfi.DataSource = ds
             grdConfi.DataBind()
             cargarResumen(ds)
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -269,13 +267,11 @@ Public Class ListadoCargaPagos
                 textoContenModal.InnerText = $"¿Desea conservar las fechas de la incapacidad {numRadicacion}?"
                 hdfNumRadicado.Value = numRadicacion
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
-
                 Exit Sub
             End If
             If estado = "Pago ya reportado" Then
                 Dim nit As String = fila.Cells(1).Text
                 Dim observacion As String = fila.Cells(11).Text
-
                 sql = $"SELECT TOP 1 TC.RECIBO_CAJA, TC.VALOR_PAGADO, TC.FECHA_PAGO, TC.NOMBRE_ENTIDAD " &
                         $"FROM {database}..TESORERIA_CONFLICTO TC " &
                         $"WHERE TC.ACTIVO = 1 " &
@@ -292,7 +288,6 @@ Public Class ListadoCargaPagos
                         $"     WHERE P.NIT = '{nit}' " &
                         $"     AND P.OBSERVACION_EPS_ARL = '{observacion}'))) ASC "
                 ds = cls.CrearDS(sql)
-
                 Dim infoTesoreria As String = ""
                 If ds.Tables(0).Rows.Count > 0 Then
                     Dim row = ds.Tables(0).Rows(0)
@@ -333,7 +328,6 @@ Public Class ListadoCargaPagos
                 textoContenModal.InnerText = $"¿Desea conservar el nit que tiene la incapacidad {numRadicacion}?"
                 hdfNumRadicado.Value = numRadicacion
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
-
                 Exit Sub
             End If
             If estado = "Estado no permitido" AndAlso ESTADO_INCAPACIDAD = "7" Then
@@ -342,7 +336,6 @@ Public Class ListadoCargaPagos
                 textoContenModal.InnerText = $"¿Desea agregar un nuevo pago a la incapacidad {numRadicacion} que está en estado 7?"
                 hdfNumRadicado.Value = numRadicacion
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
-
                 Exit Sub
             End If
             If estado = "Doble Pago" AndAlso ESTADO_INCAPACIDAD = "7" Then
@@ -351,7 +344,6 @@ Public Class ListadoCargaPagos
                 textoContenModal.InnerText = $"¿Acepta este doble pago con numero de radicacion {numRadicacion} que está en estado 7?"
                 hdfNumRadicado.Value = numRadicacion
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
-
                 Exit Sub
             End If
             If estado = "Menores dias pagados" Then
@@ -360,7 +352,6 @@ Public Class ListadoCargaPagos
                 textoContenModal.InnerText = $"¿Acepta que este  pago con numero de radicacion {numRadicacion} sea menores dias pagados?"
                 hdfNumRadicado.Value = numRadicacion
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
-
                 Exit Sub
             End If
             If estado = "Mayores dias pagados" Then
@@ -390,14 +381,12 @@ Public Class ListadoCargaPagos
             Dim boton As ImageButton = CType(sender, ImageButton)
             Dim celda As TableCell = boton.Parent
             Dim fila As GridViewRow = CType(celda.Parent, GridViewRow)
-
             hdfIdAsociar.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
             hdfNitAsociar.Value = fila.Cells(1).Text
             hdfNumIdentAsociar.Value = fila.Cells(3).Text
             hdfFecIniAsociar.Value = fila.Cells(4).Text
             hdfFecFinAsociar.Value = fila.Cells(5).Text
             hdfEstadoCargaAsociar.Value = fila.Cells(14).Text
-
             txtNuevoNoRadicacion.Text = ""
             textoResultadoAsociar.InnerHtml = ""
             btnConfirmarAsociar.Visible = False
@@ -406,7 +395,6 @@ Public Class ListadoCargaPagos
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnBuscarAsociar_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim nuevoRad As String = txtNuevoNoRadicacion.Text.Trim()
@@ -415,12 +403,10 @@ Public Class ListadoCargaPagos
                 btnConfirmarAsociar.Visible = False
                 Exit Sub
             End If
-
             Dim nit As String = hdfNitAsociar.Value
             Dim numIdent As String = hdfNumIdentAsociar.Value
             Dim fecIni As String = ""
             Dim fecFin As String = ""
-
             Dim dtTemp As DateTime
             If DateTime.TryParse(hdfFecIniAsociar.Value, dtTemp) Then
                 fecIni = dtTemp.ToString("yyyy-MM-dd")
@@ -428,39 +414,31 @@ Public Class ListadoCargaPagos
             If DateTime.TryParse(hdfFecFinAsociar.Value, dtTemp) Then
                 fecFin = dtTemp.ToString("yyyy-MM-dd")
             End If
-
-            ' Buscar la radicación con el nuevo número
             Dim sqlBuscar As String = $"SELECT TOP 1 NUMRAD, NO_RADICACION, NIT, NUMERO_IDENTIFICACION, " &
                                   $"FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, ESTADO_INCAPACIDAD " &
                                   $"FROM {database}..RADICACIONES " &
                                   $"WHERE NO_RADICACION = '{nuevoRad}'"
             Dim dsRad As DataSet = cls.CrearDS(sqlBuscar)
-
             If dsRad.Tables(0).Rows.Count = 0 Then
                 textoResultadoAsociar.InnerHtml = "<p style='color:red;'>No se encontró ninguna radicación con ese número.</p>"
                 btnConfirmarAsociar.Visible = False
                 Exit Sub
             End If
-
             Dim row = dsRad.Tables(0).Rows(0)
             Dim fecIniRad As String = CDate(row("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM-dd")
             Dim fecFinRad As String = CDate(row("FECHA_FIN_INCAPACIDAD")).ToString("yyyy-MM-dd")
             Dim estadoIncap As String = row("ESTADO_INCAPACIDAD").ToString()
-
             Dim nuevoCargaEstado As String = ""
             Dim colorEstado As String = "green"
             Dim mensajeEstado As String = ""
-
             If fecIniRad = fecIni AndAlso fecFinRad = fecFin Then
                 nuevoCargaEstado = "Ok"
-                mensajeEstado = "✔ Las fechas coinciden exactamente. Se marcará como <b>Ok</b>."
+                mensajeEstado = " Las fechas coinciden exactamente. Se marcará como <b>Ok</b>."
             Else
                 nuevoCargaEstado = "Fechas diferentes"
                 colorEstado = "orange"
-                mensajeEstado = $"⚠ Fechas diferentes. Pago: {fecIni} - {fecFin} | Radicación: {fecIniRad} - {fecFinRad}. Se marcará como <b>Fechas diferentes</b>."
+                mensajeEstado = $" Fechas diferentes. Pago: {fecIni} - {fecFin} | Radicación: {fecIniRad} - {fecFinRad}. Se marcará como <b>Fechas diferentes</b>."
             End If
-
-            ' Mostrar resumen al usuario
             Dim html As String =
             "<table style='width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;'>" &
             "<tr style='background:#f0f0f0;'><td style='padding:5px;border:1px solid #ccc;font-weight:bold;'>Campo</td><td style='padding:5px;border:1px solid #ccc;font-weight:bold;'>Valor</td></tr>" &
@@ -472,18 +450,14 @@ Public Class ListadoCargaPagos
             $"<tr><td style='padding:5px;border:1px solid #ccc;'>Estado incapacidad</td><td style='padding:5px;border:1px solid #ccc;'>{estadoIncap}</td></tr>" &
             "</table>" &
             $"<p style='margin-top:10px;color:{colorEstado};'>{mensajeEstado}</p>"
-
             textoResultadoAsociar.InnerHtml = html
             btnConfirmarAsociar.Visible = True
-
             hdfEstadoCargaAsociar.Value = nuevoCargaEstado
-
         Catch ex As Exception
             textoResultadoAsociar.InnerHtml = $"<p style='color:red;'>Error: {ex.Message}</p>"
             btnConfirmarAsociar.Visible = False
         End Try
     End Sub
-
     Protected Sub btnConfirmarAsociar_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim nuevoRad As String = txtNuevoNoRadicacion.Text.Trim()
@@ -511,12 +485,9 @@ Public Class ListadoCargaPagos
             reportarError("Error al confirmar asociación: " & ex.Message)
         End Try
     End Sub
-
     Protected Sub btnCerrarModalAsociar_Click(ByVal sender As Object, ByVal e As EventArgs)
         myModalAsociar.Style("display") = "none"
     End Sub
-
-
     Protected Sub imgbttCorregirFechas_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
@@ -585,7 +556,6 @@ Public Class ListadoCargaPagos
                 Dim nitP As String = Me.hdfNit.Value
                 Dim observacion As String = Me.hdfObservacion.Value
                 Dim recibo As String = Me.hdfReciboTesoreria.Value
-
                 sql = $"UPDATE {database}..PAGOS_RESULTADO_CARGA " &
                       $"SET ESTADO_CARGA = 'OkTesoreria' " &
                         $"WHERE ID = '{hdfId.Value}' "
@@ -597,8 +567,6 @@ Public Class ListadoCargaPagos
                       $"AND ESTADO_CARGA = 'Pago ya reportado' "
                 Dim dsPendientes As DataSet = cls.CrearDS(sql)
                 Dim pendientes As Integer = Convert.ToInt32(dsPendientes.Tables(0).Rows(0)("PENDIENTES"))
-
-                ' 3. Solo desactivar TESRERIA_CONFLICTO cuando ya no queden pendientes
                 If pendientes = 0 Then
                     sql = $"UPDATE {database}..TESORERIA_CONFLICTO " &
                           $"SET ACTIVO = 0, " &
@@ -896,19 +864,16 @@ Public Class ListadoCargaPagos
                 lblResumen.Text = ""
                 Exit Sub
             End If
-
             Dim total As Integer = dt.Rows.Count
             Dim valorTotal As Decimal = 0
             Dim enOk As Integer = 0
             Dim noOk As Integer = 0
             Dim estadoConteo As New Dictionary(Of String, Integer)
             Dim nitConteo As New Dictionary(Of String, Integer)
-
             For Each row As DataRow In dt.Rows
                 Dim val As Decimal = 0
                 Decimal.TryParse(row("VALOR_PAGADO").ToString(), val)
                 valorTotal += val
-
                 Dim estado As String = row("ESTADO_CARGA").ToString().Trim()
                 If estado = "Ok" OrElse estado = "OK" OrElse estado = "OkTesoreria" Then
                     enOk += 1
@@ -917,19 +882,13 @@ Public Class ListadoCargaPagos
                     If Not estadoConteo.ContainsKey(estado) Then estadoConteo(estado) = 0
                     estadoConteo(estado) += 1
                 End If
-
                 Dim nit As String = row("NIT").ToString().Trim()
                 If Not nitConteo.ContainsKey(nit) Then nitConteo(nit) = 0
                 nitConteo(nit) += 1
             Next
-
-            ' Calcular porcentajes globales
             Dim pctOk As Decimal = If(total > 0, Math.Round((enOk / total) * 100, 1), 0)
             Dim pctNoOk As Decimal = If(total > 0, Math.Round((noOk / total) * 100, 1), 0)
-
             Dim sb As New System.Text.StringBuilder()
-
-            ' Línea 1: resumen general con porcentajes
             sb.Append("<div style='margin-bottom:6px;'>")
             sb.Append($"<b>Total:</b> {total} &nbsp;|&nbsp; ")
             sb.Append($"<b>Valor:</b> ${valorTotal:n0} &nbsp;|&nbsp; ")
@@ -938,8 +897,6 @@ Public Class ListadoCargaPagos
             sb.Append($"<b style='color:red;'>No OK:</b> {noOk} ")
             sb.Append($"<span style='color:red;font-size:0.9em;'>({pctNoOk}%)</span>")
             sb.Append("</div>")
-
-            ' Línea 3: detalle por estado con porcentaje sobre el total
             If estadoConteo.Count > 0 Then
                 sb.Append("<div style='margin-top:4px;'><b>Por estado (No OK):</b> ")
                 For Each kvp In estadoConteo.OrderByDescending(Function(x) x.Value)
@@ -952,9 +909,7 @@ Public Class ListadoCargaPagos
                 Next
                 sb.Append("</div>")
             End If
-
             lblResumen.Text = sb.ToString()
-
         Catch ex As Exception
             reportarError("Error resumen: " & ex.Message)
         End Try
@@ -977,12 +932,9 @@ Public Class ListadoCargaPagos
                 reportarError("No hay registros en PAGOS_RESULTADO_CARGA para exportar.")
                 Return
             End If
-
             Dim wb As New ClosedXML.Excel.XLWorkbook()
-
             Dim ws = wb.Worksheets.Add("Detalle")
             ws.Cell(1, 1).InsertTable(ds.Tables(0))
-
             Dim wsConsolidado = wb.Worksheets.Add("Consolidado")
             Dim dt As DataTable = ds.Tables(0)
             wsConsolidado.Cell(1, 1).Value = "EPS (OBSERVACION_EPS_ARL)"
