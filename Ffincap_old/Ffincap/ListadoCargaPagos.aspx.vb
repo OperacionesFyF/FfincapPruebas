@@ -493,17 +493,13 @@ Public Class ListadoCargaPagos
             Dim lbttEditar As ImageButton = sender
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
-
-            ' ID está en índice 0, NO_RADICACION en índice 1
             Dim id As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0).ToString()
             Dim noRadicacion As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(1).ToString()
             Dim Nit As String = filaSeleccionar.Cells(1).Text
-
             Dim sqlBuscarNumRad As String =
             "SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
             "WHERE NO_RADICACION = '" & noRadicacion.Trim() & "'"
             Dim dsBuscar As DataSet = cls.CrearDS(sqlBuscarNumRad)
-
             If dsBuscar.Tables(0).Rows.Count > 0 Then
                 Dim numRad As String = dsBuscar.Tables(0).Rows(0)("NUMRAD").ToString()
                 Session("numRadicado") = numRad

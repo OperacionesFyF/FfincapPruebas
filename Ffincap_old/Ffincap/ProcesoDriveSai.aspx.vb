@@ -201,12 +201,13 @@ Public Class ProcesoDriveSai
                 Dim rowCount As Integer = worksheet.Dimension.End.Row
                 Dim fechaCarpeta As String = fechaSeleccionada.ToString("yyyyMMdd")
 
+                '' ── 1. Leer registros del Excel ─────────────────────────────
                 Dim registrosExcel As New List(Of (fila As Integer, cedula As String,
                                                nombre As String, apellidos As String))
                 For row As Integer = 4 To rowCount
                     Dim motivo As String = If(worksheet.Cells(row, 16).Text?.Trim(), "")
                     If motivo.Equals("INCAPACIDAD ENTREGA DOCUMENTOS FISICOS",
-                            StringComparison.OrdinalIgnoreCase) Then Continue For
+                    StringComparison.OrdinalIgnoreCase) Then Continue For
                     Dim cedula As String = Regex.Replace(
                     If(worksheet.Cells(row, 2).Text?.Trim(), ""), "\D", "")
                     Dim nombre As String = If(worksheet.Cells(row, 3).Text?.Trim(), "").ToUpper()
@@ -216,6 +217,31 @@ Public Class ProcesoDriveSai
                     End If
                 Next
 
+                '' ── 2. Leer fechas inicio por fila ──────────────────────────
+                Dim fechasInicio As New Dictionary(Of Integer, String)(rowCount)
+                For row As Integer = 4 To rowCount
+                    Try
+                        fechasInicio(row) = DateTime.Parse(worksheet.Cells(row, 8).Text).ToString("ddMMyy")
+                    Catch
+                        fechasInicio(row) = fechaSeleccionada.ToString("ddMMyy")
+                    End Try
+                Next
+
+                '' ── 3. Construir índice invertido de tokens ──────────────────
+                Dim indiceTokens As New Dictionary(Of String, List(Of Integer))(StringComparer.OrdinalIgnoreCase)
+                For i As Integer = 0 To registrosExcel.Count - 1
+                    Dim reg = registrosExcel(i)
+                    For Each token As String In NormalizarTokens(reg.nombre & " " & reg.apellidos)
+                        Dim lista As List(Of Integer) = Nothing
+                        If Not indiceTokens.TryGetValue(token, lista) Then
+                            lista = New List(Of Integer)()
+                            indiceTokens(token) = lista
+                        End If
+                        lista.Add(i)
+                    Next
+                Next
+
+                '' ── 4. Filtrar PDFs ──────────────────────────────────────────
                 Dim archivosPdf = archivosEnMemoria _
                 .Where(Function(kv) kv.Key.ToLower().EndsWith(".pdf")) _
                 .ToList()
@@ -228,51 +254,27 @@ Public Class ProcesoDriveSai
                 Dim shareClient As New ShareClient(AZURE_CONNECTION_STRING, "soportes")
                 shareClient.CreateIfNotExists()
 
-                Dim fechasInicio As New System.Collections.Concurrent.ConcurrentDictionary(Of Integer, String)()
-                For row As Integer = 4 To rowCount
-                    Try
-                        Dim fi As String = DateTime.Parse(worksheet.Cells(row, 8).Text).ToString("ddMMyy")
-                        fechasInicio(row) = fi
-                    Catch
-                        fechasInicio(row) = fechaSeleccionada.ToString("ddMMyy")
-                    End Try
-                Next
+                '' ── 5. Pre-crear carpeta PENDIENTES una sola vez ─────────────
+                ''       Usa un ConcurrentDictionary LOCAL a esta ejecución para
+                ''       no contaminar runs anteriores almacenados en el campo de instancia.
+                Dim dirCreados As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)(StringComparer.OrdinalIgnoreCase)
+
+                Dim rutaPendientes As String = AZURE_RUTA_BASE & fechaCarpeta & "/PENDIENTES"
+                CrearDirectorioAzureSeguro(shareClient, rutaPendientes, dirCreados)
 
                 Dim advertencias As New System.Collections.Concurrent.ConcurrentBag(Of String)()
-                Dim lockObj As New Object()
 
+                '' ── 6. Procesar PDFs en paralelo ─────────────────────────────
                 Parallel.ForEach(archivosPdf,
-                New ParallelOptions() With {.MaxDegreeOfParallelism = 6},
+                New ParallelOptions() With {.MaxDegreeOfParallelism = 8},
                 Sub(kvPdf)
                     Try
                         Dim nombreArchivo As String = Path.GetFileName(kvPdf.Key)
                         Dim pdfStream As MemoryStream = kvPdf.Value
-                        Dim registroEncontrado As (fila As Integer, cedula As String,
-                                                   nombre As String, apellidos As String) = Nothing
 
-                        pdfStream.Position = 0
-                        Dim cedulasEncontradas = ExtraerCedulasDesdePdfStreamSai(pdfStream, nombreArchivo)
+                        Dim registroEncontrado = BuscarRegistroPorNombrePdfRapido(
+                            nombreArchivo, registrosExcel, indiceTokens)
 
-                        If cedulasEncontradas.Count > 0 Then
-                            Dim candidatos As New List(Of (fila As Integer, cedula As String,
-                                                           nombre As String, apellidos As String))
-                            SyncLock lockObj
-                            End SyncLock
-                            For Each reg In registrosExcel
-                                If cedulasEncontradas.Any(Function(c) CedulaCoincideSai(reg.cedula, c)) Then
-                                    candidatos.Add(reg)
-                                End If
-                            Next
-                            If candidatos.Count = 1 Then
-                                registroEncontrado = candidatos(0)
-                            ElseIf candidatos.Count > 1 Then
-                                registroEncontrado = DesambiguarPorNombrePdf(nombreArchivo, candidatos)
-                            End If
-                        End If
-
-                        If registroEncontrado.cedula Is Nothing Then
-                            registroEncontrado = BuscarRegistroPorNombrePdf(nombreArchivo, registrosExcel)
-                        End If
                         Dim rutaBlob As String
                         If registroEncontrado.cedula IsNot Nothing Then
                             Dim fechaInicioStr As String = Nothing
@@ -284,19 +286,23 @@ Public Class ProcesoDriveSai
                                 registroEncontrado.cedula).TrimStart("0"c)
                             If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
                             Dim nuevoNombre As String = $"{ultimos4}{fechaInicioStr}.pdf"
-                            rutaBlob = AZURE_RUTA_BASE & fechaCarpeta & "/" &
-                                       registroEncontrado.cedula & "/" & nuevoNombre
+                            '' Crear carpeta del empleado si no existe
+                            Dim rutaCarpetaEmp As String = AZURE_RUTA_BASE & fechaCarpeta & "/" & registroEncontrado.cedula
+                            CrearDirectorioAzureSeguro(shareClient, rutaCarpetaEmp, dirCreados)
+                            rutaBlob = rutaCarpetaEmp & "/" & nuevoNombre
                         Else
-                            rutaBlob = AZURE_RUTA_BASE & fechaCarpeta & "/PENDIENTES/" & nombreArchivo
-                            advertencias.Add($"PDF '{nombreArchivo}': sin coincidencia. Guardado en PENDIENTES.")
+                            '' Sin coincidencia → va a PENDIENTES/fechaCarpeta/
+                            rutaBlob = rutaPendientes & "/" & nombreArchivo
+                            advertencias.Add($"Sin coincidencia: '{nombreArchivo}' → guardado en PENDIENTES/{fechaCarpeta}/")
                         End If
+
                         Dim bytes As Byte()
                         SyncLock pdfStream
                             pdfStream.Position = 0
                             bytes = pdfStream.ToArray()
                         End SyncLock
 
-                        SubirArchivoAzureFast(shareClient, bytes, rutaBlob)
+                        SubirArchivoAzureConDirLocal(shareClient, bytes, rutaBlob, dirCreados)
 
                     Catch ex As Exception
                         advertencias.Add($"Error procesando '{Path.GetFileName(kvPdf.Key)}': {ex.Message}")
@@ -315,6 +321,119 @@ Public Class ProcesoDriveSai
             MostrarError("Error al procesar PDFs hacia Azure: " & ex.Message)
         End Try
     End Sub
+
+
+    '' ── Crear directorio en Azure de forma segura (thread-safe, sin duplicados) ───
+    Private Sub CrearDirectorioAzureSeguro(shareClient As ShareClient,
+                                        rutaDir As String,
+                                        dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean))
+        Try
+            Dim partes = rutaDir.TrimStart("/"c).Split("/"c)
+            Dim dirActual = shareClient.GetRootDirectoryClient()
+            Dim rutaAcumulada As String = ""
+            For Each parte In partes
+                If String.IsNullOrEmpty(parte) Then Continue For
+                rutaAcumulada = If(rutaAcumulada = "", parte, rutaAcumulada & "/" & parte)
+                dirActual = dirActual.GetSubdirectoryClient(parte)
+                If dirCreados.TryAdd(rutaAcumulada, True) Then
+                    dirActual.CreateIfNotExists()
+                End If
+            Next
+        Catch ex As Exception
+            RegistrarLog($"Error creando directorio '{rutaDir}': {ex.Message}",
+                     "ERROR", Session("usuario"), "CrearDirectorio", rutaDir)
+        End Try
+    End Sub
+
+
+    '' ── Subir archivo usando el diccionario local de directorios ─────────────────
+    Private Sub SubirArchivoAzureConDirLocal(shareClient As ShareClient,
+                                          contenido As Byte(),
+                                          rutaBlob As String,
+                                          dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean))
+        Try
+            Dim partes = rutaBlob.Split("/"c)
+            Dim dirActual = shareClient.GetRootDirectoryClient()
+
+            For i = 0 To partes.Length - 2
+                dirActual = dirActual.GetSubdirectoryClient(partes(i))
+                Dim rutaActual = String.Join("/", partes.Take(i + 1))
+                If dirCreados.TryAdd(rutaActual, True) Then
+                    dirActual.CreateIfNotExists()
+                End If
+            Next
+
+            Dim fileClient = dirActual.GetFileClient(partes(partes.Length - 1))
+            fileClient.Create(contenido.Length)
+            Using ms As New MemoryStream(contenido)
+                fileClient.UploadRange(New HttpRange(0, contenido.Length), ms)
+            End Using
+        Catch ex As Exception
+            RegistrarLog($"Error subiendo '{rutaBlob}': {ex.Message}",
+                     "ERROR", Session("usuario"), "SubirAzure", rutaBlob)
+        End Try
+    End Sub
+    Private Function NormalizarTokens(texto As String) As IEnumerable(Of String)
+        Static stopWords As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
+        "INC", "LIC", "PATER", "MATER", "INCAPACIDAD", "SOPORTE", "DEL", "AL", "DE",
+        "LA", "EL", "EN", "Y", "A", "POR", "COMPRESSED", "SCAN", "PDF",
+        "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+        "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE",
+        "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12",
+        "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24",
+        "25", "26", "27", "28", "29", "30", "31",
+        "2024", "2025", "2026"
+    }
+        Dim limpio As String = Regex.Replace(texto.ToUpper(), "[-_().]+", " ")
+        Return limpio.Split(" "c) _
+                 .Select(Function(t) t.Trim()) _
+                 .Where(Function(t) t.Length >= 3 AndAlso Not stopWords.Contains(t)) _
+                 .Distinct()
+    End Function
+
+
+    Private Function BuscarRegistroPorNombrePdfRapido(
+    nombrePdf As String,
+    registrosExcel As List(Of (fila As Integer, cedula As String, nombre As String, apellidos As String)),
+    indiceTokens As Dictionary(Of String, List(Of Integer))
+) As (fila As Integer, cedula As String, nombre As String, apellidos As String)
+
+        Dim sinExtension As String = Path.GetFileNameWithoutExtension(nombrePdf)
+        Dim tokens As String() = NormalizarTokens(sinExtension).ToArray()
+
+        If tokens.Length = 0 Then Return Nothing
+
+        '' Contar hits por índice de registro usando el índice invertido
+        Dim puntajes As New Dictionary(Of Integer, Integer)()
+        For Each token In tokens
+            Dim lista As List(Of Integer) = Nothing
+            If indiceTokens.TryGetValue(token, lista) Then
+                For Each idx In lista
+                    Dim v As Integer = 0
+                    puntajes.TryGetValue(idx, v)
+                    puntajes(idx) = v + 1
+                Next
+            End If
+        Next
+
+        If puntajes.Count = 0 Then Return Nothing
+
+        '' Umbral: al menos 1 token largo (≥6) o 2 tokens cortos
+        Dim tieneLargo As Boolean = tokens.Any(Function(t) t.Length >= 6)
+        Dim umbral As Integer = If(tieneLargo, 1, 2)
+
+        Dim mejorIdx As Integer = -1
+        Dim mejorPuntaje As Integer = 0
+        For Each kvp In puntajes
+            If kvp.Value >= umbral AndAlso kvp.Value > mejorPuntaje Then
+                mejorPuntaje = kvp.Value
+                mejorIdx = kvp.Key
+            End If
+        Next
+
+        If mejorIdx < 0 Then Return Nothing
+        Return registrosExcel(mejorIdx)
+    End Function
 
     Private Function LeerRegistrosExcelSai(excelStream As MemoryStream,
                                            fechaSeleccionada As Date) As List(Of Dictionary(Of String, String))
@@ -753,15 +872,7 @@ Public Class ProcesoDriveSai
         Return mejorRegistro
     End Function
 
-    Private Function CedulaCoincideSai(cedulaExcel As String, cedulaOCR As String) As Boolean
-        If String.IsNullOrWhiteSpace(cedulaExcel) OrElse String.IsNullOrWhiteSpace(cedulaOCR) Then Return False
-        Dim cE As String = cedulaExcel.TrimStart("0"c)
-        Dim cO As String = cedulaOCR.TrimStart("0"c)
-        If cE = cO Then Return True
-        If cE.Length >= 7 AndAlso cO.Contains(cE) Then Return True
-        If cO.Length >= 7 AndAlso cE.Contains(cO) Then Return True
-        Return LevenshteinSai(cE, cO) <= 2
-    End Function
+
 
     Private Sub BindGrid()
         Dim dt As DataTable = CType(Session("dtDatos"), DataTable)
@@ -769,92 +880,6 @@ Public Class ProcesoDriveSai
         GridView1.DataBind()
     End Sub
 
-    Private Function LevenshteinSai(s As String, t As String) As Integer
-        If String.IsNullOrEmpty(s) Then Return If(String.IsNullOrEmpty(t), 0, t.Length)
-        If String.IsNullOrEmpty(t) Then Return s.Length
-        Dim d(s.Length, t.Length) As Integer
-        For i = 0 To s.Length : d(i, 0) = i : Next
-        For j = 0 To t.Length : d(0, j) = j : Next
-        For i = 1 To s.Length
-            For j = 1 To t.Length
-                Dim costo As Integer = If(s(i - 1) = t(j - 1), 0, 1)
-                d(i, j) = Math.Min(
-                Math.Min(d(i - 1, j) + 1, d(i, j - 1) + 1),
-                d(i - 1, j - 1) + costo)
-            Next
-        Next
-        Return d(s.Length, t.Length)
-    End Function
-
-    Private Function ExtraerCedulasDesdePdfStreamSai(pdfStream As Stream, nombreArchivo As String) As List(Of String)
-        Dim cedulas As New List(Of String)
-        Try
-            pdfStream.Position = 0
-            Dim bytes(CInt(pdfStream.Length) - 1) As Byte
-            pdfStream.Read(bytes, 0, bytes.Length)
-
-            Dim tieneTexto As Boolean = False
-
-            Using pdf As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(bytes)
-                For Each pagina In pdf.GetPages()
-                    Dim texto As String = pagina.Text?.Trim()
-                    If Not String.IsNullOrWhiteSpace(texto) Then
-                        tieneTexto = True
-                        Dim matches = Regex.Matches(texto, "\d{6,13}")
-                        For Each m As Match In matches
-                            cedulas.Add(m.Value)
-                        Next
-                    End If
-                Next
-            End Using
-
-            If Not tieneTexto OrElse cedulas.Count = 0 Then
-                Try
-                    Dim tessDataPath As String = Server.MapPath("~/tessdata")
-                    Using pdfStream2 As New MemoryStream(bytes)
-                        Using pdfDoc As PdfiumViewer.PdfDocument = PdfiumViewer.PdfDocument.Load(pdfStream2)
-                            For pageIndex As Integer = 0 To pdfDoc.PageCount - 1
-                                Dim dpi As Integer = 300
-                                Dim size = pdfDoc.PageSizes(pageIndex)
-                                Dim width As Integer = CInt(size.Width * dpi / 72)
-                                Dim height As Integer = CInt(size.Height * dpi / 72)
-                                Using image As System.Drawing.Image = pdfDoc.Render(pageIndex, width, height, dpi, dpi, False)
-                                    Using ms As New MemoryStream()
-                                        image.Save(ms, System.Drawing.Imaging.ImageFormat.Png)
-                                        ms.Position = 0
-                                        Using engine As New Tesseract.TesseractEngine(tessDataPath, "spa", Tesseract.EngineMode.Default)
-                                            engine.SetVariable("tessedit_char_whitelist", "0123456789")
-                                            Using img As Tesseract.Pix = Tesseract.Pix.LoadFromMemory(ms.ToArray())
-                                                Using page As Tesseract.Page = engine.Process(img)
-                                                    Dim textoOcr As String = page.GetText()?.Trim()
-                                                    If Not String.IsNullOrWhiteSpace(textoOcr) Then
-                                                        Dim matchesOcr = Regex.Matches(textoOcr, "\d{6,13}")
-                                                        For Each m As Match In matchesOcr
-                                                            cedulas.Add(m.Value)
-                                                        Next
-                                                    End If
-                                                End Using
-                                            End Using
-                                        End Using
-                                    End Using
-                                End Using
-                            Next
-                        End Using
-                    End Using
-                Catch exOcr As Exception
-                End Try
-            End If
-
-        Catch ex As Exception
-            MostrarAdvertencia("Error leyendo PDF: " & nombreArchivo & " → " & ex.Message)
-        End Try
-
-        Return cedulas _
-        .Select(Function(c) Regex.Replace(c, "\D", "")) _
-        .Where(Function(c) c.Length >= 6 AndAlso c.Length <= 13) _
-        .Distinct() _
-        .ToList()
-    End Function
 
     Private Function GenerarRutaBlobUnica(rutaBlob As String) As String
         Dim dir As String = rutaBlob.Substring(0, rutaBlob.LastIndexOf("/"c) + 1)

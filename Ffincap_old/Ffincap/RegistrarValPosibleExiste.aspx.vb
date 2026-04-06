@@ -25,17 +25,14 @@
                Not String.IsNullOrWhiteSpace(Session("fecIni").ToString()) AndAlso
                Not String.IsNullOrWhiteSpace(Session("diasInc").ToString()) AndAlso
                Not String.IsNullOrWhiteSpace(Session("diagnos").ToString()) Then
-
                     sql = "SELECT NIT FROM " & database & "..empresas " &
                       " WHERE CODEMP ='" & Session("empresa") & "'"
                     ds = cls.CrearDS(sql)
-
                     Dim diasTexto As String = Session("diasInc").ToString().Trim()
                     Dim dias As Double = 0
                     If Not Double.TryParse(diasTexto, dias) Then
                         dias = 0
                     End If
-
                     Me.hdfNit.Value = ds.Tables(0).Rows(0).Item("NIT").ToString()
                     Me.hdfId.Value = Session("id").ToString()
                     Me.hdfNumeroIdenti.Value = Session("cc").ToString()

@@ -12,19 +12,13 @@ Public Class ListadoCierreContable
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
-
-
 #End Region
-
 #Region "Acciones Forma"
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Request.QueryString("vistaPDF") = "true" Then
             MostrarPdfDesdeAzure()
             Return
         End If
-
-
         If Request.QueryString("vistaExcel") = "true" Then
             MostrarexcelDesdeAzure()
             Return
@@ -40,11 +34,8 @@ Public Class ListadoCierreContable
             reportarError(ex.Message)
         End Try
     End Sub
-
 #End Region
-
 #Region "Acciones objetos"
-
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try
             cargarBusqueda()
@@ -52,7 +43,6 @@ Public Class ListadoCierreContable
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
             Me.grdConfi.PageIndex = e.NewPageIndex
@@ -61,36 +51,27 @@ Public Class ListadoCierreContable
             reportarError(ex.Message)
         End Try
     End Sub
-
-
     Private Sub MostrarPdfDesdeAzure()
         Try
             Dim nit As String = Request.QueryString("nit")
             Dim URL_ARCHIVO As String = Request.QueryString("URL_ARCHIVO")
             Dim NOMBRE_ARCHIVO As String = Request.QueryString("NOMBRE_ARCHIVO")
-
             If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(URL_ARCHIVO) OrElse String.IsNullOrEmpty(NOMBRE_ARCHIVO) Then
                 Throw New Exception("Parámetros inválidos.")
             End If
-
             Dim rutaDirectorio As String = Path.GetDirectoryName(URL_ARCHIVO).Replace("\", "/")
             Dim nombreArchivo As String = Path.GetFileName(URL_ARCHIVO)
-
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(rutaDirectorio)
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(nombreArchivo)
-
             If fileClient.Exists() Then
                 Dim downloadResponse = fileClient.Download()
-
                 Response.Clear()
                 Response.ContentType = "application/pdf"
                 Response.AddHeader("Content-Disposition", $"inline; filename={nombreArchivo}")
-
                 Using stream As IO.Stream = downloadResponse.Value.Content
                     stream.CopyTo(Response.OutputStream)
                 End Using
-
                 Response.Flush()
                 HttpContext.Current.ApplicationInstance.CompleteRequest()
             Else
@@ -101,36 +82,27 @@ Public Class ListadoCierreContable
             Response.Write("<script>alert('Error al mostrar el PDF: " & ex.Message.Replace("'", "\'") & "'); window.close();</script>")
         End Try
     End Sub
-
     Private Sub MostrarexcelDesdeAzure()
         Try
             Dim nit As String = Request.QueryString("nit")
             Dim URL_ARCHIVO As String = Request.QueryString("URL_EXCEL")
             Dim NOMBRE_ARCHIVO As String = Request.QueryString("NOMBRE_EXCEL")
-
             If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(URL_ARCHIVO) OrElse String.IsNullOrEmpty(NOMBRE_ARCHIVO) Then
                 Throw New Exception("Parámetros inválidos.")
             End If
-
             Dim rutaDirectorio As String = URL_ARCHIVO.Substring(0, URL_ARCHIVO.LastIndexOf("/"))
             Dim nombreArchivo As String = URL_ARCHIVO.Substring(URL_ARCHIVO.LastIndexOf("/") + 1)
-
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(rutaDirectorio)
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(nombreArchivo)
-
             If Not fileClient.Exists().Value Then
                 Response.Write("<script>alert('El archivo Excel no se encontró.'); window.close();</script>")
                 Return
             End If
-
-
             Dim downloadResponse = fileClient.Download()
             Using memoryStream As New IO.MemoryStream()
                 downloadResponse.Value.Content.CopyTo(memoryStream)
                 memoryStream.Position = 0
-
-
                 Response.Clear()
                 Response.Buffer = True
                 Response.BufferOutput = True
@@ -140,12 +112,10 @@ Public Class ListadoCierreContable
                 Response.Flush()
                 HttpContext.Current.ApplicationInstance.CompleteRequest()
             End Using
-
         Catch ex As Exception
             Response.Write("<script>alert('Error al mostrar el excel: " & ex.Message.Replace("'", "\'") & "'); window.close();</script>")
         End Try
     End Sub
-
     Protected Sub grdConfi_RowCommand(sender As Object, e As GridViewCommandEventArgs) Handles grdConfi.RowCommand
         If e.CommandName = "VerPDF" Then
             Try
@@ -161,29 +131,20 @@ Public Class ListadoCierreContable
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", $"alert('Error al abrir el PDF: {ex.Message.Replace("'", "\'")}');", True)
             End Try
         End If
-
         If e.CommandName = "vistaExcel" Then
             Try
                 Dim args() As String = e.CommandArgument.ToString().Split("|"c)
                 Dim nit As String = args(0)
                 Dim urlArchivo As String = args(1)
                 Dim nombreArchivo As String = args(2)
-
                 Dim url As String = $"{Request.Url.AbsolutePath}?vistaExcel=true&nit={nit}&URL_EXCEL={urlArchivo}&NOMBRE_EXCEL={nombreArchivo}"
                 Response.Redirect(url, False)
-
             Catch ex As Exception
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", $"alert('Error al abrir el Excel: {ex.Message.Replace("'", "\'")}');", True)
             End Try
         End If
-
     End Sub
-
-
-
-
 #End Region
-
 #Region "Funciones usuario"
 
     Private Sub cargarListado()

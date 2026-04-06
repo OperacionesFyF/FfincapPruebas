@@ -309,14 +309,37 @@ Public Class CierreContable
             document.Add(tablaResumen)
             document.Add(New Paragraph(" "))
             Dim sqlCXCporEPS As String = $"SELECT 
-                ISNULL(EPS, 'SIN EPS') AS EPS,
-                COUNT(*) AS Cantidad,
-                SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS Total
-            FROM {database}..HISTORIAL_HUSI 
-            WHERE ESTADO_FINAL_PROCESO = 'CXC' 
-            AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'
-            GROUP BY EPS
-            ORDER BY Total DESC"
+      CASE 
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('COMPENSAR', 'COMPENSAR EPS')                 THEN 'COMPENSAR'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('FAMISANAR', 'EPS FAMISANAR LTDA')            THEN 'FAMISANAR'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SANITAS', 'EPS SANITAS')                     THEN 'SANITAS'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('EPS SURA')                                   THEN 'SURA'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('NUEVA EPS', 'LA NUEVA EPS')                  THEN 'NUEVA EPS'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SALUD TOTAL', 'SALUD TOTAL EPS')             THEN 'SALUD TOTAL'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('CAPITAL SALUD', 'RECAUDO SGP CAPITAL SALUD') THEN 'CAPITAL SALUD'
+          WHEN EPS IS NULL                                                                 THEN 'SIN EPS'
+          ELSE UPPER(LTRIM(RTRIM(EPS)))
+      END AS EPS,
+      COUNT(*) AS Cantidad,
+      SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS Total
+  FROM {database}..HISTORIAL_HUSI 
+  WHERE ESTADO_FINAL_PROCESO = 'CXC' 
+  AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'
+  GROUP BY 
+      CASE 
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('COMPENSAR', 'COMPENSAR EPS')                 THEN 'COMPENSAR'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('FAMISANAR', 'EPS FAMISANAR LTDA')            THEN 'FAMISANAR'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SANITAS', 'EPS SANITAS')                     THEN 'SANITAS'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('EPS SURA')                                   THEN 'SURA'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('NUEVA EPS', 'LA NUEVA EPS')                  THEN 'NUEVA EPS'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SALUD TOTAL', 'SALUD TOTAL EPS')             THEN 'SALUD TOTAL'
+          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('CAPITAL SALUD', 'RECAUDO SGP CAPITAL SALUD') THEN 'CAPITAL SALUD'
+          WHEN EPS IS NULL                                                                 THEN 'SIN EPS'
+          ELSE UPPER(LTRIM(RTRIM(EPS)))
+      END
+  ORDER BY Total DESC"
             Dim dsCXCporEPS = cls.CrearDS(sqlCXCporEPS)
             ' =============================================
             ' NUEVO: Consulta CXC agrupado por AÑO
@@ -403,44 +426,90 @@ Public Class CierreContable
             Dim dsPagadasPorEPS As DataSet
             If fechaFinPagadas.Year <= 2024 Then
                 Dim sqlPagadasPorEPS As String = $"
-                    SELECT 
-                        ISNULL(EPS, 'SIN EPS') AS EPS,
-                        COUNT(*) AS Cantidad,
-                        SUM(CAST(REPLACE(valor_aprobado, ',', '.') AS FLOAT)) AS Total
-                    FROM {database}..HISTORIAL_HUSI
-                    WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
-                      AND observaciones = 'pagadas informe 7'
-                    GROUP BY EPS
-                    ORDER BY Total DESC"
+        SELECT 
+            CASE 
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('COMPENSAR', 'COMPENSAR EPS')                 THEN 'COMPENSAR'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('FAMISANAR', 'EPS FAMISANAR LTDA')            THEN 'FAMISANAR'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SANITAS', 'EPS SANITAS')                     THEN 'SANITAS'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('EPS SURA')                                   THEN 'SURA'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('NUEVA EPS', 'LA NUEVA EPS')                  THEN 'NUEVA EPS'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SALUD TOTAL', 'SALUD TOTAL EPS')             THEN 'SALUD TOTAL'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('CAPITAL SALUD', 'RECAUDO SGP CAPITAL SALUD') THEN 'CAPITAL SALUD'
+                WHEN EPS IS NULL                                                                 THEN 'SIN EPS'
+                ELSE UPPER(LTRIM(RTRIM(EPS)))
+            END AS EPS,
+            COUNT(*) AS Cantidad,
+            SUM(CAST(REPLACE(valor_aprobado, ',', '.') AS FLOAT)) AS Total
+        FROM {database}..HISTORIAL_HUSI
+        WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
+          AND observaciones = 'pagadas informe 7'
+        GROUP BY 
+            CASE 
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('COMPENSAR', 'COMPENSAR EPS')                 THEN 'COMPENSAR'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('FAMISANAR', 'EPS FAMISANAR LTDA')            THEN 'FAMISANAR'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SANITAS', 'EPS SANITAS')                     THEN 'SANITAS'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('EPS SURA')                                   THEN 'SURA'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('NUEVA EPS', 'LA NUEVA EPS')                  THEN 'NUEVA EPS'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SALUD TOTAL', 'SALUD TOTAL EPS')             THEN 'SALUD TOTAL'
+                WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('CAPITAL SALUD', 'RECAUDO SGP CAPITAL SALUD') THEN 'CAPITAL SALUD'
+                WHEN EPS IS NULL                                                                 THEN 'SIN EPS'
+                ELSE UPPER(LTRIM(RTRIM(EPS)))
+            END
+        ORDER BY Total DESC"
                 dsPagadasPorEPS = cls.CrearDS(sqlPagadasPorEPS)
             Else
                 Dim sqlPagadasPorEPS As String = $"
-                    SELECT 
-                        ISNULL(H.EPS, 'SIN EPS') AS EPS,
-                        COUNT(DISTINCT H.SECUENCIAL_KACTUS) AS Cantidad,
-                        SUM(TRY_CAST(HI.VALAPR AS FLOAT)) AS Total
-                    FROM {database}..HISPAGOS HI
-                    INNER JOIN {database}..CARTERA CA 
-                        ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
-                        AND CA.FECHA_PAGO BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
-                                             AND '{fechaFinPagadas:yyyy-MM-dd}'
-                    LEFT JOIN {database}..RADICACIONES R 
-                        ON R.NUMRAD = HI.NUMRAD
-                    LEFT JOIN {database}..HISTORIAL_HUSI H 
-                        ON (
-                            (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
-                             AND R.NO_RADICACION = H.NO_RADICACION)
-                            OR
-                            ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
-                             AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
-                             AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
-                        )
-                    WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
-                                        AND '{fechaFinPagadas:yyyy-MM-dd}'
-                      AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
-                      AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
-                    GROUP BY H.EPS
-                    ORDER BY Total DESC"
+        SELECT 
+            CASE 
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('COMPENSAR', 'COMPENSAR EPS')                 THEN 'COMPENSAR'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('FAMISANAR', 'EPS FAMISANAR LTDA')            THEN 'FAMISANAR'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('SANITAS', 'EPS SANITAS')                     THEN 'SANITAS'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('EPS SURA')                                   THEN 'SURA'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('NUEVA EPS', 'LA NUEVA EPS')                  THEN 'NUEVA EPS'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('SALUD TOTAL', 'SALUD TOTAL EPS')             THEN 'SALUD TOTAL'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('CAPITAL SALUD', 'RECAUDO SGP CAPITAL SALUD') THEN 'CAPITAL SALUD'
+                WHEN H.EPS IS NULL                                                                 THEN 'SIN EPS'
+                ELSE UPPER(LTRIM(RTRIM(H.EPS)))
+            END AS EPS,
+            COUNT(DISTINCT H.SECUENCIAL_KACTUS) AS Cantidad,
+            SUM(TRY_CAST(HI.VALAPR AS FLOAT)) AS Total
+        FROM {database}..HISPAGOS HI
+        INNER JOIN {database}..CARTERA CA 
+            ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
+            AND CA.FECHA_PAGO BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                                 AND '{fechaFinPagadas:yyyy-MM-dd}'
+        LEFT JOIN {database}..RADICACIONES R 
+            ON R.NUMRAD = HI.NUMRAD
+        LEFT JOIN {database}..HISTORIAL_HUSI H 
+            ON (
+                (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
+                 AND R.NO_RADICACION = H.NO_RADICACION)
+                OR
+                ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
+                 AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
+                 AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
+            )
+        WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                            AND '{fechaFinPagadas:yyyy-MM-dd}'
+          AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
+          AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
+        GROUP BY 
+            CASE 
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('COMPENSAR', 'COMPENSAR EPS')                 THEN 'COMPENSAR'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('FAMISANAR', 'EPS FAMISANAR LTDA')            THEN 'FAMISANAR'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('SANITAS', 'EPS SANITAS')                     THEN 'SANITAS'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('EPS SURA')                                   THEN 'SURA'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('NUEVA EPS', 'LA NUEVA EPS')                  THEN 'NUEVA EPS'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('SALUD TOTAL', 'SALUD TOTAL EPS')             THEN 'SALUD TOTAL'
+                WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('CAPITAL SALUD', 'RECAUDO SGP CAPITAL SALUD') THEN 'CAPITAL SALUD'
+                WHEN H.EPS IS NULL                                                                 THEN 'SIN EPS'
+                ELSE UPPER(LTRIM(RTRIM(H.EPS)))
+            END
+        ORDER BY Total DESC"
                 dsPagadasPorEPS = cls.CrearDS(sqlPagadasPorEPS)
             End If
             ' =============================================
@@ -775,9 +844,26 @@ Public Class CierreContable
                 AgregarDatosAHoja(wsSRK, dtSRK)
             End If
             ' ====================== HOJA 6: CXC PARCIAL (Solo para años > 2024) ======================
-            Dim sqlCXCParcial As String = $"SELECT *
-                                        FROM {database}..CONTABILIDAD
-                                           WHERE ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'"
+            Dim sqlCXCParcial As String = $"SELECT 
+                                            R.EPS,
+                                            C.SECUENCIAL_INCAPACIDAD,
+                                            C.NUMERO_IDENTIFICACION,
+                                            C.APELLIDOS_NOMBRES,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+                                            C.CONCEPTO,
+                                            C.NOMBRE_CONCEPTO,
+                                            C.CANTIDAD,
+                                            C.VALOR,
+                                            C.OBSERVACIONES,
+                                            C.FECHA_ACUMULA,
+                                            C.NUMERO_INCAPACIDAD,
+                                            C.ORIGEN,
+                                            C.ESTADO_PROCESO_INICIAL,
+                                            C.ANTICIPO,
+                                            C.FALTANTE,
+                                            C.MAYOR
+                                            FROM CONTABILIDAD C
+                                            LEFT JOIN HISTORIAL_HUSI R ON C.SECUENCIAL_INCAPACIDAD = R.SECUENCIAL_KACTUS
+                                            WHERE C.ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'"
             Dim dtCXCParcial As DataTable = cls.CrearDS(sqlCXCParcial).Tables(0)
             If dtCXCParcial.Rows.Count > 0 Then
                 Dim wsCXCParcial = wb.Worksheets.Add("CXC PARCIAL")
@@ -812,82 +898,112 @@ Public Class CierreContable
                 dtPagadas = cls.CrearDS(sqlPagadas).Tables(0)
             Else
                 Dim sqlPagadas As String = $"
-                SELECT 
-                    H.EPS,
-                    H.SECUENCIAL_KACTUS,
-                    H.NO_IDENTIFICACION,
-                    H.APELLIDOS_NOMBRES,
-                    H.FECHA_INICIO_INCAPACIDAD,
-                    H.FECHA_FIN_INCAPACIDAD,
-                    H.DIAS_INCAPACIDAD,
-                    H.CONTINGENCIA,
-                    H.DIAS_RECONOCIDOS,
-                    CAST(HI.VALAPR AS DECIMAL(18,2)) AS VALOR_PAGO,
-                    CAST(H.VALOR_APROBADO AS DECIMAL(18,2)) AS VALOR_APROBADO_TOTAL,
-                    H.FECHA_PAGO_CONTABILIZACIÓN,
-                    H.RC_HUSI,
-    
-                    -- DIF_VALOR_EPS_HUSI = 0 cuando hay anticipo
-                    CASE 
-                        WHEN H.CONTINGENCIA LIKE '%maternidad%' 
-                             AND TRY_CAST(H.DIAS_CONTABILIDAD AS FLOAT) < TRY_CAST(H.DIAS_RECONOCIDOS AS FLOAT)
-                             AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
-                        THEN 0
-                        ELSE TRY_CAST(H.DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))
-                    END AS DIF_VALOR_EPS_HUSI,
-    
-                    TRY_CAST(H.VALOR_DIFERENCIA_EPS_CONTABILIDAD AS DECIMAL(18,2)) AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
-                    TRY_CAST(H.VALOR_CONTABILIDAD AS DECIMAL(18,2)) AS VALOR_CONTABILIDAD,
-                    H.DIAS_CONTABILIDAD,
-                    TRY_CAST(H.DIFERENCIA_HUSI_CONTABILIDAD AS DECIMAL(18,2)) AS DIFERENCIA_HUSI_CONTABILIDAD,
-                    H.FECHA_ACUMULA,
-                    H.FECHA_AJUSTE_CONTABILIDAD,
-    
-                    -- ANTICIPO (maternidad con diferencia positiva)
-                    CASE 
-                        WHEN H.CONTINGENCIA LIKE '%maternidad%' 
-                             AND TRY_CAST(H.DIAS_CONTABILIDAD AS FLOAT) < TRY_CAST(H.DIAS_RECONOCIDOS AS FLOAT)
-                             AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
-                        THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
-                        ELSE 0
-                    END AS ANTICIPO,
-    
-                    -- CXC (NO maternidad con diferencia negativa)
-                    CASE 
-                        WHEN H.CONTINGENCIA NOT LIKE '%maternidad%' 
-                             AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0
-                        THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
-                        ELSE 0
-                    END AS CXC,
-    
-                    -- MAYOR (NO maternidad con diferencia positiva)
-                    CASE 
-                        WHEN H.CONTINGENCIA NOT LIKE '%maternidad%' 
-                             AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
-                        THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
-                        ELSE 0
-                    END AS MAYOR
-                FROM {database}..HISPAGOS HI
-                INNER JOIN {database}..CARTERA CA 
-                    ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
-                    AND CA.FECHA_PAGO BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
-                                         AND '{fechaFinPagadas:yyyy-MM-dd}'
-                LEFT JOIN {database}..RADICACIONES R 
-                    ON R.NUMRAD = HI.NUMRAD
-                LEFT JOIN {database}..HISTORIAL_HUSI H 
-                    ON (
-                        (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
-                         AND R.NO_RADICACION = H.NO_RADICACION)
-                        OR
-                        ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
-                         AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
-                         AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
-                    )
-                WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
-                                    AND '{fechaFinPagadas:yyyy-MM-dd}'
-                  AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
-                  AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
-                ORDER BY H.SECUENCIAL_KACTUS, HI.FECPAG"
+SELECT 
+    H.EPS,
+    H.SECUENCIAL_KACTUS,
+    H.NO_IDENTIFICACION,
+    H.APELLIDOS_NOMBRES,
+    H.FECHA_INICIO_INCAPACIDAD,
+    H.FECHA_FIN_INCAPACIDAD,
+    H.DIAS_INCAPACIDAD,
+    H.CONTINGENCIA,
+    H.DIAS_RECONOCIDOS,
+    CAST(HI.VALAPR AS DECIMAL(18,2)) AS VALOR_PAGO,
+    CAST(H.VALOR_APROBADO AS DECIMAL(18,2)) AS VALOR_APROBADO_TOTAL,
+    H.FECHA_PAGO_CONTABILIZACIÓN,
+    H.RC_HUSI,
+
+    -- Solo en el pago que coincide con RC_HUSI
+    CASE 
+        WHEN CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = CAST(H.RC_HUSI AS VARCHAR(50)) THEN
+            CASE 
+                WHEN H.CONTINGENCIA LIKE '%maternidad%' 
+                     AND TRY_CAST(H.DIAS_CONTABILIDAD AS FLOAT) < TRY_CAST(H.DIAS_RECONOCIDOS AS FLOAT)
+                     AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
+                THEN 0
+                ELSE TRY_CAST(H.DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))
+            END
+        ELSE 0
+    END AS DIF_VALOR_EPS_HUSI,
+
+    CASE 
+        WHEN CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = CAST(H.RC_HUSI AS VARCHAR(50))
+        THEN TRY_CAST(H.VALOR_DIFERENCIA_EPS_CONTABILIDAD AS DECIMAL(18,2))
+        ELSE 0
+    END AS VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+
+    CASE 
+        WHEN CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = CAST(H.RC_HUSI AS VARCHAR(50))
+        THEN TRY_CAST(H.VALOR_CONTABILIDAD AS DECIMAL(18,2))
+        ELSE 0
+    END AS VALOR_CONTABILIDAD,
+
+    H.DIAS_CONTABILIDAD,
+
+    CASE 
+        WHEN CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = CAST(H.RC_HUSI AS VARCHAR(50))
+        THEN TRY_CAST(H.DIFERENCIA_HUSI_CONTABILIDAD AS DECIMAL(18,2))
+        ELSE 0
+    END AS DIFERENCIA_HUSI_CONTABILIDAD,
+
+    H.FECHA_ACUMULA,
+    H.FECHA_AJUSTE_CONTABILIDAD,
+
+    CASE 
+        WHEN CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = CAST(H.RC_HUSI AS VARCHAR(50)) THEN
+            CASE 
+                WHEN H.CONTINGENCIA LIKE '%maternidad%' 
+                     AND TRY_CAST(H.DIAS_CONTABILIDAD AS FLOAT) < TRY_CAST(H.DIAS_RECONOCIDOS AS FLOAT)
+                     AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
+                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
+                ELSE 0
+            END
+        ELSE 0
+    END AS ANTICIPO,
+
+    CASE 
+        WHEN CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = CAST(H.RC_HUSI AS VARCHAR(50)) THEN
+            CASE 
+                WHEN H.CONTINGENCIA NOT LIKE '%maternidad%' 
+                     AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) < 0
+                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
+                ELSE 0
+            END
+        ELSE 0
+    END AS CXC,
+
+    CASE 
+        WHEN CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = CAST(H.RC_HUSI AS VARCHAR(50)) THEN
+            CASE 
+                WHEN H.CONTINGENCIA NOT LIKE '%maternidad%' 
+                     AND (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT)) > 0
+                THEN (TRY_CAST(H.VALOR_APROBADO AS FLOAT) - TRY_CAST(H.VALOR_CONTABILIDAD AS FLOAT))
+                ELSE 0
+            END
+        ELSE 0
+    END AS MAYOR
+
+FROM {database}..HISPAGOS HI
+INNER JOIN {database}..CARTERA CA 
+    ON CAST(CA.RECIBO_CAJA AS VARCHAR(50)) = HI.NUMCOMPAG
+    AND CA.FECHA_PAGO BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                         AND '{fechaFinPagadas:yyyy-MM-dd}'
+LEFT JOIN {database}..RADICACIONES R 
+    ON R.NUMRAD = HI.NUMRAD
+LEFT JOIN {database}..HISTORIAL_HUSI H 
+    ON (
+        (H.NO_RADICACION IS NOT NULL AND H.NO_RADICACION <> '' 
+         AND R.NO_RADICACION = H.NO_RADICACION)
+        OR
+        ((H.NO_RADICACION IS NULL OR H.NO_RADICACION = '')
+         AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
+         AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
+    )
+WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                    AND '{fechaFinPagadas:yyyy-MM-dd}'
+  AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
+  AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
+ORDER BY H.SECUENCIAL_KACTUS, HI.FECPAG"
                 dtPagadas = cls.CrearDS(sqlPagadas).Tables(0)
             End If
             If dtPagadas.Rows.Count > 0 Then

@@ -877,7 +877,8 @@ Public Class ProcesoDriveFundacion
             Dim filaSeleccionar As GridViewRow = DirectCast(celda.Parent, GridViewRow)
             Dim estadoCarga As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("ESTADO_CARGA").ToString().Trim()
 
-            If estadoCarga.ToUpper() = "Posible existe" Then
+
+            If estadoCarga.Equals("Posible existe", StringComparison.OrdinalIgnoreCase) Then
                 Dim cc As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
                 Dim ID As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("ID").ToString().Trim()
                 Dim diasInc As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("DIAS_INCAPACIDAD").ToString().Trim()
@@ -909,7 +910,7 @@ Public Class ProcesoDriveFundacion
                 Session("fechaHasta") = txtFecHasta.Text
                 Response.Redirect("~/RegistrarValPosibleExiste.aspx", False)
             Else
-                reportarAdvertencia($"El registro tiene estado '{estadoCarga}'. Esta acción solo aplica para 'Empleado no existe'.")
+                reportarAdvertencia($"El registro tiene estado '{estadoCarga}'. Esta acción solo aplica para 'posible existe'.")
             End If
         Catch ex As Exception
             reportarError(ex.Message)
@@ -1041,7 +1042,11 @@ Public Class ProcesoDriveFundacion
             Session("origen") = "ProcesoDriveFundacion"
             Session("fechaDesde") = txtFecDesde.Text
             Session("fechaHasta") = txtFecHasta.Text
-            If estadoCarga.ToUpper() = "origenIncon" Or estadoCarga = "contingenciaIncon" Or estadoCarga = "atencionIncon" Or estadoCarga = "tramiteIncon" Then
+
+            If String.Equals(estadoCarga, "origenIncon", StringComparison.OrdinalIgnoreCase) Or
+   String.Equals(estadoCarga, "contingenciaIncon", StringComparison.OrdinalIgnoreCase) Or
+   String.Equals(estadoCarga, "atencionIncon", StringComparison.OrdinalIgnoreCase) Or
+   String.Equals(estadoCarga, "tramiteIncon", StringComparison.OrdinalIgnoreCase) Then
                 Response.Redirect("~/RegistrarTipoAusencia.aspx", False)
             End If
         Catch ex As Exception
@@ -1676,42 +1681,38 @@ Public Class ProcesoDriveFundacion
             Dim listaNITs As String = "'860007335','800070965','800070965','830501720','830501720','901528731','901528731','800226175','800226175','860013626','860013626','860079456','860079456','860501448','901043534','901043534','860502036','890300383','900164089','900164089','900164089','900716160','900780571','901040215','901040215','901196014','901196014','901196014','901521912','901521912','901489480','900950187','900950187'"
             Dim fechaIniSelec As String = CDate(Me.txtFecDesde.Text).ToString("yyyy-MM-dd")
             sql = $"SELECT 
-            R.NO_RADICACION,
-            R.NIT,
-            R.NUMERO_IDENTIFICACION,
-            R.FECRECEMP,
-            R.FECHA_RECEPCION,
-            R.FECHA_INICIO_INCAPACIDAD,
-            R.FECHA_FIN_INCAPACIDAD,
-            R.DIAS_INCAPACIDAD,
-            R.DIAGNOSTICO,
-            O.DESCRIPCION_ORIGEN_ENFERMEDAD,
-            T.DESCRIPCION_TIPO_CONTINGENCIA,
-            A.DESCRIPCION_TIPO_ATENCION,
-            I.DESCRIPCION_TRAMITE,
-            R.TOTAL_DOCUMENTOS_ENTREGADOS,
-            R.TOTAL_DOCUMENTOS_ENTREGADOS AS DOCUMENTO_ANEXO,
-            R.OBSERV,
-            R.TXTMEDNUMIDE,
-            R.TXTMEDNOM,
-            R.TXTMEDRM,
-            R.TXTMEDTELCTO,
-            R.TXTNUMINCEPS,
-            R.FLGREL,
-            R.FECCAU,
-            R.VALINC
-            FROM 
-            RADICACIONES_RESULTADO_CARGA R
-            LEFT JOIN
-           ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
-            LEFT JOIN 
-           TIPOS_CONTINGENCIAS T ON R.TIPO_CONTINGENCIA = T.TIPO_CONTINGENCIA
-            LEFT JOIN 
-            TIPOS_ATENCION A ON R.TIPO_ATENCION = A.TIPO_ATENCION
-            LEFT JOIN 
-            TRAMITES I ON R.TRAMITE = I.TRAMITE
-            WHERE
-            R.FECHA_RECEPCION = '{fechaIniSelec}' AND R.ESTADO_CARGA='DUPLICADA' and R.nit IN (" & listaNITs & ")"
+    R.NO_RADICACION,
+    R.NIT,
+    R.NUMERO_IDENTIFICACION,
+    R.FECRECEMP,
+    R.FECHA_RECEPCION,
+    R.FECHA_INICIO_INCAPACIDAD,
+    R.FECHA_FIN_INCAPACIDAD,
+    R.DIAS_INCAPACIDAD,
+    R.DIAGNOSTICO,
+    O.DESCRIPCION_ORIGEN_ENFERMEDAD,
+    T.DESCRIPCION_TIPO_CONTINGENCIA,
+    A.DESCRIPCION_TIPO_ATENCION,
+    I.DESCRIPCION_TRAMITE,
+    R.TOTAL_DOCUMENTOS_ENTREGADOS,
+    R.TOTAL_DOCUMENTOS_ENTREGADOS AS DOCUMENTO_ANEXO,
+    R.OBSERV,
+    R.TXTMEDNUMIDE,
+    R.TXTMEDNOM,
+    R.TXTMEDRM,
+    R.TXTMEDTELCTO,
+    R.TXTNUMINCEPS,
+    R.FLGREL,
+    R.FECCAU,
+    R.VALINC
+FROM RADICACIONES_RESULTADO_CARGA R
+LEFT JOIN ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
+LEFT JOIN TIPOS_CONTINGENCIAS T ON R.TIPO_CONTINGENCIA = T.TIPO_CONTINGENCIA
+LEFT JOIN TIPOS_ATENCION A ON R.TIPO_ATENCION = A.TIPO_ATENCION
+LEFT JOIN TRAMITES I ON R.TRAMITE = I.TRAMITE
+WHERE CONVERT(DATE, R.FECHA_RECEPCION) = '{fechaIniSelec:yyyy-MM-dd}'
+  AND R.NIT IN ({listaNITs})
+  AND R.ESTADO_CARGA IN ('DUPLICADA', 'Ya fue ingresada')"
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros para exportar.")

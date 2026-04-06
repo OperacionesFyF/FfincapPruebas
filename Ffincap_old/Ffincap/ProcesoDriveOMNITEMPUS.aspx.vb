@@ -7,8 +7,6 @@ Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
 Imports iText.Kernel.Pdf
 Imports MimeKit
-
-
 Public Class ProcesoDriveOMNITEMPUS
     Inherits System.Web.UI.Page
     Dim cls As New clsDatos
@@ -20,12 +18,10 @@ Public Class ProcesoDriveOMNITEMPUS
     Dim databaseO As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
-
     Private Const AZURE_CONNECTION_STRING As String =
     "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;" &
     "AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;" &
     "EndpointSuffix=core.windows.net"
-
     Private Const AZURE_CONTAINER As String = "soportes"
     Private Const AZURE_RUTA_BASE As String = "PROCESOS_RADICACION/800106962/"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -38,25 +34,20 @@ Public Class ProcesoDriveOMNITEMPUS
         Try
             Dim fechaIniSelec As Date
             Dim fechaFinSelec As Date
-
             If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
                 MostrarAdvertencia("Debe ingresar una fecha válida para consultar.")
                 Return
             End If
-
             If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then
                 fechaFinSelec = fechaIniSelec
             End If
-
             Dim Nit As String = "800106962"
             Dim fechaFormateada As String = fechaIniSelec.ToString("yyyy-MM-dd")
             Dim sql As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
                             "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
-                            "AND NIT='" & Nit & "'"
-
+                           "AND NIT='" & Nit & "'"
             ds = cls.CrearDS(sql)
             Dim existeRegistro As Boolean = (ds.Tables(0).Rows.Count > 0 AndAlso CInt(ds.Tables(0).Rows(0)(0)) > 0)
-
             If existeRegistro Then
                 CargarGridFormularios(fechaIniSelec, fechaFinSelec, Nit)
                 btnCargar.Visible = True
@@ -184,14 +175,12 @@ Public Class ProcesoDriveOMNITEMPUS
             Using zip As New System.IO.Compression.ZipArchive(zipStream, System.IO.Compression.ZipArchiveMode.Read)
                 For Each entry In zip.Entries
                     If String.IsNullOrEmpty(entry.Name) Then Continue For
-
                     Dim ms As New MemoryStream()
                     Using entryStream = entry.Open()
                         entryStream.CopyTo(ms)
                     End Using
                     ms.Position = 0
                     archivosEnMemoria(entry.FullName) = ms
-
                     If entry.Name.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) OrElse
                    entry.Name.EndsWith(".xlsm", StringComparison.OrdinalIgnoreCase) Then
                         archivoExcelNombre = entry.FullName
@@ -199,20 +188,15 @@ Public Class ProcesoDriveOMNITEMPUS
                     End If
                 Next
             End Using
-
             If archivoExcelStream Is Nothing Then
                 MostrarAdvertencia("No se encontró archivo Excel dentro del ZIP.")
                 Return
             End If
-
             MoverArchivosPdfSaiAzure(archivosEnMemoria, archivoExcelStream, fechaSeleccionada)
-
         Catch ex As Exception
             MostrarError("Error al descomprimir ZIP SAI: " & ex.Message)
         End Try
     End Sub
-
-
     Private Sub ProcesarExcelSaiAzure(excelStream As Stream, fechaSeleccionada As Date)
         Try
             excelStream.Position = 0
@@ -220,12 +204,10 @@ Public Class ProcesoDriveOMNITEMPUS
                 Dim worksheet = workbook.Workbook.Worksheets(0)
                 Dim rowCount As Integer = worksheet.Dimension.End.Row
                 Dim fechaCarpeta As String = fechaSeleccionada.ToString("yyyyMMdd")
-
                 For row As Integer = 2 To rowCount
                     Dim columna16 As String = If(worksheet.Cells(row, 16).Text?.Trim(), "")
                     If columna16.Equals("INCAPACIDAD ENTREGA DOCUMENTOS FISICOS",
                                     StringComparison.OrdinalIgnoreCase) Then Continue For
-
                     Dim cedula As String = If(worksheet.Cells(row, 1).Text?.Trim(), "")
                     If Not String.IsNullOrWhiteSpace(cedula) Then
                     End If
@@ -235,7 +217,6 @@ Public Class ProcesoDriveOMNITEMPUS
             MostrarError("Error al procesar Excel SAI Azure: " & ex.Message)
         End Try
     End Sub
-
     Protected Sub GridView1_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs) Handles GridView1.PageIndexChanging
         GridView1.PageIndex = e.NewPageIndex
         BindGrid()
@@ -253,14 +234,12 @@ Public Class ProcesoDriveOMNITEMPUS
             Dim args As String() = e.CommandArgument.ToString().Split("|")
             Dim noRadicacion As String = args(0).Trim()
             Dim numIdent As String = If(args.Length > 1, args(1).Trim(), "")
-
             hfNoRadicacion.Value = noRadicacion
             hfNumeroIdent.Value = numIdent
             sql = $"SELECT TOP 1 * FROM RADICACIONES_RESULTADO_CARGA 
                 WHERE NO_RADICACION = '{noRadicacion}' 
                 AND NUMERO_IDENTIFICACION = '{numIdent}'"
             ds = cls.CrearDS(sql)
-
             If ds.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = ds.Tables(0).Rows(0)
                 txtNO_RADICACION.Text = row("NO_RADICACION").ToString()
@@ -286,12 +265,10 @@ Public Class ProcesoDriveOMNITEMPUS
                 If Date.TryParse(row("FECHA_RECEPCION").ToString(), fecRec) Then
                     txtFECHA_RECEPCION.Text = fecRec.ToString("yyyy-MM-dd")
                 End If
-
                 txtORIGEN_ENFERMEDAD.Text = row("ORIGEN_ENFERMEDAD").ToString()
                 txtTIPO_CONTINGENCIA.Text = row("TIPO_CONTINGENCIA").ToString()
                 txtTIPO_ATENCION.Text = row("TIPO_ATENCION").ToString()
                 txtTRAMITE.Text = row("TRAMITE").ToString()
-
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal",
                 "document.getElementById('modalEditar').classList.add('show');", True)
             End If
@@ -301,30 +278,23 @@ Public Class ProcesoDriveOMNITEMPUS
         numeroIdent = numeroIdent.Trim()
         numRadicacion = numRadicacion.Trim()
         nit = nit.Trim()
-
         Dim fechaIniSelec As Date
         If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
             lblMensaje.Text = "Fecha inválida. Verifique el campo Fecha Desde."
             lblMensaje.ForeColor = System.Drawing.Color.Red
             Exit Sub
         End If
-
         Dim fechaCarpeta As String = fechaIniSelec.ToString("yyyyMMdd")
         Dim remoteDir As String = $"PROCESOS_RADICACION/{nit}/{fechaCarpeta}/{numeroIdent}"
         Dim share As New ShareClient(connectionStringAzure, shareName)
         Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
-
         If Not dirClient.Exists().Value Then
             lblMensaje.Text = $"No existe la carpeta: {remoteDir}"
             lblMensaje.ForeColor = System.Drawing.Color.Red
             Exit Sub
         End If
-
-        ' ── Buscar el PDF directamente por nombre ──
         Dim nombreArchivoPdf As String = $"{numRadicacion}.pdf"
         Dim fileClient = dirClient.GetFileClient(nombreArchivoPdf)
-
-        ' ── Si no existe con ese nombre, tomar el primer PDF de la carpeta ──
         If Not fileClient.Exists().Value Then
             Dim primerPdf As String = Nothing
             For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
@@ -342,8 +312,6 @@ Public Class ProcesoDriveOMNITEMPUS
             fileClient = dirClient.GetFileClient(primerPdf)
             nombreArchivoPdf = primerPdf
         End If
-
-        ' ── Descargar y enviar al navegador ──
         Try
             Using tmpStream As New MemoryStream()
                 Dim download = fileClient.Download()
@@ -351,9 +319,7 @@ Public Class ProcesoDriveOMNITEMPUS
                     stream.CopyTo(tmpStream)
                 End Using
                 tmpStream.Position = 0
-
                 Dim pdfBytes As Byte() = DesbloquearPdfParaFusion(tmpStream.ToArray(), numeroIdent, nombreArchivoPdf)
-
                 Response.Clear()
                 Response.ContentType = "application/pdf"
                 Response.AddHeader("Content-Disposition", $"attachment; filename={nombreArchivoPdf}")
@@ -409,67 +375,50 @@ Public Class ProcesoDriveOMNITEMPUS
                         registrosExcel.Add((row, cedula))
                     End If
                 Next
-
-                ' ── Filtrar PDFs ──────────────────────────────────────────────────
                 Dim archivosPdf = archivosEnMemoria.Where(
-                Function(kv) kv.Key.ToLower().EndsWith(".pdf")).ToList()
-
+               Function(kv) kv.Key.ToLower().EndsWith(".pdf")).ToList()
                 If archivosPdf.Count = 0 Then
                     MostrarAdvertencia("No se encontraron PDFs dentro del ZIP.")
                     Return
                 End If
-
-                ' ── Procesar cada PDF ─────────────────────────────────────────────
                 For Each kvPdf In archivosPdf
                     Dim nombreArchivo As String = Path.GetFileName(kvPdf.Key)
                     Dim pdfStream As MemoryStream = kvPdf.Value
-
                     Dim registroEncontrado As (fila As Integer, cedula As String) = Nothing
                     Dim metodoUsado As String = ""
-
-                    ' ── MÉTODO 0: Extraer cédula directamente del nombre del PDF ──
-                    ' Formato esperado: "{cédula} - {dd-MM-yyyy}.pdf"
                     Dim matchNombre = Regex.Match(nombreArchivo,
                     "^(\d+)\s*-\s*\d{1,2}-\d{2}-\d{4}\.pdf$",
                     RegexOptions.IgnoreCase)
-
                     If matchNombre.Success Then
                         Dim cedulaDelNombre As String = matchNombre.Groups(1).Value
                         System.Diagnostics.Debug.WriteLine(
                         $"PDF: {nombreArchivo} → cédula extraída del nombre: {cedulaDelNombre}")
-
                         Dim candidatos = registrosExcel.Where(
                         Function(r) CedulaCoincideSai(r.cedula, cedulaDelNombre)
                     ).ToList()
-
                         If candidatos.Count >= 1 Then
                             registroEncontrado = (candidatos(0).fila, candidatos(0).cedula)
                             metodoUsado = "NOMBRE_ARCHIVO_DIRECTO"
                             System.Diagnostics.Debug.WriteLine(
-                            $"  ⚠ {candidatos.Count} candidatos, tomando primero: {registroEncontrado.cedula}")
+                            $"  {candidatos.Count} candidatos, tomando primero: {registroEncontrado.cedula}")
                         Else
                             System.Diagnostics.Debug.WriteLine(
-                            $"  ⚠ Cédula '{cedulaDelNombre}' no encontrada en Excel. Pasando a OCR...")
+                            $"  Cédula '{cedulaDelNombre}' no encontrada en Excel. Pasando a OCR...")
                         End If
                     Else
                         System.Diagnostics.Debug.WriteLine(
                         $"PDF: {nombreArchivo} → no coincide formato esperado. Pasando a OCR...")
                     End If
-
-                    ' ── MÉTODO 1: OCR — solo si Método 0 no encontró nada ──
                     If registroEncontrado.cedula Is Nothing Then
                         pdfStream.Position = 0
                         Dim cedulasEncontradas = ExtraerCedulasDesdePdfStreamSai(pdfStream, nombreArchivo)
-
                         System.Diagnostics.Debug.WriteLine(
                         $"PDF: {nombreArchivo} → cédulas OCR: {String.Join(", ", cedulasEncontradas)}")
-
                         If cedulasEncontradas.Count > 0 Then
                             Dim candidatosOcr = registrosExcel.Where(
                             Function(r) cedulasEncontradas.Any(
                                 Function(c) CedulaCoincideSai(r.cedula, c))
                         ).ToList()
-
                             If candidatosOcr.Count >= 1 Then
                                 registroEncontrado = (candidatosOcr(0).fila, candidatosOcr(0).cedula)
                                 metodoUsado = "CEDULA_PDF"
@@ -478,8 +427,6 @@ Public Class ProcesoDriveOMNITEMPUS
                             End If
                         End If
                     End If
-
-                    ' ── MÉTODO 2 (FALLBACK): Buscar por nombre del PDF en el Excel ──
                     If registroEncontrado.cedula Is Nothing Then
                         System.Diagnostics.Debug.WriteLine(
                         $"PDF: {nombreArchivo} → no encontrado por cédula, intentando por nombre...")
@@ -489,8 +436,6 @@ Public Class ProcesoDriveOMNITEMPUS
                             metodoUsado = "NOMBRE_PDF"
                         End If
                     End If
-
-                    ' ── COINCIDENCIA ENCONTRADA → subir al destino correcto ──
                     If registroEncontrado.cedula IsNot Nothing Then
                         Dim row As Integer = registroEncontrado.fila
                         Dim fechaInicioStr As String = ""
@@ -499,12 +444,10 @@ Public Class ProcesoDriveOMNITEMPUS
                         Catch
                             fechaInicioStr = fechaSeleccionada.ToString("ddMMyy")
                         End Try
-
                         Dim ultimos4 As String = If(registroEncontrado.cedula.Length >= 4,
                         registroEncontrado.cedula.Substring(registroEncontrado.cedula.Length - 4),
                         registroEncontrado.cedula).TrimStart("0"c)
                         If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
-
                         Dim nuevoNombre As String = $"{ultimos4}{fechaInicioStr}.pdf"
                         Dim rutaBlob As String = AZURE_RUTA_BASE & fechaCarpeta & "/" &
                                              registroEncontrado.cedula & "/" & nuevoNombre
@@ -514,7 +457,6 @@ Public Class ProcesoDriveOMNITEMPUS
                         System.Diagnostics.Debug.WriteLine(
                         $"PDF '{nombreArchivo}' subido como '{nuevoNombre}' (método: {metodoUsado})")
                     Else
-                        ' ── SIN COINCIDENCIA → subir a PENDIENTES ──
                         System.Diagnostics.Debug.WriteLine(
                         $"PDF '{nombreArchivo}' → sin coincidencia. Moviendo a PENDIENTES...")
                         Dim rutaPendiente As String = AZURE_RUTA_BASE & fechaCarpeta &
@@ -527,26 +469,19 @@ Public Class ProcesoDriveOMNITEMPUS
                         "Guardado en PENDIENTES.")
                     End If
                 Next
-
                 excelStream.Position = 0
                 GenerarExcelIncapacidadAzure(excelStream, fechaSeleccionada, fechaCarpeta)
-
             End Using
-
         Catch ex As Exception
             MostrarError("Error al procesar PDFs hacia Azure: " & ex.Message)
         End Try
     End Sub
-
     Private Function BuscarRegistroPorNombrePdf(
     nombrePdf As String,
     registros As List(Of (fila As Integer, cedula As String))
 ) As (fila As Integer, cedula As String)
-
         Return Nothing
-
     End Function
-
     Private Function CedulaCoincideSai(cedulaExcel As String, cedulaOCR As String) As Boolean
         If String.IsNullOrWhiteSpace(cedulaExcel) OrElse String.IsNullOrWhiteSpace(cedulaOCR) Then
             Return False
@@ -579,17 +514,13 @@ Public Class ProcesoDriveOMNITEMPUS
         Next
         Return d(s.Length, t.Length)
     End Function
-
     Private Function ExtraerCedulasDesdePdfStreamSai(pdfStream As Stream, nombreArchivo As String) As List(Of String)
         Dim cedulas As New List(Of String)
         Try
             pdfStream.Position = 0
             Dim bytes(CInt(pdfStream.Length) - 1) As Byte
             pdfStream.Read(bytes, 0, bytes.Length)
-
             Dim tieneTexto As Boolean = False
-
-            ' ── 1. PdfPig: texto digital ──────────────────────────────
             Using pdf As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(bytes)
                 For Each pagina In pdf.GetPages()
                     Dim texto As String = pagina.Text?.Trim()
@@ -602,46 +533,30 @@ Public Class ProcesoDriveOMNITEMPUS
                     End If
                 Next
             End Using
-
-            ' ── 2. Tesseract OCR: PDF escaneado ──────────────────────
             If Not tieneTexto OrElse cedulas.Count = 0 Then
                 MostrarAdvertencia($"PDF '{nombreArchivo}': sin texto, aplicando OCR con Tesseract...")
-
                 Try
-                    ' Ruta al tessdata (ajusta según tu servidor)
                     Dim tessDataPath As String = Server.MapPath("~/tessdata")
-
-                    ' Convertir PDF a imágenes con PdfiumViewer
                     Using pdfStream2 As New MemoryStream(bytes)
                         Using pdfDoc As PdfiumViewer.PdfDocument = PdfiumViewer.PdfDocument.Load(pdfStream2)
-
                             For pageIndex As Integer = 0 To pdfDoc.PageCount - 1
-
-                                ' Renderizar página a 300 DPI para mejor OCR
                                 Dim dpi As Integer = 300
                                 Dim size = pdfDoc.PageSizes(pageIndex)
                                 Dim width As Integer = CInt(size.Width * dpi / 72)
                                 Dim height As Integer = CInt(size.Height * dpi / 72)
-
                                 Using image As System.Drawing.Image = pdfDoc.Render(
                                 pageIndex, width, height, dpi, dpi, False)
-
                                     Using ms As New MemoryStream()
                                         image.Save(ms, System.Drawing.Imaging.ImageFormat.Png)
                                         ms.Position = 0
-
-                                        ' Tesseract solo números
                                         Using engine As New Tesseract.TesseractEngine(
                                         tessDataPath, "spa",
                                         Tesseract.EngineMode.Default)
-
                                             engine.SetVariable("tessedit_char_whitelist",
                                                        "0123456789")
-
                                             Using img As Tesseract.Pix =
                                             Tesseract.Pix.LoadFromMemory(ms.ToArray())
                                                 Using page As Tesseract.Page = engine.Process(img)
-
                                                     Dim textoOcr As String = page.GetText()?.Trim()
                                                     If Not String.IsNullOrWhiteSpace(textoOcr) Then
                                                         Dim matchesOcr = Regex.Matches(textoOcr, "\d{6,13}")
@@ -649,26 +564,21 @@ Public Class ProcesoDriveOMNITEMPUS
                                                             cedulas.Add(m.Value)
                                                         Next
                                                     End If
-
                                                 End Using
                                             End Using
                                         End Using
                                     End Using
                                 End Using
                             Next
-
                         End Using
                     End Using
-
                 Catch exOcr As Exception
                     MostrarAdvertencia($"Error OCR Tesseract '{nombreArchivo}': " & exOcr.Message)
                 End Try
             End If
-
         Catch ex As Exception
             MostrarAdvertencia("Error leyendo PDF: " & nombreArchivo & " → " & ex.Message)
         End Try
-
         Return cedulas _
         .Select(Function(c) Regex.Replace(c, "\D", "")) _
         .Where(Function(c) c.Length >= 6 AndAlso c.Length <= 13) _
@@ -679,24 +589,19 @@ Public Class ProcesoDriveOMNITEMPUS
         Try
             Dim serviceClient As New BlobServiceClient(AZURE_CONNECTION_STRING)
             Dim containerClient As BlobContainerClient = serviceClient.GetBlobContainerClient(AZURE_CONTAINER)
-
             If Not containerClient.GetBlobClient(rutaBlob).Exists().Value Then
                 Return rutaBlob
             End If
-
             Dim dir As String = rutaBlob.Substring(0, rutaBlob.LastIndexOf("/"c) + 1)
             Dim nombre As String = Path.GetFileNameWithoutExtension(rutaBlob)
             Dim ext As String = Path.GetExtension(rutaBlob)
             Dim contador As Integer = 1
             Dim nueva As String
-
             Do
                 nueva = dir & nombre & "_" & contador & ext
                 contador += 1
             Loop While containerClient.GetBlobClient(nueva).Exists().Value
-
             Return nueva
-
         Catch
             Return rutaBlob
         End Try
@@ -713,22 +618,15 @@ Public Class ProcesoDriveOMNITEMPUS
                 Dim fechaCarga As Date = Date.Today
                 Dim nit As String = "800106962"
                 Dim dias As Integer = 0
-
-
                 Using conn As New SqlClient.SqlConnection(databaseO)
                     conn.Open()
-
                     For row As Integer = 2 To rowCount
-
-
                         Dim cedula As String = If(wsOrigen.Cells(row, 1).Text?.Trim(), "")
                         If String.IsNullOrEmpty(cedula) Then Continue For
-
                         Dim fechaInicio As Date
                         Dim fechaFin As Date
                         If Not Date.TryParse(wsOrigen.Cells(row, 3).Text, fechaInicio) Then Continue For
                         If Not Date.TryParse(wsOrigen.Cells(row, 4).Text, fechaFin) Then Continue For
-
                         Dim fechaRadicacion As String = fechaInicio.ToString("ddMMyy")
                         Integer.TryParse(If(wsOrigen.Cells(row, 5).Text?.Trim(), "0"), dias)
                         Dim diagnostico As String = If(wsOrigen.Cells(row, 9).Text?.Trim(), "")
@@ -736,16 +634,11 @@ Public Class ProcesoDriveOMNITEMPUS
                             diagnostico = diagnostico.Substring(0, 8)
                             LogWarning($"Diagnóstico truncado de '{wsOrigen.Cells(row, 9).Text?.Trim()}' a '{diagnostico}' para fila {row}")
                         End If
-                        ' ── Calcular NO_RADICACION ───────────────────────────
                         Dim ultimos4 As String = If(cedula.Length >= 4,
                         cedula.Substring(cedula.Length - 4), cedula).TrimStart("0"c)
                         If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
                         Dim noRadicacion As String = $"{ultimos4}{fechaRadicacion}"
-
-                        ' ── FECCAU ───────────────────────────────────────────
                         Dim feccau As Date = ObtenerFechaFECCAUSai(fechaSeleccionada)
-
-                        ' ── Verificar si ya existe el NO_RADICACION ──────────
                         Dim sqlCheck As String =
                         "SELECT COUNT(1) FROM RADICACIONES_RESULTADO_CARGA " &
                         "WHERE NO_RADICACION = @noRad AND NIT = @nit"
@@ -759,8 +652,6 @@ Public Class ProcesoDriveOMNITEMPUS
                                 Continue For
                             End If
                         End Using
-
-                        ' ── INSERT ───────────────────────────────────────────
                         Dim sqlInsert As String =
                         "INSERT INTO RADICACIONES_RESULTADO_CARGA " &
                         "(NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION, " &
@@ -791,14 +682,9 @@ Public Class ProcesoDriveOMNITEMPUS
                             cmd.Parameters.AddWithValue("@fechaCarga", fechaCarga)
                             cmd.Parameters.AddWithValue("@usuario", usuarioCarga)
                             cmd.Parameters.AddWithValue("@nit", nit)
-
                             cmd.ExecuteNonQuery()
                         End Using
-
-                        ' ── VALIDAR ESTADO_CARGA ─────────────────────────────
                         Dim estadoCarga As String = "OK"
-
-                        ' 1. Verificar si el empleado existe
                         Dim sqlEmp As String = "SELECT COUNT(1) FROM EMPLEADO " &
                                            "WHERE NUMERO_IDENTIFICACION = @cedula AND NIT_EMPRESA = @nit"
                         Using cmdEmp As New SqlCommand(sqlEmp, conn)
@@ -812,8 +698,6 @@ Public Class ProcesoDriveOMNITEMPUS
                                 LogInfo($"Empleado {cedula} EXISTE en sistema")
                             End If
                         End Using
-
-                        ' 2. Verificar si el diagnóstico existe
                         If estadoCarga = "OK" Then
                             Dim sqlDiag As String = "SELECT COUNT(1) FROM DIAGNOSTICOS WHERE DIAGNOSTICO LIKE @diag"
                             Using cmdDiag As New SqlCommand(sqlDiag, conn)
@@ -825,9 +709,6 @@ Public Class ProcesoDriveOMNITEMPUS
                                 End If
                             End Using
                         End If
-
-
-                        ' 3. Verificar días incorrectos
                         If estadoCarga = "OK" AndAlso fechaInicio <> DateTime.MinValue AndAlso
                        fechaFin <> DateTime.MinValue Then
                             Dim diferenciaEnDias As Integer = (fechaFin - fechaInicio).Days + 1
@@ -836,8 +717,6 @@ Public Class ProcesoDriveOMNITEMPUS
                                 LogInfo($"Días incorrectos - Calculados: {diferenciaEnDias}, Registrados: {dias}")
                             End If
                         End If
-
-                        ' 4. Verificar si ya existe en RADICACIONES (exacto)
                         If estadoCarga = "OK" AndAlso fechaInicio <> DateTime.MinValue Then
                             Dim sqlExacto As String = "SELECT COUNT(1) FROM RADICACIONES " &
                                                    "WHERE NIT = @nit " &
@@ -855,8 +734,6 @@ Public Class ProcesoDriveOMNITEMPUS
                                     LogInfo($"Radicación exacta ya existe en RADICACIONES - DUPLICADA")
                                 End If
                             End Using
-
-                            ' 5. Verificar posible existe (coincidencia parcial)
                             If estadoCarga = "OK" Then
                                 Dim sqlParcial As String = "SELECT COUNT(1) FROM RADICACIONES " &
                                                         "WHERE NIT = @nit " &
@@ -876,9 +753,6 @@ Public Class ProcesoDriveOMNITEMPUS
                                 End Using
                             End If
                         End If
-
-
-                        ' 6. Solo si el empleado existe, verificar duplicado en RADICACIONES
                         If estadoCarga = "OK" Then
                             Dim sqlRad As String =
                                 "SELECT COUNT(1) FROM RADICACIONES " &

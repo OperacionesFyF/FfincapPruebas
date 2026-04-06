@@ -18371,44 +18371,6 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
  Extrae fecha del texto - RÁPIDO (solo patrones comunes)
  </summary>
 </member>
-<member name="M:Ffincap.ProcesoDriveTalma.RenombrarPDFEnAzure(Azure.Storage.Files.Shares.ShareFileClient,Azure.Storage.Files.Shares.ShareDirectoryClient,System.String,System.String)">
- <summary>
- Renombrar PDF en Azure
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaDeSubtexto(System.String)">
- <summary>
- Extrae fecha en formato dd/mm/yyyy - MUY RÁPIDO
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerFechaTexto(System.String)">
- <summary>
- Extrae fecha en formato "dd de MES de yyyy"
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerDatosDelPDFConNombre(System.Byte[],System.String,System.DateTime)">
- <summary>
- Extrae los datos del PDF - VERSIÓN RÁPIDA (sin OCR)
- </summary>
-</member>
-<member name="T:Ffincap.ProcesoDriveTalma.DatosPDF">
- <summary>
- Estructura para almacenar datos extraídos del PDF
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerDatosDelPDF(System.Byte[],System.String,System.DateTime)">
- <summary>
- Extrae los datos del PDF usando OCR y patrones de texto
- </summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.ExtraerDiagnosticoDelTexto(System.String)">
- <summary>
- Extrae diagnóstico del texto del PDF
- </summary>
- <summary>
- Extrae diagnóstico del texto del PDF - VERSIÓN MEJORADA
- </summary>
-</member>
 <member name="F:Ffincap.RadicacionIncapacidad._form1">
 <summary>
 Control form1.

@@ -129,7 +129,6 @@
                     reportarAdvertencia("El colaborador " & txtNumIdentificacion.Text & " ya fue registrado.")
                     Exit Sub
                 End If
-
                 Dim nitEmpresa As String = ObtenerValor("EMPRESAS", "NIT", "EMPRESA", ddlNit.SelectedValue)
                 Dim tipoEmpleado As String = ObtenerValor("TIPOS_EMPLEADO", "TIPO_EMPLEADO", "DESCRIPCION_TIPO_EMPLEADO", ddlTipoEmpleado.SelectedValue)
                 Dim area As String = ObtenerValor("AREAS", "AREA", "NOMBRE_AREA", ddlArea.SelectedValue)
@@ -157,7 +156,6 @@
                 Else
                     btnNuevoRegistro.Visible = True
                 End If
-
             Else
                 Dim nitEmpresa As String = ObtenerValor("EMPRESAS", "NIT", "EMPRESA", ddlNit.SelectedValue)
                 Dim tipoEmpleado As String = ObtenerValor("TIPOS_EMPLEADO", "TIPO_EMPLEADO", "DESCRIPCION_TIPO_EMPLEADO", ddlTipoEmpleado.SelectedValue)
