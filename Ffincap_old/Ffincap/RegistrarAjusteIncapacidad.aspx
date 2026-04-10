@@ -121,7 +121,7 @@
             <br />
             <tr>
                 <td class="primeraColumna">
-                    <asp:Label ID="Label3" runat="server" Text="Fecha pago: *" CssClass="fijoLabel" />
+                    <asp:Label ID="lblPago" runat="server" Text="Fecha pago: *" CssClass="fijoLabel" />
                 </td>
                 <td>
                     <asp:TextBox ID="txtFechaPagos" runat="server" type="date" CssClass="textBoxIngresoDatos"
@@ -130,7 +130,7 @@
                         />
                      </td>
                      <td class="primeraColumna">
-                         <asp:Label ID="Label8" runat="server" Text="Fecha pago:" CssClass="fijoLabel" />
+                         <asp:Label ID="lblPagoA" runat="server" Text="Fecha pago:" CssClass="fijoLabel" />
                      </td>
                      <td>
                          <asp:TextBox ID="txtFechaPago" runat="server" CssClass="textBoxIngresoDatos" Enabled="False" DataFormatString="{0:n0}" />

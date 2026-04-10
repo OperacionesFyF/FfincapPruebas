@@ -221,13 +221,13 @@ Partial Public Class RegistrarAjusteIncapacidad
     Protected WithEvents txtNumComprobante As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control Label3.
+    '''Control lblPago.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents Label3 As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblPago As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
     '''Control txtFechaPagos.
@@ -239,13 +239,13 @@ Partial Public Class RegistrarAjusteIncapacidad
     Protected WithEvents txtFechaPagos As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control Label8.
+    '''Control lblPagoA.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents Label8 As Global.System.Web.UI.WebControls.Label
+    Protected WithEvents lblPagoA As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
     '''Control txtFechaPago.

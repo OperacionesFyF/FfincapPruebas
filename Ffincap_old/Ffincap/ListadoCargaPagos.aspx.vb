@@ -85,7 +85,7 @@ Public Class ListadoCargaPagos
                     R.ORIGEN_ENFERMEDAD,
                     R.ESTADO_INCAPACIDAD " &
                 " FROM " & database & "..PAGOS_RESULTADO_CARGA   P " &
-                " LEFT JOIN RADICACIONES R  ON  P.NO_RADICACION= R.NO_RADICACION WHERE R.ESTADO_INCAPACIDAD NOT IN (8,6)"
+                " LEFT JOIN RADICACIONES R  ON  P.NO_RADICACION= R.NO_RADICACION "
             ds = cls.CrearDS(sql)
             grdConfi.DataSource = ds
             grdConfi.DataBind()
@@ -227,6 +227,7 @@ Public Class ListadoCargaPagos
             Session("cargaNumIdentificacion") = filaSeleccionar.Cells(3).Text
             Session("cargaFecInicia") = filaSeleccionar.Cells(4).Text
             Session("cargaFecFinal") = filaSeleccionar.Cells(5).Text
+            Session("FecPago") = filaSeleccionar.Cells(10).Text
             If estadoCarga = "No existe incap" OrElse estadoCarga = "Doble Pago" Then
                 Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=listadoCargaPagosN", False)
             End If

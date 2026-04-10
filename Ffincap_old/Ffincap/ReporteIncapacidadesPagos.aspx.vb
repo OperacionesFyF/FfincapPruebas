@@ -80,7 +80,7 @@ Public Class ReporteIncapacidadesPagos
                 Case "2"
                     parametros("Fundacion") = "True"
                 Case "1"
-                Case "3"
+                Case "39"
                     parametros("GrupoGm") = "True"
                 Case Else
                     parametros("CODEMPRESA") = codemp

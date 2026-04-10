@@ -13,6 +13,7 @@
         Try
             Dim numeroRadicado As String
             Dim numIdPago As String = Session("numIdPago")
+            Dim Tramite As String = Session("TramiteE")
             inicializarAdvertencia()
             inicializarError()
             inicializarExito()
@@ -21,10 +22,23 @@
             inicializarExitoDos()
             If Not IsPostBack Then
                 numeroRadicado = Session("numRadicado")
-                sql = "SELECT * FROM " & database & "..HISPAGOS" &
+
+                If Tramite = "AjusteAutorizado" Then
+                    sql = "SELECT * FROM " & database & "..RTAEPS" &
+                       " WHERE NUMRAD = '" & numeroRadicado & "'"
+                    ds = cls.CrearDS(sql)
+                    pnlHistorial.Visible = False
+                    Me.txtFechaPagos.Visible = False
+                    lblPago.Visible = False
+                    lblPagoA.Visible = False
+                    Me.txtFechaPago.Visible = False
+                Else
+                    sql = "SELECT * FROM " & database & "..HISPAGOS" &
                         " WHERE NUMRAD = '" & numeroRadicado & "'" &
                          "AND IDPAGO = '" & numIdPago & "'"
-                ds = cls.CrearDS(sql)
+                    ds = cls.CrearDS(sql)
+                    cargarListado()
+                End If
                 Me.txtTotalDiasRecon.Text = ds.Tables(0).Rows(0)("NUMDIAREC").ToString()
                 Me.txtTotalValorPagado.Text = ds.Tables(0).Rows(0)("VALAPR").ToString()
                 If Not IsDBNull(ds.Tables(0).Rows(0)("FECCOB")) Then
@@ -37,7 +51,6 @@
                 Me.txtFechaPago.Text = ds.Tables(0).Rows(0)("FECPAG").ToString()
                 Me.txtMumAutPag.Text = ds.Tables(0).Rows(0)("NUMAUTPAG").ToString()
                 Me.txtObservacion.Text = ds.Tables(0).Rows(0)("OBSERV").ToString()
-                cargarListado()
             End If
         Catch ex As Exception
             reportarErrorDos(ex.Message)
@@ -111,7 +124,7 @@
                 ocultarProcesamientoOk()
                 reportarExito("Se actualizó correctamente")
                 Me.btnRegresar.Visible = True
-            ElseIf estadoIncap = "7" Or estadoIncap = "11" Then
+            ElseIf estadoIncap = "7" Or estadoIncap = "11" Or estadoIncap = "14" Then
                 sql = "SELECT NUMDIAREC, VALAPR, OBSERV, FECCOB, NUMCOMPAG, FECPAG, NUMAUTPAG " &
                            "FROM " & database & "..HISPAGOS WHERE IDPAGO = '" & numIdPago & "' AND NUMRAD = '" & numRadicado & "'"
                 ds = cls.CrearDS(sql)
@@ -204,12 +217,14 @@
                 Dim valinc As Double = Convert.ToDouble(cls.EjecutarScalar(sqlValinc))
                 Dim variacionCincoPorc As Double = valinc * 0.05
 
-                Dim nuevoEstado As String = If(valapr >= (valinc - variacionCincoPorc), "7", "11")
-                Dim descripcionEstado As String = If(nuevoEstado = "7", "PAGADA", "CXC PAGO PARCIAL")
-
+                Dim nuevoEstado As String
+                If estadoIncap = "14" Then
+                    nuevoEstado = "14"
+                Else
+                    nuevoEstado = If(valapr >= (valinc - variacionCincoPorc), "7", "11")
+                End If
                 sql = "UPDATE " & database & "..RADICACIONES SET ESTADO_INCAPACIDAD = '" & nuevoEstado & "' WHERE NUMRAD = '" & numRadicado & "'"
                 cls.Ejecutar(sql)
-
 
                 Dim logMessagess As String = "El nuevo estado es : " & nuevoEstado & " numero para la incapacidad con numero de identificacion " & noRadicacion
                 Dim logSqlss As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " & "VALUES ('" & logMessagess.Replace("'", "''") & "', '" & colombiaFecha.ToString("yyyy-MM-dd HH:mm:ss") & "', 'INFO', '" & nombre & "', '" & tramite & "', " & noRadicacion & ")"

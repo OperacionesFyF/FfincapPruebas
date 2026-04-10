@@ -43,6 +43,7 @@
             Dim filaSeleccionar As GridViewRow = celda.Parent
             Dim numRadicado As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0)
             Session("numRadicado") = numRadicado
+            Session("TramiteE") = "AjusteAutorizado"
             Response.Redirect("~/RegistrarAjusteIncapacidad.aspx?", False)
         Catch ex As Exception
             reportarError(ex.Message)
@@ -60,7 +61,7 @@
             sql = "SELECT TOP 100 *" &
             " FROM " & database & "..RADICACIONES " &
                 " WHERE NIT = '" & nit & "' AND " &
-                " ESTADO_INCAPACIDAD IN ('5','7','10','11') ORDER BY FECHA_RECEPCION DESC"
+                " ESTADO_INCAPACIDAD IN ('5','10') ORDER BY FECHA_RECEPCION DESC"
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen radicaciones en estado 5 y 10.")
@@ -82,8 +83,8 @@
                 " WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             nit = ds.Tables(0).Rows(0)("NIT").ToString()
-            queryInicio = "SELECT TOP 100 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD IN ('5','7','10','11') "
-            queryInicioBase = "SELECT TOP 100 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD IN ('5','7','10','11') "
+            queryInicio = "SELECT TOP 100 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD IN ('5','10') "
+            queryInicioBase = "SELECT TOP 100 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD IN ('5','10') "
             If Me.txtBusNumRad.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "
             End If

@@ -49,7 +49,7 @@
     <!-- Estado -->
     <tr>
      <td width="180px">
-         <asp:Label ID="lblEstado" runat="server" Text="EPS: *" CssClass="SeguFijoLabel" />
+         <asp:Label ID="lblEstado" runat="server" Text="Estado: *" CssClass="SeguFijoLabel" />
      </td>
      <td>
          <asp:DropDownList ID="ddlEstado" runat="server" CssClass="textBoxDatosIngreso" Width="350px" />

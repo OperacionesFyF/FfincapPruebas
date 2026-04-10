@@ -85,9 +85,14 @@ Public Class RegistrarIncapacidades
                         Dim fechaFormato As String = dtInicio.ToString("ddMMyy")
                         Me.txtNumRadicado.Text = ultimos4 & fechaFormato
                     End If
-                    Me.txtFecFF.Text = "2024-01-28"
-                    Me.txtFecRecEmp.Text = "2024-01-28"
-                    Me.txtFecCausacion.Text = "2024-12-31"
+                    Dim FechaPago As String = Session("FecPago")
+                    Me.txtFecFF.Text = FechaPago
+                    If dtInicio <> DateTime.MinValue AndAlso dtFinal <> DateTime.MinValue Then
+                        Me.txtDiasInc.Text = ((dtFinal - dtInicio).Days + 1).ToString()
+                    End If
+                    Me.txtFecRecEmp.Text = FechaPago
+                    Dim ultimoDiaMes As DateTime = New DateTime(dtInicio.Year, dtInicio.Month, DateTime.DaysInMonth(dtInicio.Year, dtInicio.Month))
+                    Me.txtFecCausacion.Text = ultimoDiaMes.ToString("yyyy-MM-dd")
                     Me.txtValIncap.Text = "0"
                     Me.txtObservacion.Text = "SIN REGISTRO CLIENTE"
                     Me.checkIncapacidad.Checked = True
@@ -2317,14 +2322,25 @@ Public Class RegistrarIncapacidades
                     If Not IsDBNull(mainRow("NUMDIAREC")) Then Me.txtNumDiasRec.Text = mainRow("NUMDIAREC").ToString()
                     If Not IsDBNull(mainRow("VALAPR")) Then Me.txtValorAprobado.Text = mainRow("VALAPR").ToString()
                     If Not IsDBNull(mainRow("NUMAUTPAG")) Then Me.txtNumAutPago.Text = mainRow("NUMAUTPAG").ToString()
+
                     If Not IsDBNull(mainRow("FECCOB")) AndAlso mainRow("FECCOB").ToString() <> "" Then
                         Me.txtFechaCobro.Text = CDate(mainRow("FECCOB")).ToString("yyyy-MM-dd")
                     End If
+
                     If Not IsDBNull(mainRow("OBSERV_RTAEPS")) Then Me.txtObservacionesTres.Text = mainRow("OBSERV_RTAEPS").ToString()
-                    If Not IsDBNull(mainRow("NUMCOMPAG")) Then Me.txtNumComproPago.Text = mainRow("NUMCOMPAG").ToString()
-                    If Not IsDBNull(mainRow("FECPAG")) AndAlso mainRow("FECPAG").ToString() <> "" Then
-                        Me.txtFechaPagoLis.Text = CDate(mainRow("FECPAG")).ToString("yyyy-MM-dd")
+
+                    If mainRow.Table.Columns.Contains("NUMCOMPAG") AndAlso Not IsDBNull(mainRow("NUMCOMPAG")) AndAlso mainRow("NUMCOMPAG").ToString() <> "" Then
+                        Me.txtNumComproPago.Text = mainRow("NUMCOMPAG").ToString()
+                    Else
+                        Me.txtNumComproPago.Text = ""
                     End If
+
+                    If mainRow.Table.Columns.Contains("FECPAG") AndAlso Not IsDBNull(mainRow("FECPAG")) AndAlso mainRow("FECPAG").ToString() <> "" Then
+                        Me.txtFechaPagoLis.Text = CDate(mainRow("FECPAG")).ToString("yyyy-MM-dd")
+                    Else
+                        Me.txtFechaPagoLis.Text = ""
+                    End If
+
                     If ds.Tables.Count > 5 Then
                         If ds.Tables(5).Rows.Count = 0 Then
                             reportarAdvertenciaDos("No existe ningún pago en la incapacidad: " & Me.hdfNumRadicado.Value)

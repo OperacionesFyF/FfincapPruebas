@@ -169,7 +169,7 @@ Public Class ListadoPrevalicacionPago
             "TOTALPAGO", "TOTAL_ARL", "FECPAG"
         }
             Dim encabezados As New List(Of String) From {
-            "Numero radicacion", "Nit", "Identificacion", "Diagnóstico",
+            "Numero radicacion", "Nit", "Identificacion", "Diagnostico",
             "Origen", "Entidad",
             "Fecha inicio", "Fecha fin",
             "Dias", "Dias Rec", "Comprobante",

@@ -19874,9 +19874,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.RegistrarAjusteIncapacidad._Label3">
+<member name="F:Ffincap.RegistrarAjusteIncapacidad._lblPago">
 <summary>
-Control Label3.
+Control lblPago.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -19892,9 +19892,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.RegistrarAjusteIncapacidad._Label8">
+<member name="F:Ffincap.RegistrarAjusteIncapacidad._lblPagoA">
 <summary>
-Control Label8.
+Control lblPagoA.
 </summary>
 <remarks>
 Campo generado automáticamente.
