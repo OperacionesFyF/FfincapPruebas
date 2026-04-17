@@ -52,6 +52,7 @@ Public Class VerificarCodigo
                 Session("MostrarMenu") = "1"
                 Session("idperfil") = perfil
                 Session("empresa") = empresa
+                Session("NitE") = Nit
                 Session("EmpresaSelec") = EmpresaS
                 Response.Redirect("~/VentanaInicialModal.aspx", False)
                 Context.ApplicationInstance.CompleteRequest()

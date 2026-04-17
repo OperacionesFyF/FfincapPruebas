@@ -53,6 +53,9 @@
       <SpecificVersion>False</SpecificVersion>
       <HintPath>bin\AlgortimoAES.dll</HintPath>
     </Reference>
+    <Reference Include="AngleSharp, Version=1.1.2.0, Culture=neutral, PublicKeyToken=e83494dcdc6d31ea, processorArchitecture=MSIL">
+      <HintPath>..\packages\AngleSharp.1.1.2\lib\net472\AngleSharp.dll</HintPath>
+    </Reference>
     <Reference Include="Azure.Core, Version=1.50.0.0, Culture=neutral, PublicKeyToken=92742159e12e44c8, processorArchitecture=MSIL">
       <HintPath>..\packages\Azure.Core.1.50.0\lib\net472\Azure.Core.dll</HintPath>
     </Reference>
@@ -260,6 +263,9 @@
     <Reference Include="Microsoft.SqlServer.Types, Version=14.0.0.0, Culture=neutral, PublicKeyToken=89845dcd8080cc91, processorArchitecture=MSIL">
       <HintPath>..\packages\Microsoft.SqlServer.Types.14.0.314.76\lib\net40\Microsoft.SqlServer.Types.dll</HintPath>
     </Reference>
+    <Reference Include="Microsoft.Win32.Registry, Version=5.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\Microsoft.Win32.Registry.5.0.0\lib\net461\Microsoft.Win32.Registry.dll</HintPath>
+    </Reference>
     <Reference Include="MimeKit, Version=4.12.0.0, Culture=neutral, PublicKeyToken=bede1c8a46c66814, processorArchitecture=MSIL">
       <HintPath>..\packages\MimeKit.4.12.0\lib\net47\MimeKit.dll</HintPath>
     </Reference>
@@ -408,6 +414,9 @@
     <Reference Include="System.Security.Principal.Windows, Version=5.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Security.Principal.Windows.5.0.0\lib\net461\System.Security.Principal.Windows.dll</HintPath>
     </Reference>
+    <Reference Include="System.Text.Encoding.CodePages, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Text.Encoding.CodePages.6.0.0\lib\net461\System.Text.Encoding.CodePages.dll</HintPath>
+    </Reference>
     <Reference Include="System.Text.Encodings.Web, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Text.Encodings.Web.8.0.0\lib\net462\System.Text.Encodings.Web.dll</HintPath>
     </Reference>
@@ -461,6 +470,9 @@
     </Reference>
     <Reference Include="WebDriver.Support, Version=4.0.0.0, Culture=neutral, processorArchitecture=MSIL">
       <HintPath>..\packages\Selenium.Support.4.40.0\lib\netstandard2.0\WebDriver.Support.dll</HintPath>
+    </Reference>
+    <Reference Include="WebDriverManager, Version=2.17.7.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>..\packages\WebDriverManager.2.17.7\lib\net472\WebDriverManager.dll</HintPath>
     </Reference>
     <Reference Include="WindowsBase" />
   </ItemGroup>
@@ -620,6 +632,7 @@
     <Content Include="ListadoCierreContable.aspx" />
     <Content Include="ListadoCredenciales.aspx" />
     <Content Include="ListadoCrucePatologia.aspx" />
+    <Content Include="ListadoDevoluciones.aspx" />
     <Content Include="ListadoDiagnosticos.aspx" />
     <Content Include="ListadoDocumentosAnexos.aspx" />
     <Content Include="ListadoEmpleados.aspx" />
@@ -672,6 +685,7 @@
     <Content Include="RegistrarCorrecFechas.aspx" />
     <Content Include="RegistrarCorrecProrroga.aspx" />
     <Content Include="RegistrarCrucePatologia.aspx" />
+    <Content Include="RegistrarDevoluciones.aspx" />
     <Content Include="RegistrarDiagnostico.aspx" />
     <Content Include="RegistrarDocumentos.aspx" />
     <Content Include="RegistrarDocumentosAnexos.aspx" />
@@ -1113,6 +1127,13 @@
       <DependentUpon>ListadoCrucePatologia.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="ListadoDevoluciones.aspx.designer.vb">
+      <DependentUpon>ListadoDevoluciones.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoDevoluciones.aspx.vb">
+      <DependentUpon>ListadoDevoluciones.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
     <Compile Include="ListadoDiagnosticos.aspx.designer.vb">
       <DependentUpon>ListadoDiagnosticos.aspx</DependentUpon>
     </Compile>
@@ -1502,6 +1523,13 @@
     </Compile>
     <Compile Include="RegistrarCrucePatologia.aspx.vb">
       <DependentUpon>RegistrarCrucePatologia.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="RegistrarDevoluciones.aspx.designer.vb">
+      <DependentUpon>RegistrarDevoluciones.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="RegistrarDevoluciones.aspx.vb">
+      <DependentUpon>RegistrarDevoluciones.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="RegistrarDiagnostico.aspx.designer.vb">

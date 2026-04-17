@@ -18,6 +18,9 @@
             inicializarError()
             inicializarExito()
             If Not IsPostBack Then
+                If Session("idperfil")?.ToString() <> "1" Then
+                    grdConfi.Columns(11).Visible = False
+                End If
                 cargarListado()
             End If
         Catch ex As Exception
@@ -37,15 +40,16 @@
         End Try
     End Sub
 
-    Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
+
+    Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs) _
+    Handles grdConfi.PageIndexChanging
         Try
             Me.grdConfi.PageIndex = e.NewPageIndex
-            cargarBusqueda()
+            cargarListado()
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub imgbttDetalleSeleccion_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
@@ -59,6 +63,70 @@
         End Try
     End Sub
 
+    Protected Sub imgbttTramitada_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+
+            Dim imgBtn As ImageButton = CType(sender, ImageButton)
+            Dim filaSeleccionar As GridViewRow = CType(imgBtn.NamingContainer, GridViewRow)
+
+            Dim estado As String = filaSeleccionar.Cells(9).Text
+
+            If estado = "6" Then
+                Me.hdfMostrarModal.Value = "1"
+                Me.tituloModal.InnerText = "Tramitar Incapacidad"
+                Me.textoContenModal.InnerText = "¿Desea marcar la incapacidad " & filaSeleccionar.Cells(1).Text & " como TRAMITADA (Estado 12)?"
+                Me.hdfNumRad.Value = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0).ToString()
+                Me.hdfNumRadicado.Value = filaSeleccionar.Cells(1).Text
+                Me.hdfNumIdentificacion.Value = filaSeleccionar.Cells(3).Text
+                If filaSeleccionar.Cells(5).Text <> "" Then
+                    Me.hdfFecInicio.Value = filaSeleccionar.Cells(5).Text
+                End If
+                If filaSeleccionar.Cells(6).Text <> "" Then
+                    Me.hdfFecFinal.Value = filaSeleccionar.Cells(6).Text
+                End If
+            Else
+                Me.hdfMostrarModal.Value = "1"
+                Me.tituloModal.InnerText = "Acción no permitida"
+                Me.textoContenModal.InnerText = "La incapacidad no se encuentra en un estado válido. Estado actual: " & estado
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub btnAceptarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAceptar.Click
+        Try
+            Dim numrad As String = Me.hdfNumRad.Value
+
+            sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+            ds = cls.CrearDS(sql)
+            Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
+
+            sql = "UPDATE " & database & "..RADICACIONES SET " &
+              "ESTADO_INCAPACIDAD = '12' " &
+              "WHERE NUMRAD = '" & numrad & "' AND NIT = '" & nit & "'"
+
+            cls.Ejecutar(sql)
+
+            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
+                               "('Se actualizó ESTADO_INCAPACIDAD a 12 (TRAMITADA) - NUMRAD: " & numrad &
+                               ", NIT: " & nit &
+                               ", NO_RADICACION: " & Me.hdfNumRadicado.Value &
+                               "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
+                               "'INFO', '" & Session("usuario") & "', 'TramitarIncapacidad', '" & Me.hdfNumRadicado.Value & "')"
+            cls.Ejecutar(logSql)
+
+            cargarListado()
+            reportarExito("La incapacidad " & Me.hdfNumRadicado.Value & " ha sido marcada como TRAMITADA (Estado 12)")
+
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+
+        Me.hdfMostrarModal.Value = "0"
+    End Sub
+    Protected Sub btnCerrarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCerrarModal.Click
+        Me.hdfMostrarModal.Value = "0"
+    End Sub
 #End Region
 
 #Region "Funciones usuario"
@@ -135,34 +203,6 @@
                 Me.grdConfi.DataBind()
             End If
 
-            '''''' FIN NUEVO 22/12/2023
-
-
-            '''''' INICIO ANTIGUO 22/12/2023
-            '
-            'sql = "SELECT NIT " &
-            '" FROM " & database & "..EMPRESAS " &
-            '" WHERE CODEMP = '" & Session("empresa") & "'"
-            'ds = cls.CrearDS(sql)
-            '
-            'Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
-            '
-            'sql = "SELECT *" &
-            '" FROM " & database & "..RADICACIONES " &
-            '" WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD = '6' AND " &
-            '" (NO_RADICACION like '%" & Me.txtBusqueda.Text.Trim & "%' " &
-            '" OR FECHA_RECEPCION like '%" & Me.txtBusqueda.Text.Trim & "%' " &
-            '" OR NUMERO_IDENTIFICACION like '%" & Me.txtBusqueda.Text.Trim & "%' ) ORDER BY FECHA_RECEPCION DESC"
-            'ds = cls.CrearDS(sql)
-            '
-            'If ds.Tables(0).Rows.Count = 0 Then
-            '    reportarAdvertencia("No existe ninguna incapacidad que cumpla las condiciones de busqueda.")
-            'End If
-            '
-            'Me.grdConfi.DataSource = ds
-            'Me.grdConfi.DataBind()
-            '
-            '''''' FIN ANTIGUO 22/12/2023
 
         Catch ex As Exception
             reportarError(ex.Message)
@@ -206,6 +246,24 @@
 
 #Region "Control Error - Advertencia"
 
+    Private Sub ocultarMensajes()
+        Try
+            Me.lblError.Text = ""
+            Me.lblError.Visible = False
+            Me.lblError.Visible = False
+            Me.imgError.Visible = False
+            Me.lblAdvertencia.Text = ""
+            Me.lblAdvertencia.Visible = False
+            Me.lblAdvertencia.Visible = False
+            Me.imgAdvertencia.Visible = False
+            Me.lblExito.Text = ""
+            Me.lblExito.Visible = False
+            Me.lblExito.Visible = False
+            Me.imgExito.Visible = False
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
     Private Sub reportarError(ByVal pi_sError As String)
         Try
             Me.lblError.Text = pi_sError

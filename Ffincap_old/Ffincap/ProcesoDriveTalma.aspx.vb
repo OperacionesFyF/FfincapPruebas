@@ -4218,23 +4218,48 @@ VALUES
     End Sub
     Private Function HacerLoginYCapturarCookies() As Boolean
         Try
+            ' Configuración básica del ChromeDriver
             Dim opciones As New ChromeOptions()
             opciones.AddArgument("--start-maximized")
-            opciones.AddArgument("--no-sandbox")
-            opciones.AddArgument("--disable-blink-features=AutomationControlled")
-            opciones.AddExcludedArgument("enable-automation")
+            ' IMPORTANTE: Descomenta esta línea para ver qué está pasando
+            opciones.AddArgument("--disable-gpu")
 
+            ' Ruta donde está el ChromeDriver.exe
+            ' Verifica que esta ruta sea correcta
             Dim rutaChromeDriver As String = Server.MapPath("~/WebDrivers/")
-            Dim servicio As ChromeDriverService =
-            ChromeDriverService.CreateDefaultService(rutaChromeDriver)
-            servicio.HideCommandPromptWindow = True
+
+            ' Verificar si el directorio existe
+            If Not System.IO.Directory.Exists(rutaChromeDriver) Then
+                _errores.Add($"El directorio WebDrivers no existe: {rutaChromeDriver}")
+                Return False
+            End If
+
+            ' Verificar si el chromedriver.exe existe
+            Dim driverPath As String = System.IO.Path.Combine(rutaChromeDriver, "chromedriver.exe")
+            If Not System.IO.File.Exists(driverPath) Then
+                _errores.Add($"No se encuentra chromedriver.exe en: {driverPath}")
+                Return False
+            End If
+
+            System.Diagnostics.Debug.WriteLine($"Usando ChromeDriver desde: {driverPath}")
+
+            Dim servicio As ChromeDriverService = ChromeDriverService.CreateDefaultService(rutaChromeDriver)
+            servicio.HideCommandPromptWindow = False  ' Cambiar a False para ver la ventana de comandos
+            servicio.SuppressInitialDiagnosticInformation = False
+
             _driver = New ChromeDriver(servicio, opciones)
 
+            ' Navegar a SharePoint
             _driver.Navigate().GoToUrl(SHAREPOINT_URLS(0))
 
+            ' Esperar a que el usuario haga login manualmente
             Dim loginOk As Boolean = EsperarLoginManualMejorado(TIMEOUT_LOGIN_SEGUNDOS)
-            If Not loginOk Then Return False
+            If Not loginOk Then
+                _errores.Add("Tiempo de espera de login agotado")
+                Return False
+            End If
 
+            ' Capturar cookies
             _cookieHeader = String.Join("; ",
             _driver.Manage().Cookies.AllCookies.Select(
                 Function(c) c.Name & "=" & c.Value))
@@ -4251,8 +4276,10 @@ VALUES
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
 
             Return True
+
         Catch ex As Exception
-            _errores.Add("Error en login: " & ex.Message)
+            _errores.Add($"Error en login: {ex.Message}")
+            System.Diagnostics.Debug.WriteLine($"Error detallado: {ex.ToString()}")
             Return False
         End Try
     End Function

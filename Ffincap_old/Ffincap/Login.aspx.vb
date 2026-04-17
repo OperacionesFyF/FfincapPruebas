@@ -52,6 +52,7 @@ Public Class Login
                         Session("Session_name") = Me.txtUsuario.Text
                         Session("MostrarMenu") = "0"
                         Session("idperfil") = perfil
+                        Session("NitE") = Nit
                         Session("empresa") = empresa
                         Session("Email") = Email
                         Response.Redirect("~/ChangeLogin.aspx", False)
@@ -62,6 +63,7 @@ Public Class Login
                         Session("usuario") = nombre
                         Session("Session_name") = Me.txtUsuario.Text
                         Session("idperfil") = perfil
+                        Session("NitE") = Nit
                         Session("empresa") = empresa
                         Session("MostrarMenu") = "1"
                         Session("Email") = Email
@@ -139,6 +141,7 @@ Public Class Login
                             Session("perfil") = perfil
                             Session("nombre") = nombre
                             Session("empresa") = empresa
+                            Session("NitE") = Nit
                             Session("EmpresaSelec") = empresaSeleccionada
                             System.Diagnostics.Debug.WriteLine("Usuario validado: " & Me.txtUsuario.Text)
                             System.Diagnostics.Debug.WriteLine("Perfil: " & perfil)
@@ -152,6 +155,7 @@ Public Class Login
                                 Session("MostrarMenu") = "0"
                                 Session("idperfil") = perfil
                                 Session("empresa") = empresa
+                                Session("NitE") = Nit
                                 Session("EmpresaSelec") = empresaSeleccionada
 
                                 Dim mensaje As String = "Se ingresa al sistema el usuario con correo  " & Email &

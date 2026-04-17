@@ -893,18 +893,18 @@
                 </td>
             </tr>
         </table>
+  
         <div style="text-align:center; padding: 20px;">
     <asp:Button ID="Button1" runat="server" Text="📄 Descargar PDF" CssClass="BotonModerno" OnClick="btnDescargarPDF_Click" Visible="false" />
     <asp:Button ID="btnSubirPDF" runat="server" Text="⬆️ Subir PDF" CssClass="BotonModernoSecundario" Visible="false" OnClick="btnSubirPDF_Click" />
+    <asp:Button ID="btnReemplazarPDF" runat="server" Text="🔄 Reemplazar PDF" CssClass="BotonModernoSecundario" Visible="false" OnClick="btnReemplazarPDF_Click" />
 </div>
 
-
-    <div style="text-align:center; padding: 20px;" runat="server" id="divUploadControls" visible="false" class="DivUploadElegante">
-
+<%-- Panel subir PDF (existente) --%>
+<div style="text-align:center; padding: 20px;" runat="server" id="divUploadControls" visible="false" class="DivUploadElegante">
     <asp:FileUpload ID="fuPDF" runat="server" CssClass="FileUploadElegante" 
         onchange="mostrarOpcionesPosicion(this)" />
     <br />
-
     <div id="divPosicion" style="display:none; margin: 10px; padding: 10px; background:#f0f0f0; border-radius:5px;">
         <strong>¿Dónde desea insertar el PDF?</strong><br />
         <asp:RadioButtonList ID="rblPosicion" runat="server" RepeatDirection="Horizontal">
@@ -916,9 +916,22 @@
             CssClass="BotonModerno" OnClick="btnConfirmarSubida_Click"
             ClientIDMode="Static" style="display:none;" />
     </div>
+</div>
 
+<%-- Panel reemplazar PDF (nuevo) --%>
+<div style="text-align:center; padding: 20px;" runat="server" id="divReplaceControls" visible="false" class="DivUploadElegante">
+    <p style="color:#c0392b; font-weight:bold;"> Esta acción eliminará el PDF actual y lo reemplazará completamente con el nuevo archivo.</p>
+    <asp:FileUpload ID="fuPDFReemplazar" runat="server" CssClass="FileUploadElegante"
+        onchange="mostrarBotonReemplazo(this)" />
+    <br /><br />
+    <asp:Button ID="btnConfirmarReemplazo" runat="server" Text=" Confirmar Reemplazo"
+        CssClass="BotonModerno" OnClick="btnConfirmarReemplazo_Click"
+        ClientIDMode="Static" style="display:none;" />
+    &nbsp;
+    <asp:Button ID="btnCancelarReemplazo" runat="server" Text="Cancelar"
+        CssClass="BotonModernoSecundario" OnClick="btnCancelarReemplazo_Click" />
 </div>
-</div>
+
 <script>
     function mostrarOpcionesPosicion(input) {
         if (input.files && input.files.length > 0) {
@@ -927,6 +940,15 @@
         } else {
             document.getElementById('divPosicion').style.display = 'none';
             document.getElementById('btnConfirmarSubida').style.display = 'none';
+        }
+    }
+
+    function mostrarBotonReemplazo(input) {
+        var btn = document.getElementById('btnConfirmarReemplazo');
+        if (input.files && input.files.length > 0) {
+            btn.style.display = 'inline-block';
+        } else {
+            btn.style.display = 'none';
         }
     }
 </script>

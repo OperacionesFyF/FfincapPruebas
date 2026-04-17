@@ -19,7 +19,6 @@ Public Class ListadoTramites
             inicializarError()
             inicializarExito()
             If Not IsPostBack Then
-                ' ── Cargar perfil del usuario ──────────────────────────────
                 sql = $"SELECT idperfil FROM usuarios WHERE email = '{Session("Email")}'"
                 ds = cls.CrearDS(sql)
                 If ds.Tables(0).Rows.Count > 0 Then
@@ -27,7 +26,6 @@ Public Class ListadoTramites
                 Else
                     Session("perfilUsuario") = 0
                 End If
-                ' ───────────────────────────────────────────────────────────
                 cargarListado()
             End If
         Catch ex As Exception
@@ -72,9 +70,7 @@ Public Class ListadoTramites
     End Sub
     Protected Sub imgbttRechazada_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
-            ' ── Bloqueo servidor: perfil 4 no puede rechazar ───────────────
             If Convert.ToInt32(Session("perfilUsuario")) = 4 Then Return
-            ' ──────────────────────────────────────────────────────────────
             Dim fila As GridViewRow
             Dim estado As String
             If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12") Then

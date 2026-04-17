@@ -1418,6 +1418,15 @@ Partial Public Class RegistrarIncapacidades
     Protected WithEvents btnSubirPDF As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Control btnReemplazarPDF.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnReemplazarPDF As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
     '''Control divUploadControls.
     '''</summary>
     '''<remarks>
@@ -1452,4 +1461,40 @@ Partial Public Class RegistrarIncapacidades
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents btnConfirmarSubida As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control divReplaceControls.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents divReplaceControls As Global.System.Web.UI.HtmlControls.HtmlGenericControl
+
+    '''<summary>
+    '''Control fuPDFReemplazar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents fuPDFReemplazar As Global.System.Web.UI.WebControls.FileUpload
+
+    '''<summary>
+    '''Control btnConfirmarReemplazo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnConfirmarReemplazo As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnCancelarReemplazo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnCancelarReemplazo As Global.System.Web.UI.WebControls.Button
 End Class

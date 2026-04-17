@@ -223,11 +223,24 @@ Public Class ListadoCargaPagos
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
             Dim estadoCarga As String = filaSeleccionar.Cells(14).Text
+
             Session("nitempresaC") = filaSeleccionar.Cells(1).Text
             Session("cargaNumIdentificacion") = filaSeleccionar.Cells(3).Text
             Session("cargaFecInicia") = filaSeleccionar.Cells(4).Text
             Session("cargaFecFinal") = filaSeleccionar.Cells(5).Text
-            Session("FecPago") = filaSeleccionar.Cells(10).Text
+
+            Dim fechaPagoText As String = filaSeleccionar.Cells(10).Text
+            Dim fechaPago As DateTime
+            Dim formatos() As String = {"dd/MM/yyyy", "yyyy-MM-dd", "d/MM/yyyy"}
+            Dim cultura As Globalization.CultureInfo = Globalization.CultureInfo.InvariantCulture
+
+            If DateTime.TryParseExact(fechaPagoText, formatos, cultura,
+                                   Globalization.DateTimeStyles.None, fechaPago) Then
+                Session("FecPago") = fechaPago.ToString("yyyy-MM-dd")
+            Else
+                Session("FecPago") = fechaPagoText ' fallback
+            End If
+
             If estadoCarga = "No existe incap" OrElse estadoCarga = "Doble Pago" Then
                 Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=listadoCargaPagosN", False)
             End If

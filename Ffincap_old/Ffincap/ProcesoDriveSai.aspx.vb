@@ -1183,12 +1183,14 @@ Public Class ProcesoDriveSai
 
     Protected Sub btnAzure_Click(sender As Object, e As EventArgs) Handles btnAzure.Click
         Dim share As New ShareClient(connectionStringAzure, shareName)
+        Dim fechaIniSelec As Date = CDate(Me.txtFecDesde.Text)
+        Dim fechaCarpeta As String = fechaIniSelec.ToString("yyyyMMdd")
         For Each row As GridViewRow In GridView1.Rows
             If row.RowType <> DataControlRowType.DataRow Then Continue For
             Dim numRadicacion As String = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
             Dim numeroIdent As String = GridView1.DataKeys(row.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
             Dim nit As String = GridView1.DataKeys(row.RowIndex).Values("NIT").ToString().Trim()
-            Dim remoteDirOrigen As String = $"PROCESOS_RADICACION/{nit}/{numeroIdent}/{numRadicacion}"
+            Dim remoteDirOrigen As String = $"PROCESOS_RADICACION/{nit}/{fechaCarpeta}/{numeroIdent}"
             Dim remoteDirDestino As String = $"{nit}/{numeroIdent}"
             Dim nombreArchivoUnido As String = $"{numRadicacion}.pdf"
             Try

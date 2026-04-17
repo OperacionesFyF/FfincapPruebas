@@ -1032,3 +1032,10 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\obj\Debug\Ffincap.xml
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\obj\Debug\Ffincap.pdb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\itextsharp.dll
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\itextsharp.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\AngleSharp.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Microsoft.Win32.Registry.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.Text.Encoding.CodePages.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\WebDriverManager.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\AngleSharp.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Microsoft.Win32.Registry.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.Text.Encoding.CodePages.xml

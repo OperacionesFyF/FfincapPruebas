@@ -11,6 +11,7 @@
 
             Dim regIncapInterac As String = Request.QueryString("regIncapInterac")
             Dim cargaIncap As String = Request.QueryString("cargaIncap")
+            Dim tramiteE As String = Session("Tramite")
             Dim cc As String = Session("cc")?.ToString()
             If regIncapInterac = "si" Then
                 btnRegresar.Visible = True
@@ -26,6 +27,19 @@
                 btnNuevoRegistro.Visible = True
             End If
             If Not IsPostBack Then
+                sql = $"SELECT idperfil FROM usuarios WHERE email = '{Session("Email")}'"
+                ds = cls.CrearDS(sql)
+
+                If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                    Dim idperfil As Integer = Convert.ToInt32(ds.Tables(0).Rows(0)("idperfil"))
+                    If idperfil = 1 And tramiteE = "listadoE" Then
+                        btnEliminar.Visible = True
+                    Else
+                        btnEliminar.Visible = False
+                        End If
+                    Else
+                        btnEliminar.Visible = False
+                End If
                 hdfCargaIncap.Value = Request.QueryString("cargaIncap")
                 If Request.UrlReferrer IsNot Nothing Then
                     Session("paginaAnteriorEmpleado") = Request.UrlReferrer.ToString()
@@ -90,11 +104,12 @@
         Try
             Dim numIdentificacion As String = hdfEmpleado.Value
             Dim usuario As String = Session("usuario")
+            Dim nit As String = Session("NitE")
             If String.IsNullOrEmpty(numIdentificacion) Then
                 reportarError("Número de identificación no válido.")
                 Exit Sub
             End If
-            Dim sql As String = "DELETE FROM " & database & "..EMPLEADO WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "'"
+            Dim sql As String = "DELETE FROM " & database & "..EMPLEADO WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' and NIT_EMPRESA = '" & nit & "'"
             cls.Ejecutar(sql)
             Dim logMessage As String = "Se eliminó el empleado con identificación: " & numIdentificacion & " por el usuario: " & usuario
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
@@ -118,7 +133,6 @@
             Dim fechaActualDate As Date = Date.Now
             Dim fechaActualFinDate As Date = fechaActualDate.AddDays(1080)
             Dim fechaActual As String = fechaActualDate.ToString("yyyy-MM-dd")
-
             If nuevoRegistro OrElse hdfCargaIncap.Value = "DesdeCarga" OrElse hdfCargaIncap.Value = "DesdeGestor" OrElse Request.QueryString("regIncapInterac") = "si" Then
                 If Not ValidarCampos() Then
                     reportarAdvertencia("Todos los campos deben estar completos.")

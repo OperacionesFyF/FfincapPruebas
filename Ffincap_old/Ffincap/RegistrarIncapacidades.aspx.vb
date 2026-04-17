@@ -109,83 +109,97 @@ Public Class RegistrarIncapacidades
                         cargarRechazo()
                         btnSubirPDF.Visible = True
                         Button1.Visible = True
+                        btnReemplazarPDF.Visible = True
                     ElseIf tramite = "autorizaPago" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarAutorizaPago()
                         btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "autorizaSinPago" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarAutorizaSinPago()
                         btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoPagos" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoPago()
                         btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "devuelta" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarDevuelta()
                         btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoPagosTotales" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoPagoTotal()
                         btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoReenviadas" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoReenviadas()
                         btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoIncapTotales" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarlistadoIncapTotales()
                         btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoCargaPagos" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoCargaPagos()
                         btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoRepetidas" Then
                         Me.hdfNumRad.Value = 0
                         Me.hdfNumRadicado.Value = numeroRadicado
                         cargarlistadoRepetidas()
                         btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoAutorizadasSinPago" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarlistadoAutorizadasSinPago()
                         Button1.Visible = True
+                        btnReemplazarPDF.Visible = True
                         btnSubirPDF.Visible = True
                     ElseIf tramite = "listadoEliminadas" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoEliminadas()
                         Button1.Visible = True
+                        btnReemplazarPDF.Visible = True
                         btnSubirPDF.Visible = True
                     ElseIf tramite = "eliminar" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarParaEliminar()
                         btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoRechazadas" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoRechazadas()
                         btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                         Button1.Visible = True
                     ElseIf tramite = "listadoReprocesadas" Then
                         Me.hdfNumRad.Value = numeroRadicado
@@ -353,6 +367,83 @@ Public Class RegistrarIncapacidades
         Catch ex As Exception
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
             "alert('Error al subir el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
+        End Try
+    End Sub
+    Protected Sub btnReemplazarPDF_Click(sender As Object, e As EventArgs)
+        divReplaceControls.Visible = True
+        divUploadControls.Visible = False
+        btnReemplazarPDF.Visible = False
+        btnSubirPDF.Visible = False
+    End Sub
+
+    Protected Sub btnCancelarReemplazo_Click(sender As Object, e As EventArgs)
+        divReplaceControls.Visible = False
+        btnReemplazarPDF.Visible = True
+        btnSubirPDF.Visible = True
+    End Sub
+
+    Protected Sub btnConfirmarReemplazo_Click(sender As Object, e As EventArgs)
+        Try
+            If fuPDFReemplazar.HasFile Then
+                Dim extension As String = System.IO.Path.GetExtension(fuPDFReemplazar.FileName).ToLower()
+                If extension = ".pdf" Then
+                    Dim nit As String = Me.hdfNitSesion.Value
+                    Dim numIdentificacion As String = Me.txtNumIdentificacion.Text
+                    Dim numRadicado As String = Me.hdfNumRadicado.Value & ".pdf"
+
+                    Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+                    Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
+                    directoryClient.CreateIfNotExists()
+                    Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
+
+                    ' Leer el nuevo PDF desde el FileUpload
+                    Dim newPdfBytes As Byte()
+                    Using ms As New IO.MemoryStream()
+                        fuPDFReemplazar.PostedFile.InputStream.CopyTo(ms)
+                        newPdfBytes = ms.ToArray()
+                    End Using
+
+                    ' Eliminar el archivo existente en Azure si existe
+                    If fileClient.Exists() Then
+                        fileClient.Delete()
+                    End If
+
+                    ' Subir el nuevo archivo completo (sin merge)
+                    fileClient.Create(newPdfBytes.Length)
+                    Dim bufferSize As Integer = 4 * 1024 * 1024
+                    Dim position As Long = 0
+                    Using inputStream As New IO.MemoryStream(newPdfBytes)
+                        Dim buffer(bufferSize - 1) As Byte
+                        Dim bytesRead As Integer
+                        Do
+                            bytesRead = inputStream.Read(buffer, 0, bufferSize)
+                            If bytesRead > 0 Then
+                                Using chunk As New IO.MemoryStream(buffer, 0, bytesRead)
+                                    fileClient.UploadRange(New HttpRange(position, bytesRead), chunk)
+                                End Using
+                                position += bytesRead
+                            End If
+                        Loop While bytesRead > 0
+                    End Using
+
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                    "alert('El PDF ha sido reemplazado correctamente en Azure Files.');", True)
+
+                    ' Ocultar controles tras éxito
+                    divReplaceControls.Visible = False
+                    btnReemplazarPDF.Visible = False
+                    btnSubirPDF.Visible = False
+                Else
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                    "alert('Por favor seleccione un archivo PDF válido.');", True)
+                End If
+            Else
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                "alert('Por favor seleccione un archivo para reemplazar.');", True)
+            End If
+        Catch ex As Exception
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+            "alert('Error al reemplazar el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
         End Try
     End Sub
     Private Function MergePdfs(firstPdf As Byte(), secondPdf As Byte()) As Byte()

@@ -1,5 +1,4 @@
-﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ListadoEstadoEliminadas.aspx.vb" Inherits="Ffincap.ListadoEstadoEliminadas" %>
-
+﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master"  CodeBehind="ListadoEstadoEliminadas.aspx.vb"  Inherits="Ffincap.ListadoEstadoEliminadas"  EnableEventValidation="false" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
@@ -100,6 +99,14 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
+                          <asp:TemplateField HeaderText="Tramitada">
+                         <ItemTemplate>
+                             <asp:ImageButton ID="imgbttTramitada" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+    ImageUrl="~/Imagenes/tramite.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttTramitada_Click"  />
+                         </ItemTemplate>
+                         <HeaderStyle HorizontalAlign="Center"/>
+                         <ItemStyle HorizontalAlign="Center" />
+                     </asp:TemplateField> 
                         <asp:TemplateField HeaderText="Seleccionar">
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
@@ -143,12 +150,38 @@
         </tr>
         <tr>
             <td>
-                <asp:HiddenField ID="hdfNumRadicado" runat="server" Value="0" />
-                <asp:HiddenField ID="hdfNumIdentificacion" runat="server" Value="0" />
-                <asp:HiddenField ID="hdfFecInicio" runat="server" Value="0" />
-                <asp:HiddenField ID="hdfFecFinal" runat="server" Value="0" />
+                  <asp:HiddenField ID="hdfNumRad" runat="server" Value="0" />
+    <asp:HiddenField ID="hdfNumRadicado" runat="server" Value="0" />
+    <asp:HiddenField ID="hdfNumIdentificacion" runat="server" Value="0" />
+    <asp:HiddenField ID="hdfFecInicio" runat="server" Value="0" />
+    <asp:HiddenField ID="hdfFecFinal" runat="server" Value="0" />
             </td>
         </tr>
     </table>
+     <div id="myModal" class="modal" style="display: none;" runat="server">
+     <div class="modal-content">
+         <h2 id="tituloModal" style="text-align: center;" runat="server"></h2>
+         &nbsp;
+         <hr class="hrModal"/>
+         <br />
+         <p id="textoContenModal" runat="server"></p>
+         &nbsp;
+         <hr class="hrModal"/>
+         <br />
+         <asp:Button ID="btnAceptar" runat="server" Text="Aceptar" CssClass="miBoton btnRegistrar" />
+         <asp:Button ID="btnCerrarModal" runat="server" Text="Cancelar" CssClass="miBoton btnEliminar" />
+     </div>
+ </div> 
+    <asp:HiddenField ID="hdfMostrarModal" runat="server" Value="0" />
 
+<script type="text/javascript">
+    window.onload = function () {
+        var mostrar = document.getElementById('<%= hdfMostrarModal.ClientID %>').value;
+        if (mostrar === "1") {
+            document.getElementById('<%= myModal.ClientID %>').style.display = "block";
+        } else {
+            document.getElementById('<%= myModal.ClientID %>').style.display = "none";
+        }
+    };
+</script>
 </asp:Content>
