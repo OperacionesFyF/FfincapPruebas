@@ -69,7 +69,7 @@ Public Class Login
                         Session("Email") = Email
                         Session("EmpresaSelec") = empresaSeleccionada
 
-                        ' ✅ AGREGAR VALIDACIÓN DE HORARIO AQUÍ
+
                         Dim sqlHorario As String = "SELECT HoraInicio, HoraFin, Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo " &
                                "FROM HorariosAcceso " &
                                "WHERE idperfil = " & perfil & " AND Activo = 1"

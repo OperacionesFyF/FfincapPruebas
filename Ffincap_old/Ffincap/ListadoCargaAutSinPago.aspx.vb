@@ -1,4 +1,6 @@
-﻿Public Class ListadoCargaAutSinPago
+﻿Imports System.Data.SqlClient
+
+Public Class ListadoCargaAutSinPago
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
@@ -16,6 +18,8 @@
             inicializarExito()
             If Not IsPostBack Then
                 cargarListado()
+                CargarEstado()
+                CargarNI()
             End If
         Catch ex As Exception
             reportarError(ex.Message)
@@ -116,6 +120,46 @@
             reportarError(ex.Message)
         End Try
     End Sub
+
+    Private Sub CargarEstado()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT ESTADO_CARGA FROM AUT_SIN_PAGO_RES_CARGA GROUP BY ESTADO_CARGA ORDER BY COUNT(*) DESC"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlEstado.DataSource = reader
+                ddlEstado.DataTextField = "ESTADO_CARGA"
+                ddlEstado.DataValueField = "ESTADO_CARGA"
+                ddlEstado.DataBind()
+                reader.Close()
+            End Using
+            ddlEstado.Items.Insert(0, New ListItem("--Seleccionar ESTADO--", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar ESTADO " & ex.Message)
+        End Try
+    End Sub
+    Private Sub CargarNI()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT DISTINCT E.EMPRESA " &
+                               "FROM " & database & "..EMPRESAS E " &
+                               "INNER JOIN " & database & "..AUT_SIN_PAGO_RES_CARGA P ON E.NIT = P.NIT " &
+                               "ORDER BY E.EMPRESA"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlEMPRESA.DataSource = reader
+                ddlEMPRESA.DataTextField = "EMPRESA"
+                ddlEMPRESA.DataValueField = "EMPRESA"
+                ddlEMPRESA.DataBind()
+                reader.Close()
+            End Using
+            ddlEMPRESA.Items.Insert(0, New ListItem("--Seleccionar Empresa--", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar Empresas: " & ex.Message)
+        End Try
+    End Sub
     Protected Sub btnAceptarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAceptar.Click
         Try
             Dim id As String = hdfId.Value
@@ -177,6 +221,14 @@
         Try
             Dim condiciones As New List(Of String)
             Dim usuario As String = Session("usuario").ToString()
+            Dim nitEmpresa As String = ""
+            If Me.ddlEMPRESA.SelectedValue.Trim() <> "" Then
+                Dim queryNit As String = "SELECT NIT FROM " & database & "..EMPRESAS WHERE EMPRESA = '" & Me.ddlEMPRESA.SelectedValue.Trim() & "' "
+                Dim dsNit As DataSet = cls.CrearDS(queryNit)
+                If dsNit.Tables(0).Rows.Count > 0 Then
+                    nitEmpresa = dsNit.Tables(0).Rows(0)("NIT").ToString().Trim()
+                End If
+            End If
             Dim baseQuery As String = $"SELECT * FROM {database}..AUT_SIN_PAGO_RES_CARGA WHERE USUARIO_CARGA = '{usuario}'"
             If txtBusNumRad.Text.Trim() <> "" Then
                 condiciones.Add($"NO_RADICACION = '{txtBusNumRad.Text.Trim()}'")
@@ -188,8 +240,13 @@
                 condiciones.Add($"FECHA_INICIO_INCAPACIDAD = '{txtBusFecIni.Text.Trim()}'")
             End If
             If txtBusEstado.Text.Trim() <> "" Then
-                condiciones.Add($"ESTADO_CARGA = '{txtBusEstado.Text.Trim()}'")
+                condiciones.Add($"ESTADO_CARGA = '" & Me.ddlEstado.SelectedValue.Trim() & "' "
             End If
+
+            If nitEmpresa <> "" Then
+                condiciones.Add($"ESTADO_CARGA = '" & nitEmpresa & "' "
+            End If
+
             Dim finalQuery As String = baseQuery
             If condiciones.Count > 0 Then
                 finalQuery &= " AND " & String.Join(" AND ", condiciones)

@@ -1,4 +1,6 @@
-﻿Public Class RegistrarEmpleados
+﻿Imports System.Data.SqlClient
+
+Public Class RegistrarEmpleados
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
@@ -36,9 +38,9 @@
                         btnEliminar.Visible = True
                     Else
                         btnEliminar.Visible = False
-                        End If
-                    Else
-                        btnEliminar.Visible = False
+                    End If
+                Else
+                    btnEliminar.Visible = False
                 End If
                 hdfCargaIncap.Value = Request.QueryString("cargaIncap")
                 If Request.UrlReferrer IsNot Nothing Then
@@ -102,29 +104,91 @@
 #Region "Acciones objetos"
     Protected Sub btnEliminar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEliminar.Click
         Try
-            Dim numIdentificacion As String = hdfEmpleado.Value
-            Dim usuario As String = Session("usuario")
-            Dim nit As String = Session("NitE")
+            Dim numIdentificacion As String = txtNumIdentificacion.Text.Trim()
+            Dim usuario As String = If(Session("usuario")?.ToString(), "DESCONOCIDO")
+
             If String.IsNullOrEmpty(numIdentificacion) Then
                 reportarError("Número de identificación no válido.")
                 Exit Sub
             End If
-            Dim sql As String = "DELETE FROM " & database & "..EMPLEADO WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' and NIT_EMPRESA = '" & nit & "'"
-            cls.Ejecutar(sql)
-            Dim logMessage As String = "Se eliminó el empleado con identificación: " & numIdentificacion & " por el usuario: " & usuario
-            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-                               "VALUES ('" & logMessage.Replace("'", "''") & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & usuario & "', 'EliminarEmpleado', '" & numIdentificacion & "')"
-            cls.Ejecutar(logSql)
+
+
+            Dim sqlNIT As String =
+    "SELECT NIT FROM " & database & "..empresas WHERE empresa = @empresa"
+
+            Dim paramNIT As New List(Of SqlParameter) From {
+    New SqlParameter("@empresa", SqlDbType.NVarChar, 100) With {.Value = ddlNit.SelectedValue}
+}
+
+            Dim dsNIT As DataSet = cls.CrearDSParametros(sqlNIT, paramNIT)
+
+            If dsNIT Is Nothing OrElse dsNIT.Tables.Count = 0 OrElse dsNIT.Tables(0).Rows.Count = 0 Then
+                reportarError("No se encontró la empresa seleccionada.")
+                Exit Sub
+            End If
+
+            Dim nit As String = dsNIT.Tables(0).Rows(0)("NIT").ToString().Trim()
+
+            ' ── 2. Eliminar empleado ────────────────────────────────────────
+            Dim sqlDelete As String =
+            "DELETE FROM " & database & "..EMPLEADO " &
+            "WHERE NUMERO_IDENTIFICACION = @numId AND NIT_EMPRESA = @nit"
+
+            Dim paramsDel As New List(Of SqlParameter) From {
+            New SqlParameter("@numId", SqlDbType.NVarChar, 50) With {.Value = numIdentificacion},
+            New SqlParameter("@nit", SqlDbType.NVarChar, 20) With {.Value = nit}
+        }
+
+            Dim rowsAffected As Integer = cls.EjecutarConParametros(sqlDelete, paramsDel)
+
+            If rowsAffected = 0 Then
+                reportarError("No se encontró el empleado o ya fue eliminado.")
+                Exit Sub
+            End If
+
+            ' ── 3. Log de éxito ────────────────────────────────────────────
+            Dim sqlLog As String =
+            "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+            "VALUES (@msg, SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time', " &
+            "        'INFO', @usuario, 'EliminarEmpleado', @identificador)"
+
+            Dim paramsLog As New List(Of SqlParameter) From {
+            New SqlParameter("@msg", SqlDbType.NVarChar, 500) With {
+                .Value = $"Se eliminó el empleado con identificación: {numIdentificacion} por el usuario: {usuario}"},
+            New SqlParameter("@usuario", SqlDbType.NVarChar, 100) With {.Value = usuario},
+            New SqlParameter("@identificador", SqlDbType.NVarChar, 50) With {.Value = numIdentificacion}
+        }
+
+            cls.EjecutarConParametros(sqlLog, paramsLog)
+
             ocultarProcesamientoOk()
             reportarExito("Se eliminó correctamente el perfil seleccionado.")
-            ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoEmpleados.aspx'; }, 3000);", True)
+            ClientScript.RegisterStartupScript(
+            Me.GetType(), "RedirectAfterDelay",
+            "setTimeout(function() { window.location.href = 'ListadoEmpleados.aspx'; }, 3000);",
+            True)
+
         Catch ex As Exception
-            Dim errorLogMessage As String = "Error al eliminar el empleado con identificación: " & hdfEmpleado.Value &
-                                        ". Mensaje de error: " & ex.Message
-            Dim errorLogSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO ) " &
-                                    "VALUES ('" & errorLogMessage.Replace("'", "''") & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'ERROR', '" & hdfEmpleado.Value & "', 'EliminarEmpleado')"
-            cls.Ejecutar(errorLogSql)
-            reportarError("Error al eliminar el empleado: " & ex.Message)
+
+            ' ── 4. Log de error ────────────────────────────────────────────
+            Dim sqlErrLog As String =
+            "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
+            "VALUES (@msg, SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time', " &
+            "        'ERROR', @usuario, 'EliminarEmpleado')"
+
+            Dim paramsErr As New List(Of SqlParameter) From {
+            New SqlParameter("@msg", SqlDbType.NVarChar, 500) With {
+                .Value = $"Error al eliminar empleado {txtNumIdentificacion.Text.Trim()}: {ex.Message}"},
+            New SqlParameter("@usuario", SqlDbType.NVarChar, 100) With {
+                .Value = If(Session("usuario")?.ToString(), "DESCONOCIDO")}
+        }
+
+            Try
+                cls.EjecutarConParametros(sqlErrLog, paramsErr)
+            Catch
+            End Try
+
+            reportarError("Ocurrió un error al eliminar el empleado. Por favor contacte al administrador.")
         End Try
     End Sub
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click

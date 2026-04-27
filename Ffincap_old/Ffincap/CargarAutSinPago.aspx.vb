@@ -282,7 +282,7 @@ Public Class CargarAutSinPago
                     Case "COMPENSAR"
                         filaInicio = 7
                     Case "EPS SURA"
-                        filaInicio = 15
+                        filaInicio = 8
                     Case "SANITAS"
                         filaInicio = 2
                     Case "FAMISANAR"
@@ -350,6 +350,8 @@ Public Class CargarAutSinPago
                                 registro = ProcesarFilaSALUDTOTAL(worksheet, filaActual, nit, eps)
                             Case "SIN DEFINIR"
                                 registro = ProcesarFilaGenerica(worksheet, filaActual, nit, eps)
+                            Case "FAMISANAR"
+                                registro = ProcesarFilaFAMISANAR(worksheet, filaActual, nit, eps)
                         End Select
                         If registro IsNot Nothing Then
                             datos.Add(registro)
@@ -365,8 +367,41 @@ Public Class CargarAutSinPago
         End Try
         Return datos
     End Function
+    Private Function ProcesarFilaFAMISANAR(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim columna12 As String = worksheet.Cell(fila, 12).GetString().Trim()
+            Dim textoEsperado As String = "Los dos (2) primeros días de Incapacidad son a cargo del empleador  no genera reconocimiento por parte de la EPS. Decreto 2943 de 2013."
+
+            If columna12 <> textoEsperado Then
+                Return Nothing
+            End If
+
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 5))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 6))
+            Dim diasIncap As String = worksheet.Cell(fila, 7).GetString().Trim()
+
+            Return New With {
+            .NIT = nit,
+            .NumeroIdentificacion = numId,
+            .FechaInicio = fecInicio,
+            .FechaFin = fecFin,
+            .DiasIncap = diasIncap
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarFilaFAMISANAR fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
+
     Private Function ProcesarFilaSANITAS(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Try
+            Dim columna12 As String = worksheet.Cell(fila, 26).GetString().Trim()
+            Dim textoEsperado As String = "LIQUIDADA"
+
+            If columna12 <> textoEsperado Then
+                Return Nothing
+            End If
             Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
             Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 13))
             Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 14))
@@ -385,113 +420,18 @@ Public Class CargarAutSinPago
     End Function
     Private Function ProcesarFilaGenerica(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Try
-            Dim nitFila As String = worksheet.Cell(fila, 2).GetString().Trim()
-            Dim nitFinal As String = If(Not String.IsNullOrWhiteSpace(nit), nit, nitFila)
-            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 1).GetString())
-            Dim nroIncap As String = worksheet.Cell(fila, 6).GetString().Trim()
+            Dim NitE As String = worksheet.Cell(fila, 1).GetString().Trim()
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
             Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 3))
             Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 4))
-            Dim diasRec As String = worksheet.Cell(fila, 5).GetString().Trim()
-            Dim observaciones As String = worksheet.Cell(fila, 10).GetString().Trim()
-            Dim diasIncap As String = worksheet.Cell(fila, 7).GetString().Trim()
-            Dim valorPagado As Decimal = 0
-            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 9))
-            Dim fechaPago As String = fechaCobro
-            Dim observacionesc As String = ""
-            If observaciones = "ARL BOLIVAR" Then
-                observacionesc = "ARL"
-            ElseIf observaciones = "ARL COLMENA" Then
-                observacionesc = "ARL"
-            ElseIf observaciones = "ARL SURA" Then
-                observacionesc = "ARL"
-            ElseIf observaciones = "ARL POSITIVA" Then
-                observacionesc = "ARL"
-            ElseIf observaciones = "ARL AXA COLPATRIA" Then
-                observacionesc = "ARL"
-            ElseIf observaciones = "ALIANSALUD" Then
-                observacionesc = "ALIAN"
-            ElseIf observaciones = "COMPENSAR" Then
-                observacionesc = "COMP"
-            ElseIf observaciones = "SANITAS" Then
-                observacionesc = "SANIT"
-            ElseIf observaciones = "EPS SURA" Then
-                observacionesc = "SURA"
-            ElseIf observaciones = "SALUD TOTAL" Then
-                observacionesc = "SALUDT"
-            ElseIf observaciones = "FAMISANAR" Then
-                observacionesc = "FAMI"
-            ElseIf observaciones = "MUTUAL SER" Then
-                observacionesc = "MUTUALSER"
-            ElseIf observaciones = "CAJA COPI" Then
-                observacionesc = "CAJACOPI"
-            ElseIf observaciones = "COOSALUD" Then
-                observacionesc = "COOS"
-            ElseIf observaciones = "SOS" Then
-                observacionesc = "SOS"
-            ElseIf observaciones = "NUEVA EPS" Then
-                observacionesc = "NUEVA"
-            ElseIf observaciones = "FOSYGA" Then
-                observacionesc = "ADRES"
-            ElseIf observaciones = "Asmetsalud" Then
-                observacionesc = "ASMET"
-            ElseIf observaciones = "Comfenalco Valle" Then
-                observacionesc = "COMFENAL"
-            ElseIf observaciones = "Emsanar" Then
-                observacionesc = "EMSS"
-            ElseIf observaciones = "Pijaos Salud Epsi" Then
-                observacionesc = "PIJAOS"
-            ElseIf observaciones = "Capital Salud" Then
-                observacionesc = "CAPITAL"
-            ElseIf observaciones = "CAPRESOCA" Then
-                observacionesc = "CAPRESOCA"
-            ElseIf observaciones = "SAVIA SALUD" Then
-                observacionesc = "SAVI"
-            ElseIf observaciones = "ECOOPSOS" Then
-                observacionesc = "ECOOPSOS"
-            ElseIf observaciones = "SALUDMIA" Then
-                observacionesc = "SALUDMIA"
-            ElseIf observaciones = "MALLAMAS EPS" Then
-                observacionesc = "MALLAMAS"
-            ElseIf observaciones = "Anas Wayuu" Then
-                observacionesc = "ANASW"
-            ElseIf observaciones = "COMFAORIENTE" Then
-                observacionesc = "COMFAORIENTE"
-            ElseIf observaciones = "EPS FAMILIAR DE COLOMBIA" Then
-                observacionesc = "EPSFAMILIAR"
-            ElseIf observaciones = "Salud Bolivar" Then
-                observacionesc = "SALUDBOLIVAR"
-            ElseIf observaciones = "AIC Asociación Indígena del Cauca" Then
-                observacionesc = "ASOINDIGENA"
-            End If
-            Dim noComprobantePago As String = ""
-            If Not String.IsNullOrWhiteSpace(fechaPago) Then
-                Dim fechaPagoDate As DateTime
-                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
-                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
-                    Dim prefijoComprobante As String = If(Not String.IsNullOrWhiteSpace(observacionesc), observacionesc, observaciones)
-                    noComprobantePago = prefijoComprobante & fechaFormateada
-                End If
-            End If
-            If String.IsNullOrWhiteSpace(numId) OrElse String.IsNullOrWhiteSpace(nitFinal) Then
-                InsertarLog("WARNING", $"SIN DEFINIR fila {fila}: cédula='{numId}' nit='{nitFinal}' - fila omitida", Session("usuario"), "ProcesarExcel")
-                Return Nothing
-            End If
+            Dim diasIncap As String = worksheet.Cell(fila, 5).GetString().Trim()
             Return New With {
-            .NIT = nitFinal,
+            .NIT = NitE,
             .NumeroIdentificacion = numId,
             .FechaInicio = fecInicio,
             .FechaFin = fecFin,
-            .ObservacionEPS = observaciones,
-            .DiasReconocidos = diasRec,
-            .NroIncapacidad = nroIncap,
-            .FechaCobro = fechaCobro,
-            .ValorPagado = valorPagado.ToString(),
-            .NoComprobantePago = noComprobantePago,
-            .FechaPago = fechaPago,
-            .IBC = "",
-            .DiasIncap = diasIncap,
-            .ValorIncap = ""
-        }
+            .DiasIncap = diasIncap
+            }
         Catch ex As Exception
             InsertarLog("ERROR", $"Error fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
             Return Nothing
@@ -499,6 +439,13 @@ Public Class CargarAutSinPago
     End Function
     Private Function ProcesarFilaSALUDTOTAL(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Try
+
+            Dim columna12 As String = worksheet.Cell(fila, 21).GetString().Trim()
+            Dim textoEsperado As String = "1 y 2 días iniciales no reconocidos por EPS"
+
+            If columna12 <> textoEsperado Then
+                Return Nothing
+            End If
             Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
             Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 9))
             Dim diasIncap As String = worksheet.Cell(fila, 10).GetString().Trim()
@@ -519,18 +466,19 @@ Public Class CargarAutSinPago
     End Function
     Private Function ProcesarFilaCOMPENSAR(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Try
+            Dim columna16 As String = worksheet.Cell(fila, 17).GetString().Trim()
+            If Not columna16.ToUpper().Contains("INCAPACIDAD INICIAL DE 1 Y 2 DIAS QUE DEBE SE RECONOCIDA POR PARTE DEL EMPLEADOR Y/O TRABAJADOR INDEPENDIENTE") Then
+                Return Nothing
+            End If
             Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 3).GetString())
             Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 11))
             Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 13))
             Dim dias As String = worksheet.Cell(fila, 10).GetString().Trim()
-
-            ' Validar que días sea numérico
             Dim diasInt As Integer
             If Not Integer.TryParse(dias, diasInt) Then
                 InsertarLog("WARNING", $"COMPENSAR fila {fila}: días inválido '{dias}' — fila omitida", Session("usuario"), "ProcesarExcel")
                 Return Nothing
             End If
-
             Return New With {
             .NIT = nit,
             .NumeroIdentificacion = numId,
@@ -556,13 +504,9 @@ Public Class CargarAutSinPago
         Try
             If cell.IsEmpty() Then Return String.Empty
             Dim fecha As DateTime
-
-            ' 1. Ya es DateTime nativo
             If cell.DataType = XLDataType.DateTime Then
                 Return cell.GetDateTime().ToString("yyyy-MM-dd")
             End If
-
-            ' 2. Número OADate (incluye celdas con formato personalizado de fecha)
             If cell.DataType = XLDataType.Number Then
                 Dim numValue As Double = cell.GetDouble()
                 If numValue > 10000000 AndAlso numValue < 99999999 Then
@@ -573,20 +517,15 @@ Public Class CargarAutSinPago
                         Return fecha.ToString("yyyy-MM-dd")
                     End If
                 End If
-                ' OADate válido para fechas laborales (1982–2347)
                 If numValue > 30000 AndAlso numValue < 200000 Then
                     Return DateTime.FromOADate(numValue).ToString("yyyy-MM-dd")
                 End If
             End If
-
-            ' 3. Texto — intentar múltiples formatos incluyendo MM/dd/yyyy de Salud Total
             Dim valor As String = cell.GetString().Trim()
             If String.IsNullOrWhiteSpace(valor) Then Return String.Empty
-
             valor = Regex.Replace(valor, "\s+\d{1,2}:\d{2}:\d{2}.*$", "")
-
             Dim formatos As String() = {
-            "MM/dd/yyyy",   ' formato Salud Total: 06/17/2025
+            "MM/dd/yyyy",
             "dd/MM/yyyy",
             "d/M/yyyy",
             "dd-MM-yyyy",
@@ -600,15 +539,11 @@ Public Class CargarAutSinPago
                      DateTimeStyles.None, fecha) Then
                 Return fecha.ToString("yyyy-MM-dd")
             End If
-
-            ' 4. Último intento cultura colombiana
             If DateTime.TryParse(valor, CultureInfo.GetCultureInfo("es-CO"),
                 DateTimeStyles.None, fecha) Then
                 Return fecha.ToString("yyyy-MM-dd")
             End If
-
             Return String.Empty
-
         Catch ex As Exception
             Try
                 InsertarLog("ERROR", $"Error parseando fecha '{cell.GetString()}': {ex.Message}",

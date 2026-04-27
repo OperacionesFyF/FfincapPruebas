@@ -68,6 +68,42 @@ Partial Public Class ListadoCargaAutSinPago
     Protected WithEvents txtBusFecIni As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblEstado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblEstado As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlEstado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEstado As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control lblEmpresa.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblEmpresa As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlEMPRESA.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEMPRESA As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control lblBusEstado.
     '''</summary>
     '''<remarks>
