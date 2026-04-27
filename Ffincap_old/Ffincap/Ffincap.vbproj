@@ -531,6 +531,7 @@
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Include="CierreContable.aspx" />
+    <Content Include="CierrePagos.aspx" />
     <Content Include="ContabilidadSinAplicar.aspx" />
     <Content Include="Credenciales.aspx" />
     <Content Include="css\main.css" />
@@ -870,6 +871,13 @@
     <Compile Include="CierreContable.aspx.vb">
       <DependentUpon>CierreContable.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CierrePagos.aspx.designer.vb">
+      <DependentUpon>CierrePagos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CierrePagos.aspx.vb">
+      <DependentUpon>CierrePagos.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="clsDatos.vb" />
     <Compile Include="ContabilidadSinAplicar.aspx.designer.vb">

@@ -1,4 +1,10 @@
-﻿Imports System.IO
+﻿Imports System.Data.SqlClient
+Imports System.Globalization
+Imports System.IO
+Imports System.Security.Cryptography.X509Certificates
+Imports Azure.Storage.Files.Shares
+Imports Azure.Storage.Files.Shares.Models
+Imports ClosedXML.Excel
 Public Class CargarAutSinPago
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -10,10 +16,19 @@ Public Class CargarAutSinPago
     Dim azureFile As New AzureFile
     Dim gestionarError As New GestionarError
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+    Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+    Private shareName As String = "soportes"
+
 #End Region
 #Region "Acciones Forma"
-    Protected Sub Page_oad(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
+    Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
+            If Not IsPostBack Then
+                CargarEPS()
+                CargarMeses()
+                CargarARL()
+            End If
             inicializarAdvertencia()
             inicializarError()
             inicializarExito()
@@ -39,120 +54,588 @@ Public Class CargarAutSinPago
     End Sub
 #End Region
 #Region "Funciones usuario"
+
+    Private Sub CargarMeses()
+        Try
+            ddlMES.Items.Clear()
+            ddlMES.Items.Add(New ListItem("--Seleccionar Mes--", ""))
+            ddlMES.Items.Add(New ListItem("ENERO", "ENERO"))
+            ddlMES.Items.Add(New ListItem("FEBRERO", "FEBRERO"))
+            ddlMES.Items.Add(New ListItem("MARZO", "MARZO"))
+            ddlMES.Items.Add(New ListItem("ABRIL", "ABRIL"))
+            ddlMES.Items.Add(New ListItem("MAYO", "MAYO"))
+            ddlMES.Items.Add(New ListItem("JUNIO", "JUNIO"))
+            ddlMES.Items.Add(New ListItem("JULIO", "JULIO"))
+            ddlMES.Items.Add(New ListItem("AGOSTO", "AGOSTO"))
+            ddlMES.Items.Add(New ListItem("SEPTIEMBRE", "SEPTIEMBRE"))
+            ddlMES.Items.Add(New ListItem("OCTUBRE", "OCTUBRE"))
+            ddlMES.Items.Add(New ListItem("NOVIEMBRE", "NOVIEMBRE"))
+            ddlMES.Items.Add(New ListItem("DICIEMBRE", "DICIEMBRE"))
+        Catch ex As Exception
+            reportarError("Error al cargar meses: " & ex.Message)
+        End Try
+    End Sub
+    Private Sub CargarEPS()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT UPPER(NOMBRE_EPS) AS NOMBRE_EPS FROM EPSS ORDER BY NOMBRE_EPS"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlEPS.DataSource = reader
+                ddlEPS.DataTextField = "NOMBRE_EPS"
+                ddlEPS.DataValueField = "NOMBRE_EPS"
+                ddlEPS.DataBind()
+                reader.Close()
+            End Using
+            ddlEPS.Items.Insert(0, New ListItem("--Seleccionar EPS--", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar EPS: " & ex.Message)
+        End Try
+    End Sub
+    Private Sub CargarARL()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "SELECT UPPER(NOMBRE_ARL) AS NOMBRE_ARL FROM ARLS ORDER BY NOMBRE_ARL"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlARL.DataSource = reader
+                ddlARL.DataTextField = "NOMBRE_ARL"
+                ddlARL.DataValueField = "NOMBRE_ARL"
+                ddlARL.DataBind()
+                reader.Close()
+            End Using
+            ddlARL.Items.Insert(0, New ListItem("--Seleccionar ARL--", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar ARL: " & ex.Message)
+        End Try
+    End Sub
     Private Sub CargarArchivo()
         Try
-            Dim existioDato As Boolean = False
-            Dim fechaActual As Date = Date.Now
-            Dim totalIncapLeidas As Integer = 0
-            Dim incapCargaExitosas As Integer = 0
-            Dim incapNoCargas As Integer = 0
-            Dim numRadIncapNoCargas As String = ""
-            Dim nit As String = "0"
-            Dim usuario As String = Session("usuario")
-            sql = $"DELETE FROM {database}..AUT_SIN_PAGO_RES_CARGA WHERE USUARIO_CARGA = '{usuario}'"
-            ds = cls.CrearDS(sql)
-            If Not Me.FileUploader.HasFile Then Exit Sub
-            Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
-            If Not Directory.Exists(uploadFolderPath) Then
-                Directory.CreateDirectory(uploadFolderPath)
+            Dim epsSeleccionada As Boolean = Not String.IsNullOrWhiteSpace(ddlEPS.SelectedValue)
+            Dim arlSeleccionada As Boolean = Not String.IsNullOrWhiteSpace(ddlARL.SelectedValue)
+            If Not epsSeleccionada AndAlso Not arlSeleccionada Then
+                reportarError("Debe seleccionar una EPS o ARL.")
+                Return
             End If
-            Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
-            Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
-            FileUploader.SaveAs(csvFilePath)
-            Using reader As New StreamReader(csvFilePath)
-                Dim leeCsvEncabezado As Boolean = False
-                While Not reader.EndOfStream
-                    Dim line As String = reader.ReadLine()
-                    If String.IsNullOrWhiteSpace(line) Then Exit While
-                    If Not leeCsvEncabezado Then
-                        leeCsvEncabezado = True
-                        Continue While
-                    End If
-                    Dim dataParts As String() = line.Split(";"c)
-                    If dataParts.Length < 5 Then Continue While
-                    Dim cedula As String = dataParts(1).Trim()
-                    Dim fechaInicio As Date = CDate(dataParts(2).Trim())
-                    Dim fechaFinal As Date = CDate(dataParts(3).Trim())
-                    Dim observacion As String = dataParts(4).Trim()
-                    nit = dataParts(0).Trim()
-                    totalIncapLeidas += 1
-                    Dim estadoIncapacidad As String = ""
-                    Dim estadoIncap As String = ""
-                    Dim diagnosticoIncap As String = ""
-                    Dim numRadIncap As String = ""
-                    Dim noRadicadoIncap As String = ""
-                    sql = $"SELECT * FROM {database}..RADICACIONES WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{cedula}' AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio:yyyy-MM-dd}' AND FECHA_FIN_INCAPACIDAD = '{fechaFinal:yyyy-MM-dd}'"
-                    ds = cls.CrearDS(sql)
-                    If ds.Tables(0).Rows.Count > 0 Then
-                        Dim row = ds.Tables(0).Rows(0)
-                        Dim valorIncap As Integer = Integer.Parse(row("VALINC").ToString())
-                        estadoIncap = row("ESTADO_INCAPACIDAD").ToString()
-                        diagnosticoIncap = row("DIAGNOSTICO").ToString()
-                        numRadIncap = row("NUMRAD").ToString()
-                        noRadicadoIncap = row("NO_RADICACION").ToString()
-                        Dim diferenciaDias As Integer = (fechaFinal - fechaInicio).Days + 1
-                        estadoIncapacidad = If((estadoIncap = "2" OrElse estadoIncap = "3" OrElse estadoIncap = "12") AndAlso
-                                            (diferenciaDias = 1 OrElse diferenciaDias = 2) AndAlso valorIncap <= 1,
-                                            "Ok",
-                                            If(diferenciaDias > 2, "Dias no permitidos", "Valor no permitido"))
-                        sql = $"SELECT TOP 1 FECHA_FIN_INCAPACIDAD FROM {database}..RADICACIONES WHERE NUMERO_IDENTIFICACION = '{cedula}' AND NIT = '{nit}' AND NO_RADICACION <> '{noRadicadoIncap}' AND DIAGNOSTICO = '{diagnosticoIncap}' ORDER BY FECHA_FIN_INCAPACIDAD DESC"
-                        dsDos = cls.CrearDS(sql)
-                        If dsDos.Tables(0).Rows.Count > 0 Then
-                            Dim fechaFinProrroga As Date = CDate(dsDos.Tables(0).Rows(0)("FECHA_FIN_INCAPACIDAD"))
-                            Dim diff As Integer = (fechaInicio - fechaFinProrroga).Days
-                            If diff >= 0 AndAlso diff + 1 <= 31 Then
-                                estadoIncapacidad = "Es una prorroga"
-                            End If
-                        End If
-                        sql = $"INSERT INTO AUT_SIN_PAGO_RES_CARGA (NUMRAD,NO_RADICACION,NIT,NUMERO_IDENTIFICACION,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,OBSERV,ESTADO_CARGA,FECUSUARIOCARGA,USUARIO_CARGA) " &
-                          $"VALUES ('{numRadIncap}','{noRadicadoIncap}','{nit}','{cedula}','{fechaInicio:yyyy-MM-dd}','{fechaFinal:yyyy-MM-dd}','{observacion}','{estadoIncapacidad}','{fechaActual:yyyy-MM-dd}','{usuario}')"
-                        cls.Ejecutar(sql)
-                        Dim logMsg As New StringBuilder()
-                        logMsg.Append($"Se hizo una carga de autorizacion sin pago para la incapacidad con numero de radicado: {noRadicadoIncap}, ")
-                        logMsg.Append($"para la empresa con Nit: {nit}, del empleado con numero de identificacion: {cedula}, ")
-                        logMsg.Append($"de la incapacidad que inicia el: {fechaInicio:yyyy-MM-dd}, y finaliza: {fechaFinal:yyyy-MM-dd}, ")
-                        logMsg.Append($"con las observaciones {observacion}, el estado de carga es :{estadoIncapacidad}")
-                        sql = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-                          $"VALUES ('{logMsg}', GETDATE(), 'INFO', '{usuario}', 'CARGA AUT SIN PAGO', '{noRadicadoIncap}')"
-                        cls.Ejecutar(sql)
-                        incapCargaExitosas += 1
-                        existioDato = True
-                    Else
-                        estadoIncapacidad = "No existe incap"
-                        incapNoCargas += 1
-                        If numRadIncapNoCargas <> "" Then numRadIncapNoCargas &= " | "
-                        numRadIncapNoCargas &= $"CC: {cedula} - FecIni: {fechaInicio:yyyy-MM-dd} - {estadoIncapacidad}"
-                    End If
-                End While
-            End Using
-            If Not existioDato Then
-                reportarAdvertencia("Deben existir datos en el archivo a cargar.")
+            If epsSeleccionada AndAlso arlSeleccionada Then
+                reportarError("Solo puede seleccionar EPS o ARL, no ambos.")
+                Return
+            End If
+            If String.IsNullOrWhiteSpace(ddlMES.SelectedValue) Then
+                reportarError("Debe seleccionar un mes.")
+                Return
+            End If
+            Dim mesSeleccionado As String = ddlMES.SelectedValue.Trim().ToUpper()
+            Dim usuario As String = Session("usuario")
+            Dim rutaAzure As String = ""
+            Dim entidadSeleccionada As String = ""
+            Dim entidadParaSP As String = ""
+            If epsSeleccionada Then
+                entidadSeleccionada = ddlEPS.SelectedValue.Trim().ToUpper()
+                entidadParaSP = entidadSeleccionada
+                rutaAzure = $"AUTORIZADO_SIN_PAGO/{mesSeleccionado}/{entidadSeleccionada}"
             Else
-                Dim logMsg As New StringBuilder()
-                logMsg.Append("Se insertó un registro en AUD_RADICA_RESULTADO_CARGA con los siguientes datos: ")
-                logMsg.Append($"Usuario: {usuario}, Fecha: {fechaActual:yyyy-MM-dd}, NIT: {nit}")
-                Dim mensajeEscapado As String = logMsg.ToString().Replace("'", "''")
-                sql = $"INSERT INTO {database}..AUD_RADICA_RESULTADO_CARGA (USUARIO, FECHA, NIT) " &
-                 $"VALUES ('{usuario}', '{fechaActual:yyyy-MM-dd}', '{nit}')"
-                cls.Ejecutar(sql)
-                ocultarProcesamientoOk()
-                reportarExito($"Archivo: {FileUploader.FileName} fue cargado exitosamente.")
-                txtTotalLeidas.Text = totalIncapLeidas
-                txtNumCargaExitosa.Text = incapCargaExitosas
-                txtNumCargaError.Text = incapNoCargas
-                txtNumRadCargaError.Text = numRadIncapNoCargas
-                lblTotalLeidas.Visible = True
-                lblNumCargaExitosa.Visible = True
-                lblNumCargaError.Visible = True
-                lblNumRadCargaError.Visible = True
-                txtTotalLeidas.Visible = True
-                txtNumCargaExitosa.Visible = True
-                txtNumCargaError.Visible = True
-                txtNumRadCargaError.Visible = True
-                btnResultado.Visible = True
+                entidadSeleccionada = ddlARL.SelectedValue.Trim().ToUpper()
+                If entidadSeleccionada = "SEGUROS BOLIVAR" Then
+                    entidadParaSP = "ARL BOLIVAR"
+                ElseIf entidadSeleccionada = "COLMENA SEGUROS" Then
+                    entidadParaSP = "ARL COLMENA"
+                ElseIf entidadSeleccionada = "SURA ARL" Then
+                    entidadParaSP = "ARL SURA"
+                ElseIf entidadSeleccionada = "POSITIVA" Then
+                    entidadParaSP = "ARL POSITIVA"
+                End If
+                rutaAzure = $"AUTORIZADO_SIN_PAGO/{mesSeleccionado}/{entidadSeleccionada}"
+            End If
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+            Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(rutaAzure)
+            Dim existeDirectorio As Boolean = directoryClient.Exists().Value
+            If Not existeDirectorio Then
+                reportarError($"La ruta {rutaAzure} no existe en Azure Storage.")
+                Return
+            End If
+            Dim archivosXlsx As New List(Of ShareFileItem)
+            For Each item In directoryClient.GetFilesAndDirectories()
+                If Not item.IsDirectory AndAlso item.Name.ToLower().EndsWith(".xlsx") Then
+                    archivosXlsx.Add(item)
+                End If
+            Next
+            If archivosXlsx.Count = 0 Then
+                reportarAdvertencia($"No se encontraron archivos .xlsx en la ruta {rutaAzure}.")
+                Return
+            End If
+            Dim datosJSON As New List(Of Object)
+            Dim totalArchivos As Integer = 0
+            Dim archivosExitosos As Integer = 0
+            For Each archivoItem In archivosXlsx
+                Try
+                    totalArchivos += 1
+                    Dim fileClient As ShareFileClient = directoryClient.GetFileClient(archivoItem.Name)
+                    Dim nit As String = ExtraerNitDeNombreArchivo(archivoItem.Name)
+                    If String.IsNullOrWhiteSpace(nit) Then
+                        If entidadSeleccionada <> "SIN DEFINIR" Then
+                            InsertarLog("WARNING", $"No se pudo extraer NIT del archivo: {archivoItem.Name}", usuario, "CargarPagos")
+                            Continue For
+                        End If
+                        InsertarLog("INFO", $"SIN DEFINIR: NIT no encontrado en nombre '{archivoItem.Name}', se leerá del Excel", usuario, "CargarPagos")
+                        nit = ""
+                    End If
+                    Dim tempPath As String = Path.Combine(Path.GetTempPath(), archivoItem.Name)
+                    Dim downloadInfo As ShareFileDownloadInfo = fileClient.Download()
+                    Using fileStream As New FileStream(tempPath, FileMode.Create)
+                        downloadInfo.Content.CopyTo(fileStream)
+                    End Using
+                    Dim datosArchivo As List(Of Object) = ProcesarArchivoExcel(tempPath, nit, entidadSeleccionada)
+                    If datosArchivo IsNot Nothing AndAlso datosArchivo.Count > 0 Then
+                        datosJSON.AddRange(datosArchivo)
+                        archivosExitosos += 1
+                    End If
+                    If File.Exists(tempPath) Then
+                        File.Delete(tempPath)
+                    End If
+                Catch exArchivo As Exception
+                    InsertarLog("ERROR", $"Error al procesar archivo {archivoItem.Name}: {exArchivo.Message}", usuario, "CargarPagos")
+                End Try
+            Next
+            If datosJSON.Count = 0 Then
+                reportarAdvertencia($"No se procesaron datos de los {totalArchivos} archivos encontrados.")
+                Return
+            End If
+            Dim jsonSerializer As New System.Web.Script.Serialization.JavaScriptSerializer()
+            jsonSerializer.MaxJsonLength = Integer.MaxValue
+            Dim jsonString As String = jsonSerializer.Serialize(datosJSON)
+            Dim parametros As New List(Of SqlParameter)
+            parametros.Add(New SqlParameter("@Usuario", SqlDbType.VarChar, 100) With {.Value = usuario})
+            parametros.Add(New SqlParameter("@FechaActual", SqlDbType.DateTime) With {.Value = Date.Now})
+            parametros.Add(New SqlParameter("@DatosCSV", SqlDbType.NVarChar, -1) With {.Value = jsonString})
+            parametros.Add(New SqlParameter("@EPS", SqlDbType.VarChar, 100) With {.Value = entidadParaSP})
+            Dim ds As DataSet = cls.EjecutarSPConResultado("sp_CargaAutorizadaSinPago", parametros)
+            If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                Dim row As DataRow = ds.Tables(0).Rows(0)
+                Dim totalLeidos As Integer = CInt(row("TotalLeidos"))
+                Dim cargaExitosos As Integer = CInt(row("CargaExitosos"))
+                Dim noCargados As Integer = CInt(row("NoCargados"))
+                Dim pagosNoCargados As String = row("PagosNoCargados").ToString()
+                Dim existioDato As Boolean = CBool(row("ExistioDato"))
+                Dim valorTotalPagado As Decimal = 0
+                Dim registrosConsolidados As Integer = 0
+                Dim detalleConsolidados As String = "Ninguno"
+                Try
+                    If row.Table.Columns.Contains("ValorTotalPagado") Then
+                        valorTotalPagado = CDec(row("ValorTotalPagado"))
+                    End If
+                    If row.Table.Columns.Contains("RegistrosConsolidados") Then
+                        registrosConsolidados = CInt(row("RegistrosConsolidados"))
+                    End If
+                    If row.Table.Columns.Contains("DetalleConsolidados") Then
+                        detalleConsolidados = row("DetalleConsolidados").ToString()
+                    End If
+                Catch ex As Exception
+                    InsertarLog("WARNING", "No se pudieron leer campos adicionales del resumen: " & ex.Message, Session("usuario"), "CargarPagos")
+                End Try
+                If existioDato Then
+                    ocultarProcesamientoOk()
+                    reportarExito($"Se procesaron {archivosExitosos} de {totalArchivos} archivos para {If(epsSeleccionada, "EPS", "ARL")}: {entidadSeleccionada}.")
+                    Me.txtTotalLeidos.Text = totalLeidos.ToString()
+                    Me.txtNumCargaExitosa.Text = cargaExitosos.ToString()
+                    Me.txtNumCargaError.Text = noCargados.ToString()
+                    Me.txtNumPagCargaError.Text = pagosNoCargados
+                    Me.txtValorTotalPagado.Text = valorTotalPagado.ToString("N0")
+                    Me.txtRegistrosConsolidados.Text = registrosConsolidados.ToString()
+                    Me.txtDetalleConsolidados.Text = detalleConsolidados
+                    Me.lblTotalLeidos.Visible = True
+                    Me.lblNumCargaExitosa.Visible = True
+                    Me.lblNumCargaError.Visible = True
+                    Me.lblNumPagCargaError.Visible = True
+                    Me.lblValorTotalPagado.Visible = True
+                    Me.lblRegistrosConsolidados.Visible = True
+                    Me.lblDetalleConsolidados.Visible = True
+                    Me.txtTotalLeidos.Visible = True
+                    Me.txtNumCargaExitosa.Visible = True
+                    Me.txtNumCargaError.Visible = True
+                    Me.txtNumPagCargaError.Visible = True
+                    Me.txtValorTotalPagado.Visible = True
+                    Me.txtRegistrosConsolidados.Visible = True
+                    Me.txtDetalleConsolidados.Visible = True
+                    Me.btnResultado.Visible = True
+                Else
+                    reportarAdvertencia("No se procesaron datos de los archivos.")
+                End If
+            Else
+                reportarError("No se obtuvieron resultados del procedimiento almacenado.")
             End If
         Catch ex As Exception
-            reportarError("Se produjo un error durante la carga: " & ex.Message)
+            reportarError("Error al cargar archivos desde Azure: " & ex.Message)
+            InsertarLog("ERROR", "Error en CargarArchivosDesdeAzure: " & ex.Message, Session("usuario"), "CargarPagos")
+        End Try
+    End Sub
+    Private Function ProcesarArchivoExcel(rutaArchivo As String, nit As String, eps As String) As List(Of Object)
+        Dim datos As New List(Of Object)
+        Try
+            Using workbook As New XLWorkbook(rutaArchivo)
+                Dim worksheet As IXLWorksheet = workbook.Worksheet(1)
+                Dim epsUpper = eps.ToUpper()
+                Dim filaInicio As Integer = 1
+                Select Case epsUpper
+                    Case "COMPENSAR"
+                        filaInicio = 7
+                    Case "EPS SURA"
+                        filaInicio = 15
+                    Case "SANITAS"
+                        filaInicio = 2
+                    Case "FAMISANAR"
+                        filaInicio = 2
+                    Case "POSITIVA"
+                        filaInicio = 2
+                    Case "SIN DEFINIR"
+                        filaInicio = 2
+                    Case "NUEVA EPS"
+                        filaInicio = 2
+                    Case "SEGUROS BOLIVAR"
+                        filaInicio = 4
+                    Case "SURA ARL"
+                        filaInicio = 11
+                    Case "SALUD TOTAL"
+                        filaInicio = 11
+                    Case "COLMENA SEGUROS"
+                        filaInicio = 5
+                        Dim contenidoCol1 As String = worksheet.Cell(5, 1).GetString().Trim().ToUpper()
+                        If contenidoCol1.Contains("INCAPACIDAD") OrElse
+                       contenidoCol1.Contains("ATEP") OrElse
+                       contenidoCol1.Contains("IDENTIFICACION") OrElse
+                       contenidoCol1.Contains("NOMBRE") Then
+                            filaInicio = 6
+                            InsertarLog("INFO", "COLMENA: Fila 5 detectada como encabezado, iniciando en fila 6", Session("usuario"), "ProcesarExcel")
+                        End If
+                    Case Else
+                        filaInicio = 1
+                End Select
+                Dim filaActual As Integer = filaInicio
+                Dim columnaControl As Integer =
+                    If(epsUpper = "COLMENA SEGUROS", 2, 1)
+                While Not worksheet.Cell(filaActual, columnaControl).IsEmpty()
+                    Try
+                        If epsUpper = "COLMENA SEGUROS" Then
+                            Dim valorColumna As String = worksheet.Cell(filaActual, columnaControl).GetString().Trim().ToUpper()
+                            If valorColumna.Contains("IDENTIFICACION") OrElse
+                           valorColumna.Contains("CEDULA") OrElse
+                           valorColumna.Contains("NOMBRE") OrElse
+                           valorColumna.Contains("DIAS PAGAD") OrElse
+                           valorColumna.Contains("DIAS RECONOC") OrElse
+                           valorColumna.Contains("INCAPACIDAD") OrElse
+                           valorColumna.Contains("FECHA INICIO") OrElse
+                           valorColumna = "NO" OrElse
+                           valorColumna = "NRO" Then
+                                InsertarLog("INFO", $"Fila {filaActual} omitida: encabezado detectado '{valorColumna}'", Session("usuario"), "ProcesarExcel")
+                                filaActual += 1
+                                Continue While
+                            End If
+                            Dim valorColumna2 As String = worksheet.Cell(filaActual, 2).GetString().Trim()
+                            If Not String.IsNullOrWhiteSpace(valorColumna2) AndAlso
+                           (valorColumna2.IndexOf("Subtotales", StringComparison.OrdinalIgnoreCase) >= 0 OrElse
+                            valorColumna2.IndexOf("Subtotal", StringComparison.OrdinalIgnoreCase) >= 0) Then
+                                InsertarLog("INFO", $"Lectura detenida en fila {filaActual}: Encontrado '{valorColumna2}' en columna 2", Session("usuario"), "ProcesarExcel")
+                                Exit While
+                            End If
+                        End If
+                        Dim registro As Object = Nothing
+                        Select Case epsUpper
+                            Case "SANITAS"
+                                registro = ProcesarFilaSANITAS(worksheet, filaActual, nit, eps)
+                            Case "COMPENSAR"
+                                registro = ProcesarFilaCOMPENSAR(worksheet, filaActual, nit, eps)
+                            Case "SALUD TOTAL"
+                                registro = ProcesarFilaSALUDTOTAL(worksheet, filaActual, nit, eps)
+                            Case "SIN DEFINIR"
+                                registro = ProcesarFilaGenerica(worksheet, filaActual, nit, eps)
+                        End Select
+                        If registro IsNot Nothing Then
+                            datos.Add(registro)
+                        End If
+                    Catch exFila As Exception
+                        InsertarLog("WARNING", $"Error en fila {filaActual}: {exFila.Message}", Session("usuario"), "ProcesarExcel")
+                    End Try
+                    filaActual += 1
+                End While
+            End Using
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error al procesar Excel {rutaArchivo}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+        End Try
+        Return datos
+    End Function
+    Private Function ProcesarFilaSANITAS(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 13))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 14))
+            Dim diasIncap As String = worksheet.Cell(fila, 16).GetString().Trim()
+            Return New With {
+            .NIT = nit,
+            .NumeroIdentificacion = numId,
+            .FechaInicio = fecInicio,
+            .FechaFin = fecFin,
+            .DiasIncap = diasIncap
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarFilaSANITAS fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
+    Private Function ProcesarFilaGenerica(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim nitFila As String = worksheet.Cell(fila, 2).GetString().Trim()
+            Dim nitFinal As String = If(Not String.IsNullOrWhiteSpace(nit), nit, nitFila)
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 1).GetString())
+            Dim nroIncap As String = worksheet.Cell(fila, 6).GetString().Trim()
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 3))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 4))
+            Dim diasRec As String = worksheet.Cell(fila, 5).GetString().Trim()
+            Dim observaciones As String = worksheet.Cell(fila, 10).GetString().Trim()
+            Dim diasIncap As String = worksheet.Cell(fila, 7).GetString().Trim()
+            Dim valorPagado As Decimal = 0
+            Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 9))
+            Dim fechaPago As String = fechaCobro
+            Dim observacionesc As String = ""
+            If observaciones = "ARL BOLIVAR" Then
+                observacionesc = "ARL"
+            ElseIf observaciones = "ARL COLMENA" Then
+                observacionesc = "ARL"
+            ElseIf observaciones = "ARL SURA" Then
+                observacionesc = "ARL"
+            ElseIf observaciones = "ARL POSITIVA" Then
+                observacionesc = "ARL"
+            ElseIf observaciones = "ARL AXA COLPATRIA" Then
+                observacionesc = "ARL"
+            ElseIf observaciones = "ALIANSALUD" Then
+                observacionesc = "ALIAN"
+            ElseIf observaciones = "COMPENSAR" Then
+                observacionesc = "COMP"
+            ElseIf observaciones = "SANITAS" Then
+                observacionesc = "SANIT"
+            ElseIf observaciones = "EPS SURA" Then
+                observacionesc = "SURA"
+            ElseIf observaciones = "SALUD TOTAL" Then
+                observacionesc = "SALUDT"
+            ElseIf observaciones = "FAMISANAR" Then
+                observacionesc = "FAMI"
+            ElseIf observaciones = "MUTUAL SER" Then
+                observacionesc = "MUTUALSER"
+            ElseIf observaciones = "CAJA COPI" Then
+                observacionesc = "CAJACOPI"
+            ElseIf observaciones = "COOSALUD" Then
+                observacionesc = "COOS"
+            ElseIf observaciones = "SOS" Then
+                observacionesc = "SOS"
+            ElseIf observaciones = "NUEVA EPS" Then
+                observacionesc = "NUEVA"
+            ElseIf observaciones = "FOSYGA" Then
+                observacionesc = "ADRES"
+            ElseIf observaciones = "Asmetsalud" Then
+                observacionesc = "ASMET"
+            ElseIf observaciones = "Comfenalco Valle" Then
+                observacionesc = "COMFENAL"
+            ElseIf observaciones = "Emsanar" Then
+                observacionesc = "EMSS"
+            ElseIf observaciones = "Pijaos Salud Epsi" Then
+                observacionesc = "PIJAOS"
+            ElseIf observaciones = "Capital Salud" Then
+                observacionesc = "CAPITAL"
+            ElseIf observaciones = "CAPRESOCA" Then
+                observacionesc = "CAPRESOCA"
+            ElseIf observaciones = "SAVIA SALUD" Then
+                observacionesc = "SAVI"
+            ElseIf observaciones = "ECOOPSOS" Then
+                observacionesc = "ECOOPSOS"
+            ElseIf observaciones = "SALUDMIA" Then
+                observacionesc = "SALUDMIA"
+            ElseIf observaciones = "MALLAMAS EPS" Then
+                observacionesc = "MALLAMAS"
+            ElseIf observaciones = "Anas Wayuu" Then
+                observacionesc = "ANASW"
+            ElseIf observaciones = "COMFAORIENTE" Then
+                observacionesc = "COMFAORIENTE"
+            ElseIf observaciones = "EPS FAMILIAR DE COLOMBIA" Then
+                observacionesc = "EPSFAMILIAR"
+            ElseIf observaciones = "Salud Bolivar" Then
+                observacionesc = "SALUDBOLIVAR"
+            ElseIf observaciones = "AIC Asociación Indígena del Cauca" Then
+                observacionesc = "ASOINDIGENA"
+            End If
+            Dim noComprobantePago As String = ""
+            If Not String.IsNullOrWhiteSpace(fechaPago) Then
+                Dim fechaPagoDate As DateTime
+                If DateTime.TryParse(fechaPago, fechaPagoDate) Then
+                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
+                    Dim prefijoComprobante As String = If(Not String.IsNullOrWhiteSpace(observacionesc), observacionesc, observaciones)
+                    noComprobantePago = prefijoComprobante & fechaFormateada
+                End If
+            End If
+            If String.IsNullOrWhiteSpace(numId) OrElse String.IsNullOrWhiteSpace(nitFinal) Then
+                InsertarLog("WARNING", $"SIN DEFINIR fila {fila}: cédula='{numId}' nit='{nitFinal}' - fila omitida", Session("usuario"), "ProcesarExcel")
+                Return Nothing
+            End If
+            Return New With {
+            .NIT = nitFinal,
+            .NumeroIdentificacion = numId,
+            .FechaInicio = fecInicio,
+            .FechaFin = fecFin,
+            .ObservacionEPS = observaciones,
+            .DiasReconocidos = diasRec,
+            .NroIncapacidad = nroIncap,
+            .FechaCobro = fechaCobro,
+            .ValorPagado = valorPagado.ToString(),
+            .NoComprobantePago = noComprobantePago,
+            .FechaPago = fechaPago,
+            .IBC = "",
+            .DiasIncap = diasIncap,
+            .ValorIncap = ""
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
+    Private Function ProcesarFilaSALUDTOTAL(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 9))
+            Dim diasIncap As String = worksheet.Cell(fila, 10).GetString().Trim()
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 8))
+
+
+            Return New With {
+                    .NIT = nit,
+                    .NumeroIdentificacion = numId,
+                    .FechaInicio = fecInicio,
+                    .FechaFin = fecFin,
+                    .DiasIncap = diasIncap
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarCompensar fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
+    Private Function ProcesarFilaCOMPENSAR(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
+        Try
+            Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 3).GetString())
+            Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 11))
+            Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 13))
+            Dim dias As String = worksheet.Cell(fila, 10).GetString().Trim()
+
+            ' Validar que días sea numérico
+            Dim diasInt As Integer
+            If Not Integer.TryParse(dias, diasInt) Then
+                InsertarLog("WARNING", $"COMPENSAR fila {fila}: días inválido '{dias}' — fila omitida", Session("usuario"), "ProcesarExcel")
+                Return Nothing
+            End If
+
+            Return New With {
+            .NIT = nit,
+            .NumeroIdentificacion = numId,
+            .FechaInicio = fecInicio,
+            .FechaFin = fecFin,
+            .DiasReconocidos = diasInt.ToString()
+        }
+        Catch ex As Exception
+            InsertarLog("ERROR", $"Error en ProcesarFilaCOMPENSAR fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            Return Nothing
+        End Try
+    End Function
+    Private Function LimpiarNumeroIdentificacion(valor As String) As String
+        If String.IsNullOrWhiteSpace(valor) Then Return String.Empty
+        Dim limpio As String = Regex.Replace(valor.Trim(), "^(CC|TI|CE|PA)\s*-?\s*", "", RegexOptions.IgnoreCase)
+        Dim match As Match = Regex.Match(limpio, "\d+")
+        If match.Success Then
+            Return match.Value
+        End If
+        Return String.Empty
+    End Function
+    Private Function ParseFechaExcel(cell As IXLCell) As String
+        Try
+            If cell.IsEmpty() Then Return String.Empty
+            Dim fecha As DateTime
+
+            ' 1. Ya es DateTime nativo
+            If cell.DataType = XLDataType.DateTime Then
+                Return cell.GetDateTime().ToString("yyyy-MM-dd")
+            End If
+
+            ' 2. Número OADate (incluye celdas con formato personalizado de fecha)
+            If cell.DataType = XLDataType.Number Then
+                Dim numValue As Double = cell.GetDouble()
+                If numValue > 10000000 AndAlso numValue < 99999999 Then
+                    Dim strFecha As String = numValue.ToString("00000000")
+                    If DateTime.TryParseExact(strFecha, "yyyyMMdd",
+                                 CultureInfo.InvariantCulture,
+                                 DateTimeStyles.None, fecha) Then
+                        Return fecha.ToString("yyyy-MM-dd")
+                    End If
+                End If
+                ' OADate válido para fechas laborales (1982–2347)
+                If numValue > 30000 AndAlso numValue < 200000 Then
+                    Return DateTime.FromOADate(numValue).ToString("yyyy-MM-dd")
+                End If
+            End If
+
+            ' 3. Texto — intentar múltiples formatos incluyendo MM/dd/yyyy de Salud Total
+            Dim valor As String = cell.GetString().Trim()
+            If String.IsNullOrWhiteSpace(valor) Then Return String.Empty
+
+            valor = Regex.Replace(valor, "\s+\d{1,2}:\d{2}:\d{2}.*$", "")
+
+            Dim formatos As String() = {
+            "MM/dd/yyyy",   ' formato Salud Total: 06/17/2025
+            "dd/MM/yyyy",
+            "d/M/yyyy",
+            "dd-MM-yyyy",
+            "d-M-yyyy",
+            "yyyyMMdd",
+            "yyyy-MM-dd",
+            "yyyy/MM/dd"
+        }
+            If DateTime.TryParseExact(valor, formatos,
+                     CultureInfo.InvariantCulture,
+                     DateTimeStyles.None, fecha) Then
+                Return fecha.ToString("yyyy-MM-dd")
+            End If
+
+            ' 4. Último intento cultura colombiana
+            If DateTime.TryParse(valor, CultureInfo.GetCultureInfo("es-CO"),
+                DateTimeStyles.None, fecha) Then
+                Return fecha.ToString("yyyy-MM-dd")
+            End If
+
+            Return String.Empty
+
+        Catch ex As Exception
+            Try
+                InsertarLog("ERROR", $"Error parseando fecha '{cell.GetString()}': {ex.Message}",
+                   Session("usuario"), "ParseFechaExcel")
+            Catch
+            End Try
+            Return String.Empty
+        End Try
+    End Function
+    Private Function ExtraerNitDeNombreArchivo(nombreArchivo As String) As String
+        Try
+            Dim patron As String = "^(\d+)_"
+            Dim match As Match = Regex.Match(nombreArchivo, patron)
+            If match.Success Then
+                Return match.Groups(1).Value
+            End If
+            Return String.Empty
+        Catch ex As Exception
+            Return String.Empty
+        End Try
+    End Function
+    Private Sub InsertarLog(nivel As String, mensaje As String, usuario As String, proceso As String, Optional identificador As Long? = Nothing)
+        Try
+            Dim idValue As String = If(identificador.HasValue, identificador.Value.ToString(), "NULL")
+            Dim sqlLog As String = $"INSERT INTO {database}..logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES (N'{mensaje.Replace("'", "''")}', GETDATE(), N'{nivel}', '{usuario}', '{proceso}', {idValue})"
+            cls.Ejecutar(sqlLog)
+        Catch
         End Try
     End Sub
 #End Region
