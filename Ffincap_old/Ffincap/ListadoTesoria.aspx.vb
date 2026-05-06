@@ -712,49 +712,65 @@ Public Class ListadoTesoria
                                                      nit As Object, entidad As String,
                                                      soloEstado14 As Boolean)
         Try
-            Dim filtroEstado As String = If(soloEstado14, "AND R.ESTADO_INCAPACIDAD = '14'", "AND R.ESTADO_INCAPACIDAD = '14'")
             Dim sqlSelect As String =
-            "SELECT R.NO_RADICACION, RT.VALAPR, R.VALINC " &
+            "SELECT RT.NUMRAD, R.NO_RADICACION, RT.VALAPR, R.VALINC " &
             "FROM HISPAGOS RT " &
             "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
             "WHERE RT.NUMCOMPAG = @ReciboCaja " &
             "AND R.NIT = @Nit " &
             "AND R.ESTADO_INCAPACIDAD = '14' " &
             "AND RT.OBSERV LIKE '%' + @Entidad + '%'"
+
             Dim cmdSelect As New SqlCommand(sqlSelect, con)
             cmdSelect.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
             cmdSelect.Parameters.AddWithValue("@Nit", nit)
             cmdSelect.Parameters.AddWithValue("@Entidad", entidad)
-            Dim incapacidadesActualizar As New List(Of Tuple(Of String, String))
+
+            ' ── Cambiar a Tuple de 3 elementos: numrad, noRadicacion, nuevoEstado ──
+            Dim incapacidadesActualizar As New List(Of Tuple(Of String, String, String))
+
             Dim reader As SqlDataReader = cmdSelect.ExecuteReader()
             While reader.Read()
+                Dim numrad As String = If(IsDBNull(reader("NUMRAD")), "", reader("NUMRAD").ToString())
                 Dim numIncap As String = If(IsDBNull(reader("NO_RADICACION")), "", reader("NO_RADICACION").ToString())
                 Dim valapr As Decimal = If(IsDBNull(reader("VALAPR")), 0D, Convert.ToDecimal(reader("VALAPR")))
                 Dim valinc As Decimal = If(IsDBNull(reader("VALINC")), 0D, Convert.ToDecimal(reader("VALINC")))
                 Dim variacion As Decimal = valinc * 0.05D
                 Dim nuevoEstado As String = If(valapr >= (valinc - variacion), "7", "11")
-                incapacidadesActualizar.Add(New Tuple(Of String, String)(numIncap, nuevoEstado))
+
+                ' Item1 = numrad, Item2 = noRadicacion, Item3 = nuevoEstado
+                incapacidadesActualizar.Add(New Tuple(Of String, String, String)(numrad, numIncap, nuevoEstado))
             End While
             reader.Close()
+
             For Each item In incapacidadesActualizar
+                If TieneOtrosPagosPendientes(con, item.Item1, reciboCaja, nit) Then
+
+                    InsertarLog("INFO",
+                    $"[2DO-PAGO] NUMRAD {item.Item1} (NO_RAD {item.Item2}) conserva estado 14: tiene pagos pendientes - Recibo: {reciboCaja}",
+                    Session("usuario").ToString(), "ActualizarEstados-SegundoPago", Nothing)
+                    Continue For
+                End If
+
                 Dim sqlUpdate As String =
                 "UPDATE RADICACIONES SET ESTADO_INCAPACIDAD = @NuevoEstado WHERE NO_RADICACION = @NumIncap"
                 Dim cmdUpdate As New SqlCommand(sqlUpdate, con)
-                cmdUpdate.Parameters.AddWithValue("@NuevoEstado", item.Item2)
-                cmdUpdate.Parameters.AddWithValue("@NumIncap", item.Item1)
+                cmdUpdate.Parameters.AddWithValue("@NuevoEstado", item.Item3)
+                cmdUpdate.Parameters.AddWithValue("@NumIncap", item.Item2)
                 cmdUpdate.ExecuteNonQuery()
+
                 InsertarLog("INFO",
-                $"[2DO-PAGO] Estado 14→{item.Item2} para NO_RADICACION {item.Item1} - Recibo: {reciboCaja}",
+                $"[2DO-PAGO] Estado 14→{item.Item3} para NO_RADICACION {item.Item2} - Recibo: {reciboCaja}",
                 Session("usuario").ToString(), "ActualizarEstados-SegundoPago", Nothing)
             Next
+
         Catch ex As Exception
             reportarError("Error al actualizar estados filtradas: " & ex.Message)
         End Try
     End Sub
     Private Sub ActualizarNumCompagParaNit860015536(con As SqlConnection, nit As Object, entidad As String, reciboCaja As String, fechaPago As DateTime, valorPagado As Decimal)
         Try
-            ' Paso 1: Buscar la fecha exacta donde la suma de registros SIN NUMCOMPAG
-            ' coincida exactamente con el valor del recibo, dentro del rango ±3 días
+
             Dim sqlBuscarFechaConSuma As String =
             "SELECT FECPAG " &
             "FROM HISPAGOS RT " &
@@ -905,45 +921,86 @@ Public Class ListadoTesoria
     End Sub
     Private Sub ActualizarEstadosIncapacidades(con As SqlConnection, reciboCaja As String, nit As Object, entidad As String)
         Try
-            Dim sqlSelect As String = "SELECT R.NO_RADICACION, RT.VALAPR, R.VALINC " &
-                         "FROM HISPAGOS RT " &
-                         "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-                         "WHERE RT.NUMCOMPAG = @ReciboCaja " &
-                         "AND R.NIT = @Nit " &
-                         "AND R.ESTADO_INCAPACIDAD = '14' " &
-                         "AND RT.OBSERV LIKE '%' + @Entidad + '%'"
+            Dim sqlSelect As String = "SELECT R.NO_RADICACION, RT.VALAPR, R.VALINC, RT.NUMRAD " &
+                     "FROM HISPAGOS RT " &
+                     "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+                     "WHERE RT.NUMCOMPAG = @ReciboCaja " &
+                     "AND R.NIT = @Nit " &
+                     "AND R.ESTADO_INCAPACIDAD = '14' " &
+                     "AND RT.OBSERV LIKE '%' + @Entidad + '%'"
             Dim cmdSelect As New SqlCommand(sqlSelect, con)
             cmdSelect.Parameters.AddWithValue("@ReciboCaja", reciboCaja)
             cmdSelect.Parameters.AddWithValue("@Nit", nit)
             cmdSelect.Parameters.AddWithValue("@Entidad", entidad)
-            Dim reader As SqlDataReader = cmdSelect.ExecuteReader()
             Dim incapacidadesActualizar As New List(Of Tuple(Of String, String))
+            Dim reader As SqlDataReader = cmdSelect.ExecuteReader()
+            Dim registros As New List(Of Tuple(Of String, Decimal, Decimal, String))
             While reader.Read()
                 Dim numIncap As String = If(IsDBNull(reader("NO_RADICACION")), "", reader("NO_RADICACION").ToString())
                 Dim valapr As Decimal = If(IsDBNull(reader("VALAPR")), 0D, Convert.ToDecimal(reader("VALAPR")))
                 Dim valinc As Decimal = If(IsDBNull(reader("VALINC")), 0D, Convert.ToDecimal(reader("VALINC")))
+                Dim numrad As String = If(IsDBNull(reader("NUMRAD")), "", reader("NUMRAD").ToString())
+                registros.Add(New Tuple(Of String, Decimal, Decimal, String)(numIncap, valapr, valinc, numrad))
+            End While
+            reader.Close()
+
+            For Each reg In registros
+                Dim numIncap As String = reg.Item1
+                Dim valapr As Decimal = reg.Item2
+                Dim valinc As Decimal = reg.Item3
+                Dim numrad As String = reg.Item4
+
+                Dim tienePagosPendientes As Boolean = TieneOtrosPagosPendientes(con, numrad, reciboCaja, nit)
+                If tienePagosPendientes Then
+                    InsertarLog("INFO",
+                    $"NUMRAD {numrad} (NO_RAD {numIncap}) conserva estado 14: tiene pagos pendientes de validar - Recibo actual: {reciboCaja}",
+                    Session("usuario").ToString(), "ActualizarEstadosTesoreria", Nothing)
+                    Continue For
+                End If
                 Dim variacionCincoPorciento As Decimal = valinc * 0.05D
                 Dim nuevoEstado As String = If(valapr >= (valinc - variacionCincoPorciento), "7", "11")
                 incapacidadesActualizar.Add(New Tuple(Of String, String)(numIncap, nuevoEstado))
-            End While
-            reader.Close()
+            Next
             For Each item In incapacidadesActualizar
                 Dim sqlUpdate As String = "UPDATE RADICACIONES SET ESTADO_INCAPACIDAD = @NuevoEstado " &
-                             "WHERE NO_RADICACION = @NumIncap"
+                         "WHERE NO_RADICACION = @NumIncap"
                 Dim cmdUpdate As New SqlCommand(sqlUpdate, con)
                 cmdUpdate.Parameters.AddWithValue("@NuevoEstado", item.Item2)
                 cmdUpdate.Parameters.AddWithValue("@NumIncap", item.Item1)
                 cmdUpdate.ExecuteNonQuery()
                 InsertarLog("INFO",
-               $"Estado actualizado de 14 a {item.Item2} para NO_RADICACION {item.Item1} - Recibo: {reciboCaja}",
-               Session("usuario").ToString(),
-               "ActualizarEstadosTesoreria",
-               Nothing)
+           $"Estado actualizado de 14 a {item.Item2} para NO_RADICACION {item.Item1} - Recibo: {reciboCaja}",
+           Session("usuario").ToString(), "ActualizarEstadosTesoreria", Nothing)
             Next
         Catch ex As Exception
             reportarError("Error al actualizar estados de incapacidades: " & ex.Message)
         End Try
     End Sub
+
+    Private Function TieneOtrosPagosPendientes(con As SqlConnection,
+                                            numrad As String,
+                                            reciboCajaActual As String,
+                                            nit As Object) As Boolean
+        Dim sql As String =
+        "SELECT COUNT(1) " &
+        "FROM HISPAGOS H " &
+        "INNER JOIN RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+        "WHERE H.NUMRAD = @Numrad " &
+        "AND R.NIT = @Nit " &
+        "AND H.NUMCOMPAG <> @ReciboCajaActual " &
+        "AND H.NUMCOMPAG IS NOT NULL " &
+        "AND H.NUMCOMPAG <> '' " &
+        "AND NOT EXISTS ( " &
+        "    SELECT 1 FROM TESORERIA T " &
+        "    WHERE T.RECIBO_CAJA = H.NUMCOMPAG " &
+        ")"
+        Dim cmd As New SqlCommand(sql, con)
+        cmd.Parameters.AddWithValue("@Numrad", numrad)
+        cmd.Parameters.AddWithValue("@Nit", nit)
+        cmd.Parameters.AddWithValue("@ReciboCajaActual", reciboCajaActual)
+        Return Convert.ToInt32(cmd.ExecuteScalar()) > 0
+    End Function
+
     Private Sub MostrarResultadosValidacion(reciboCaja As String, valorTesoreria As Decimal, valorHispagos As Decimal, diferencia As Decimal)
         Try
             tblExcepcion.Visible = False

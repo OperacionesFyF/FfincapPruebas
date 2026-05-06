@@ -201,7 +201,7 @@ Public Class ProcesoDriveFundacion
                 folder.Open(FolderAccess.ReadOnly)
 
                 ' --- Obtener fecha del asunto ---
-                Dim dia As String = fechaSeleccionada.Day.ToString()
+                Dim dia As String = fechaSeleccionada.Day.ToString("00")
                 Dim mesTexto As String = ObtenerMesTexto(fechaSeleccionada.Month)
                 Dim ano As String = fechaSeleccionada.Year.ToString()
 
@@ -1909,11 +1909,11 @@ WHERE CONVERT(DATE, R.FECHA_RECEPCION) = '{fechaIniSelec:yyyy-MM-dd}'
             Dim totalProcesados As Integer = 0
             Dim errores As New List(Of String)
 
-            Dim query As String = "SELECT NO_RADICACION, NUMERO_IDENTIFICACION, NIT 
-                       FROM RADICACIONES_RESULTADO_CARGA 
-                       WHERE CAST(FECHA_RECEPCION AS DATE) = @fecha"
-
-            ' ── CAMBIO: ShareClient creado UNA sola vez fuera del loop ──
+            Dim query As String = "SELECT R.NO_RADICACION, R.NUMERO_IDENTIFICACION, R.NIT, 
+                              ISNULL(E.EMPRESA, R.NIT) AS NOMBRE_EMPRESA
+                       FROM RADICACIONES_RESULTADO_CARGA R
+                       LEFT JOIN EMPRESAS E ON E.NIT = R.NIT
+                       WHERE CAST(R.FECHA_RECEPCION AS DATE) = @fecha"
             Dim shareDescarga As New ShareClient(connectionStringAzure, shareName)
 
             Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
@@ -1925,6 +1925,8 @@ WHERE CONVERT(DATE, R.FECHA_RECEPCION) = '{fechaIniSelec:yyyy-MM-dd}'
                             Dim numRadicacion As String = rdr("NO_RADICACION").ToString().Trim()
                             Dim numeroIdent As String = rdr("NUMERO_IDENTIFICACION").ToString().Trim()
                             Dim nit As String = rdr("NIT").ToString().Trim()
+                            Dim nombreEmpresa As String = rdr("NOMBRE_EMPRESA").ToString().Trim()
+                            nombreEmpresa = String.Join("_", nombreEmpresa.Split(Path.GetInvalidFileNameChars()))
 
                             If String.IsNullOrWhiteSpace(numRadicacion) OrElse
                    String.IsNullOrWhiteSpace(numeroIdent) OrElse
@@ -1942,7 +1944,8 @@ WHERE CONVERT(DATE, R.FECHA_RECEPCION) = '{fechaIniSelec:yyyy-MM-dd}'
                                 Continue While
                             End If
 
-                            Dim rutaNITLocal As String = Path.Combine(rutaBaseLocal, nit)
+                            Dim rutaNITLocal As String = Path.Combine(rutaBaseLocal, nombreEmpresa)
+
                             If Not Directory.Exists(rutaNITLocal) Then
                                 Directory.CreateDirectory(rutaNITLocal)
                             End If

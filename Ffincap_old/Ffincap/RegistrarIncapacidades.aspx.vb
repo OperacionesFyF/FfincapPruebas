@@ -204,9 +204,13 @@ Public Class RegistrarIncapacidades
                     ElseIf tramite = "listadoReprocesadas" Then
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
+                        btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                     Else
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
+                        btnSubirPDF.Visible = True
+                        btnReemplazarPDF.Visible = True
                     End If
                 ElseIf Request.QueryString.Item("regIncapInterac") = "si" Then
                     cargarDetalleRegNueEmpl()
@@ -1292,6 +1296,15 @@ Public Class RegistrarIncapacidades
     Private Sub ActualizarRadicacion()
         Dim sql As String = ""
         Dim observaciones As String = Me.txtObservacion.Text.Replace("'", "''").Trim()
+
+
+        Dim tieneFecha As Boolean = Not String.IsNullOrWhiteSpace(Me.txtFecRadEps.Text)
+        Dim tieneNumero As Boolean = Not String.IsNullOrWhiteSpace(Me.txtNumIncEps.Text)
+
+        If tieneFecha Xor tieneNumero Then
+            reportarError("Falta completar datos de radicación: debe ingresar tanto la fecha como el número de radicación EPS.")
+            Return
+        End If
         If String.IsNullOrWhiteSpace(Me.txtFecRadEps.Text) AndAlso String.IsNullOrWhiteSpace(Me.txtNumIncEps.Text) Then
             sql = "UPDATE " & database & "..RADICACIONES SET " &
           "OBSERV = '" & observaciones & "' " &

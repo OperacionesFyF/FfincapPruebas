@@ -631,6 +631,7 @@
     <Content Include="ListadoCargaPagos.aspx" />
     <Content Include="ListadoCargaPagosAntiguo.aspx" />
     <Content Include="ListadoCierreContable.aspx" />
+    <Content Include="ListadoCierrePagos.aspx" />
     <Content Include="ListadoCredenciales.aspx" />
     <Content Include="ListadoCrucePatologia.aspx" />
     <Content Include="ListadoDevoluciones.aspx" />
@@ -1120,6 +1121,13 @@
     <Compile Include="ListadoCierreContable.aspx.vb">
       <DependentUpon>ListadoCierreContable.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ListadoCierrePagos.aspx.designer.vb">
+      <DependentUpon>ListadoCierrePagos.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoCierrePagos.aspx.vb">
+      <DependentUpon>ListadoCierrePagos.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ListadoCredenciales.aspx.designer.vb">
       <DependentUpon>ListadoCredenciales.aspx</DependentUpon>

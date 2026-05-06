@@ -9,6 +9,9 @@ Public Class ListadoCargaAutSinPago
     Dim dsDos As DataSet
     Dim mdIncap As New ModelIncapacidad
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+    Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+
+
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -240,11 +243,11 @@ Public Class ListadoCargaAutSinPago
                 condiciones.Add($"FECHA_INICIO_INCAPACIDAD = '{txtBusFecIni.Text.Trim()}'")
             End If
             If txtBusEstado.Text.Trim() <> "" Then
-                condiciones.Add($"ESTADO_CARGA = '" & Me.ddlEstado.SelectedValue.Trim() & "' "
+                condiciones.Add($"ESTADO_CARGA = '" & Me.ddlEstado.SelectedValue.Trim() & "' ")
             End If
 
             If nitEmpresa <> "" Then
-                condiciones.Add($"ESTADO_CARGA = '" & nitEmpresa & "' "
+                condiciones.Add($"ESTADO_CARGA = '" & nitEmpresa & "' ")
             End If
 
             Dim finalQuery As String = baseQuery

@@ -421,7 +421,21 @@ Public Class GestionarFormWeb
             parametros.Add(New SqlParameter("@FECHA_INICIO_INCAPACIDAD", SqlDbType.Date) With {.Value = ParseFechaSeguro(txtModalFechaIni.Text)})
             parametros.Add(New SqlParameter("@FECHA_FIN_INCAPACIDAD", SqlDbType.Date) With {.Value = ParseFechaSeguro(txtModalFechaFin.Text)})
             parametros.Add(New SqlParameter("@FECCAU", SqlDbType.Date) With {.Value = ParseFechaSeguro(txtFECCAU.Text)})
-            parametros.Add(New SqlParameter("@DIAS_INCAPACIDAD", If(String.IsNullOrWhiteSpace(txtModalDias.Text), 0, CInt(txtModalDias.Text))))
+            Dim diasCalculados As Integer = 0
+            Dim fecIniCalc As Date
+            Dim fecFinCalc As Date
+
+            If Date.TryParse(txtModalFechaIni.Text, fecIniCalc) AndAlso
+               Date.TryParse(txtModalFechaFin.Text, fecFinCalc) AndAlso
+               fecFinCalc >= fecIniCalc Then
+                diasCalculados = (fecFinCalc - fecIniCalc).Days + 1
+                txtModalDias.Text = diasCalculados.ToString()
+            Else
+                If Not Integer.TryParse(txtModalDias.Text, diasCalculados) Then
+                    diasCalculados = 0
+                End If
+            End If
+            parametros.Add(New SqlParameter("@DIAS_INCAPACIDAD", diasCalculados))
             parametros.Add(New SqlParameter("@ORIGEN_ENFERMEDAD", If(String.IsNullOrWhiteSpace(txtORIGEN_ENFERMEDAD.Text), 0, CInt(txtORIGEN_ENFERMEDAD.Text))))
             parametros.Add(New SqlParameter("@TIPO_CONTINGENCIA", If(String.IsNullOrWhiteSpace(txtTIPO_CONTINGENCIA.Text), 0, CInt(txtTIPO_CONTINGENCIA.Text))))
             parametros.Add(New SqlParameter("@TIPO_ATENCION", If(String.IsNullOrWhiteSpace(txtTIPO_ATENCION.Text), 0, CInt(txtTIPO_ATENCION.Text))))

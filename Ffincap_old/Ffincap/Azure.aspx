@@ -100,6 +100,18 @@
                 <asp:ListItem Value="COLMENA SEGUROS RIESGOS LABORALES">COLMENA SEGUROS RIESGOS LABORALES</asp:ListItem>
                 <asp:ListItem Value="FUNDACION SOCIAL">FUNDACION SOCIAL</asp:ListItem>
                 <asp:ListItem Value="INVERSORA COLMENA">INVERSORA COLMENA</asp:ListItem>
+                <asp:ListItem Value="OMNITEMPUS">OMNITEMPUS</asp:ListItem>
+                 <asp:ListItem Value="COLMENA CAPITALIZADORA">COLMENA CAPITALIZADORA</asp:ListItem>
+                 <asp:ListItem Value="COLMENA SEGUROS GENERALES">COLMENA SEGUROS GENERALES</asp:ListItem>
+                 <asp:ListItem Value="CORPORACION EMPRENDER PAZ">CORPORACION EMPRENDER PAZ</asp:ListItem>
+                 <asp:ListItem Value="DECO">DECO</asp:ListItem>
+                 <asp:ListItem Value="ENTRE AMIGOS SAS">ENTRE AMIGOS SAS</asp:ListItem>
+                 <asp:ListItem Value="FDILCARIBE">FDILCARIBE</asp:ListItem>
+                 <asp:ListItem Value="FIDUCIARIA COLMENA FIDEICOMISOS">FIDUCIARIA COLMENA FIDEICOMISOS</asp:ListItem>
+                 <asp:ListItem Value="FIDUCIARIA CAJA SOCIAL">FIDUCIARIA CAJA SOCIAL</asp:ListItem>
+                 <asp:ListItem Value="FUNDACION EMPRENDER REGION">FUNDACION EMPRENDER REGION</asp:ListItem>
+                 <asp:ListItem Value="FUNDACION PARA EL DESARROLLO I">FUNDACION PARA EL DESARROLLO I</asp:ListItem>
+                 <asp:ListItem Value="INVERSORA FUNDACION SOCIAL">INVERSORA FUNDACION SOCIAL</asp:ListItem>
                 <asp:ListItem Value="PROMOTORA DE INVERSIONES Y COBRANZAS">PROMOTORA DE INVERSIONES Y COBRANZAS</asp:ListItem>
                 <asp:ListItem Value="FUNDACION PROJUVENTUD">FUNDACION PROJUVENTUD</asp:ListItem>
             </asp:DropDownList>

@@ -339,7 +339,6 @@ Public Class CierrePgos
                 cTot3.SetTextAlignment(TextAlignment.CENTER)
                 cTot3.SetPadding(4)
                 tblPendientes.AddCell(cTot3)
-
                 Dim cTot4 As New Cell()
                 cTot4.Add(New Paragraph(totalPendientes.ToString("N0")).SetFont(fontBold).SetFontSize(8))
                 cTot4.SetBackgroundColor(colorGris)
@@ -354,7 +353,6 @@ Public Class CierrePgos
                 tblPendientes.AddCell(cSinDatos)
             End If
             document.Add(tblPendientes)
-
             ' ====================== PIE DE PÁGINA ======================
             document.Add(New Paragraph(" "))
             Dim lineaPie As New iText.Layout.Element.Table(UnitValue.CreatePercentArray(New Single() {100}))
@@ -365,19 +363,16 @@ Public Class CierrePgos
             celdaPie.SetBorder(iText.Layout.Borders.Border.NO_BORDER)
             lineaPie.AddCell(celdaPie)
             document.Add(lineaPie)
-
             Dim fechaHoraDoc As String = DateTime.Now.ToString("dd/MM/yyyy HH:mm")
             Dim usuarioDoc As String = Session("usuario").ToString()
             document.Add(New Paragraph("Documento generado el " & fechaHoraDoc & " - Usuario: " & usuarioDoc) _
             .SetFont(fontNormal).SetFontSize(7) _
             .SetFontColor(ColorConstants.GRAY) _
             .SetTextAlignment(TextAlignment.RIGHT))
-
             document.Close()
             Return ms.ToArray()
         End Using
     End Function
-
     Private Sub AgregarCeldaTabla(tabla As iText.Layout.Element.Table, texto As String, font As PdfFont, alineacion As TextAlignment)
         Dim celda As New Cell()
         celda.Add(New Paragraph(texto).SetFont(font).SetFontSize(8))
@@ -385,7 +380,6 @@ Public Class CierrePgos
         celda.SetTextAlignment(alineacion)
         tabla.AddCell(celda)
     End Sub
-
     Private Function GenerarExcel(fechaCierre As Date, fechaInicioPagadas As Date, fechaFinPagadas As Date) As Byte()
         Using wb As New XLWorkbook()
 
@@ -450,13 +444,11 @@ Public Class CierrePgos
                 Dim wsPendientes = wb.Worksheets.Add("PAGOS PENDIENTES")
                 AgregarDatosAHoja(wsPendientes, dtPendientes)
             End If
-
             If wb.Worksheets.Count = 0 Then
                 Dim wsVacio = wb.Worksheets.Add("SIN DATOS")
                 wsVacio.Cell(1, 1).Value = "No se encontraron registros para el período seleccionado"
                 wsVacio.Cell(1, 1).Style.Font.Bold = True
             End If
-
             Using ms As New MemoryStream()
                 wb.SaveAs(ms)
                 Return ms.ToArray()
@@ -484,7 +476,6 @@ Public Class CierrePgos
         Next
         ws.Columns().AdjustToContents()
     End Sub
-
     Private Sub SubirPDFaAzure(pdfBytes As Byte(), nit As String, fecha As Date)
         Dim fechaSegura As String = fecha.ToString("yyyyMMdd")
         Dim shareName As String = "soportes"
@@ -503,7 +494,6 @@ Public Class CierrePgos
             fileClient.UploadRange(New HttpRange(0, stream.Length), stream)
         End Using
     End Sub
-
     Private Sub SubirExcelAAzure(excelBytes As Byte(), nit As String, fecha As Date)
         Dim fechaSegura As String = fecha.ToString("yyyyMMdd")
         Dim shareName As String = "soportes"
@@ -533,7 +523,6 @@ Public Class CierrePgos
             Loop While bytesRead > 0
         End Using
     End Sub
-
     Private Sub EnviarArchivoAlNavegador(archivoBytes As Byte(), contentType As String, nombreArchivo As String)
         Response.Clear()
         Response.Buffer = True
@@ -543,63 +532,51 @@ Public Class CierrePgos
         Response.Flush()
         Response.End()
     End Sub
-
     Protected Sub btnBuscar_Click(sender As Object, e As EventArgs) Handles btnBuscar.Click
         Try
             inicializarAdvertencia()
             inicializarError()
             inicializarExito()
-
             If String.IsNullOrWhiteSpace(txtFechaInicial.Text) OrElse String.IsNullOrWhiteSpace(txtFechaFinal.Text) Then
                 reportarAdvertencia("Por favor, ingrese la fecha de inicio y la fecha fin.")
                 Exit Sub
             End If
-
             Dim fechaInicioPagadas As Date = Date.Parse(txtFechaInicial.Text)
             Dim fechaFinPagadas As Date = Date.Parse(txtFechaFinal.Text)
-
             If fechaFinPagadas < fechaInicioPagadas Then
                 reportarAdvertencia("La fecha fin no puede ser menor a la fecha de inicio.")
                 Exit Sub
             End If
-
             Dim fechaCierre As Date = fechaFinPagadas
             Dim mes As Integer = fechaCierre.Month
             Dim anio As Integer = fechaCierre.Year
             Dim usuarioRegistro As String = Session("usuario")
-
             sql = $"SELECT * FROM {database}..EMPRESAS WHERE CODEMP = '{Session("empresa")}'"
             Dim dsEmp = cls.CrearDS(sql)
             Dim empresa As String = dsEmp.Tables(0).Rows(0)("EMPRESA").ToString()
             Dim nit As String = dsEmp.Tables(0).Rows(0)("NIT").ToString()
-
             Dim sqlValidacion As String = $"SELECT COUNT(*) FROM {database}..CIERRES_PAGOS 
                                             WHERE NIT = '{nit}' AND FECHA_CIERRE = '{fechaCierre:yyyy-MM-dd}'"
             Dim existe As Integer = Convert.ToInt32(cls.CrearDS(sqlValidacion).Tables(0).Rows(0)(0))
             If existe > 0 Then
-                reportarAdvertencia("Ya existe un registro con la misma fecha de cierre contable.")
+                reportarAdvertencia("Ya existe un registro con la misma fecha de cierre Pagos.")
                 Exit Sub
             End If
-
             Dim pdfBytes As Byte() = GenerarPDF(fechaCierre, fechaInicioPagadas, fechaFinPagadas, empresa, nit)
             Dim excelBytes As Byte() = GenerarExcel(fechaCierre, fechaInicioPagadas, fechaFinPagadas)
-
             SubirPDFaAzure(pdfBytes, nit, fechaCierre)
             SubirExcelAAzure(excelBytes, nit, fechaCierre)
-
             Dim fechaSegura As String = fechaCierre.ToString("yyyyMMdd")
             Dim fileName As String = $"Comprobante{fechaSegura}.pdf"
             Dim urlArchivo As String = $"CierrePagos/{nit}/Comprobantes/{fileName}"
             Dim fileNameExcel As String = $"Registros{fechaSegura}.xlsx"
             Dim urlArchivoExcel As String = $"CierrePagos/{nit}/Registros/{fileNameExcel}"
-
             sql = "INSERT INTO " & database & "..CIERRES_PAGOS " &
                   "(NIT, FECHA_CIERRE, MES, ANIO, NOMBRE_ARCHIVO, URL_ARCHIVO, FECHA_REGISTRO, USUARIO_REGISTRO, NOMBRE_EXCEL, URL_EXCEL) " &
                   "VALUES ('" & nit & "','" & fechaCierre.ToString("yyyy-MM-dd") & "'," & mes & "," & anio & ",'" &
                   fileName & "','" & urlArchivo & "',GETDATE(),'" & usuarioRegistro & "','" &
                   fileNameExcel & "','" & urlArchivoExcel & "')"
             cls.CrearDS(sql)
-
             Using zipStream As New MemoryStream()
                 Using archive As New ZipArchive(zipStream, ZipArchiveMode.Create, True)
                     Dim pdfEntry = archive.CreateEntry($"CierrePagos_{fechaSegura}.pdf")
@@ -618,7 +595,6 @@ Public Class CierrePgos
             reportarError("Error: " & ex.Message)
         End Try
     End Sub
-
     Private Function ToSafeDecimal(value As Object) As Decimal
         If value Is Nothing OrElse IsDBNull(value) Then Return 0D
         Dim str As String = value.ToString().Trim().Replace(".", "").Replace(",", ".")
@@ -626,7 +602,6 @@ Public Class CierrePgos
         If Decimal.TryParse(str, NumberStyles.Any, CultureInfo.InvariantCulture, result) Then Return result
         Return 0D
     End Function
-
     Private Function CrearTablaGerencial(ByVal numCols As Integer, ByVal headers As String()) As iText.Layout.Element.Table
         Dim tabla As New iText.Layout.Element.Table(UnitValue.CreatePercentArray(numCols))
         tabla.UseAllAvailableWidth()
@@ -642,7 +617,6 @@ Public Class CierrePgos
         Next
         Return tabla
     End Function
-
     Private Sub AgregarFila(ByRef tabla As iText.Layout.Element.Table, ByVal campos As String())
         Dim fontCell As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
         For Each c In campos
@@ -653,7 +627,6 @@ Public Class CierrePgos
             tabla.AddCell(celda)
         Next
     End Sub
-
     Private Sub AgregarFilaTotales(ByRef tabla As iText.Layout.Element.Table, ByVal campos As String())
         Dim fontBold As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
         Dim colorTotales As iText.Kernel.Colors.Color = New DeviceRgb(220, 220, 220)
@@ -666,7 +639,6 @@ Public Class CierrePgos
             tabla.AddCell(celda)
         Next
     End Sub
-
 #End Region
 
 #Region "Control Error - Advertencia"

@@ -302,6 +302,30 @@ Partial Class Azure
                 Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\PROMOTORA DE INVERSIONES Y COBRANZAS\{fechaSeleccionada.Day}", "900164089")
             Case "FUNDACION PROJUVENTUD"
                 Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\FUNDACION PROJUVENTUD\{fechaSeleccionada.Day}", "860013626")
+            Case "OMNITEMPUS"
+                Return ($"\\FILE-SERVER\Empresas_on_Drive\OMNITEMPUS\PDS_MES_INCAPACIDADES\{fechaSeleccionada:yyyyMMdd}", "800106962")
+            Case "COLMENA CAPITALIZADORA"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\COLMENA CAPITALIZADORA\{fechaSeleccionada.Day}", "890300383")
+            Case "COLMENA SEGUROS GENERALES"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\COLMENA SEGUROS GENERALES\{fechaSeleccionada.Day}", "901521912")
+            Case "CORPORACION EMPRENDER PAZ"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\CORPORACION EMPRENDER PAZ\{fechaSeleccionada.Day}", "900780571")
+            Case "DECO"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\DECO\{fechaSeleccionada.Day}", "830501720")
+            Case "ENTRE AMIGOS SAS"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\ENTRE AMIGOS SAS\{fechaSeleccionada.Day}", "901489480")
+            Case "FDILCARIBE"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\FDILCARIBE\{fechaSeleccionada.Day}", "901043534")
+            Case "FIDUCIARIA COLMENA FIDEICOMISOS"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\FIDUCIARIA COLMENA FIDEICOMISOS\{fechaSeleccionada.Day}", "830054090")
+            Case "FIDUCIARIA CAJA SOCIAL"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\FIDUCIARIA CAJA SOCIAL\{fechaSeleccionada.Day}", "860501448")
+            Case "FUNDACION EMPRENDER REGION"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\FUNDACION EMPRENDER REGION\{fechaSeleccionada.Day}", "860502036")
+            Case "FUNDACION PARA EL DESARROLLO I"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\FUNDACION PARA EL DESARROLLO I\{fechaSeleccionada.Day}", "900716160")
+            Case "INVERSORA FUNDACION SOCIAL"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\INVERSORA FUNDACION SOCIAL\{fechaSeleccionada.Day}", "901196014")
             Case Else
                 Throw New ArgumentException("Seleccione una opción válida.")
         End Select
