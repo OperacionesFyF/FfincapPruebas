@@ -68,25 +68,19 @@ Public Class Login
                         Session("MostrarMenu") = "1"
                         Session("Email") = Email
                         Session("EmpresaSelec") = empresaSeleccionada
-
-
                         Dim sqlHorario As String = "SELECT HoraInicio, HoraFin, Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo " &
                                "FROM HorariosAcceso " &
                                "WHERE idperfil = " & perfil & " AND Activo = 1"
                         Dim dsHorario As DataSet = cls.CrearDS(sqlHorario)
-
                         If dsHorario IsNot Nothing AndAlso dsHorario.Tables.Count > 0 AndAlso dsHorario.Tables(0).Rows.Count > 0 Then
                             Dim zonaColombia As TimeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time")
                             Dim horaActual As DateTime = TimeZoneInfo.ConvertTime(DateTime.UtcNow, zonaColombia)
                             Dim row As DataRow = dsHorario.Tables(0).Rows(0)
-
                             Dim horaInicio As TimeSpan = CType(row("HoraInicio"), TimeSpan)
                             Dim horaFin As TimeSpan = CType(row("HoraFin"), TimeSpan)
                             Dim horaActualSpan As TimeSpan = horaActual.TimeOfDay
-
                             Dim diaSemana As DayOfWeek = horaActual.DayOfWeek
                             Dim diaPermitido As Boolean = False
-
                             Select Case diaSemana
                                 Case DayOfWeek.Monday
                                     diaPermitido = (row("Lunes") IsNot DBNull.Value AndAlso CBool(row("Lunes")))
@@ -103,14 +97,11 @@ Public Class Login
                                 Case DayOfWeek.Sunday
                                     diaPermitido = (row("Domingo") IsNot DBNull.Value AndAlso CBool(row("Domingo")))
                             End Select
-
                             If Not diaPermitido OrElse horaActualSpan < horaInicio OrElse horaActualSpan >= horaFin Then
                                 Dim horaInicioStr As String = horaInicio.ToString("hh\:mm\:ss")
                                 Dim horaFinStr As String = horaFin.ToString("hh\:mm\:ss")
-
                                 lblMensaje.Text = $"Acceso restringido. Solo puede ingresar entre las {horaInicioStr} y las {horaFinStr} en los días habilitados."
                                 lblMensaje.ForeColor = System.Drawing.Color.Red
-
                                 Dim mensajeDenegado As String = "Se intento ingresar al sistema el usuario con correo " & Email &
                                   " perteneciente de la empresa " & NombreEmpresa &
                                   " con nit " & Nit &
@@ -157,23 +148,18 @@ Public Class Login
                                 Session("empresa") = empresa
                                 Session("NitE") = Nit
                                 Session("EmpresaSelec") = empresaSeleccionada
-
                                 Dim mensaje As String = "Se ingresa al sistema el usuario con correo  " & Email &
                                 "  perteneciente de la empresa   " & NombreEmpresa &
                                 "  con nit  " & Nit
-
                                 Dim logSql As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
                                        "VALUES ('" & mensaje.Replace("'", "''") & "', " &
                                        "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
                                        "'INFO', '" & nombre & "', 'LOGIN', '" & Nit & "')"
-
                                 cls.Ejecutar(logSql)
                                 Response.Redirect("~/ChangeLogin.aspx", False)
                             Else
                                 Session("Email") = Email
                                 Session("EmpresaSelec") = empresaSeleccionada
-
-
                                 Dim mensaje As String = "Se ingresa al sistema el usuario con correo  " & Email &
                                 "  perteneciente de la empresa   " & NombreEmpresa &
                                 "  con nit  " & Nit
@@ -182,27 +168,19 @@ Public Class Login
                                                "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
                                                "'INFO', '" & nombre & "', 'LOGIN', '" & Nit & "')"
                                 cls.Ejecutar(logSql)
-
                                 Dim sqlHorario As String = "SELECT HoraInicio, HoraFin, Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo " &
                            "FROM HorariosAcceso " &
                            "WHERE idperfil = " & perfil & " AND Activo = 1"
                                 Dim dsHorario As DataSet = cls.CrearDS(sqlHorario)
-
                                 If dsHorario IsNot Nothing AndAlso dsHorario.Tables.Count > 0 AndAlso dsHorario.Tables(0).Rows.Count > 0 Then
                                     Dim zonaColombia As TimeZoneInfo = TimeZoneInfo.FindSystemTimeZoneById("SA Pacific Standard Time")
                                     Dim horaActual As DateTime = TimeZoneInfo.ConvertTime(DateTime.UtcNow, zonaColombia)
-
                                     Dim row As DataRow = dsHorario.Tables(0).Rows(0)
-
-                                    ' Leer HoraInicio y HoraFin como TimeSpan
                                     Dim horaInicio As TimeSpan = CType(row("HoraInicio"), TimeSpan)
                                     Dim horaFin As TimeSpan = CType(row("HoraFin"), TimeSpan)
                                     Dim horaActualSpan As TimeSpan = horaActual.TimeOfDay
-
-                                    ' Validar día de la semana
                                     Dim diaSemana As DayOfWeek = horaActual.DayOfWeek
                                     Dim diaPermitido As Boolean = False
-
                                     Select Case diaSemana
                                         Case DayOfWeek.Monday
                                             diaPermitido = (row("Lunes") IsNot DBNull.Value AndAlso CBool(row("Lunes")))
@@ -219,23 +197,19 @@ Public Class Login
                                         Case DayOfWeek.Sunday
                                             diaPermitido = (row("Domingo") IsNot DBNull.Value AndAlso CBool(row("Domingo")))
                                     End Select
-
-                                    ' Validar hora Y día
                                     If Not diaPermitido OrElse horaActualSpan < horaInicio OrElse horaActualSpan >= horaFin Then
                                         Dim horaInicioStr As String = horaInicio.ToString("hh\:mm\:ss")
                                         Dim horaFinStr As String = horaFin.ToString("hh\:mm\:ss")
-
                                         lblMensaje.Text = $"Acceso restringido. Solo puede ingresar entre las {horaInicioStr} y las {horaFinStr} en los días habilitados."
                                         lblMensaje.ForeColor = System.Drawing.Color.Red
-
                                         Dim mensajeDenegado As String = "Se intento ingresar al sistema el usuario con correo " & Email &
-              " perteneciente de la empresa " & NombreEmpresa &
-              " con nit " & Nit &
-              " - Acceso restringido. Solo puede ingresar entre las " & horaInicioStr & " y las " & horaFinStr
+                                          " perteneciente de la empresa " & NombreEmpresa &
+                                          " con nit " & Nit &
+                                          " - Acceso restringido. Solo puede ingresar entre las " & horaInicioStr & " y las " & horaFinStr
                                         Dim logDenegado As String = "INSERT INTO LOGS (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-             "VALUES ('" & mensajeDenegado.Replace("'", "''") & "', " &
-             "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
-             "'WARNING', '" & nombre & "', 'ACCESO DENEGADO', '" & Nit & "')"
+                                         "VALUES ('" & mensajeDenegado.Replace("'", "''") & "', " &
+                                         "CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SA Pacific Standard Time' AS DATETIME), " &
+                                         "'WARNING', '" & nombre & "', 'ACCESO DENEGADO', '" & Nit & "')"
                                         cls.Ejecutar(logDenegado)
                                         Return
                                     End If
@@ -254,7 +228,6 @@ Public Class Login
                                 End Try
                                 Response.Redirect("~/VerificarCodigo.aspx", True)
                             End If
-
                         Else
                             Me.lblMensaje.Text = "Login incorrecto."
                         End If
@@ -299,11 +272,9 @@ Public Class Login
         Dim Correo As String = ""
         If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
             Dim row As DataRow = ds.Tables(0).Rows(0)
-
             tenantId = row("tenantId").ToString()
             clientId = row("clientId").ToString()
             clientSecret = row("clientSecret").ToString()
-
             Correo = row("Correo").ToString()
         Else
         End If

@@ -42,24 +42,20 @@ Public Class CierrePgos
 #End Region
 
 #Region "Acciones objetos"
-
     Private Function GenerarPDF(fechaCierre As Date, fechaInicioPagadas As Date, fechaFinPagadas As Date, empresa As String, nit As String) As Byte()
         Using ms As New MemoryStream()
             Dim writer As New PdfWriter(ms)
             Dim pdf As New PdfDocument(writer)
             Dim document As New Document(pdf, PageSize.A4)
             document.SetMargins(30, 30, 30, 30)
-
             ' ====================== FUENTES ======================
             Dim fontBold As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
             Dim fontNormal As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
-
             ' ====================== COLORES ======================
             Dim colorAzul As New DeviceRgb(0, 70, 127)
             Dim colorAzulClaro As New DeviceRgb(135, 206, 250)
             Dim colorGris As New DeviceRgb(240, 240, 240)
             Dim colorBlanco As New DeviceRgb(255, 255, 255)
-
             ' ====================== DATOS EMPRESA ======================
             Dim sesionEmpresa As String = Session("empresa").ToString()
             sql = "SELECT * FROM " & database & "..EMPRESAS WHERE CODEMP = '" & sesionEmpresa & "'"
@@ -67,21 +63,16 @@ Public Class CierrePgos
             Dim rowEmp = dsEmp.Tables(0).Rows(0)
             Dim nombreEmpresa As String = rowEmp("EMPRESA").ToString()
             Dim nitEmpresa As String = rowEmp("NIT").ToString()
-
-
             ' ====================== LÓGICA NIT ======================
             Dim tipoEmpresa As Integer = Convert.ToInt32(Session("empresa"))
             Dim nitEmpresaValor As String = rowEmp("NIT").ToString()
-
             Dim mostrarColumnaНIT As Boolean = True
-
             Dim nitsPermitidos As String = "'800070965','800226175','830054090','830501720','860007335'," &
                    "'860013626','860079456','860501448','860502036','890300383'," &
                    "'900164089','900716160','900780571','901040215','901043534'," &
                    "'901196014','901489480','901521912','901528731'"
 
             Dim filtroNit As String = ""
-
             If tipoEmpresa = 2 Then
                 filtroNit = " AND R.NIT IN (" & nitsPermitidos & ")"
             ElseIf tipoEmpresa = 1 Then
@@ -95,19 +86,15 @@ Public Class CierrePgos
             Dim fFinDisplay As String = fechaFinPagadas.ToString("dd/MM/yyyy")
             Dim fIniSQL As String = fechaInicioPagadas.ToString("yyyy-MM-dd")
             Dim fFinSQL As String = fechaFinPagadas.ToString("yyyy-MM-dd")
-
             ' ====================== ENCABEZADO ======================
             Dim tblEncabezado As New iText.Layout.Element.Table(UnitValue.CreatePercentArray(New Single() {70, 30}))
             tblEncabezado.UseAllAvailableWidth()
             tblEncabezado.SetMarginBottom(15)
-
             Dim celdaEmpresa As New Cell()
             celdaEmpresa.SetBorder(iText.Layout.Borders.Border.NO_BORDER)
             celdaEmpresa.Add(New Paragraph(nombreEmpresa).SetFont(fontBold).SetFontSize(14).SetFontColor(colorAzul))
             celdaEmpresa.Add(New Paragraph("NIT: " & nitEmpresa).SetFont(fontNormal).SetFontSize(9).SetFontColor(ColorConstants.DARK_GRAY))
-
             tblEncabezado.AddCell(celdaEmpresa)
-
             Dim celdaInfo As New Cell()
             celdaInfo.SetBorder(iText.Layout.Borders.Border.NO_BORDER)
             celdaInfo.SetTextAlignment(TextAlignment.RIGHT)
@@ -118,7 +105,6 @@ Public Class CierrePgos
             celdaInfo.Add(New Paragraph(fIniDisplay & " - " & fFinDisplay).SetFont(fontNormal).SetFontSize(8))
             tblEncabezado.AddCell(celdaInfo)
             document.Add(tblEncabezado)
-
             Dim linea As New iText.Layout.Element.Table(UnitValue.CreatePercentArray(New Single() {100}))
             linea.UseAllAvailableWidth()
             Dim celdaLinea As New Cell()
@@ -128,7 +114,6 @@ Public Class CierrePgos
             linea.AddCell(celdaLinea)
             document.Add(linea)
             document.Add(New Paragraph(" "))
-
             ' ====================== DATOS PAGADAS ======================
             Dim sqlPagadas As String
             If mostrarColumnaНIT Then
@@ -149,15 +134,12 @@ Public Class CierrePgos
                  " GROUP BY H.OBSERV ORDER BY H.OBSERV"
             End If
             Dim dtPagadas As DataTable = cls.CrearDS(sqlPagadas).Tables(0)
-
-
             document.Add(New Paragraph("PAGOS VALIDADOS") _
             .SetFont(fontBold).SetFontSize(11) _
             .SetFontColor(colorBlanco) _
             .SetBackgroundColor(colorAzul) _
             .SetPadding(6) _
             .SetTextAlignment(TextAlignment.CENTER))
-
             ' Columnas según tipo NIT
             Dim anchosPagadas() As Single
             If mostrarColumnaНIT Then
@@ -165,18 +147,15 @@ Public Class CierrePgos
             Else
                 anchosPagadas = New Single() {45, 20, 35}
             End If
-
             Dim tblPagadas As New iText.Layout.Element.Table(UnitValue.CreatePercentArray(anchosPagadas))
             tblPagadas.UseAllAvailableWidth()
             tblPagadas.SetMarginBottom(20)
-
             Dim headersPagadas() As String
             If mostrarColumnaНIT Then
                 headersPagadas = New String() {"ENTIDAD", "NIT", "CANTIDAD", "VALOR TOTAL"}
             Else
                 headersPagadas = New String() {"ENTIDAD", "CANTIDAD", "VALOR TOTAL"}
             End If
-
             For Each header As String In headersPagadas
                 Dim ch As New Cell()
                 ch.Add(New Paragraph(header).SetFont(fontBold).SetFontSize(8).SetFontColor(ColorConstants.BLACK))
@@ -185,11 +164,9 @@ Public Class CierrePgos
                 ch.SetPadding(5)
                 tblPagadas.AddHeaderCell(ch)
             Next
-
             Dim totalPagadas As Decimal = 0
             Dim cantidadPagadas As Integer = 0
             Dim numColsPagadas As Integer = headersPagadas.Length
-
             If dtPagadas.Rows.Count > 0 Then
                 For Each row As DataRow In dtPagadas.Rows
                     Dim entidad As String = If(IsDBNull(row("ENTIDAD")), "", row("ENTIDAD").ToString())
@@ -197,7 +174,6 @@ Public Class CierrePgos
                     Dim total As Decimal = Convert.ToDecimal(row("TOTAL"))
                     totalPagadas += total
                     cantidadPagadas += cantidad
-
                     AgregarCeldaTabla(tblPagadas, entidad, fontNormal, TextAlignment.LEFT)
                     If mostrarColumnaНIT Then
                         Dim nitRow As String = If(IsDBNull(row("NIT")), "", row("NIT").ToString())
@@ -206,7 +182,6 @@ Public Class CierrePgos
                     AgregarCeldaTabla(tblPagadas, cantidad.ToString(), fontNormal, TextAlignment.CENTER)
                     AgregarCeldaTabla(tblPagadas, total.ToString("N0"), fontNormal, TextAlignment.RIGHT)
                 Next
-
                 ' Fila totales
                 Dim cTot1 As New Cell()
                 cTot1.Add(New Paragraph("TOTAL").SetFont(fontBold).SetFontSize(8))
@@ -214,21 +189,18 @@ Public Class CierrePgos
                 cTot1.SetTextAlignment(TextAlignment.RIGHT)
                 cTot1.SetPadding(4)
                 tblPagadas.AddCell(cTot1)
-
                 If mostrarColumnaНIT Then
                     Dim cTot2 As New Cell()
                     cTot2.Add(New Paragraph("").SetFont(fontBold).SetFontSize(8))
                     cTot2.SetBackgroundColor(colorGris)
                     tblPagadas.AddCell(cTot2)
                 End If
-
                 Dim cTot3 As New Cell()
                 cTot3.Add(New Paragraph(cantidadPagadas.ToString()).SetFont(fontBold).SetFontSize(8))
                 cTot3.SetBackgroundColor(colorGris)
                 cTot3.SetTextAlignment(TextAlignment.CENTER)
                 cTot3.SetPadding(4)
                 tblPagadas.AddCell(cTot3)
-
                 Dim cTot4 As New Cell()
                 cTot4.Add(New Paragraph(totalPagadas.ToString("N0")).SetFont(fontBold).SetFontSize(8))
                 cTot4.SetBackgroundColor(colorGris)
@@ -243,7 +215,6 @@ Public Class CierrePgos
                 tblPagadas.AddCell(cSinDatos)
             End If
             document.Add(tblPagadas)
-
             ' ====================== DATOS PENDIENTES ======================
             Dim sqlPendientes As String
             If mostrarColumnaНIT Then
@@ -264,32 +235,27 @@ Public Class CierrePgos
                     " GROUP BY H.OBSERV ORDER BY H.OBSERV"
             End If
             Dim dtPendientes As DataTable = cls.CrearDS(sqlPendientes).Tables(0)
-
             document.Add(New Paragraph("PAGOS PENDIENTES") _
             .SetFont(fontBold).SetFontSize(11) _
             .SetFontColor(colorBlanco) _
             .SetBackgroundColor(colorAzul) _
             .SetPadding(6) _
             .SetTextAlignment(TextAlignment.CENTER))
-
             Dim anchosPendientes() As Single
             If mostrarColumnaНIT Then
                 anchosPendientes = New Single() {35, 25, 15, 25}
             Else
                 anchosPendientes = New Single() {45, 20, 35}
             End If
-
             Dim tblPendientes As New iText.Layout.Element.Table(UnitValue.CreatePercentArray(anchosPendientes))
             tblPendientes.UseAllAvailableWidth()
             tblPendientes.SetMarginBottom(20)
-
             Dim headersPendientes() As String
             If mostrarColumnaНIT Then
                 headersPendientes = New String() {"ENTIDAD", "NIT", "CANTIDAD", "VALOR TOTAL"}
             Else
                 headersPendientes = New String() {"ENTIDAD", "CANTIDAD", "VALOR TOTAL"}
             End If
-
             For Each header As String In headersPendientes
                 Dim ch As New Cell()
                 ch.Add(New Paragraph(header).SetFont(fontBold).SetFontSize(8).SetFontColor(ColorConstants.BLACK))
@@ -298,11 +264,9 @@ Public Class CierrePgos
                 ch.SetPadding(5)
                 tblPendientes.AddHeaderCell(ch)
             Next
-
             Dim totalPendientes As Decimal = 0
             Dim cantidadPendientes As Integer = 0
             Dim numColsPendientes As Integer = headersPendientes.Length
-
             If dtPendientes.Rows.Count > 0 Then
                 For Each row As DataRow In dtPendientes.Rows
                     Dim entidad As String = If(IsDBNull(row("ENTIDAD")), "", row("ENTIDAD").ToString())
@@ -310,7 +274,6 @@ Public Class CierrePgos
                     Dim total As Decimal = Convert.ToDecimal(row("TOTAL"))
                     totalPendientes += total
                     cantidadPendientes += cantidad
-
                     AgregarCeldaTabla(tblPendientes, entidad, fontNormal, TextAlignment.LEFT)
                     If mostrarColumnaНIT Then
                         Dim nitRow As String = If(IsDBNull(row("NIT")), "", row("NIT").ToString())
@@ -325,14 +288,12 @@ Public Class CierrePgos
                 cTot1.SetTextAlignment(TextAlignment.RIGHT)
                 cTot1.SetPadding(4)
                 tblPendientes.AddCell(cTot1)
-
                 If mostrarColumnaНIT Then
                     Dim cTot2 As New Cell()
                     cTot2.Add(New Paragraph("").SetFont(fontBold).SetFontSize(8))
                     cTot2.SetBackgroundColor(colorGris)
                     tblPendientes.AddCell(cTot2)
                 End If
-
                 Dim cTot3 As New Cell()
                 cTot3.Add(New Paragraph(cantidadPendientes.ToString()).SetFont(fontBold).SetFontSize(8))
                 cTot3.SetBackgroundColor(colorGris)
@@ -382,23 +343,19 @@ Public Class CierrePgos
     End Sub
     Private Function GenerarExcel(fechaCierre As Date, fechaInicioPagadas As Date, fechaFinPagadas As Date) As Byte()
         Using wb As New XLWorkbook()
-
             ' ====================== DATOS EMPRESA ======================
             sql = $"SELECT * FROM {database}..EMPRESAS WHERE CODEMP = '{Session("empresa")}'"
             Dim dsEmp = cls.CrearDS(sql)
             Dim rowEmp = dsEmp.Tables(0).Rows(0)
             Dim nitEmpresa As String = rowEmp("NIT").ToString()
             Dim tipoEmpresa As Integer = Convert.ToInt32(Session("empresa"))
-
             ' ====================== NITS PERMITIDOS ======================
             Dim nitsPermitidos As String = "'800070965','800226175','830054090','830501720','860007335'," &
                            "'860013626','860079456','860501448','860502036','890300383'," &
                            "'900164089','900716160','900780571','901040215','901043534'," &
                            "'901196014','901489480','901521912','901528731'"
-
             ' ====================== CONSTRUIR FILTRO NIT ======================
             Dim filtroNit As String = ""
-
             Select Case tipoEmpresa
                 Case 1
                     filtroNit = ""
@@ -408,7 +365,6 @@ Public Class CierrePgos
 
                     filtroNit = $" AND R.NIT = '{nitEmpresa}'"
             End Select
-
             ' ====================== HOJA 1: PAGADAS ======================
             Dim sqlPagadas As String = $"SELECT R.NO_RADICACION, R.NUMERO_IDENTIFICACION, R.NIT, E.APELLIDOS_NOMBRES,
                                             R.FECHA_INICIO_INCAPACIDAD, R.FECHA_FIN_INCAPACIDAD, R.DIAS_INCAPACIDAD,
@@ -420,13 +376,11 @@ Public Class CierrePgos
                                      WHERE R.ESTADO_INCAPACIDAD IN ('11','7')
                                        AND H.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
                                        {filtroNit}"
-
             Dim dtPagadas As DataTable = cls.CrearDS(sqlPagadas).Tables(0)
             If dtPagadas.Rows.Count > 0 Then
                 Dim wsPagadas = wb.Worksheets.Add("PAGADAS")
                 AgregarDatosAHoja(wsPagadas, dtPagadas)
             End If
-
             ' ====================== HOJA 2: PAGOS PENDIENTES ======================
             Dim sqlPendientes As String = $"SELECT R.NO_RADICACION, R.NUMERO_IDENTIFICACION, R.NIT, E.APELLIDOS_NOMBRES,
                                                R.FECHA_INICIO_INCAPACIDAD, R.FECHA_FIN_INCAPACIDAD, R.DIAS_INCAPACIDAD,
@@ -590,7 +544,6 @@ Public Class CierrePgos
                 End Using
                 EnviarArchivoAlNavegador(zipStream.ToArray(), "application/zip", $"CierrePagos_{fechaSegura}.zip")
             End Using
-
         Catch ex As Exception
             reportarError("Error: " & ex.Message)
         End Try
@@ -640,7 +593,6 @@ Public Class CierrePgos
         Next
     End Sub
 #End Region
-
 #Region "Control Error - Advertencia"
     Private Sub reportarError(ByVal pi_sError As String)
         Me.lblError.Text = pi_sError

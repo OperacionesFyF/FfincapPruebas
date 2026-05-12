@@ -48,8 +48,7 @@
                 <asp:DropDownList ID="ddlEstado" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
                  <asp:Label ID="lblEmpresa" runat="server" Text="Empresa: *" CssClass="SeguFijoLabel" />
                 <asp:DropDownList ID="ddlEMPRESA" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
-                <asp:Label ID="lblBusEstado" runat="server" Text="Estado: " CssClass="SeguFijoLabel" />
-                <asp:TextBox ID="txtBusEstado" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
+        
                 <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
             </td>            
         </tr>
@@ -59,7 +58,7 @@
         <tr>
             <td align="center"> 
                 <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="ID" 
-                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="8" Width="50%" AllowPaging="True" AllowSorting="True" 
+                    ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="8" Width="80%" AllowPaging="True" AllowSorting="True" 
                     OnPageIndexChanging="grdConfi_PageIndexChanging">
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>

@@ -137,7 +137,7 @@ Public Class ListadoCargaAutSinPago
                 ddlEstado.DataBind()
                 reader.Close()
             End Using
-            ddlEstado.Items.Insert(0, New ListItem("--Seleccionar ESTADO--", ""))
+            ddlEstado.Items.Insert(0, New ListItem("--ESTADO--", ""))
         Catch ex As Exception
             reportarError("Error al cargar ESTADO " & ex.Message)
         End Try
@@ -158,7 +158,7 @@ Public Class ListadoCargaAutSinPago
                 ddlEMPRESA.DataBind()
                 reader.Close()
             End Using
-            ddlEMPRESA.Items.Insert(0, New ListItem("--Seleccionar Empresa--", ""))
+            ddlEMPRESA.Items.Insert(0, New ListItem("--Empresa--", ""))
         Catch ex As Exception
             reportarError("Error al cargar Empresas: " & ex.Message)
         End Try
@@ -242,12 +242,12 @@ Public Class ListadoCargaAutSinPago
             If txtBusFecIni.Text.Trim() <> "" Then
                 condiciones.Add($"FECHA_INICIO_INCAPACIDAD = '{txtBusFecIni.Text.Trim()}'")
             End If
-            If txtBusEstado.Text.Trim() <> "" Then
+            If Me.ddlEstado.SelectedValue.Trim() <> "" Then
                 condiciones.Add($"ESTADO_CARGA = '" & Me.ddlEstado.SelectedValue.Trim() & "' ")
             End If
 
             If nitEmpresa <> "" Then
-                condiciones.Add($"ESTADO_CARGA = '" & nitEmpresa & "' ")
+                condiciones.Add($"NIT = '" & nitEmpresa & "' ")
             End If
 
             Dim finalQuery As String = baseQuery

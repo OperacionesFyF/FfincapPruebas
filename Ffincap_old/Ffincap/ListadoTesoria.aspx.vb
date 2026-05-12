@@ -788,8 +788,6 @@ Public Class ListadoTesoria
             cmdBuscarFecha.Parameters.AddWithValue("@FechaPago", fechaPago)
             cmdBuscarFecha.Parameters.AddWithValue("@ValorPagado", valorPagado)
             Dim fechaEncontrada As Object = cmdBuscarFecha.ExecuteScalar()
-            ' Paso 2: Si no hay suma por fecha, intentar match por registro individual exacto
-            ' Esto maneja el caso donde cada recibo corresponde a UN solo NUMRAD
             If fechaEncontrada Is Nothing Then
                 Dim sqlBuscarIndividual As String =
                 "SELECT TOP 1 RT.NUMRAD, RT.FECPAG " &
@@ -818,11 +816,9 @@ Public Class ListadoTesoria
                     reportarAdvertencia($"No se encontró ningún registro con valor exacto ${valorPagado:N2} (rango ±3 días desde {fechaPago:dd/MM/yyyy})")
                     Return
                 End If
-                ' Actualizar solo ese NUMRAD específico
                 AsignarReciboCajaANumrad(con, reciboCaja, numradIndividual, valorPagado, nit, entidad, fechaEncontrada)
                 Return
             End If
-            ' Paso 3: Hay fecha con suma exacta — buscar todos los NUMRAD de esa fecha
             Dim sqlBuscarIncapacidades As String =
             "SELECT RT.NUMRAD " &
             "FROM HISPAGOS RT " &
@@ -943,13 +939,11 @@ Public Class ListadoTesoria
                 registros.Add(New Tuple(Of String, Decimal, Decimal, String)(numIncap, valapr, valinc, numrad))
             End While
             reader.Close()
-
             For Each reg In registros
                 Dim numIncap As String = reg.Item1
                 Dim valapr As Decimal = reg.Item2
                 Dim valinc As Decimal = reg.Item3
                 Dim numrad As String = reg.Item4
-
                 Dim tienePagosPendientes As Boolean = TieneOtrosPagosPendientes(con, numrad, reciboCaja, nit)
                 If tienePagosPendientes Then
                     InsertarLog("INFO",
@@ -976,7 +970,6 @@ Public Class ListadoTesoria
             reportarError("Error al actualizar estados de incapacidades: " & ex.Message)
         End Try
     End Sub
-
     Private Function TieneOtrosPagosPendientes(con As SqlConnection,
                                             numrad As String,
                                             reciboCajaActual As String,
