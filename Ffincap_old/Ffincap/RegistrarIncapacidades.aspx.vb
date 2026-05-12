@@ -206,11 +206,13 @@ Public Class RegistrarIncapacidades
                         cargardetalle()
                         btnSubirPDF.Visible = True
                         btnReemplazarPDF.Visible = True
+                        Button1.Visible = True
                     Else
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         btnSubirPDF.Visible = True
                         btnReemplazarPDF.Visible = True
+                        Button1.Visible = True
                     End If
                 ElseIf Request.QueryString.Item("regIncapInterac") = "si" Then
                     cargarDetalleRegNueEmpl()
