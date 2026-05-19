@@ -34,7 +34,6 @@
 
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
-
     <table class="datagridListado" width="100%" >
         <tr width="50%">
             <td align="center">
@@ -48,7 +47,6 @@
                 <asp:DropDownList ID="ddlEstado" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
                  <asp:Label ID="lblEmpresa" runat="server" Text="Empresa: *" CssClass="SeguFijoLabel" />
                 <asp:DropDownList ID="ddlEMPRESA" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
-        
                 <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
             </td>            
         </tr>

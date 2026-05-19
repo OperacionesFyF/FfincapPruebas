@@ -374,6 +374,7 @@ Public Class DetalleCargaPagos
             Dim fechaInicio As DateTime
             Dim fechaFinStr As String
             Dim fechaInicioStr As String
+
             If String.IsNullOrEmpty(numrad) Then
                 reportarError("No se encontró el número de radicado en la sesión.")
                 Exit Sub
@@ -382,6 +383,7 @@ Public Class DetalleCargaPagos
                 reportarError("Debe seleccionar una empresa.")
                 Exit Sub
             End If
+
             Dim nitSeleccionado As String = ddlNit.SelectedValue.Trim()
             Dim numeroIdentificacion As String = Me.txtNumIdentificacion.Text.Trim().Replace("'", "''")
             Dim diagnostico As String = Me.txtDiagnostico.Text.Trim().Replace("'", "''")
@@ -399,6 +401,7 @@ Public Class DetalleCargaPagos
             Dim TiposContinge As String = ddlTipoContin.SelectedValue
             Dim TiposAtencio As String = ddlTipoAte.SelectedValue
             Dim prorroga As String = Me.txtProrroga.Text.Trim().Replace("'", "''")
+
             If DateTime.TryParse(Me.txtFecInicia.Text, fechaInicio) AndAlso DateTime.TryParse(Me.txtFecFinal.Text, fechaFin) Then
                 Dim diferencia As TimeSpan = fechaFin - fechaInicio
                 Dim diferenciaEnDias As Integer = diferencia.Days + 1
@@ -409,6 +412,7 @@ Public Class DetalleCargaPagos
                     Exit Sub
                 End If
             End If
+
             sql = "UPDATE " & database & "..RADICACIONES SET " &
               "NIT = '" & nitSeleccionado & "', " &
               "NUMERO_IDENTIFICACION = '" & numeroIdentificacion & "', " &
@@ -425,21 +429,60 @@ Public Class DetalleCargaPagos
               "PRORGA = '" & prorroga & "' " &
               "WHERE NUMRAD = '" & numrad & "'"
             cls.Ejecutar(sql)
-            sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
-              "DIAS_RECONOCIDOS = " & diasIncapacidadp & ", " &
-              "VALOR_PAGADO = " & ValorPagado & ", " &
-              "RC_NO_COMPROBANTE_PAGO = '" & NoComprobante & "' " &
-              "WHERE ID = '" & Id & "'"
+
+
+            Dim sqlEstado As String = "SELECT ESTADO_CARGA, DIAS_RECONOCIDOS FROM " & database &
+                                  "..PAGOS_RESULTADO_CARGA WHERE ID = '" & Id & "'"
+            Dim dtEstado As DataTable = cls.CargarDT(sqlEstado)
+
+
+            If dtEstado IsNot Nothing AndAlso dtEstado.Rows.Count > 0 Then
+                Dim estadoCarga As String = dtEstado.Rows(0)("ESTADO_CARGA").ToString().Trim()
+                Dim diasReconocidos As Integer = 0
+                Integer.TryParse(dtEstado.Rows(0)("DIAS_RECONOCIDOS").ToString(), diasReconocidos)
+
+                If estadoCarga = "Mayores dias pagados" Then
+                    Dim diasIncInt As Integer = 0
+                    Integer.TryParse(diasIncapacidad, diasIncInt)
+
+
+                    Dim nuevoEstado As String = If(diasReconocidos > diasIncInt,
+                                               "Mayores dias pagados",
+                                               "Ok")
+
+                    sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
+                      "DIAS_RECONOCIDOS = " & diasIncapacidadp & ", " &
+                      "VALOR_PAGADO = " & ValorPagado & ", " &
+                      "RC_NO_COMPROBANTE_PAGO = '" & NoComprobante & "', " &
+                      "ESTADO_CARGA = '" & nuevoEstado & "' " &
+                      "WHERE ID = '" & Id & "'"
+                Else
+                    sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
+                      "DIAS_RECONOCIDOS = " & diasIncapacidadp & ", " &
+                      "VALOR_PAGADO = " & ValorPagado & ", " &
+                      "RC_NO_COMPROBANTE_PAGO = '" & NoComprobante & "' " &
+                      "WHERE ID = '" & Id & "'"
+                End If
+            Else
+                sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
+                  "DIAS_RECONOCIDOS = " & diasIncapacidadp & ", " &
+                  "VALOR_PAGADO = " & ValorPagado & ", " &
+                  "RC_NO_COMPROBANTE_PAGO = '" & NoComprobante & "' " &
+                  "WHERE ID = '" & Id & "'"
+            End If
+
             cls.Ejecutar(sql)
 
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                       "VALUES ('Actualización de radicación - NUMRAD: " & numrad & "', " &
-                       "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
-                       "'INFO', '" & Session("usuario") & "', 'Modificar Radicación')"
+                   "VALUES ('Actualización de radicación - NUMRAD: " & numrad & "', " &
+                   "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
+                   "'INFO', '" & Session("usuario") & "', 'Modificar Radicación')"
             cls.Ejecutar(logSql)
+
             cargardetalle()
             ocultarMensajes()
             reportarExito("Los cambios se guardaron correctamente.")
+
         Catch ex As Exception
             reportarError("Error al guardar los cambios: " & ex.Message)
         End Try

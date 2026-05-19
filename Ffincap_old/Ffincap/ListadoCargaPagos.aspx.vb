@@ -238,7 +238,7 @@ Public Class ListadoCargaPagos
                                    Globalization.DateTimeStyles.None, fechaPago) Then
                 Session("FecPago") = fechaPago.ToString("yyyy-MM-dd")
             Else
-                Session("FecPago") = fechaPagoText ' fallback
+                Session("FecPago") = fechaPagoText
             End If
 
             If estadoCarga = "No existe incap" OrElse estadoCarga = "Doble Pago" Then

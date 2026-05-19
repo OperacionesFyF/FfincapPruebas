@@ -1637,7 +1637,7 @@ Public Class ProcesoDriveFundacion
             Dim fechaIniSelec As Date = CDate(Me.txtFecDesde.Text)
             Dim fechaStr As String = fechaIniSelec.ToString("yyyy-MM-dd")
             Dim fechaCarpeta As String = fechaIniSelec.ToString("yyyyMMdd")
-            Dim carpetaServidor As String = Server.MapPath("~/TempPdfs/")
+            Dim carpetaServidor As String = Path.Combine(Path.GetTempPath(), "TempPdfs")
             If Not Directory.Exists(carpetaServidor) Then
                 Directory.CreateDirectory(carpetaServidor)
             End If
@@ -1649,10 +1649,10 @@ Public Class ProcesoDriveFundacion
             Dim totalProcesados As Integer = 0
             Dim errores As New List(Of String)
             Dim query As String = "SELECT R.NO_RADICACION, R.NUMERO_IDENTIFICACION, R.NIT, 
-                              ISNULL(E.EMPRESA, R.NIT) AS NOMBRE_EMPRESA
-                       FROM RADICACIONES_RESULTADO_CARGA R
-                       LEFT JOIN EMPRESAS E ON E.NIT = R.NIT
-                       WHERE CAST(R.FECHA_RECEPCION AS DATE) = @fecha"
+                          ISNULL(E.EMPRESA, R.NIT) AS NOMBRE_EMPRESA
+                   FROM RADICACIONES_RESULTADO_CARGA R
+                   LEFT JOIN EMPRESAS E ON E.NIT = R.NIT
+                   WHERE CAST(R.FECHA_RECEPCION AS DATE) = @fecha"
             Dim shareDescarga As New ShareClient(connectionStringAzure, shareName)
             Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
                 Using cmd As New SqlCommand(query, conn)
@@ -1664,29 +1664,45 @@ Public Class ProcesoDriveFundacion
                             Dim numeroIdent As String = rdr("NUMERO_IDENTIFICACION").ToString().Trim()
                             Dim nit As String = rdr("NIT").ToString().Trim()
                             Dim nombreEmpresa As String = rdr("NOMBRE_EMPRESA").ToString().Trim()
+
+                            ' ── Sanitizar nombre de empresa ──
                             nombreEmpresa = String.Join("_", nombreEmpresa.Split(Path.GetInvalidFileNameChars()))
+                            nombreEmpresa = nombreEmpresa.Replace(" ", "_").Trim("_"c)
+                            If String.IsNullOrWhiteSpace(nombreEmpresa) Then nombreEmpresa = "EMPRESA"
+
                             If String.IsNullOrWhiteSpace(numRadicacion) OrElse
-                                   String.IsNullOrWhiteSpace(numeroIdent) OrElse
-                                   String.IsNullOrWhiteSpace(nit) Then
+                               String.IsNullOrWhiteSpace(numeroIdent) OrElse
+                               String.IsNullOrWhiteSpace(nit) Then
                                 errores.Add($"Faltan datos - Rad:{numRadicacion}, ID:{numeroIdent}, NIT:{nit}")
                                 Continue While
                             End If
+
                             Dim remoteDir As String = $"PROCESOS_RADICACION/{nit}/{numeroIdent}"
                             Dim dirClient As ShareDirectoryClient = shareDescarga.GetDirectoryClient(remoteDir)
                             If Not dirClient.Exists().Value Then
                                 errores.Add($"No existe carpeta en Azure: {remoteDir}")
                                 Continue While
                             End If
+
+                            ' ── Declarar rutas ANTES del Try ──
                             Dim rutaNITLocal As String = Path.Combine(rutaBaseLocal, nombreEmpresa)
-                            If Not Directory.Exists(rutaNITLocal) Then
-                                Directory.CreateDirectory(rutaNITLocal)
-                            End If
                             Dim rutaIdentLocal As String = Path.Combine(rutaNITLocal, numeroIdent)
-                            If Not Directory.Exists(rutaIdentLocal) Then
-                                Directory.CreateDirectory(rutaIdentLocal)
-                            End If
+
+                            Try
+                                If Not Directory.Exists(rutaNITLocal) Then
+                                    Directory.CreateDirectory(rutaNITLocal)
+                                End If
+                                If Not Directory.Exists(rutaIdentLocal) Then
+                                    Directory.CreateDirectory(rutaIdentLocal)
+                                End If
+                            Catch exDir As Exception
+                                errores.Add($"Error creando carpeta para {nombreEmpresa}/{numeroIdent}: {exDir.Message}")
+                                Continue While
+                            End Try
+
                             Dim nombreArchivoPdf As String = $"{numRadicacion}.pdf"
                             Dim fileClientDirecto = dirClient.GetFileClient(nombreArchivoPdf)
+
                             If fileClientDirecto.Exists().Value Then
                                 Try
                                     Using tmp As New MemoryStream()
@@ -1711,7 +1727,7 @@ Public Class ProcesoDriveFundacion
                             Else
                                 For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
                                     If Not item.IsDirectory AndAlso
-                           item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+                                   item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
                                         Try
                                             Using tmp As New MemoryStream()
                                                 Dim download = dirClient.GetFileClient(item.Name).Download()
@@ -1739,6 +1755,8 @@ Public Class ProcesoDriveFundacion
                     End Using
                 End Using
             End Using
+
+            ' ── Procesar carpeta PENDIENTES ──
             Dim remoteDirPendientes As String = $"PROCESOS_RADICACION/PENDIENTES/{fechaCarpeta}"
             Dim dirPendientes As ShareDirectoryClient = shareDescarga.GetDirectoryClient(remoteDirPendientes)
             If dirPendientes.Exists().Value Then
@@ -1758,13 +1776,15 @@ Public Class ProcesoDriveFundacion
                             Directory.CreateDirectory(rutaSubDirLocal)
                         End If
                         For Each pdfItem As ShareFileItem In subDirClient.GetFilesAndDirectories()
-                            If Not pdfItem.IsDirectory AndAlso pdfItem.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+                            If Not pdfItem.IsDirectory AndAlso
+                           pdfItem.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
                                 ProcesarArchivoPendiente(subDirClient, pdfItem.Name, rutaSubDirLocal, subDirName, errores, totalProcesados)
                             End If
                         Next
                     End If
                 Next
             End If
+
             If totalProcesados = 0 Then
                 Dim msgError As String = "No se pudo procesar ningún PDF. Verifica los datos y la conexión a Azure."
                 If errores.Count > 0 Then
@@ -1774,6 +1794,7 @@ Public Class ProcesoDriveFundacion
                 reportarError(msgError)
                 Return
             End If
+
             Dim zipPath As String = rutaBaseLocal & ".zip"
             If File.Exists(zipPath) Then File.Delete(zipPath)
             ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath)
@@ -1781,21 +1802,25 @@ Public Class ProcesoDriveFundacion
                 reportarError("Error: El archivo ZIP está vacío o no se creó correctamente.")
                 Return
             End If
+
             Response.Clear()
             Response.ContentType = "application/zip"
             Response.AddHeader("Content-Disposition", $"attachment; filename={fechaCarpeta}.zip")
             Response.WriteFile(zipPath)
             Response.Flush()
             Response.End()
+
             Try
                 Directory.Delete(rutaBaseLocal, True)
                 File.Delete(zipPath)
             Catch
             End Try
+
             If errores.Count > 0 Then
                 RegistrarLog($"Procesados: {totalProcesados}. Errores: {String.Join("; ", errores)}",
-        "WARNING", Session("usuario"), "DescargarPdfs", "")
+                "WARNING", Session("usuario"), "DescargarPdfs", "")
             End If
+
         Catch ex As Exception
             reportarError($"Error general: {ex.Message}")
             RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "DescargarPdfs", "")

@@ -393,7 +393,6 @@ Public Class CargarAutSinPago
             Return Nothing
         End Try
     End Function
-
     Private Function ProcesarFilaSANITAS(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Try
             Dim columna12 As String = worksheet.Cell(fila, 26).GetString().Trim()

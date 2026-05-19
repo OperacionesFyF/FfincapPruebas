@@ -61,47 +61,73 @@ Public Class RegistrarIncapacidades
                     Me.hdfNumRad.Value = "0"
                     Me.hdfNumRadicado.Value = "0"
                     Me.hdfEstadoIncapacidad.Value = "1"
+
                     If Session("cargaNumIdentificacion") IsNot Nothing Then
                         Me.txtNumIdentificacion.Text = Session("cargaNumIdentificacion").ToString()
                         cargarDatosEmpleado(Me.txtNumIdentificacion.Text)
                     End If
+
                     Dim fecInicia As String = If(Session("cargaFecInicia") IsNot Nothing, Session("cargaFecInicia").ToString(), "")
                     Dim fecFinal As String = If(Session("cargaFecFinal") IsNot Nothing, Session("cargaFecFinal").ToString(), "")
-                    Dim dtInicio As DateTime
-                    Dim dtFinal As DateTime
+                    Dim dtInicio As DateTime = DateTime.MinValue
+                    Dim dtFinal As DateTime = DateTime.MinValue
                     Dim formatos() As String = {"dd/MM/yyyy", "yyyy-MM-dd", "d/MM/yyyy", "dd/M/yyyy"}
                     Dim cultura As Globalization.CultureInfo = Globalization.CultureInfo.InvariantCulture
-                    If DateTime.TryParseExact(fecInicia, formatos, cultura, Globalization.DateTimeStyles.None, dtInicio) Then
+
+                    ' ── Parseo de fechas (un solo bloque, sin TryParse duplicado) ──
+                    Dim inicioOk As Boolean = DateTime.TryParseExact(fecInicia, formatos, cultura,
+                                                  Globalization.DateTimeStyles.None, dtInicio)
+                    Dim finalOk As Boolean = DateTime.TryParseExact(fecFinal, formatos, cultura,
+                                                  Globalization.DateTimeStyles.None, dtFinal)
+
+                    ' Fallback con TryParse si TryParseExact no reconoció el formato
+                    If Not inicioOk Then inicioOk = DateTime.TryParse(fecInicia, dtInicio)
+                    If Not finalOk Then finalOk = DateTime.TryParse(fecFinal, dtFinal)
+
+                    If inicioOk Then
                         Me.txtFecInicia.Text = dtInicio.ToString("yyyy-MM-dd")
                     End If
-                    If DateTime.TryParseExact(fecFinal, formatos, cultura, Globalization.DateTimeStyles.None, dtFinal) Then
+                    If finalOk Then
                         Me.txtFecFinal.Text = dtFinal.ToString("yyyy-MM-dd")
                     End If
-                    If DateTime.TryParse(fecInicia, dtInicio) AndAlso DateTime.TryParse(fecFinal, dtFinal) Then
+
+                    ' ── Cálculo de días (único, correcto) ──
+                    If inicioOk AndAlso finalOk Then
                         Me.txtDiasInc.Text = ((dtFinal - dtInicio).Days + 1).ToString()
                     End If
-                    If Me.txtNumIdentificacion.Text.Length >= 4 AndAlso dtInicio <> DateTime.MinValue Then
-                        Dim ultimos4 As String = Me.txtNumIdentificacion.Text.Substring(Me.txtNumIdentificacion.Text.Length - 4, 4)
+
+                    ' ── Número de radicado: últimos 4 dígitos SIN ceros a la izquierda ──
+                    If Me.txtNumIdentificacion.Text.Length >= 4 AndAlso inicioOk Then
+                        Dim ultimos4Raw As String = Me.txtNumIdentificacion.Text.Substring(
+                                                        Me.txtNumIdentificacion.Text.Length - 4, 4)
+                        ' Quita ceros a la izquierda: "0058" → "58", "0588" → "588"
+                        Dim ultimos4 As String = ultimos4Raw.TrimStart("0"c)
                         Dim fechaFormato As String = dtInicio.ToString("ddMMyy")
                         Me.txtNumRadicado.Text = ultimos4 & fechaFormato
                     End If
+
                     Dim FechaPago As String = Session("FecPago")
                     Me.txtFecFF.Text = FechaPago
-                    If dtInicio <> DateTime.MinValue AndAlso dtFinal <> DateTime.MinValue Then
-                        Me.txtDiasInc.Text = ((dtFinal - dtInicio).Days + 1).ToString()
-                    End If
                     Me.txtFecRecEmp.Text = FechaPago
-                    Dim ultimoDiaMes As DateTime = New DateTime(dtInicio.Year, dtInicio.Month, DateTime.DaysInMonth(dtInicio.Year, dtInicio.Month))
-                    Me.txtFecCausacion.Text = ultimoDiaMes.ToString("yyyy-MM-dd")
+
+                    ' ── Fecha de causación: último día del mes de inicio ──
+                    If inicioOk Then
+                        Dim ultimoDiaMes As DateTime = New DateTime(dtInicio.Year, dtInicio.Month,
+                                                           DateTime.DaysInMonth(dtInicio.Year, dtInicio.Month))
+                        Me.txtFecCausacion.Text = ultimoDiaMes.ToString("yyyy-MM-dd")
+                    End If
+
                     Me.txtValIncap.Text = "0"
                     Me.txtObservacion.Text = "SIN REGISTRO CLIENTE"
                     Me.checkIncapacidad.Checked = True
                     btnSubirPDF.Visible = True
                     Button1.Visible = True
                     Me.btnRegresar.Visible = True
+
                     Session.Remove("cargaNumIdentificacion")
                     Session.Remove("cargaFecInicia")
                     Session.Remove("cargaFecFinal")
+
                 ElseIf numeroRadicado <> "" Then
                     If tramite = "rechazada" Then
                         Me.hdfNumRad.Value = numeroRadicado

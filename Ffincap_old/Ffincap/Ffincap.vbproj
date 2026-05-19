@@ -656,6 +656,7 @@
     <Content Include="ListadoRechazadas.aspx" />
     <Content Include="ListadoRechazadasIncapacidades.aspx" />
     <Content Include="ListadoRechazos.aspx" />
+    <Content Include="ListadoRecibosCaja.aspx" />
     <Content Include="ListadoRecursosHumanos.aspx" />
     <Content Include="ListadoReenvioIncapacidades.aspx" />
     <Content Include="ListadoRepetidas.aspx" />
@@ -1296,6 +1297,13 @@
     <Compile Include="ListadoRechazos.aspx.vb">
       <DependentUpon>ListadoRechazos.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ListadoRecibosCaja.aspx.designer.vb">
+      <DependentUpon>ListadoRecibosCaja.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoRecibosCaja.aspx.vb">
+      <DependentUpon>ListadoRecibosCaja.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ListadoRecursosHumanos.aspx.designer.vb">
       <DependentUpon>ListadoRecursosHumanos.aspx</DependentUpon>
