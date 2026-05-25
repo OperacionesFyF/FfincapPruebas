@@ -36,6 +36,10 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
+                            <asp:BoundField DataField="SECLOT" HeaderText="CODIGO">
+                        <HeaderStyle HorizontalAlign="Center" />
+                        <ItemStyle HorizontalAlign="Center" />
+                    </asp:BoundField>
                         <asp:TemplateField HeaderText="Seleccionar">
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 

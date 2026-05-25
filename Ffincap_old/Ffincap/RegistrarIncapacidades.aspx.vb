@@ -175,6 +175,7 @@ Public Class RegistrarIncapacidades
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoReenviadas()
+                        cargarListadoCargaPagos()
                         btnSubirPDF.Visible = True
                         btnReemplazarPDF.Visible = True
                         Button1.Visible = True
@@ -203,6 +204,7 @@ Public Class RegistrarIncapacidades
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarlistadoAutorizadasSinPago()
+                        cargarListadoCargaPagos()
                         Button1.Visible = True
                         btnReemplazarPDF.Visible = True
                         btnSubirPDF.Visible = True
@@ -224,6 +226,7 @@ Public Class RegistrarIncapacidades
                         Me.hdfNumRad.Value = numeroRadicado
                         cargardetalle()
                         cargarListadoRechazadas()
+                        cargarListadoCargaPagos()
                         btnSubirPDF.Visible = True
                         btnReemplazarPDF.Visible = True
                         Button1.Visible = True
@@ -325,7 +328,6 @@ Public Class RegistrarIncapacidades
     Protected Sub btnSubirPDF_Click(sender As Object, e As EventArgs)
         divUploadControls.Visible = True
     End Sub
-
     Protected Sub btnConfirmarSubida_Click(sender As Object, e As EventArgs)
         Try
             If fuPDF.HasFile Then
@@ -422,25 +424,18 @@ Public Class RegistrarIncapacidades
                     Dim nit As String = Me.hdfNitSesion.Value
                     Dim numIdentificacion As String = Me.txtNumIdentificacion.Text
                     Dim numRadicado As String = Me.hdfNumRadicado.Value & ".pdf"
-
                     Dim shareClient As New ShareClient(connectionStringAzure, shareName)
                     Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
                     directoryClient.CreateIfNotExists()
                     Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
-
-                    ' Leer el nuevo PDF desde el FileUpload
                     Dim newPdfBytes As Byte()
                     Using ms As New IO.MemoryStream()
                         fuPDFReemplazar.PostedFile.InputStream.CopyTo(ms)
                         newPdfBytes = ms.ToArray()
                     End Using
-
-                    ' Eliminar el archivo existente en Azure si existe
                     If fileClient.Exists() Then
                         fileClient.Delete()
                     End If
-
-                    ' Subir el nuevo archivo completo (sin merge)
                     fileClient.Create(newPdfBytes.Length)
                     Dim bufferSize As Integer = 4 * 1024 * 1024
                     Dim position As Long = 0
@@ -457,11 +452,8 @@ Public Class RegistrarIncapacidades
                             End If
                         Loop While bytesRead > 0
                     End Using
-
                     ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
                     "alert('El PDF ha sido reemplazado correctamente en Azure Files.');", True)
-
-                    ' Ocultar controles tras éxito
                     divReplaceControls.Visible = False
                     btnReemplazarPDF.Visible = False
                     btnSubirPDF.Visible = False
@@ -1324,11 +1316,8 @@ Public Class RegistrarIncapacidades
     Private Sub ActualizarRadicacion()
         Dim sql As String = ""
         Dim observaciones As String = Me.txtObservacion.Text.Replace("'", "''").Trim()
-
-
         Dim tieneFecha As Boolean = Not String.IsNullOrWhiteSpace(Me.txtFecRadEps.Text)
         Dim tieneNumero As Boolean = Not String.IsNullOrWhiteSpace(Me.txtNumIncEps.Text)
-
         If tieneFecha Xor tieneNumero Then
             reportarError("Falta completar datos de radicación: debe ingresar tanto la fecha como el número de radicación EPS.")
             Return

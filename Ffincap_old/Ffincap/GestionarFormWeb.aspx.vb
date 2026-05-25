@@ -1196,7 +1196,8 @@ Public Class GestionarFormWeb
             End If
         Next
     End Sub
-    Protected Sub btnEnvairCorreo_Click(sender As Object, e As EventArgs) Handles btnEnvairCorreo.Click
+
+    Protected Async Sub btnEnvairCorreo_Click(sender As Object, e As EventArgs) Handles btnEnvairCorreo.Click
         Try
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType <> DataControlRowType.DataRow Then Continue For
@@ -1268,8 +1269,11 @@ Public Class GestionarFormWeb
                 End Using
                 If String.IsNullOrEmpty(correoColaborador) Then Continue For
                 If validDocs Then
-                    correo.enviarCorreoHusiOutlook(correoColaborador, "", "", "", "", "completoAnalista",
-                                               numRadicacion, fecRadicSis, "", "", "", "")
+
+                    RegistrarLog($"Enviando correo - Rad: {numRadicacion}, Tipo: {(If(validDocs, "completoAnalista", "incompletoAnalista"))}, Destino: {correoColaborador}",
+             "INFO", Session("usuario").ToString(), "EnviarCorreos", numRadicacion)
+                    Await correo.enviarCorreoHusiOutlook(correoColaborador, "", "", "", "", "completoAnalista",
+                                           numRadicacion, fecRadicSis.ToString(), "", "", "", "")
                 Else
                     Dim docsFaltan As New List(Of String)
                     Select Case tipo
@@ -1298,8 +1302,11 @@ Public Class GestionarFormWeb
                             If docResAte = "N" Then docsFaltan.Add("Resumen de atención")
                     End Select
                     Dim notaObservDocs As String = If(String.IsNullOrWhiteSpace(observDocs), "", "Nota: " & observDocs)
-                    correo.enviarCorreoHusiOutlook(correoColaborador, "", "", "", "", "incompletoAnalista",
-                                               numRadicacion, fecRadicSis, "", "", String.Join(", ", docsFaltan), notaObservDocs)
+                    ' Dentro del bucle, justo antes de Await correo.enviarCorreoHusiOutlook
+                    RegistrarLog($"Enviando correo - Rad: {numRadicacion}, Tipo: {(If(validDocs, "completoAnalista", "incompletoAnalista"))}, Destino: {correoColaborador}",
+             "INFO", Session("usuario").ToString(), "EnviarCorreos", numRadicacion)
+                    Await correo.enviarCorreoHusiOutlook(correoColaborador, "", "", "", "", "incompletoAnalista",
+                           numRadicacion, fecRadicSis.ToString(), "", "", String.Join(", ", docsFaltan), notaObservDocs)
                 End If
             Next
         Catch ex As Exception

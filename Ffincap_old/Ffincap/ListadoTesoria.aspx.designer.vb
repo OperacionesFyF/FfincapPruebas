@@ -284,6 +284,87 @@ Partial Public Class ListadoTesoria
     Protected WithEvents lblExito As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
+    '''Control rptPendientes.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents rptPendientes As Global.System.Web.UI.WebControls.Repeater
+
+    '''<summary>
+    '''Control ddlFiltroNit.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlFiltroNit As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control btnFiltrarNit.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnFiltrarNit As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnLimpiarFiltro.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnLimpiarFiltro As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control lblInfoPagina.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblInfoPagina As Global.System.Web.UI.HtmlControls.HtmlGenericControl
+
+    '''<summary>
+    '''Control btnPrimera.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnPrimera As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnAnterior.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnAnterior As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnSiguiente.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnSiguiente As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnUltima.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnUltima As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
     '''Control hfConfirmado.
     '''</summary>
     '''<remarks>

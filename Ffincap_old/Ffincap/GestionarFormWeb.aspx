@@ -1,4 +1,4 @@
-﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="GestionarFormWeb.aspx.vb" Inherits="Ffincap.GestionarFormWeb" %>
+﻿<%@ Page Language="vb"  Async="true"  AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="GestionarFormWeb.aspx.vb" Inherits="Ffincap.GestionarFormWeb" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>

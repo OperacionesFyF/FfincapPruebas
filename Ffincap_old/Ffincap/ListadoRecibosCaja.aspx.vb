@@ -1,21 +1,14 @@
 ﻿Imports System.Data.SqlClient
-
 Public Class ListadoRecibosCaja
-
     Inherits System.Web.UI.Page
-
 #Region "Propiedades Forma"
-
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
-
 #End Region
-
 #Region "Acciones Forma"
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
             inicializarAdvertencia()
@@ -24,27 +17,16 @@ Public Class ListadoRecibosCaja
             If Not IsPostBack Then
                 cargarListado()
                 CargarNI()
+                CargarEntidad()
             End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
 #End Region
-
 #Region "Acciones objetos"
-
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try
-            cargarBusqueda()
-        Catch ex As Exception
-            reportarError(ex.Message)
-        End Try
-    End Sub
-
-    Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
-        Try
-            Me.grdConfi.PageIndex = e.NewPageIndex
             cargarBusqueda()
         Catch ex As Exception
             reportarError(ex.Message)
@@ -55,14 +37,13 @@ Public Class ListadoRecibosCaja
         Try
             Using con As New SqlConnection(connectionString)
                 Dim sql As String = "SELECT EMPRESA, NIT " &
-                               "FROM " & database & "..EMPRESAS"
-
+                               "FROM " & database & "..EMPRESAS order by empresa asc"
                 Dim cmd As New SqlCommand(sql, con)
                 con.Open()
                 Dim reader As SqlDataReader = cmd.ExecuteReader()
                 ddlEMPRESA.DataSource = reader
-                ddlEMPRESA.DataTextField = "EMPRESA"   ' Muestra nombre
-                ddlEMPRESA.DataValueField = "NIT"       ' Valor = NIT para búsqueda
+                ddlEMPRESA.DataTextField = "EMPRESA"
+                ddlEMPRESA.DataValueField = "NIT"
                 ddlEMPRESA.DataBind()
                 reader.Close()
             End Using
@@ -71,29 +52,107 @@ Public Class ListadoRecibosCaja
             reportarError("Error al cargar Empresas: " & ex.Message)
         End Try
     End Sub
-
+    Private Sub CargarEntidad()
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String = "         
+            SELECT Nombre_Eps AS NombreEntidad, seclot
+            FROM epss
+            UNION ALL
+            SELECT nombre_arl AS NombreEntidad, seclot
+            FROM arls
+            ORDER BY NombreEntidad ASC"
+                Dim cmd As New SqlCommand(sql, con)
+                con.Open()
+                Dim reader As SqlDataReader = cmd.ExecuteReader()
+                ddlEntidad.DataSource = reader
+                ddlEntidad.DataTextField = "NombreEntidad"
+                ddlEntidad.DataValueField = "NombreEntidad"
+                ddlEntidad.DataBind()
+                reader.Close()
+            End Using
+            ddlEntidad.Items.Insert(0, New ListItem("--Entidad--", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar Entidad: " & ex.Message)
+        End Try
+    End Sub
     Protected Sub imgbttDetalleSeleccion_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
-            Dim lbttEditar As ImageButton = sender
-            Dim celda As TableCell = lbttEditar.Parent
-            Dim filaSeleccionar As GridViewRow = celda.Parent
-            Dim tipo As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0)
-            Session("tipo") = tipo
-            Response.Redirect("~/RegistrarRechazos.aspx", False)
+            Dim imgButton As ImageButton = DirectCast(sender, ImageButton)
+            Dim row As GridViewRow = DirectCast(imgButton.NamingContainer, GridViewRow)
+            Dim nit As String = row.Cells(2).Text.Trim()
+            Dim reciboCaja As String = row.Cells(1).Text.Trim()
+            grdDetallePagos.PageIndex = 0
+            Session("modalAbierto") = "1"
+
+            CargarDetallePagos(nit, reciboCaja)
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal", "abrirModal();", True)
+
         Catch ex As Exception
-            reportarError(ex.Message)
+            reportarError("Error al cargar detalle: " & ex.Message)
         End Try
     End Sub
 
-    ''' <summary>
-    ''' Consulta HISPAGOS para determinar el estado de pago de un recibo.
-    ''' Reglas:
-    '''   - Sin resultados                          → "Pendiente"
-    '''   - Todos los registros con estado_inc = 14 → "Sin cargar"
-    '''   - SUM(VALAPR) = VALOR_PAGADO y algún estado ≠ 14 → "Completo"
-    '''   - SUM(VALAPR) = VALOR_PAGADO pero hay estado = 14 → "Incompleto"
-    '''   - SUM(VALAPR) ≠ VALOR_PAGADO              → "Pendiente"
-    ''' </summary>
+    Private Sub CargarDetallePagos(ByVal nit As String, ByVal reciboCaja As String)
+        Try
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String =
+                "SELECT " &
+                "    H.NUMCOMPAG, " &
+                "    R.NO_RADICACION, " &
+                "    R.ESTADO_INCAPACIDAD, " &
+                "    H.NUMRAD, " &
+                "    H.FECPAG, " &
+                "    H.VALAPR, " &
+                "    H.OBSERV, " &
+                "    H.IDPAGO " &
+                "FROM " & database & "..HISPAGOS H " &
+                "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+                "WHERE H.NUMCOMPAG = @NUMCOMPAG AND R.NIT = @NIT " &
+                "ORDER BY H.IDPAGO ASC"
+
+                Dim cmd As New SqlCommand(sql, con)
+                cmd.Parameters.AddWithValue("@NUMCOMPAG", reciboCaja)
+                cmd.Parameters.AddWithValue("@NIT", nit)
+
+                Dim da As New SqlDataAdapter(cmd)
+                Dim dt As New DataTable()
+                con.Open()
+                da.Fill(dt)
+                con.Close()
+
+                If dt.Rows.Count = 0 Then
+                    reportarAdvertencia("No se encontraron pagos asociados a este recibo.")
+                    Session("detalleModal") = Nothing
+                    grdDetallePagos.DataSource = Nothing
+                    grdDetallePagos.DataBind()
+                    Return
+                End If
+
+                Session("detalleModal") = dt
+
+                grdDetallePagos.DataSource = dt
+                grdDetallePagos.DataBind()
+            End Using
+        Catch ex As Exception
+            reportarError("Error al cargar detalle de pagos: " & ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub grdDetallePagos_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
+        Try
+            grdDetallePagos.PageIndex = e.NewPageIndex
+            Dim dt As DataTable = TryCast(Session("detalleModal"), DataTable)
+            If dt IsNot Nothing Then
+                grdDetallePagos.DataSource = dt
+                grdDetallePagos.DataBind()
+            End If
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal", "abrirModal();", True)
+
+        Catch ex As Exception
+            reportarError("Error al paginar detalle: " & ex.Message)
+        End Try
+    End Sub
     Public Function ObtenerEstadoHisPagos(ByVal nit As String, ByVal reciboCaja As String, ByVal valorPagado As Decimal) As String
         Try
             Using con As New SqlConnection(connectionString)
@@ -102,18 +161,14 @@ Public Class ListadoRecibosCaja
                     "FROM " & database & "..HISPAGOS H " &
                     "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
                     "WHERE R.NIT = @NIT AND H.NUMCOMPAG = @NUMCOMPAG"
-
                 Dim cmd As New SqlCommand(query, con)
                 cmd.Parameters.AddWithValue("@NIT", nit)
                 cmd.Parameters.AddWithValue("@NUMCOMPAG", reciboCaja)
-
                 con.Open()
                 Dim reader As SqlDataReader = cmd.ExecuteReader()
-
                 Dim totalValapr As Decimal = 0
                 Dim totalRegistros As Integer = 0
                 Dim registrosEstado14 As Integer = 0
-
                 While reader.Read()
                     totalRegistros += 1
                     Dim valapr As Decimal = 0
@@ -121,7 +176,6 @@ Public Class ListadoRecibosCaja
                         valapr = Convert.ToDecimal(reader("VALAPR"))
                     End If
                     totalValapr += valapr
-
                     Dim estado As String = ""
                     If Not IsDBNull(reader("ESTADO_INCAPACIDAD")) Then
                         estado = reader("ESTADO_INCAPACIDAD").ToString().Trim()
@@ -131,85 +185,58 @@ Public Class ListadoRecibosCaja
                     End If
                 End While
                 reader.Close()
-
-                ' Sin resultados en HISPAGOS
                 If totalRegistros = 0 Then
                     Return "Pendiente"
                 End If
-
-                ' Todos con estado 14
                 If registrosEstado14 = totalRegistros Then
                     Return "Sin cargar"
                 End If
-
-                ' Comparar suma con valor pagado
                 If totalValapr = valorPagado Then
                     If registrosEstado14 > 0 Then
-                        Return "Incompleto"   ' Coincide el valor pero hay estados 14
+                        Return "Incompleto"
                     Else
-                        Return "Completo"     ' Coincide el valor y ningún estado 14
+                        Return "Completo"
                     End If
                 End If
-
                 Return "Pendiente"
             End Using
         Catch ex As Exception
             Return "Error: " & ex.Message
         End Try
     End Function
-
-    ''' <summary>
-    ''' Devuelve el color CSS asociado al estado para resaltar la celda.
-    ''' </summary>
     Public Function ColorEstado(ByVal estado As String) As String
         Select Case estado
-            Case "Completo" : Return "#d4edda"   ' verde claro
-            Case "Incompleto" : Return "#fff3cd"   ' amarillo
-            Case "Sin cargar" : Return "#f8d7da"   ' rojo claro
-            Case Else : Return "#e2e3e5"   ' gris (Pendiente / Error)
+            Case "Completo" : Return "#d4edda"
+            Case "Incompleto" : Return "#fff3cd"
+            Case "Sin cargar" : Return "#f8d7da"
+            Case Else : Return "#e2e3e5"
         End Select
     End Function
-
-    ''' <summary>
-    ''' Evento RowDataBound: evalúa estado de cada fila y colorea la celda de estado.
-    ''' </summary>
     Protected Sub grdConfi_RowDataBound(ByVal sender As Object, ByVal e As GridViewRowEventArgs)
         If e.Row.RowType = DataControlRowType.DataRow Then
             Try
-                ' Obtener valores de la fila
                 Dim drv As DataRowView = TryCast(e.Row.DataItem, DataRowView)
                 If drv Is Nothing Then Return
-
                 Dim nit As String = ""
                 If Not IsDBNull(drv("NIT")) Then nit = drv("NIT").ToString().Trim()
-
                 Dim reciboCaja As String = ""
                 If Not IsDBNull(drv("RECIBO_CAJA")) Then reciboCaja = drv("RECIBO_CAJA").ToString().Trim()
-
                 Dim valorPagado As Decimal = 0
                 If Not IsDBNull(drv("VALOR_PAGADO")) Then
                     valorPagado = Convert.ToDecimal(drv("VALOR_PAGADO"))
                 End If
-
-                ' Calcular estado
                 Dim estado As String = ObtenerEstadoHisPagos(nit, reciboCaja, valorPagado)
-
-                ' La columna "Estado Pago" es un TemplateField — buscar el Label dentro
                 Dim lblEstado As Label = TryCast(e.Row.FindControl("lblEstadoPago"), Label)
                 If lblEstado IsNot Nothing Then
                     lblEstado.Text = estado
                     lblEstado.BackColor = System.Drawing.ColorTranslator.FromHtml(ColorEstado(estado))
                 End If
             Catch ex As Exception
-                ' Silencioso para no interrumpir el render del grid
             End Try
         End If
     End Sub
-
 #End Region
-
 #Region "Funciones usuario"
-
     Private Sub cargarListado()
         Try
             sql = "SELECT *" &
@@ -224,28 +251,87 @@ Public Class ListadoRecibosCaja
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub cargarBusqueda()
         Try
-            sql = "SELECT *" &
-            " FROM " & database & "..caja" &
-            " WHERE " &
-            " RECIBO_CAJA LIKE '%" & Me.txtBusqueda.Text.Trim().ToUpper() & "%'" &
-            " AND NIT = '" & ddlEMPRESA.SelectedValue & "'" &
-            " AND FECHA_PAGO = '" & txtBusFecIni.Text & "'"
-            ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count = 0 Then
-                reportarAdvertencia("No existe ningún tipo de identificación que cumpla las condiciones de búsqueda.")
-            End If
-            Me.grdConfi.DataSource = ds
-            Me.grdConfi.DataBind()
+            Session("filtroRecibo") = txtBusqueda.Text.Trim().ToUpper()
+            Session("filtroNIT") = ddlEMPRESA.SelectedValue
+            Session("filtroFecha") = txtBusFecIni.Text.Trim()
+            Session("Entidad") = ddlEntidad.SelectedValue
+            Session("filtroEstado") = ddlEstado.SelectedValue
+            ejecutarBusqueda()
+        Catch ex As Exception
+            reportarError("Error en búsqueda: " & ex.Message)
+        End Try
+    End Sub
+    Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
+        Try
+            Me.grdConfi.PageIndex = e.NewPageIndex
+            ejecutarBusqueda()
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
 
+    Private Sub ejecutarBusqueda()
+        Try
+            Dim recibo As String = If(Session("filtroRecibo") IsNot Nothing, Session("filtroRecibo").ToString(), "")
+            Dim entidad As String = If(Session("Entidad") IsNot Nothing, Session("Entidad").ToString(), "")
+            Dim nit As String = If(Session("filtroNIT") IsNot Nothing, Session("filtroNIT").ToString(), "")
+            Dim fechaTexto As String = If(Session("filtroFecha") IsNot Nothing, Session("filtroFecha").ToString(), "")
+            Dim filtroEstado As String = If(Session("filtroEstado") IsNot Nothing, Session("filtroEstado").ToString(), "")
+            Dim dt As DataTable
+            Using con As New SqlConnection(connectionString)
+                Dim sql As String =
+                "SELECT * FROM " & database & "..caja " &
+                "WHERE RECIBO_CAJA LIKE @RECIBO " &
+                "AND (@NIT = '' OR NIT = @NIT) " &
+                "AND NOMBRE_ENTIDAD LIKE @Entidad"
+                Dim fechaValida As DateTime
+                Dim tieneFecha As Boolean = DateTime.TryParse(fechaTexto, fechaValida)
+                If tieneFecha Then
+                    sql &= " AND FECHA_PAGO = @FECHA"
+                End If
+                Dim cmd As New SqlCommand(sql, con)
+                cmd.Parameters.AddWithValue("@RECIBO", "%" & recibo & "%")
+                cmd.Parameters.AddWithValue("@Entidad", "%" & entidad & "%")
+                cmd.Parameters.AddWithValue("@NIT", nit)
+                If tieneFecha Then
+                    cmd.Parameters.AddWithValue("@FECHA", fechaValida)
+                End If
+                Dim da As New SqlDataAdapter(cmd)
+                Dim ds As New DataSet()
+                con.Open()
+                da.Fill(ds)
+                dt = ds.Tables(0)
+            End Using
+            If filtroEstado <> "" Then
+                Dim filasAEliminar As New List(Of DataRow)
+                For Each fila As DataRow In dt.Rows
+                    Dim nitFila As String = If(IsDBNull(fila("NIT")), "", fila("NIT").ToString().Trim())
+                    Dim reciboCaja As String = If(IsDBNull(fila("RECIBO_CAJA")), "", fila("RECIBO_CAJA").ToString().Trim())
+                    Dim valorPagado As Decimal = 0
+                    If Not IsDBNull(fila("VALOR_PAGADO")) Then
+                        valorPagado = Convert.ToDecimal(fila("VALOR_PAGADO"))
+                    End If
+                    Dim estadoFila As String = ObtenerEstadoHisPagos(nitFila, reciboCaja, valorPagado)
+                    If estadoFila <> filtroEstado Then
+                        filasAEliminar.Add(fila)
+                    End If
+                Next
+                For Each fila As DataRow In filasAEliminar
+                    dt.Rows.Remove(fila)
+                Next
+            End If
+            If dt.Rows.Count = 0 Then
+                reportarAdvertencia("No se encontraron resultados.")
+            End If
+            grdConfi.DataSource = dt
+            grdConfi.DataBind()
+        Catch ex As Exception
+            reportarError("Error en búsqueda: " & ex.Message)
+        End Try
+    End Sub
 #End Region
-
 #Region "Procesamiento OK"
 
     Private Sub ocultarProcesamientoOk()
@@ -277,7 +363,6 @@ Public Class ListadoRecibosCaja
     End Sub
 
 #End Region
-
 #Region "Control Error - Advertencia"
 
     Private Sub reportarError(ByVal pi_sError As String)

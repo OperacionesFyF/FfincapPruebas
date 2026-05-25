@@ -28,7 +28,8 @@
             flex: 1 1 100%;
         }
     }
-</style>
+        </style>
+
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server" >
@@ -36,8 +37,6 @@
     <h2 class="titulo-form">REGISTRO TESORERIA</h2>
 </div>
         
-   <br />
-        <br />
     <div class="contenedorCentro">
     <div class="cajaOpaca" >
         <div class="fila-completa" id="titulo-caja">
@@ -45,9 +44,7 @@
         </div>
   
         <table id="tblExcepcion"  runat="server" width="100%">
-            <tr>
-                <td>&nbsp;</td>
-            </tr>
+       
         </table>
         <table class="bloque-form" width="100%">
             <tr>
@@ -168,10 +165,96 @@
             </tr>
         </table>
     </div>
-        </div>
+    </div>
     <br />
     <br />
+<%-- ===== SECCIÓN: COMPROBANTES PENDIENTES ===== --%>
+<br />
+<div class="cajaOpaca" style="width:96% !important; max-width:100% !important; flex:1 1 100%; margin:0 auto;">
+    <div class="fila-completa">
+        <h2 class="titulo-form">COMPROBANTES PENDIENTES</h2>
+    </div>
 
+    <table class="bloque-form" width="100%" style="font-size:13px; border-collapse:collapse;">
+        <thead>
+            <tr style="background:#37474f; color:#fff;">
+                <th style="padding:8px 10px; text-align:left;  border:1px solid #ccc;">NUMCOMPAG</th>
+                <th style="padding:8px 10px; text-align:left;  border:1px solid #ccc;">Situación</th>
+                <th style="padding:8px 10px; text-align:right; border:1px solid #ccc;">Total Comprobante</th>
+                <th style="padding:8px 10px; text-align:right; border:1px solid #ccc;">Valor Pendiente (Est.14)</th>
+                <th style="padding:8px 10px; text-align:center;border:1px solid #ccc;">Registros en Est.14</th>
+                <th style="padding:8px 10px; text-align:center;border:1px solid #ccc;">Total Registros</th>
+            </tr>
+        </thead>
+        <tbody>
+            <asp:Repeater ID="rptPendientes" runat="server">
+    <ItemTemplate>
+        <tr id="trEncabezadoNit" runat="server" 
+            style="background:#37474f; color:#fff;">
+            <td colspan="6" style="padding:9px 12px; font-size:13px; 
+                font-weight:bold; letter-spacing:1px;">
+                 NIT: <asp:Literal ID="litNit" runat="server" />
+            </td>
+        </tr>
+        <tr style='background:<%# GetColorFila(Eval("Situacion").ToString()) %>; 
+                   border-bottom:1px solid #ddd;'>
+            <td style="padding:7px 10px; border:1px solid #ddd; 
+                font-weight:bold; padding-left:20px;">
+                <%# Eval("NumComPag") %>
+            </td>
+            <td style="padding:7px 10px; border:1px solid #ddd;">
+            <%# Eval("SituacionDescripcion") %>
+        </td>
+                    <td style="padding:7px 10px; border:1px solid #ddd; text-align:right;">
+                <%# FormatearValor(Eval("TotalComprobante")) %>
+            </td>
+            <td style="padding:7px 10px; border:1px solid #ddd; text-align:right; 
+                color:#c0392b; font-weight:bold;">
+                <%# FormatearValor(Eval("ValorPendiente")) %>
+            </td>
+            <td style="padding:7px 10px; border:1px solid #ddd; text-align:center;">
+                <%# Eval("RegistrosEn14") %>
+            </td>
+            <td style="padding:7px 10px; border:1px solid #ddd; text-align:center;">
+                <%# Eval("TotalRegistros") %>
+            </td>
+        </tr>
+    </ItemTemplate>
+</asp:Repeater>
+<%-- Paginación --%>
+<div style="display:flex; align-items:center; justify-content:space-between; 
+            padding:10px 12px; background:#eceff1; border-top:2px solid #cfd8dc;
+            font-size:13px; flex-wrap:wrap; gap:8px;">
+
+    <%-- FILTRO NIT --%>
+<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+    <label style="color:#546e7a; font-weight:bold;">Empresa:</label>
+    <asp:DropDownList ID="ddlFiltroNit" runat="server" 
+        CssClass="textBoxDatosIngreso" Width="180px" />
+    <asp:Button ID="btnFiltrarNit" runat="server" Text="Filtrar" 
+        CssClass="miBoton" OnClick="btnFiltrarNit_Click" />
+    <asp:Button ID="btnLimpiarFiltro" runat="server" Text="Limpiar" 
+        CssClass="miBoton" OnClick="btnLimpiarFiltro_Click" />
+</div>
+
+    <%-- INFO PÁGINA --%>
+    <span id="lblInfoPagina" runat="server" style="color:#546e7a; font-weight:bold;"></span>
+
+    <%-- BOTONES PAGINACIÓN --%>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <asp:Button ID="btnPrimera"   runat="server" Text="«" CssClass="miBoton" 
+                    CommandArgument="0"          OnClick="btnPagina_Click" />
+        <asp:Button ID="btnAnterior"  runat="server" Text="‹ Anterior" CssClass="miBoton"
+                    CommandArgument="anterior"   OnClick="btnPagina_Click" />
+        <asp:Button ID="btnSiguiente" runat="server" Text="Siguiente ›" CssClass="miBoton"
+                    CommandArgument="siguiente"  OnClick="btnPagina_Click" />
+        <asp:Button ID="btnUltima"    runat="server" Text="»" CssClass="miBoton"
+                    CommandArgument="ultima"     OnClick="btnPagina_Click" />
+    </div>
+</div>
+        </tbody>
+    </table>
+</div>
 
 <asp:HiddenField ID="hfConfirmado" runat="server" Value="0" />
 <asp:HiddenField ID="hfJsonDetalle" runat="server" Value="" />
@@ -184,7 +267,7 @@
     <div style="background:#00CED1; color:#fff; padding:14px 20px; border-radius:8px 8px 0 0;
          display:flex; justify-content:space-between; align-items:center;">
       <span style="font-size:15px; font-weight:bold;">
-        ⚠️ Diferencia detectada — Requiere confirmación de administrador
+         Diferencia detectada — Requiere confirmación de administrador
       </span>
       <span onclick="cerrarModal()" style="cursor:pointer; font-size:22px; line-height:1;">&times;</span>
     </div>
@@ -234,7 +317,7 @@
         </table>
       </div>
       <p style="font-size:11px; color:#888; margin:8px 0 0 0;">
-        🟢 Verde = pasa a estado 7 u 11 &nbsp;|&nbsp; 🔴 Rojo = permanece en estado 14 (pendiente)
+        🟢 Verde = pasa a estado 7 u 11 &nbsp;|&nbsp;  Rojo = permanece en estado 14 (pendiente)
       </p>
     </div>
       <%-- Alerta cuando no hay combinación exacta --%>

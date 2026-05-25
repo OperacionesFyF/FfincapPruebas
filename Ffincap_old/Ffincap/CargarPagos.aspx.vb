@@ -915,85 +915,59 @@ Public Class CargarPagos
             valorPagado += LimpiarValorMonetarioDecimal(worksheet.Cell(fila, 8))
             Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 9))
             Dim fechaPago As String = fechaCobro
-            Dim observacionesc As String = ""
-            If observaciones = "ARL BOLIVAR" Then
-                observacionesc = "ARL"
-            ElseIf observaciones = "ARL COLMENA" Then
-                observacionesc = "ARL"
-            ElseIf observaciones = "ARL SURA" Then
-                observacionesc = "ARL"
-            ElseIf observaciones = "ARL POSITIVA" Then
-                observacionesc = "ARL"
-            ElseIf observaciones = "ARL AXA COLPATRIA" Then
-                observacionesc = "ARL"
-            ElseIf observaciones = "ALIANSALUD" Then
-                observacionesc = "ALIAN"
-            ElseIf observaciones = "COMPENSAR" Then
-                observacionesc = "COMP"
-            ElseIf observaciones = "SANITAS" Then
-                observacionesc = "SANIT"
-            ElseIf observaciones = "EPS SURA" Then
-                observacionesc = "SURA"
-            ElseIf observaciones = "SALUD TOTAL" Then
-                observacionesc = "SALUDT"
-            ElseIf observaciones = "FAMISANAR" Then
-                observacionesc = "FAMI"
-            ElseIf observaciones = "MUTUAL SER" Then
-                observacionesc = "MUTUALSER"
-            ElseIf observaciones = "CAJA COPI" Then
-                observacionesc = "CAJACOPI"
-            ElseIf observaciones = "COOSALUD" Then
-                observacionesc = "COOS"
-            ElseIf observaciones = "SOS" Then
-                observacionesc = "SOS"
-            ElseIf observaciones = "NUEVA EPS" Then
-                observacionesc = "NUEVA"
-            ElseIf observaciones = "FOSYGA" Then
-                observacionesc = "ADRES"
-            ElseIf observaciones = "ASMETSALUD" Then
-                observacionesc = "ASMET"
-            ElseIf observaciones = "CONFENALCO VALLE" Then
-                observacionesc = "COMFENAL"
-            ElseIf observaciones = "EMSANAR" Then
-                observacionesc = "EMSS"
-            ElseIf observaciones = "PIJAOS SALUD EPSI" Then
-                observacionesc = "PIJAOS"
-            ElseIf observaciones = "CAPITAL SALUD" Then
-                observacionesc = "CAPITAL"
-            ElseIf observaciones = "CAPRESOCA" Then
-                observacionesc = "CAPRESOCA"
-            ElseIf observaciones = "SAVIA SALUD" Then
-                observacionesc = "SAVI"
-            ElseIf observaciones = "ECOOPSOS" Then
-                observacionesc = "ECOOPSOS"
-            ElseIf observaciones = "SALUDMIA" Then
-                observacionesc = "SALUDMIA"
-            ElseIf observaciones = "MALLAMAS EPS" Then
-                observacionesc = "MALLAMAS"
-            ElseIf observaciones = "ANAS WAYUU" Then
-                observacionesc = "ANASW"
-            ElseIf observaciones = "COMFAORIENTE" Then
-                observacionesc = "COMFAORIENTE"
-            ElseIf observaciones = "EPS FAMILIAR DE COLOMBIA" Then
-                observacionesc = "EPSFAMILIAR"
-            ElseIf observaciones = "SALUD BOLIVAR" Then
-                observacionesc = "SALUDBOLIVAR"
-            ElseIf observaciones = "AIC ASOCIACIÓN INDÍGENA DEL CAUCA" Then
-                observacionesc = "ASOINDIGENA"
-            End If
+            Dim nombreRealEntidad As String = ""
+            Try
+                Using con As New SqlConnection(connectionString)
+                    con.Open()
+
+                    Dim cmdEps As New SqlCommand(
+                    "SELECT nombre_eps FROM epss WHERE CAST(seclot AS VARCHAR) = @seclot", con)
+                    cmdEps.Parameters.AddWithValue("@seclot", observaciones.Trim())
+                    Dim resultEps As Object = cmdEps.ExecuteScalar()
+                    If resultEps IsNot Nothing AndAlso resultEps IsNot DBNull.Value Then
+                        nombreRealEntidad = resultEps.ToString().Trim()
+                    Else
+                        Dim cmdArl As New SqlCommand(
+                        "SELECT nombre_arl FROM arls WHERE CAST(seclot AS VARCHAR) = @seclot", con)
+                        cmdArl.Parameters.AddWithValue("@seclot", observaciones.Trim())
+                        Dim resultArl As Object = cmdArl.ExecuteScalar()
+                        If resultArl IsNot Nothing AndAlso resultArl IsNot DBNull.Value Then
+                            nombreRealEntidad = resultArl.ToString().Trim()
+                        End If
+                    End If
+                End Using
+            Catch exDb As Exception
+                InsertarLog("WARNING", $"SIN DEFINIR fila {fila}: no se pudo resolver seclot '{observaciones}': {exDb.Message}",
+                        Session("usuario"), "ProcesarExcel")
+            End Try
+
             Dim noComprobantePago As String = ""
             If Not String.IsNullOrWhiteSpace(fechaPago) Then
                 Dim fechaPagoDate As DateTime
                 If DateTime.TryParse(fechaPago, fechaPagoDate) Then
                     Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
-                    Dim prefijoComprobante As String = If(Not String.IsNullOrWhiteSpace(observacionesc), observacionesc, observaciones)
+                    Dim prefijoComprobante As String = ""
+                    If Not String.IsNullOrWhiteSpace(nombreRealEntidad) Then
+                        prefijoComprobante = ObtenerInicialesEPS(nombreRealEntidad)
+                    Else
+                        prefijoComprobante = observaciones.Trim()
+                    End If
                     noComprobantePago = prefijoComprobante & fechaFormateada
                 End If
             End If
+
             If String.IsNullOrWhiteSpace(numId) OrElse String.IsNullOrWhiteSpace(nitFinal) Then
-                InsertarLog("WARNING", $"SIN DEFINIR fila {fila}: cédula='{numId}' nit='{nitFinal}' - fila omitida", Session("usuario"), "ProcesarExcel")
+                InsertarLog("WARNING", $"SIN DEFINIR fila {fila}: cédula='{numId}' nit='{nitFinal}' - fila omitida",
+                        Session("usuario"), "ProcesarExcel")
                 Return Nothing
             End If
+
+            If String.IsNullOrWhiteSpace(observaciones) Then
+                InsertarLog("WARNING", $"SIN DEFINIR fila {fila}: seclot vacío - fila omitida",
+                        Session("usuario"), "ProcesarExcel")
+                Return Nothing
+            End If
+
             Return New With {
             .NIT = nitFinal,
             .NumeroIdentificacion = numId,
@@ -1222,6 +1196,8 @@ Public Class CargarPagos
             Case "SURA ARL"
                 iniciales = "ARL"
             Case "POSITIVA"
+                iniciales = "ARL"
+            Case "ARL AXA"
                 iniciales = "ARL"
             Case "NUEVA EPS"
                 iniciales = "NUEVA"

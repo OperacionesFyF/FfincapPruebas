@@ -60,6 +60,41 @@
                     <asp:Label Id="errorArchFalta" runat="server" CssClass="mensajeError" ClientIDMode="Static" Text="El archivo excel es obligatorio" style="display: none;" />
                 </td>
             </tr>
+                 <tr>
+         <td class="primeraColumna">
+             <asp:Label ID="lblTotalLeidas" runat="server" Text="Total leidos:" CssClass="fijoLabel" Visible="false" />
+         </td>
+         <td>
+             <asp:TextBox ID="txtTotalLeidas" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
+         </td>
+     </tr>
+     <tr>
+         <td class="primeraColumna">
+             <asp:Label ID="lblNumCargaExitosa" runat="server" Text="Cargados exitosamente:" CssClass="fijoLabel" Visible="false" />
+         </td>
+         <td>
+             <asp:TextBox ID="txtNumCargaExitosa" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
+         </td>
+     </tr>
+     <tr>
+         <td class="primeraColumna">
+             <asp:Label ID="lblNumCargaError" runat="server" Text="No cargados:" CssClass="fijoLabel" Visible="false" />
+         </td>
+         <td>
+             <asp:TextBox ID="txtNumCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
+         </td>
+     </tr>
+     <tr>
+         <td class="primeraColumna">
+             <asp:Label ID="lblNumRadCargaError" runat="server" Text="Registros no cargados:" CssClass="fijoLabel" Visible="false" />
+         </td>
+         <td>
+            <asp:TextBox ID="txtNumRadCargaError" runat="server" 
+                CssClass="textBoxDatosIngreso" Width="98%" 
+                TextMode="MultiLine" Rows="4"
+                Enabled="false" Visible="false" />
+         </td>
+     </tr>
             <tr>
                 <td>&nbsp;</td>
             </tr>

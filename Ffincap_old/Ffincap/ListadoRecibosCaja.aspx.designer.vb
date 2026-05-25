@@ -50,6 +50,24 @@ Partial Public Class ListadoRecibosCaja
     Protected WithEvents ddlEMPRESA As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
+    '''Control lblEntidad.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblEntidad As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlEntidad.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEntidad As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control lblBusFecIni.
     '''</summary>
     '''<remarks>
@@ -66,6 +84,24 @@ Partial Public Class ListadoRecibosCaja
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents txtBusFecIni As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control lblEstado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblEstado As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlEstado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEstado As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
     '''Control btnBusqueda.
@@ -138,4 +174,22 @@ Partial Public Class ListadoRecibosCaja
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents lblExito As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control grdDetallePagos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents grdDetallePagos As Global.System.Web.UI.WebControls.GridView
+
+    '''<summary>
+    '''Control btnCerrarModal.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnCerrarModal As Global.System.Web.UI.WebControls.Button
 End Class

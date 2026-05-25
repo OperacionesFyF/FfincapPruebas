@@ -1,9 +1,7 @@
 ﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ListadoRecibosCaja.aspx.vb" Inherits="Ffincap.ListadoRecibosCaja" %>
-
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <style>
-        /* Estilos para el badge de estado dentro del grid */
         .badge-estado {
             display: inline-block;
             padding: 3px 10px;
@@ -14,7 +12,6 @@
         }
     </style>
 </asp:Content>
-
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <table class="datagridListado" width="100%">
         <tr>
@@ -24,16 +21,24 @@
             <td align="center">
                 <asp:Label ID="lblRecibo" runat="server" Text="Recibo Caja: " CssClass="SeguFijoLabel" />
                 <asp:TextBox ID="txtBusqueda" runat="server" CssClass="textBoxDatosIngreso" Width="10%" />
-
                 <asp:Label ID="lblEmpresa" runat="server" Text="Empresa: *" CssClass="SeguFijoLabel" />
-                <%-- DataTextField="EMPRESA" muestra nombre; DataValueField="NIT" permite buscar por NIT --%>
                 <asp:DropDownList ID="ddlEMPRESA" runat="server" CssClass="textBoxDatosIngreso"
                     Width="160px" AutoPostBack="True" />
-
+                    <asp:Label ID="lblEntidad" runat="server" Text="Entidad: *" CssClass="SeguFijoLabel" />
+                <asp:DropDownList ID="ddlEntidad" runat="server" CssClass="textBoxDatosIngreso"
+                    Width="160px" AutoPostBack="True" />
                 <asp:Label ID="lblBusFecIni" runat="server" Text="Fecha: " CssClass="SeguFijoLabel" />
                 <asp:TextBox ID="txtBusFecIni" runat="server" type="date" Format="yyyy-MM-dd"
                     CssClass="textBoxDatosIngreso" Width="10%" />
-
+  
+<asp:Label ID="lblEstado" runat="server" Text="Estado: " CssClass="SeguFijoLabel" />
+<asp:DropDownList ID="ddlEstado" runat="server" CssClass="textBoxDatosIngreso" Width="120px">
+    <asp:ListItem Text="-- Todos --" Value="" />
+    <asp:ListItem Text="Completo" Value="Completo" />
+    <asp:ListItem Text="Incompleto" Value="Incompleto" />
+    <asp:ListItem Text="Sin cargar" Value="Sin cargar" />
+    <asp:ListItem Text="Pendiente" Value="Pendiente" />
+</asp:DropDownList>
                 <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
             </td>
         </tr>
@@ -45,41 +50,32 @@
                     PageSize="15" Width="80%" AllowPaging="True"
                     OnPageIndexChanging="grdConfi_PageIndexChanging"
                     OnRowDataBound="grdConfi_RowDataBound">
-
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
-                        <%-- Clave oculta --%>
                         <asp:BoundField DataField="RECIBO_CAJA" HeaderText="RECIBO_CAJA"
                             SortExpression="RECIBO_CAJA" Visible="False" />
-
                         <asp:BoundField DataField="RECIBO_CAJA" HeaderText="Recibo Caja">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-
                         <asp:BoundField DataField="NIT" HeaderText="NIT">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-
                         <asp:BoundField DataField="FECHA_PAGO" HeaderText="Fecha Pago"
                             DataFormatString="{0:dd/MM/yyyy}">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-
                         <asp:BoundField DataField="NOMBRE_ENTIDAD" HeaderText="Entidad">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-
                         <asp:BoundField DataField="VALOR_PAGADO" HeaderText="Valor Pagado"
                             DataFormatString="{0:N0}">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Right" />
-                        </asp:BoundField>
-
-       
+                        </asp:BoundField>       
                         <asp:TemplateField HeaderText="Estado Pago">
                             <ItemTemplate>
                                 <asp:Label ID="lblEstadoPago" runat="server"
@@ -88,7 +84,6 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField>
-
                         <asp:TemplateField HeaderText="Seleccionar">
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttDetalleSeleccion" runat="server"
@@ -101,8 +96,7 @@
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField>
                     </Columns>
-
-                    <FooterStyle CssClass="footer" />
+                   <FooterStyle CssClass="footer" />
                     <HeaderStyle HorizontalAlign="Center" />
                     <PagerStyle CssClass="pgr" />
                     <RowStyle HorizontalAlign="Left" />
@@ -136,4 +130,74 @@
         </tr>
         <tr><td>&nbsp;</td></tr>
     </table>
+    <!-- Modal para mostrar detalle de pagos -->
+<div id="modalDetallePagos" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background-color:rgba(0,0,0,0.5); z-index:1000;">
+    <div style="background-color:#fff; margin:5% auto; padding:20px; width:80%; border-radius:8px; box-shadow:0 4px 8px rgba(0,0,0,0.2);">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #ccc; padding-bottom:10px; margin-bottom:15px;">
+            <h3>Detalle de Pagos Asociados</h3>
+            <span onclick="cerrarModal()" style="cursor:pointer; font-size:24px; font-weight:bold;">&times;</span>
+        </div>
+       <asp:GridView ID="grdDetallePagos" runat="server" AutoGenerateColumns="False"
+    CssClass="Grilla" ForeColor="#333333" GridLines="None" Width="100%"
+    AllowPaging="True" PageSize="15"
+    OnPageIndexChanging="grdDetallePagos_PageIndexChanging">
+    <AlternatingRowStyle CssClass="alt" />
+    <HeaderStyle HorizontalAlign="Center" />
+    <RowStyle HorizontalAlign="Left" />
+    <PagerStyle CssClass="pgr" />
+    <Columns>
+        <asp:BoundField DataField="NUMCOMPAG" HeaderText="Recibo Caja">
+            <HeaderStyle HorizontalAlign="Center" />
+            <ItemStyle HorizontalAlign="Center" />
+        </asp:BoundField>
+        <asp:BoundField DataField="NO_RADICACION" HeaderText="No. Radicación">
+            <HeaderStyle HorizontalAlign="Center" />
+            <ItemStyle HorizontalAlign="Center" />
+        </asp:BoundField>
+        <asp:BoundField DataField="ESTADO_INCAPACIDAD" HeaderText="Estado">
+            <HeaderStyle HorizontalAlign="Center" />
+            <ItemStyle HorizontalAlign="Center" />
+        </asp:BoundField>
+        <asp:BoundField DataField="NUMRAD" HeaderText="No. Rad">
+            <HeaderStyle HorizontalAlign="Center" />
+            <ItemStyle HorizontalAlign="Center" />
+        </asp:BoundField>
+        <asp:BoundField DataField="FECPAG" HeaderText="Fecha Pago"
+            DataFormatString="{0:dd/MM/yyyy}">
+            <HeaderStyle HorizontalAlign="Center" />
+            <ItemStyle HorizontalAlign="Center" />
+        </asp:BoundField>
+        <asp:BoundField DataField="VALAPR" HeaderText="Valor Aprobado"
+            DataFormatString="{0:N0}">
+            <HeaderStyle HorizontalAlign="Center" />
+            <ItemStyle HorizontalAlign="Right" />
+        </asp:BoundField>
+        <asp:BoundField DataField="OBSERV" HeaderText="Observación">
+            <HeaderStyle HorizontalAlign="Center" />
+            <ItemStyle HorizontalAlign="Left" />
+        </asp:BoundField>
+    </Columns>
+</asp:GridView>
+        <div style="text-align:right; margin-top:15px;">
+            <asp:Button ID="btnCerrarModal" runat="server" Text="Cerrar" CssClass="myButton" OnClientClick="cerrarModal(); return false;" />
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    function abrirModal() {
+        document.getElementById('modalDetallePagos').style.display = 'block';
+    }
+    function cerrarModal() {
+        document.getElementById('modalDetallePagos').style.display = 'none';
+    }
+
+    // Reabrir modal si hay sesión activa (paginación)
+    window.onload = function () {
+        var mantener = '<%= If(Session("modalAbierto") IsNot Nothing AndAlso Session("modalAbierto").ToString() = "1", "1", "0") %>';
+        if (mantener === '1') {
+            abrirModal();
+        }
+    };
+</script>
 </asp:Content>

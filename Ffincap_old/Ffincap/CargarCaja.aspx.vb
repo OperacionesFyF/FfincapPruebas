@@ -1,4 +1,5 @@
-﻿Imports System.IO
+﻿Imports System.Data.SqlClient
+Imports System.IO
 Public Class CargarCaja
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -7,6 +8,8 @@ Public Class CargarCaja
     Dim sqlLog As String
     Dim ds As DataSet
     Dim mdIncap As New ModelIncapacidad
+    Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -31,51 +34,166 @@ Public Class CargarCaja
 #Region "Funciones usuario"
     Private Sub cargarArchivo()
         Try
-
-            Dim nombre As String = Session("nombre")
             If Not Me.FileUploader.HasFile Then
                 reportarError("El archivo especificado no existe. Favor validar.")
                 Return
             End If
+
             Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then
                 Directory.CreateDirectory(uploadFolderPath)
             End If
+
             Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             FileUploader.SaveAs(csvFilePath)
-            Dim existioDato As Boolean = False
+
+            Dim totalLeidas As Integer = 0
+            Dim exitosos As Integer = 0
+            Dim omitidos As Integer = 0
+            Dim registrosOmitidos As New List(Of String)
+
             Using reader As New StreamReader(csvFilePath)
                 Dim leeCsvEncabezado As Boolean = False
+
                 Do While Not reader.EndOfStream
                     Dim line As String = reader.ReadLine().Trim()
-                    If String.IsNullOrEmpty(line) Then
-                        Continue Do
-                    End If
+                    If String.IsNullOrEmpty(line) Then Continue Do
                     If Not leeCsvEncabezado Then
                         leeCsvEncabezado = True
                         Continue Do
                     End If
+
                     Dim dataParts As String() = line.Split(";"c)
-                    If dataParts.Length < 5 Then
+                    If dataParts.Length < 5 Then Continue Do
+
+                    ' ── Validar que los campos clave no estén vacíos ──────
+                    Dim reciboCaja As String = dataParts(0).Trim()
+                    Dim nit As String = dataParts(1).Trim()
+                    Dim fechaStr As String = dataParts(2).Trim()
+                    Dim nombreEntidad As String = dataParts(3).Trim()
+                    Dim valorStr As String = dataParts(4).Trim()
+
+                    If String.IsNullOrEmpty(reciboCaja) OrElse
+                   String.IsNullOrEmpty(nit) OrElse
+                   String.IsNullOrEmpty(fechaStr) OrElse
+                   String.IsNullOrEmpty(nombreEntidad) Then
+                        omitidos += 1
+                        registrosOmitidos.Add(
+                        $"Línea con campos vacíos omitida: [{line}]|")
                         Continue Do
                     End If
-                    Dim fechaPago As Date = CDate(dataParts(2).Trim())
-                    Dim sql As String = $"INSERT INTO  CAJA  (RECIBO_CAJA,NIT,FECHA_PAGO,NOMBRE_ENTIDAD,VALOR_PAGADO) " &
-                                    $"VALUES ('{dataParts(0).Trim()}','{dataParts(1).Trim()}','{fechaPago:yyyy-MM-dd}','{dataParts(3).Trim()}','{dataParts(4).Trim()}')"
-                    cls.Ejecutar(sql)
-                    existioDato = True
+
+                    ' ── Validar fecha ─────────────────────────────────────
+                    Dim fechaPago As Date
+                    If Not Date.TryParse(fechaStr, fechaPago) Then
+                        omitidos += 1
+                        registrosOmitidos.Add(
+                        $"Recibo: {reciboCaja}  NIT: {nit} - Fecha inválida: [{fechaStr}]|")
+                        Continue Do
+                    End If
+
+                    ' ── Validar NIT numérico ──────────────────────────────
+                    Dim nitLong As Long
+                    If Not Long.TryParse(nit, nitLong) Then
+                        omitidos += 1
+                        registrosOmitidos.Add(
+                        $"Recibo: {reciboCaja} - NIT no numérico: [{nit}]|")
+                        Continue Do
+                    End If
+
+                    ' ── Validar valor pagado ──────────────────────────────
+                    Dim valorPagado As Integer
+                    If Not Integer.TryParse(valorStr, valorPagado) Then
+                        omitidos += 1
+                        registrosOmitidos.Add(
+                        $"Recibo: {reciboCaja}  NIT: {nit} - Valor inválido: [{valorStr}]|")
+                        Continue Do
+                    End If
+
+                    totalLeidas += 1
+
+                    Using con As New SqlConnection(connectionString)
+                        con.Open()
+                        Using cmd As New SqlCommand("sp_ProcesarCargaCaja", con)
+                            cmd.CommandType = CommandType.StoredProcedure
+
+                            cmd.Parameters.AddWithValue("@RECIBO_CAJA", reciboCaja)
+                            cmd.Parameters.AddWithValue("@NIT", nitLong)
+                            cmd.Parameters.AddWithValue("@FECHA_PAGO", fechaPago.ToString("yyyy-MM-dd"))
+                            cmd.Parameters.AddWithValue("@NOMBRE_ENTIDAD", nombreEntidad)
+                            cmd.Parameters.AddWithValue("@VALOR_PAGADO", valorPagado)
+
+                            Dim retParam As New SqlParameter("@ReturnValue", SqlDbType.Int)
+                            retParam.Direction = ParameterDirection.ReturnValue
+                            cmd.Parameters.Add(retParam)
+
+                            cmd.ExecuteNonQuery()
+
+                            Dim resultado As Integer = CInt(retParam.Value)
+                            Select Case resultado
+                                Case 1
+                                    exitosos += 1
+                                Case 0
+                                    exitosos += 1  ' En CAJA pero sin estado 14 en HISPAGOS
+                                Case -1
+                                    omitidos += 1
+                                    registrosOmitidos.Add(
+            $"Recibo: {reciboCaja}  NIT: {nit}  Entidad: {nombreEntidad} - Duplicado en CAJA|")
+                                Case -2
+                                    omitidos += 1
+                                    registrosOmitidos.Add(
+            $"Recibo: {reciboCaja}  NIT: {nit}  Entidad: {nombreEntidad} - No existe en CAJA|")
+                                Case -3
+                                    omitidos += 1
+                                    registrosOmitidos.Add(
+            $"Recibo: {reciboCaja}  NIT: {nit}  Valor: {valorPagado} - No existe combinación exacta en HISPAGOS|")
+                            End Select
+                        End Using
+                    End Using
                 Loop
             End Using
-            If Not existioDato Then
+
+            ActualizarInterfaz(totalLeidas, exitosos, omitidos, registrosOmitidos)
+
+            If totalLeidas = 0 Then
                 reportarAdvertencia("Deben existir datos en el archivo a cargar.")
+            ElseIf exitosos = 0 Then
+                reportarAdvertencia("Todos los registros ya existen, ninguno fue insertado.")
             Else
-                ocultarProcesamientoOk()
-                reportarExito("Archivo: " & FileUploader.FileName & " fue cargado exitosamente.")
+                reportarExito($"Archivo cargado. {exitosos} registro(s) insertado(s)." &
+                          If(omitidos > 0, $" {omitidos} omitido(s) por duplicado.", ""))
             End If
+
             File.Delete(csvFilePath)
+
         Catch ex As Exception
             reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub ActualizarInterfaz(totalLeidas As Integer, exitosas As Integer, errores As Integer, registrosOmitidos As List(Of String))
+        Try
+            txtTotalLeidas.Text = totalLeidas.ToString()
+            txtNumCargaExitosa.Text = exitosas.ToString()
+            txtNumCargaError.Text = errores.ToString()
+
+            If registrosOmitidos.Count > 0 Then
+                txtNumRadCargaError.Text = String.Join(Environment.NewLine, registrosOmitidos)
+            Else
+                txtNumRadCargaError.Text = "Ninguno"
+            End If
+
+            lblTotalLeidas.Visible = True
+            lblNumCargaExitosa.Visible = True
+            lblNumCargaError.Visible = True
+            lblNumRadCargaError.Visible = True
+            txtTotalLeidas.Visible = True
+            txtNumCargaExitosa.Visible = True
+            txtNumCargaError.Visible = True
+            txtNumRadCargaError.Visible = True
+        Catch ex As Exception
+            reportarError($"Error actualizando interfaz: {ex.Message}")
         End Try
     End Sub
 #End Region

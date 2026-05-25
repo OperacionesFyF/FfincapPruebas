@@ -1819,6 +1819,78 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.CargarCaja._lblTotalLeidas">
+<summary>
+Control lblTotalLeidas.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarCaja._txtTotalLeidas">
+<summary>
+Control txtTotalLeidas.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarCaja._lblNumCargaExitosa">
+<summary>
+Control lblNumCargaExitosa.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarCaja._txtNumCargaExitosa">
+<summary>
+Control txtNumCargaExitosa.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarCaja._lblNumCargaError">
+<summary>
+Control lblNumCargaError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarCaja._txtNumCargaError">
+<summary>
+Control txtNumCargaError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarCaja._lblNumRadCargaError">
+<summary>
+Control lblNumRadCargaError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarCaja._txtNumRadCargaError">
+<summary>
+Control txtNumRadCargaError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.CargarCaja._btnCargar">
 <summary>
 Control btnCargar.
@@ -15174,6 +15246,24 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ListadoRecibosCaja._lblEntidad">
+<summary>
+Control lblEntidad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoRecibosCaja._ddlEntidad">
+<summary>
+Control ddlEntidad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ListadoRecibosCaja._lblBusFecIni">
 <summary>
 Control lblBusFecIni.
@@ -15186,6 +15276,24 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.ListadoRecibosCaja._txtBusFecIni">
 <summary>
 Control txtBusFecIni.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoRecibosCaja._lblEstado">
+<summary>
+Control lblEstado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoRecibosCaja._ddlEstado">
+<summary>
+Control ddlEstado.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -15264,26 +15372,23 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="M:Ffincap.ListadoRecibosCaja.ObtenerEstadoHisPagos(System.String,System.String,System.Decimal)">
- <summary>
- Consulta HISPAGOS para determinar el estado de pago de un recibo.
- Reglas:
-   - Sin resultados                          → "Pendiente"
-   - Todos los registros con estado_inc = 14 → "Sin cargar"
-   - SUM(VALAPR) = VALOR_PAGADO y algún estado ≠ 14 → "Completo"
-   - SUM(VALAPR) = VALOR_PAGADO pero hay estado = 14 → "Incompleto"
-   - SUM(VALAPR) ≠ VALOR_PAGADO              → "Pendiente"
- </summary>
+<member name="F:Ffincap.ListadoRecibosCaja._grdDetallePagos">
+<summary>
+Control grdDetallePagos.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
 </member>
-<member name="M:Ffincap.ListadoRecibosCaja.ColorEstado(System.String)">
- <summary>
- Devuelve el color CSS asociado al estado para resaltar la celda.
- </summary>
-</member>
-<member name="M:Ffincap.ListadoRecibosCaja.grdConfi_RowDataBound(System.Object,System.Web.UI.WebControls.GridViewRowEventArgs)">
- <summary>
- Evento RowDataBound: evalúa estado de cada fila y colorea la celda de estado.
- </summary>
+<member name="F:Ffincap.ListadoRecibosCaja._btnCerrarModal">
+<summary>
+Control btnCerrarModal.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
 </member>
 <member name="F:Ffincap.ListadoRecursosHumanos._pnlContenido">
 <summary>
@@ -16548,6 +16653,87 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.ListadoTesoria._lblExito">
 <summary>
 Control lblExito.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoTesoria._rptPendientes">
+<summary>
+Control rptPendientes.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoTesoria._ddlFiltroNit">
+<summary>
+Control ddlFiltroNit.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoTesoria._btnFiltrarNit">
+<summary>
+Control btnFiltrarNit.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoTesoria._btnLimpiarFiltro">
+<summary>
+Control btnLimpiarFiltro.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoTesoria._lblInfoPagina">
+<summary>
+Control lblInfoPagina.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoTesoria._btnPrimera">
+<summary>
+Control btnPrimera.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoTesoria._btnAnterior">
+<summary>
+Control btnAnterior.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoTesoria._btnSiguiente">
+<summary>
+Control btnSiguiente.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoTesoria._btnUltima">
+<summary>
+Control btnUltima.
 </summary>
 <remarks>
 Campo generado automáticamente.

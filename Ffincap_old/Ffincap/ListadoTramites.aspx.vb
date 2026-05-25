@@ -60,7 +60,7 @@ Public Class ListadoTramites
         Try
             Dim fila As GridViewRow
             Dim estado As String
-            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12") Then
+            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12" Or estado = "7") Then
                 Session("numRadicado") = fila.Cells(1).Text
                 Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=devuelta", False)
             End If
@@ -73,7 +73,7 @@ Public Class ListadoTramites
             If Convert.ToInt32(Session("perfilUsuario")) = 4 Then Return
             Dim fila As GridViewRow
             Dim estado As String
-            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12") Then
+            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12" Or estado = "7") Then
                 Session("numRadicado") = fila.Cells(1).Text
                 Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=rechazada", False)
             End If
@@ -129,12 +129,16 @@ Public Class ListadoTramites
             Dim estado As String
             If obtenerFilaEstado(sender, fila, estado) Then
                 Dim diasIncap As Integer = Integer.Parse(fila.Cells(8).Text)
-                If (estado = "2" Or estado = "12") And diasIncap <= 2 Then
-                    Session("numRadicado") = fila.Cells(1).Text
-                    Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=autorizaSinPago", False)
-                Else
-                    mostrarModal("Acción no permitida", "La incapacidad supera los 2 días.")
+
+                If (estado = "2" Or estado = "12" Or estado = "7") Then
+                    If estado = "7" OrElse diasIncap <= 2 Then
+                        Session("numRadicado") = fila.Cells(1).Text
+                        Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=autorizaSinPago", False)
+                    Else
+                        mostrarModal("Acción no permitida", "La incapacidad supera los 2 días.")
+                    End If
                 End If
+
             End If
         Catch ex As Exception
             reportarError(ex.Message)
@@ -170,14 +174,24 @@ Public Class ListadoTramites
     Private Sub cargarListado()
         Try
             sql = "SELECT NIT " &
-            " FROM " & database & "..EMPRESAS " &
-            " WHERE CODEMP = '" & Session("empresa") & "'"
+        " FROM " & database & "..EMPRESAS " &
+        " WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
-            sql = "SELECT TOP 100 *" &
-            " FROM " & database & "..RADICACIONES " &
-            " WHERE NIT = '" & nit & "' AND " &
-            " ESTADO_INCAPACIDAD IN ('2','12') ORDER BY FECHA_RECEPCION DESC "
+
+            sql = "SELECT TOP 100 * " &
+              " FROM " & database & "..RADICACIONES r " &
+              " LEFT JOIN " & database & "..rtaeps h ON r.numrad = h.numrad " &
+              " WHERE r.NIT = '" & nit & "' " &
+              " AND ( " &
+              "     r.ESTADO_INCAPACIDAD IN ('2', '12') " &
+              "     OR ( " &
+              "         r.ESTADO_INCAPACIDAD = '7' " &
+              "         AND ISNULL(h.VALAPR, 0) = 0 " &
+              "     ) " &
+              " ) " &
+              " ORDER BY r.FECHA_RECEPCION DESC"
+
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen incapacidades en estado 2.")
@@ -188,46 +202,52 @@ Public Class ListadoTramites
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub cargarBusqueda()
         Try
-            Dim nit As String
-            Dim palabraAnd As String = " AND "
-            Dim queryInicio As String
-            Dim queryInicioBase As String
             sql = "SELECT NIT " &
-            " FROM " & database & "..EMPRESAS " &
-                " WHERE CODEMP = '" & Session("empresa") & "'"
+        " FROM " & database & "..EMPRESAS " &
+        " WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
-            nit = ds.Tables(0).Rows(0)("NIT").ToString()
-            queryInicio = "SELECT TOP 100 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD IN ('2','12') "
-            queryInicioBase = "SELECT TOP 100 * FROM " & database & "..RADICACIONES WHERE NIT = '" & nit & "' AND ESTADO_INCAPACIDAD IN ('2','12') "
+            Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
+
+            ' Base del query con LEFT JOIN para incluir estado 7
+            Dim queryBase As String =
+              " FROM " & database & "..RADICACIONES r " &
+              " LEFT JOIN " & database & "..rtaeps h ON r.numrad = h.numrad " &
+              " WHERE r.NIT = '" & nit & "' " &
+              " AND ( " &
+              "     r.ESTADO_INCAPACIDAD IN ('2', '12') " &
+              "     OR ( " &
+              "         r.ESTADO_INCAPACIDAD = '7' " &
+              "         AND ISNULL(h.VALAPR, 0) = 0 " &
+              "     ) " &
+              " ) "
+
+            Dim filtros As String = ""
+
             If Me.txtBusNumRad.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "
+                filtros &= " AND r.NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "
             End If
             If Me.txtBusNumIdent.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
+                filtros &= " AND r.NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
             End If
             If Me.txtBusFecIni.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " FECHA_INICIO_INCAPACIDAD = '" & Me.txtBusFecIni.Text.Trim() & "' "
+                filtros &= " AND r.FECHA_INICIO_INCAPACIDAD = '" & Me.txtBusFecIni.Text.Trim() & "' "
             End If
             If Me.txtBusFecFF.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " FECHA_RECEPCION = '" & Me.txtBusFecFF.Text.Trim() & "' "
+                filtros &= " AND r.FECHA_RECEPCION = '" & Me.txtBusFecFF.Text.Trim() & "' "
             End If
-            If queryInicio <> queryInicioBase Then
-                ds = cls.CrearDS(queryInicio)
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de busqueda.")
-                End If
-                Me.grdConfi.DataSource = ds
-                Me.grdConfi.DataBind()
-            Else
-                ds = cls.CrearDS(queryInicioBase)
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de busqueda.")
-                End If
-                Me.grdConfi.DataSource = ds
-                Me.grdConfi.DataBind()
+
+            sql = "SELECT TOP 100 * " & queryBase & filtros & " ORDER BY r.FECHA_RECEPCION DESC"
+
+            ds = cls.CrearDS(sql)
+            If ds.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
             End If
+            Me.grdConfi.DataSource = ds
+            Me.grdConfi.DataBind()
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

@@ -1,4 +1,4 @@
-﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ProcesoDriveSai.aspx.vb" Inherits="Ffincap.ProcesoDriveSai" %>
+﻿<%@ Page Language="vb" Async="true" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ProcesoDriveSai.aspx.vb" Inherits="Ffincap.ProcesoDriveSai" %>
 
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">

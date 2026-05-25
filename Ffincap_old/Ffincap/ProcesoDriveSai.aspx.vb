@@ -3,10 +3,13 @@ Imports System.IO
 Imports System.IO.Compression
 Imports System.Threading.Tasks
 Imports Azure
+Imports Azure.Identity
 Imports Azure.Storage.Blobs
 Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
 Imports iText.Kernel.Pdf
+Imports Microsoft.Graph
+Imports Microsoft.Graph.Models
 Imports MimeKit
 Imports OfficeOpenXml.FormulaParsing.Excel.Functions
 
@@ -67,8 +70,10 @@ Public Class ProcesoDriveSai
             MostrarAdvertencia("Error al consultar: " & ex.Message)
         End Try
     End Sub
-    Protected Sub procesoSai()
+    Protected Async Sub procesoSai()
+
         OcultarMensajes()
+
         OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("Ffincap")
 
         If String.IsNullOrEmpty(txtFecDesde.Text) Then
@@ -77,100 +82,291 @@ Public Class ProcesoDriveSai
         End If
 
         Dim fechaSeleccionada As Date
+
         If Not Date.TryParse(txtFecDesde.Text, fechaSeleccionada) Then
             MostrarError("La fecha ingresada no tiene un formato válido.")
             Return
         End If
 
         Try
-            Dim host As String = "imap.gmail.com"
-            Dim usuario As String = "operaciones.incap@gmail.com"
-            Dim contrasena As String = "mbfz olbs zonw gdgx"
 
-            Using client As New MailKit.Net.Imap.ImapClient()
-                client.Connect(host, 993, True)
-                client.Authenticate(usuario, contrasena)
+            ' Obtener configuración SAI y GraphClient
+            Dim cfg = Await ObtenerConfiguracionSAI()
 
-                Dim fechaFormateada As String = fechaSeleccionada.ToString("dd-MM-yyyy")
-                Dim folder = client.GetFolder("INBOX/SAI/1_Recepcion incapacidades")
-                folder.Open(MailKit.FolderAccess.ReadOnly)
+            Dim graphClient As GraphServiceClient = cfg.GraphClient
+            Dim correoSai As String = cfg.Correo
 
-                Dim query = MailKit.Search.SearchQuery.SubjectContains(
-                $"Ausentismo SAI ""{fechaFormateada}""")
-                Dim mensajes = folder.Search(query)
+            Dim fechaFormateada As String =
+            fechaSeleccionada.ToString("dd-MM-yyyy")
 
-                If mensajes.Count = 0 Then
-                    MostrarAdvertencia("No se encontraron correos para la fecha: " & fechaFormateada)
-                    Return
+            Dim asuntoBuscar As String = $"Ausentismo SAI {fechaFormateada}"
+
+            ' Obtener carpetas
+            ' Buscar carpeta SAI
+            Dim carpetas = Await graphClient.Users(correoSai) _
+    .MailFolders _
+    .GetAsync(
+        Sub(req)
+
+            req.QueryParameters.Filter =
+                "displayName eq 'SAI'"
+
+        End Sub)
+
+            Dim folderId As String = ""
+
+            If carpetas IsNot Nothing AndAlso
+   carpetas.Value IsNot Nothing AndAlso
+   carpetas.Value.Count > 0 Then
+
+                folderId = carpetas.Value(0).Id
+
+            End If
+
+            If String.IsNullOrEmpty(folderId) Then
+
+                Dim todas = Await graphClient.Users(correoSai) _
+        .MailFolders _
+        .GetAsync()
+
+                Dim nombres As String = ""
+
+                For Each f In todas.Value
+                    nombres &= f.DisplayName & " | "
+                Next
+
+                MostrarError("No se encontró SAI. Carpetas detectadas: " & nombres)
+
+                Return
+            End If
+            ' Buscar mensajes
+            Dim mensajes = Await graphClient.Users(correoSai) _
+            .MailFolders(folderId) _
+            .Messages _
+            .GetAsync(
+                Sub(req)
+
+                    req.QueryParameters.Filter =
+                        $"contains(subject,'{asuntoBuscar}')"
+
+                    req.QueryParameters.Select =
+                        New String() {
+                            "id",
+                            "subject",
+                            "hasAttachments"
+                        }
+
+                End Sub)
+
+            If mensajes Is Nothing OrElse
+           mensajes.Value Is Nothing OrElse
+           mensajes.Value.Count = 0 Then
+
+                MostrarAdvertencia(
+                "No se encontraron correos para la fecha: " &
+                fechaFormateada)
+
+                Return
+
+            End If
+
+            Dim archivosZip As New List(Of MemoryStream)()
+            Dim archivosExcel As New List(Of MemoryStream)()
+
+            ' Recorrer mensajes
+            For Each mensaje In mensajes.Value
+
+                ' Obtener adjuntos
+                Dim adjuntos = Await graphClient.Users(correoSai) _
+                .Messages(mensaje.Id) _
+                .Attachments _
+                .GetAsync()
+
+                If adjuntos Is Nothing OrElse adjuntos.Value Is Nothing Then
+                    Continue For
                 End If
 
-                Dim archivosZip As New List(Of MemoryStream)()
-                Dim archivosExcel As New List(Of MemoryStream)()
+                For Each adjunto In adjuntos.Value
 
-                For Each uid In mensajes
-                    Dim mimeMessage = folder.GetMessage(uid)
-                    For Each adjunto In mimeMessage.Attachments
-                        Dim mimePart = TryCast(adjunto, MimeKit.MimePart)
-                        If mimePart Is Nothing Then Continue For
-                        Dim nombreArchivo As String = mimePart.FileName
-                        Dim ms As New MemoryStream()
-                        mimePart.Content.DecodeTo(ms)
+                    If TypeOf adjunto Is FileAttachment Then
+
+                        Dim fileAtt As FileAttachment =
+                        CType(adjunto, FileAttachment)
+
+                        Dim nombreArchivo As String = fileAtt.Name
+
+                        Dim ms As New MemoryStream(fileAtt.ContentBytes)
+
                         ms.Position = 0
-                        If nombreArchivo.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) Then
+
+                        If nombreArchivo.EndsWith(
+                        ".zip",
+                        StringComparison.OrdinalIgnoreCase) Then
+
                             archivosZip.Add(ms)
-                        ElseIf nombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) OrElse
-                           nombreArchivo.EndsWith(".xlsm", StringComparison.OrdinalIgnoreCase) Then
+
+                        ElseIf nombreArchivo.EndsWith(
+                        ".xlsx",
+                        StringComparison.OrdinalIgnoreCase) OrElse
+                           nombreArchivo.EndsWith(
+                        ".xlsm",
+                        StringComparison.OrdinalIgnoreCase) Then
+
                             archivosExcel.Add(ms)
+
                         End If
+
+                    End If
+
+                Next
+
+            Next
+
+            If archivosExcel.Count = 0 Then
+
+                MostrarAdvertencia(
+                "No se encontró archivo Excel en los adjuntos del correo.")
+
+                Return
+
+            End If
+
+            If archivosZip.Count = 0 Then
+
+                MostrarAdvertencia(
+                "No se encontró archivo ZIP en los adjuntos del correo.")
+
+                Return
+
+            End If
+
+            Dim excelStream As MemoryStream = archivosExcel(0)
+
+            ' Procesar ZIPs
+            For Each zipStream In archivosZip
+
+                Dim archivosEnMemoria As New Dictionary(Of String, MemoryStream)()
+
+                Using zip As New System.IO.Compression.ZipArchive(
+                zipStream,
+                System.IO.Compression.ZipArchiveMode.Read)
+
+                    For Each entry In zip.Entries
+
+                        If String.IsNullOrEmpty(entry.Name) Then
+                            Continue For
+                        End If
+
+                        Dim msEntry As New MemoryStream()
+
+                        Using entryStream = entry.Open()
+
+                            entryStream.CopyTo(msEntry)
+
+                        End Using
+
+                        msEntry.Position = 0
+
+                        archivosEnMemoria(entry.FullName) = msEntry
+
                     Next
-                Next
 
-                client.Disconnect(True)
+                End Using
 
-                If archivosExcel.Count = 0 Then
-                    MostrarAdvertencia("No se encontró archivo Excel en los adjuntos del correo.")
-                    Return
-                End If
-                If archivosZip.Count = 0 Then
-                    MostrarAdvertencia("No se encontró archivo ZIP en los adjuntos del correo.")
-                    Return
-                End If
+                excelStream.Position = 0
 
-                Dim excelStream As MemoryStream = archivosExcel(0)
+                MoverArchivosPdfSaiAzure(
+                archivosEnMemoria,
+                excelStream,
+                fechaSeleccionada)
 
-                For Each zipStream In archivosZip
-                    Dim archivosEnMemoria As New Dictionary(Of String, MemoryStream)()
-                    Using zip As New System.IO.Compression.ZipArchive(zipStream, System.IO.Compression.ZipArchiveMode.Read)
-                        For Each entry In zip.Entries
-                            If String.IsNullOrEmpty(entry.Name) Then Continue For
-                            Dim msEntry As New MemoryStream()
-                            Using entryStream = entry.Open()
-                                entryStream.CopyTo(msEntry)
-                            End Using
-                            msEntry.Position = 0
-                            archivosEnMemoria(entry.FullName) = msEntry
-                        Next
-                    End Using
-                    excelStream.Position = 0
-                    MoverArchivosPdfSaiAzure(archivosEnMemoria, excelStream, fechaSeleccionada)
-                Next
-            End Using
+            Next
 
-            MostrarExito(" Proceso SAI completado para la fecha: " & fechaSeleccionada.ToString("dd/MM/yyyy"))
+            MostrarExito(
+            "Proceso SAI completado para la fecha: " &
+            fechaSeleccionada.ToString("dd/MM/yyyy"))
 
         Catch ex As Exception
+
             MostrarError("Error en el proceso SAI: " & ex.Message)
+
+            RegistrarLog(
+            $"Error procesoSai: {ex.Message}",
+            "ERROR",
+            Session("usuario"),
+            "procesoSai",
+            "")
+
         End Try
+
     End Sub
+    Private Async Function ObtenerConfiguracionSAI() As Task(Of (GraphClient As GraphServiceClient, Correo As String))
+        Try
+            Dim sql As String = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo WHERE METODO=@metodo"
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@metodo", "OPERACIONES"))
+            Dim ds As DataSet = cls.CrearDSParametros(sql, parametros)
 
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                Throw New Exception("No se encontró configuración para SAI")
+            End If
 
+            Dim row As DataRow = ds.Tables(0).Rows(0)
+            Dim tenantId As String = row("tenantId").ToString()
+            Dim clientId As String = row("clientId").ToString()
+            Dim clientSecret As String = row("clientSecret").ToString()
+            Dim correoSai As String = row("correo").ToString().Trim()
+
+            If String.IsNullOrEmpty(tenantId) OrElse String.IsNullOrEmpty(clientId) OrElse String.IsNullOrEmpty(clientSecret) Then
+                Throw New Exception("Credenciales de Graph API incompletas para SAI")
+            End If
+
+            Dim clientSecretCredential As New ClientSecretCredential(tenantId, clientId, clientSecret)
+            Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
+
+            Return (graphClient, correoSai)
+        Catch ex As Exception
+            RegistrarLog($"Error obteniendo configuración SAI: {ex.Message}", "ERROR", "SISTEMA", "ObtenerConfiguracionSAI", "")
+            Throw
+        End Try
+    End Function
+
+    Private Async Function ObtenerIdCarpetaPorRuta(graphClient As GraphServiceClient, correoUsuario As String, rutaCarpeta As String) As Task(Of String)
+        Try
+            Dim partes As String() = rutaCarpeta.Split("/"c)
+            Dim currentFolderId As String = Nothing
+            For i As Integer = 0 To partes.Length - 1
+                Dim nombreBuscado As String = partes(i)
+                Dim encontrada As Boolean = False
+                Dim carpetasResponse As Microsoft.Graph.Models.MailFolderCollectionResponse
+                If String.IsNullOrEmpty(currentFolderId) Then
+                    carpetasResponse = Await graphClient.Users(correoUsuario).MailFolders.GetAsync()
+                Else
+                    carpetasResponse = Await graphClient.Users(correoUsuario).MailFolders(currentFolderId).ChildFolders.GetAsync()
+                End If
+                For Each folder In carpetasResponse.Value
+                    If folder.DisplayName.Equals(nombreBuscado, StringComparison.OrdinalIgnoreCase) Then
+                        currentFolderId = folder.Id
+                        encontrada = True
+                        Exit For
+                    End If
+                Next
+                If Not encontrada Then
+                    Return String.Empty
+                End If
+            Next
+            Return currentFolderId
+        Catch ex As Exception
+            RegistrarLog($"Error obteniendo ID de carpeta: {ex.Message}", "ERROR", "SISTEMA", "ObtenerIdCarpetaPorRuta", rutaCarpeta)
+            Return String.Empty
+        End Try
+    End Function
     Private Sub SubirArchivoAzureFast(shareClient As ShareClient,
                                    contenido As Byte(),
                                    rutaBlob As String)
         Try
             Dim partes = rutaBlob.Split("/"c)
             Dim dirActual = shareClient.GetRootDirectoryClient()
-
             For i = 0 To partes.Length - 2
                 dirActual = dirActual.GetSubdirectoryClient(partes(i))
                 Dim rutaActual = String.Join("/", partes.Take(i + 1))
@@ -178,7 +374,6 @@ Public Class ProcesoDriveSai
                     dirActual.CreateIfNotExists()
                 End If
             Next
-
             Dim fileClient = dirActual.GetFileClient(partes(partes.Length - 1))
             fileClient.Create(contenido.Length)
             Using ms As New MemoryStream(contenido)
@@ -189,8 +384,6 @@ Public Class ProcesoDriveSai
                      "ERROR", Session("usuario"), "SubirAzure", rutaBlob)
         End Try
     End Sub
-
-
     Private Sub MoverArchivosPdfSaiAzure(archivosEnMemoria As Dictionary(Of String, MemoryStream),
                                       excelStream As MemoryStream,
                                       fechaSeleccionada As Date)
@@ -200,8 +393,6 @@ Public Class ProcesoDriveSai
                 Dim worksheet = workbook.Workbook.Worksheets(0)
                 Dim rowCount As Integer = worksheet.Dimension.End.Row
                 Dim fechaCarpeta As String = fechaSeleccionada.ToString("yyyyMMdd")
-
-                '' ── 1. Leer registros del Excel ─────────────────────────────
                 Dim registrosExcel As New List(Of (fila As Integer, cedula As String,
                                                nombre As String, apellidos As String))
                 For row As Integer = 4 To rowCount
@@ -216,8 +407,6 @@ Public Class ProcesoDriveSai
                         registrosExcel.Add((row, cedula, nombre, apellidos))
                     End If
                 Next
-
-                '' ── 2. Leer fechas inicio por fila ──────────────────────────
                 Dim fechasInicio As New Dictionary(Of Integer, String)(rowCount)
                 For row As Integer = 4 To rowCount
                     Try
@@ -254,9 +443,7 @@ Public Class ProcesoDriveSai
                 Dim shareClient As New ShareClient(AZURE_CONNECTION_STRING, "soportes")
                 shareClient.CreateIfNotExists()
 
-                '' ── 5. Pre-crear carpeta PENDIENTES una sola vez ─────────────
-                ''       Usa un ConcurrentDictionary LOCAL a esta ejecución para
-                ''       no contaminar runs anteriores almacenados en el campo de instancia.
+
                 Dim dirCreados As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)(StringComparer.OrdinalIgnoreCase)
 
                 Dim rutaPendientes As String = AZURE_RUTA_BASE & fechaCarpeta & "/PENDIENTES"
@@ -1064,14 +1251,33 @@ Public Class ProcesoDriveSai
                 MostrarError("No se encontró el registro a actualizar.")
                 Return
             End If
+            Dim diasCalculados As Integer = 0
+            Dim fecIniCalc As Date
+            Dim fecFinCalc As Date
+            Dim NIT As String = "892400643"
+            If Date.TryParse(txtModalFechaIni.Text, fecIniCalc) AndAlso
+               Date.TryParse(txtModalFechaFin.Text, fecFinCalc) AndAlso
+               fecFinCalc >= fecIniCalc Then
+                diasCalculados = (fecFinCalc - fecIniCalc).Days + 1
+                txtModalDias.Text = diasCalculados.ToString()
+            Else
+                If Not Integer.TryParse(txtModalDias.Text, diasCalculados) Then
+                    diasCalculados = 0
+                End If
+            End If
             sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET " &
               $"FECHA_INICIO_INCAPACIDAD = '{txtModalFechaIni.Text}', " &
               $"FECHA_FIN_INCAPACIDAD = '{txtModalFechaFin.Text}', " &
-              $"DIAS_INCAPACIDAD = '{txtModalDias.Text}', " &
+              $"DIAS_INCAPACIDAD = '{diasCalculados}', " &
               $"DIAGNOSTICO = '{txtModalDiagnostico.Text}', " &
               $"OBSERV = '{txtModalOBSERV.Text}' " &
               $"WHERE NO_RADICACION = '{noRad}' AND NUMERO_IDENTIFICACION = '{numIdent}'"
             cls.Ejecutar(sql)
+            Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
+            Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
+            CargarGridFormularios(fechaIniSelec, fechaFinSelec, nit)
+
+
             MostrarExito("Registro actualizado correctamente.")
         Catch ex As Exception
             MostrarError("Error al actualizar: " & ex.Message)
