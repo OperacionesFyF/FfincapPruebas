@@ -513,6 +513,7 @@
     <Content Include="CargaCastigada.aspx" />
     <Content Include="CargaCastigadaFaltante.aspx" />
     <Content Include="CargaContabilidad.aspx" />
+    <Content Include="CargaEstadoCuatro.aspx" />
     <Content Include="CargaFormulario.aspx" />
     <Content Include="CargaPagosAntiguo.aspx" />
     <Content Include="CargarCaja.aspx" />
@@ -630,6 +631,7 @@
     <Content Include="ListadoCargaIncapacidad.aspx" />
     <Content Include="ListadoCargaPagos.aspx" />
     <Content Include="ListadoCargaPagosAntiguo.aspx" />
+    <Content Include="ListadoCausalesP.aspx" />
     <Content Include="ListadoCierreContable.aspx" />
     <Content Include="ListadoCierrePagos.aspx" />
     <Content Include="ListadoCredenciales.aspx" />
@@ -684,6 +686,7 @@
     <Content Include="RegistrarAjusteIncapacidad.aspx" />
     <Content Include="RegistrarAreas.aspx" />
     <Content Include="RegistrarArls.aspx" />
+    <Content Include="RegistrarCausalesP.aspx" />
     <Content Include="RegistrarCorrecCargaPagos.aspx" />
     <Content Include="RegistrarCorrecFechas.aspx" />
     <Content Include="RegistrarCorrecProrroga.aspx" />
@@ -768,6 +771,13 @@
     <Compile Include="CargaContabilidad.aspx.vb">
       <DependentUpon>CargaContabilidad.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CargaEstadoCuatro.aspx.designer.vb">
+      <DependentUpon>CargaEstadoCuatro.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CargaEstadoCuatro.aspx.vb">
+      <DependentUpon>CargaEstadoCuatro.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="CargaFormulario.aspx.designer.vb">
       <DependentUpon>CargaFormulario.aspx</DependentUpon>
@@ -1115,6 +1125,13 @@
     <Compile Include="ListadoCargaPagosAntiguo.aspx.vb">
       <DependentUpon>ListadoCargaPagosAntiguo.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ListadoCausalesP.aspx.designer.vb">
+      <DependentUpon>ListadoCausalesP.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoCausalesP.aspx.vb">
+      <DependentUpon>ListadoCausalesP.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ListadoCierreContable.aspx.designer.vb">
       <DependentUpon>ListadoCierreContable.aspx</DependentUpon>
@@ -1520,6 +1537,13 @@
     <Compile Include="RegistrarArls.aspx.vb">
       <DependentUpon>RegistrarArls.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="RegistrarCausalesP.aspx.designer.vb">
+      <DependentUpon>RegistrarCausalesP.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="RegistrarCausalesP.aspx.vb">
+      <DependentUpon>RegistrarCausalesP.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="RegistrarCorrecCargaPagos.aspx.designer.vb">
       <DependentUpon>RegistrarCorrecCargaPagos.aspx</DependentUpon>

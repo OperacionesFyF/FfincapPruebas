@@ -130,6 +130,25 @@
         <asp:TextBox ID="txtRegistrosConsolidados" runat="server" CssClass="textBoxDatosIngreso" Width="92%" Enabled="false" Visible="false" />
     </td>
 </tr>
+<%-- REEMPLAZA el <tr> de lblDetalleConsolidados y los controles sueltos por esto: --%>
+
+<tr>
+    <td class="primeraColumna">
+        <asp:Label ID="lblTotalArchivos" runat="server" Text="Total archivos encontrados:" CssClass="fijoLabel" Visible="false" />
+    </td>
+    <td>
+        <asp:TextBox ID="txtTotalArchivos" runat="server" CssClass="textBoxDatosIngreso" Width="92%" Enabled="false" Visible="false" />
+    </td>
+</tr>
+
+<tr>
+    <td class="primeraColumna">
+        <asp:Label ID="lblArchivosExitosos" runat="server" Text="Archivos procesados exitosamente:" CssClass="fijoLabel" Visible="false" />
+    </td>
+    <td>
+        <asp:TextBox ID="txtArchivosExitosos" runat="server" CssClass="textBoxDatosIngreso" Width="92%" Enabled="false" Visible="false" />
+    </td>
+</tr>
 
 <tr>
     <td class="primeraColumna" style="vertical-align: top; padding-top: 10px;">
@@ -144,8 +163,8 @@
             Enabled="false" 
             Visible="false"
             style="resize: vertical; min-height: 80px; white-space: pre-wrap; overflow-y: auto;" />
-                </td>
-            </tr>
+    </td>
+</tr>
             <tr>
                 <td>&nbsp;</td>
             </tr>

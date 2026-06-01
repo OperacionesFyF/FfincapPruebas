@@ -1247,7 +1247,6 @@ Public Class ListadoTesoria
 
     Private Sub CargarComprobantesPendientes()
         Dim lista As New List(Of ComprobantePendiente)
-
         Using cn As New SqlConnection(connectionString)
             cn.Open()
             Dim sql As String =
@@ -1291,14 +1290,12 @@ Public Class ListadoTesoria
                     End While
                 End Using
             End Using
-
             Dim sqlSinCargo As String =
         "SELECT DISTINCT c.NIT, c.RECIBO_CAJA AS NUMCOMPAG " &
         "FROM CAJA c " &
         "WHERE c.RECIBO_CAJA IS NOT NULL AND c.RECIBO_CAJA <> '' " &
         "  AND NOT EXISTS (SELECT 1 FROM HISPAGOS h WHERE h.NUMCOMPAG = c.RECIBO_CAJA) " &
         "ORDER BY c.NIT, c.RECIBO_CAJA"
-
             Using cmd2 As New SqlCommand(sqlSinCargo, cn)
                 Using dr2 As SqlDataReader = cmd2.ExecuteReader()
                     While dr2.Read()
@@ -1316,17 +1313,12 @@ Public Class ListadoTesoria
                 End Using
             End Using
         End Using
-
         Dim listaOrdenada = lista.OrderBy(Function(x) x.Nit) _
-                             .ThenBy(Function(x) x.NumComPag).ToList()
+                            .ThenBy(Function(x) x.NumComPag).ToList()
         ListaCompleta = listaOrdenada
         PaginaActual = 0
         BindPagina()
     End Sub
-
-  
-
-    ' ── Click de cualquier botón de paginación ───────────────────────
     Protected Sub btnPagina_Click(sender As Object, e As EventArgs)
         Dim lista = ListaCompleta
         Dim paginas As Integer = Math.Max(1, CInt(Math.Ceiling(lista.Count / PAGE_SIZE)))
@@ -1341,16 +1333,12 @@ Public Class ListadoTesoria
 
         BindPagina()
     End Sub
-
-    ' ── Quita el "Handles rptPendientes.ItemDataBound" ──────────────────
     Protected Sub rptPendientes_ItemDataBound(sender As Object, e As RepeaterItemEventArgs)
         If e.Item.ItemType = ListItemType.Item OrElse
        e.Item.ItemType = ListItemType.AlternatingItem Then
-
             Dim comp = DirectCast(e.Item.DataItem, ComprobantePendiente)
             Dim trEncabezado = DirectCast(e.Item.FindControl("trEncabezadoNit"), HtmlControl)
             Dim litNit = DirectCast(e.Item.FindControl("litNit"), Literal)
-
             If comp.Nit <> _nitAnterior Then
                 _nitAnterior = comp.Nit
                 trEncabezado.Visible = True

@@ -220,7 +220,7 @@
                     <asp:Label ID="lblNit" runat="server" Text="Nit:" CssClass="SeguFijoLabel"/>
                 </td>
                 <td width="21%">
-                    <asp:TextBox ID="txtNit" runat="server"  CssClass="SeguTextBoxIngresoDatos" Enabled="False" />
+                    <asp:TextBox ID="txtNit" runat="server" CssClass="textBoxDatosIngreso" ReadOnly="true" />
                 </td>
                 <td class="primeraColumna" width="13%">
                     <asp:Label ID="lblEps" runat="server" Text="EPS:" CssClass="SeguFijoLabel"/>
@@ -875,21 +875,21 @@
                 </td>
             </tr>
             <tr>
-                <td colspan="6">
-                    <asp:Image ID="imgErrorDos" runat="server" ImageUrl="~/Imagenes/error.jpg" Height="25px" Visible="false" />
-                    <asp:Label ID="lblErrorDos" runat="server" CssClass="errorPersonalizado" Width="90%" Visible="false" />
+                <td colspan="2">
+                    <asp:Image ID="imgErrorDos" runat="server" ImageUrl="~/Imagenes/error.jpg" Height="20px" Visible="false" />
+                    <asp:Label ID="lblErrorDos" runat="server" CssClass="errorPersonalizado" Width="100%" Visible="false" />
                 </td>
             </tr>
             <tr>
-                <td colspan="6">
+                <td colspan="2">
                     <asp:Image ID="imgAdvertenciaDos" runat="server" ImageUrl="~/Imagenes/advertencia.jpg" Height="20px" Visible="false" />
-                    <asp:Label ID="lblAdvertenciaDos" runat="server" CssClass="advertenciaPersonalizado" Width="90%" Visible="false" />
+                    <asp:Label ID="lblAdvertenciaDos" runat="server" CssClass="advertenciaPersonalizado" Width="100%" Visible="false" />
                 </td>
             </tr>
             <tr>
-                <td colspan="6">
+                <td colspan="2">
                     <asp:Image ID="imgExitoDos" runat="server" ImageUrl="~/Imagenes/exito.png" Height="20px" Visible="false" />
-                    <asp:Label ID="lblExitoDos" runat="server" CssClass="exitoPersonalizado" Width="90%" Visible="false" />
+                    <asp:Label ID="lblExitoDos" runat="server" CssClass="exitoPersonalizado" Width="100%" Visible="false" />
                 </td>
             </tr>
         </table>

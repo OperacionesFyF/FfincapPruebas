@@ -1,4 +1,5 @@
-﻿Imports System.Globalization
+﻿Imports System.Data.SqlClient
+Imports System.Globalization
 Imports System.IO
 Public Class CargarValorIncap
     Inherits System.Web.UI.Page
@@ -35,19 +36,23 @@ Public Class CargarValorIncap
                 reportarError("El archivo especificado no existe. Favor validar.")
                 Exit Sub
             End If
+
             Dim uploadFolderPath As String = Server.MapPath("~/Upload/")
             If Not Directory.Exists(uploadFolderPath) Then
                 Directory.CreateDirectory(uploadFolderPath)
             End If
+
             Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             FileUploader.SaveAs(csvFilePath)
+
             Dim totalIncapLeidas As Integer = 0
             Dim incapCargaExitosas As Integer = 0
             Dim incapNoCargas As Integer = 0
             Dim numRadIncapNoCargas As New List(Of String)
             Dim formatoFecha As String = "yyyyMMdd"
             Dim existioDato As Boolean = False
+
             Using reader As New StreamReader(csvFilePath)
                 Dim encabezadoLeido As Boolean = False
                 While Not reader.EndOfStream
@@ -57,14 +62,18 @@ Public Class CargarValorIncap
                         encabezadoLeido = True
                         Continue While
                     End If
+
                     Dim dataParts As String() = line.Split(";"c)
                     totalIncapLeidas += 1
+
                     Dim nit As String = dataParts(0).Trim()
                     Dim identificacion As String = dataParts(1).Trim()
                     Dim valinc As String = dataParts(4).Trim()
                     Dim txtMedTelcto As String = If(dataParts.Length > 5, dataParts(5).Trim(), "")
+
                     Dim fechaInicio As DateTime
                     Dim fechaFinal As DateTime
+
                     If Not DateTime.TryParseExact(dataParts(2).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaInicio) Then
                         reportarError("No se logró convertir la fecha inicio: " & dataParts(2).Trim())
                         Continue While
@@ -73,39 +82,38 @@ Public Class CargarValorIncap
                         reportarError("No se logró convertir la fecha fin: " & dataParts(3).Trim())
                         Continue While
                     End If
-                    Dim sqlConsulta As String = $"SELECT COUNT(*) AS CANTIDAD FROM {database}..RADICACIONES " &
-                                            $"WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{identificacion}' " &
-                                            $"AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio:yyyy-MM-dd}' AND FECHA_FIN_INCAPACIDAD = '{fechaFinal:yyyy-MM-dd}' " &
-                                            $"AND ESTADO_INCAPACIDAD NOT IN ('6','8')"
-                    ds = cls.CrearDS(sqlConsulta)
-                    Dim cantidad As Integer = Convert.ToInt32(ds.Tables(0).Rows(0)("CANTIDAD"))
-                    If cantidad > 0 Then
-                        Try
-                            Dim sqlUpdate As New StringBuilder()
-                            sqlUpdate.Append($"UPDATE {database}..RADICACIONES SET VALINC = '{valinc}'")
-                            If nit = "860015536" Then
-                                sqlUpdate.Append($", TXTMEDTELCTO = '{txtMedTelcto}'")
-                            End If
-                            sqlUpdate.Append($" WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{identificacion}'")
-                            sqlUpdate.Append($" AND FECHA_INICIO_INCAPACIDAD = '{fechaInicio:yyyy-MM-dd}' AND FECHA_FIN_INCAPACIDAD = '{fechaFinal:yyyy-MM-dd}'")
-                            sqlUpdate.Append(" AND ESTADO_INCAPACIDAD NOT IN ('6','8')")
-                            cls.Ejecutar(sqlUpdate.ToString())
 
+                    Try
+                        Dim parametros As New List(Of SqlParameter)()
+                        parametros.Add(New SqlParameter("@NIT", nit))
+                        parametros.Add(New SqlParameter("@Identificacion", identificacion))
+                        parametros.Add(New SqlParameter("@FechaInicio", fechaInicio))
+                        parametros.Add(New SqlParameter("@FechaFin", fechaFinal))
+                        parametros.Add(New SqlParameter("@ValInc", valinc))
+                        parametros.Add(New SqlParameter("@TxtMedTelcto",
+                        If(String.IsNullOrWhiteSpace(txtMedTelcto), CObj(DBNull.Value), CObj(txtMedTelcto))))
+
+                        Dim dsResultado As DataSet = cls.EjecutarSPConResultado("SP_CargarValorIncapacidad", parametros)
+                        Dim resultado As Integer = Convert.ToInt32(dsResultado.Tables(0).Rows(0)("RESULTADO"))
+
+                        If resultado = 1 Then
                             incapCargaExitosas += 1
                             existioDato = True
-                        Catch ex As Exception
+                        Else
                             incapNoCargas += 1
-                            numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - error inserción")
-                        End Try
-                    Else
+                            numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - no encontrado en BD")
+                        End If
 
+                    Catch ex As Exception
                         incapNoCargas += 1
-                        numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - no encontrado en BD")
-                    End If
+                        numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - error inserción")
+                    End Try
 
                 End While
             End Using
+
             File.Delete(csvFilePath)
+
             If Not existioDato Then
                 reportarAdvertencia("Deben existir datos en el archivo a cargar.")
             Else
@@ -124,6 +132,7 @@ Public Class CargarValorIncap
                 txtNumCargaError.Visible = True
                 txtNumRadCargaError.Visible = True
             End If
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

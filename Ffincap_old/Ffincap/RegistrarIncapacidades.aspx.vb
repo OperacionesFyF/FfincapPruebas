@@ -22,15 +22,21 @@ Public Class RegistrarIncapacidades
             Dim tramite As String
             tramite = Request.QueryString.Item("tramite")
             If tramite = "listadoCargaPagosN" AndAlso Session("nitempresaC") IsNot Nothing AndAlso Session("nitempresaC").ToString() <> "" Then
-                Me.txtNit.Text = Session("nitempresaC").ToString()
-                Me.hdfNitSesion.Value = Session("nitempresaC").ToString()
+                If Not IsPostBack Then
+                    Me.txtNit.Text = Session("nitempresaC").ToString()
+                    Me.hdfNitSesion.Value = Session("nitempresaC").ToString()
+                End If
             Else
-                sql = "SELECT NIT FROM " & database & "..empresas WHERE CODEMP ='" & Session("empresa") & "'"
-                ds = cls.CrearDS(sql)
-                Me.txtNit.Text = ds.Tables(0).Rows(0).Item("NIT").ToString
-                Me.hdfNitSesion.Value = ds.Tables(0).Rows(0).Item("NIT").ToString
+                If Not IsPostBack Then
+                    sql = "SELECT NIT FROM " & database & "..empresas WHERE CODEMP ='" & Session("empresa") & "'"
+                    ds = cls.CrearDS(sql)
+                    Me.txtNit.Text = ds.Tables(0).Rows(0).Item("NIT").ToString
+                    Me.hdfNitSesion.Value = ds.Tables(0).Rows(0).Item("NIT").ToString
+                End If
             End If
+
             If Not IsPostBack Then
+
                 numeroRadicado = Session("numRadicado")
                 sql = "SELECT DIADES FROM " & database & "..DIAGNOSTICOS GROUP BY DIADES"
                 ds = cls.CrearDS(sql)
@@ -247,7 +253,18 @@ Public Class RegistrarIncapacidades
                     cargarDetalleRegNueEmpl()
                 End If
                 Session.Remove("numRadicado")
+                Dim idPerfil As Integer = 0
+                If Session("idperfil") IsNot Nothing Then
+                    Integer.TryParse(Session("idperfil").ToString(), idPerfil)
+                End If
+                If idPerfil = 1 OrElse idPerfil = 9 Then
+                    Me.txtNit.ReadOnly = False
+                Else
+                    Me.txtNit.ReadOnly = True
+                End If
             End If
+
+
         Catch ex As Exception
         End Try
     End Sub
@@ -1331,6 +1348,8 @@ Public Class RegistrarIncapacidades
           "NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
           "FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
           "FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
+            reportarError("Fecha radicacion y numero de radicacion vacio")
+            reportarExito("Se actualizó correctamente las observaciones")
         Else
             sql = "UPDATE " & database & "..RADICACIONES SET " &
           "FECINCEPS = '" & Me.txtFecRadEps.Text & "', " &
@@ -1343,6 +1362,7 @@ Public Class RegistrarIncapacidades
           "NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
           "FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
           "FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
+            reportarExito("Se radicado la incapacidad de forma correcta nuevo estado es 2")
         End If
         Dim filasAfectadas As Integer = cls.Ejecutar(sql)
         If filasAfectadas > 0 Then
@@ -1350,7 +1370,6 @@ Public Class RegistrarIncapacidades
                 ", radicación web: " & Me.hdfNumRad.Value.Trim() &
                 ", observaciones: " & observaciones)
             ocultarProcesamientoOk()
-            reportarExito("Se actualizó correctamente")
         Else
             reportarError("No se encontró el registro para actualizar")
         End If
@@ -1712,6 +1731,49 @@ Public Class RegistrarIncapacidades
                     diasIncapacidad = "0"
                     reportarError("No se lograron convertir las fechas")
                 End If
+
+                Dim idPerfilReg As Integer = 0
+                If Session("idperfil") IsNot Nothing Then
+                    Integer.TryParse(Session("idperfil").ToString(), idPerfilReg)
+                End If
+
+                Dim nitIngresado As String = Me.txtNit.Text.Trim()
+                Dim estadoBd As Integer = 0
+
+                Dim dsEstado As DataSet = cls.CrearDS(
+    $"SELECT ESTADO_INCAPACIDAD
+      FROM {database}..RADICACIONES
+      WHERE NUMRAD = '{Me.hdfNumRad.Value.Trim()}'")
+
+                If dsEstado.Tables(0).Rows.Count > 0 Then
+                    Integer.TryParse(dsEstado.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString(), estadoBd)
+                End If
+
+
+                If (idPerfilReg = 1 OrElse idPerfilReg = 9) AndAlso
+   (estadoBd = 1 OrElse estadoBd = 2) AndAlso
+   Not String.IsNullOrWhiteSpace(nitIngresado) Then
+
+                    Dim dsNitBD As DataSet = cls.CrearDS(
+        $"SELECT NIT FROM {database}..RADICACIONES WHERE NUMRAD = '{Me.hdfNumRad.Value.Trim()}'")
+
+                    If dsNitBD.Tables(0).Rows.Count = 0 Then
+                        reportarAdvertencia("No se encontró la radicación para validar el NIT.")
+                        Exit Sub
+                    End If
+
+                    Dim nitEnBD As String = dsNitBD.Tables(0).Rows(0)("NIT").ToString().Trim()
+
+                    If nitIngresado <> nitEnBD Then
+                        Dim nitOk As Boolean = ValidarYCambiarNit(
+            nitIngresado,
+            Me.txtNumIdentificacion.Text.Trim(),
+            Me.hdfNumRad.Value.Trim())
+                    End If
+                Else
+                    reportarAdvertencia("El estado es diferente a 2 o 1  ")
+                End If
+
                 sql = "SELECT DIAGNOSTICO FROM " & database & "..DIAGNOSTICOS" &
                         " WHERE DIADES = '" & Me.ddlDiagnostico.SelectedValue & "'"
                 ds = cls.CrearDS(sql)
@@ -1913,6 +1975,48 @@ Public Class RegistrarIncapacidades
             reportarError(ex.Message)
         End Try
     End Sub
+
+    Private Function ValidarYCambiarNit(nitNuevo As String, numeroIdentificacion As String, numRad As String) As Boolean
+        Try
+            ' 1. ¿Existe el NIT en EMPRESAS?
+            Dim dsEmp As DataSet = cls.CrearDS(
+            $"SELECT NIT FROM {database}..EMPRESAS WHERE NIT = '{nitNuevo}'")
+            If dsEmp.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("La empresa con NIT " & nitNuevo & " no existe.")
+                Return False
+            End If
+
+            ' 2. ¿El empleado pertenece a esa empresa?
+            Dim dsEmpl As DataSet = cls.CrearDS(
+            $"SELECT NUMERO_IDENTIFICACION FROM {database}..EMPLEADO " &
+            $"WHERE NIT_EMPRESA = '{nitNuevo}' " &
+            $"AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'")
+            If dsEmpl.Tables(0).Rows.Count = 0 Then
+                reportarAdvertencia("El empleado con identificación " & numeroIdentificacion &
+                                " no existe en la empresa con NIT " & nitNuevo & ".")
+                Return False
+            End If
+
+            ' 3. Actualizar NIT en RADICACIONES
+            cls.Ejecutar(
+            $"UPDATE {database}..RADICACIONES SET NIT = '{nitNuevo}' " &
+            $"WHERE NUMRAD = '{numRad}'")
+
+            RegistrarLog(
+            $"Se cambió el NIT a {nitNuevo} en la radicación NUMRAD={numRad} para el empleado {numeroIdentificacion}",
+            "INFO",
+            If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "Sistema"),
+            "CAMBIO_NIT",
+            numRad)
+
+            Return True
+
+        Catch ex As Exception
+            reportarError("Error al validar o cambiar NIT: " & ex.Message)
+            Return False
+        End Try
+    End Function
+
     Protected Sub btnRegisNuevo_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegisNuevo.Click
         Try
             Response.Redirect("~/RegistrarIncapacidades.aspx", False)

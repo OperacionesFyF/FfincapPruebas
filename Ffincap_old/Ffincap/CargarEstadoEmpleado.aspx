@@ -37,7 +37,7 @@
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <div class="cajaOpaca">
         <div class="fila-completa" id="titulo-caja">
-            <h2 class="titulo-form">ARCHIVO DE CARGA DE CAMBIO ESTADO DE INCAPACIDAD (3,9 A 12)</h2>
+            <h2 class="titulo-form">ARCHIVO DE CARGA DE CAMBIO ESTADO DE INCAPACIDAD (3,9,5,10 A 12)</h2>
         </div>
     
         <table id="tblExcepcion"  runat="server" width="100%">

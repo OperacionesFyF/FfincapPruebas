@@ -177,6 +177,16 @@ Public Class CargarPagos
                 If existioDato Then
                     ocultarProcesamientoOk()
                     reportarExito($"Se procesaron {archivosExitosos} de {totalArchivos} archivos para {If(epsSeleccionada, "EPS", "ARL")}: {entidadSeleccionada}.")
+
+                    ' ── Archivos (valores locales, ya calculados antes del SP) ──
+                    Me.txtTotalArchivos.Text = totalArchivos.ToString()
+                    Me.txtArchivosExitosos.Text = archivosExitosos.ToString()
+                    Me.lblTotalArchivos.Visible = True
+                    Me.lblArchivosExitosos.Visible = True
+                    Me.txtTotalArchivos.Visible = True
+                    Me.txtArchivosExitosos.Visible = True
+
+                    ' ── Registros (vienen del SP) ──
                     Me.txtTotalLeidos.Text = totalLeidos.ToString()
                     Me.txtNumCargaExitosa.Text = cargaExitosos.ToString()
                     Me.txtNumCargaError.Text = noCargados.ToString()

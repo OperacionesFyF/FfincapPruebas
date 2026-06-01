@@ -158,6 +158,24 @@ Partial Public Class ListadoPagosTotales
     Protected WithEvents txtFecPago As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblCausal.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblCausal As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlCausal.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlCausal As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control btnBusqueda.
     '''</summary>
     '''<remarks>

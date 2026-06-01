@@ -21,6 +21,7 @@ Public Class ListadoPagosTotales
         If Not IsPostBack Then
             CargarDropDown(ddlEstados, "SELECT ESTADO_INCAPACIDAD, DESCIPCION_ESTADO_INCAPACIDAD FROM ESTADOS_INCAPACIDAD WHERE ESTADO_INCAPACIDAD IN ('5','7','10','11')", "DESCIPCION_ESTADO_INCAPACIDAD", "ESTADO_INCAPACIDAD", "Estado")
             CargarDropDown(ddlEPS, "SELECT NOMBRE_EPS FROM EPSS", "NOMBRE_EPS", "NOMBRE_EPS", "EPS")
+            CargarDropDown(ddlCausal, "SELECT CAUPAG, DESCRIPCION_CAUPAG FROM tipospag", "DESCRIPCION_CAUPAG", "CAUPAG", "Causal")
             CargarDropDown(ddlOrigen, "SELECT ORIGEN_ENFERMEDAD, DESCRIPCION_ORIGEN_ENFERMEDAD FROM ORIGEN_ENFERMEDADES", "DESCRIPCION_ORIGEN_ENFERMEDAD", "ORIGEN_ENFERMEDAD", "Origen")
             cargarListado()
         End If
@@ -67,6 +68,7 @@ Public Class ListadoPagosTotales
             txtBusFecFF.Text = String.Empty
             If ddlEstados.Items.Count > 0 Then ddlEstados.SelectedIndex = 0
             If ddlEPS.Items.Count > 0 Then ddlEPS.SelectedIndex = 0
+            If ddlCausal.Items.Count > 0 Then ddlCausal.SelectedIndex = 0
             If ddlOrigen.Items.Count > 0 Then ddlOrigen.SelectedIndex = 0
             cargarListado()
         Catch ex As Exception
@@ -86,9 +88,6 @@ Public Class ListadoPagosTotales
 
 #Region "Funciones usuario"
 
-    ''' <summary>
-    ''' Carga un DropDownList ejecutando la query indicada.
-    ''' </summary>
     Private Sub CargarDropDown(ddl As DropDownList, query As String, textField As String, valueField As String, defaultText As String)
         Using con As New SqlConnection(connectionString)
             Dim cmd As New SqlCommand(query, con)
@@ -130,6 +129,7 @@ Public Class ListadoPagosTotales
             AgregarParametroFecha(parametros, "@FechaPago", txtFecPago.Text)
             AgregarParametroEntero(parametros, "@EstadoIncapacidad", ddlEstados.SelectedValue)
             AgregarParametroTexto(parametros, "@NombreEPS", ddlEPS.SelectedValue)
+            AgregarParametroTexto(parametros, "@CausalPago", ddlCausal.SelectedValue)
             AgregarParametroEntero(parametros, "@OrigenEnfermedad", ddlOrigen.SelectedValue)
             ds = cls.EjecutarSPConResultado("SP_ListadoTotalPagos", parametros)
             If ds.Tables(0).Rows.Count = 0 Then

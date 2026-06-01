@@ -260,18 +260,25 @@ Public Class ListadoTramites
                 perfil = Convert.ToInt32(Session("perfilUsuario"))
             End If
 
-            If perfil = 4 Then
-                ' Ocultar columnas por HeaderText
-                For Each col As DataControlField In grdConfi.Columns
-                    If col.HeaderText = "Rechazada" OrElse
-                   col.HeaderText = "Autoriza pago" OrElse
-                   col.HeaderText = "Autoriza sin pago" Then
-                        col.Visible = False
-                    End If
-                Next
-            End If
+            For Each fila As GridViewRow In grdConfi.Rows
+                Dim btnPdf As ImageButton = CType(fila.FindControl("UnirYDescargarPdfs"), ImageButton)
+                If btnPdf IsNot Nothing Then
+                    btnPdf.Visible = True
+                End If
+
+                If perfil = 4 Then
+                    For Each col As DataControlField In grdConfi.Columns
+                        If col.HeaderText = "Rechazada" OrElse
+                       col.HeaderText = "Autoriza pago" OrElse
+                       col.HeaderText = "Autoriza sin pago" Then
+                            col.Visible = True
+                        End If
+                    Next
+                End If
+            Next
+
         Catch ex As Exception
-            ' Manejar error silenciosamente
+            reportarError(ex.Message)
         End Try
     End Sub
 

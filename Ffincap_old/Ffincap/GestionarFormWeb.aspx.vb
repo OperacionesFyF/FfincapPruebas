@@ -105,7 +105,6 @@ Public Class GestionarFormWeb
 
                 For Each row As DataRow In dtFormularios.Rows
 
-                    ' Verificar si ya existe en RADICACIONES_RESULTADO_CARGA
                     Dim yaExiste As Boolean = False
                     Using cmdExiste As New SqlCommand("
             SELECT 1
@@ -118,12 +117,10 @@ Public Class GestionarFormWeb
                         yaExiste = (cmdExiste.ExecuteScalar() IsNot Nothing)
                     End Using
 
-                    ' Si ya existe, omitir
                     If yaExiste Then Continue For
 
                     Dim estadoCarga As String = "OK"
 
-                    ' Verificar si es duplicado exacto en RADICACIONES
                     Using cmdDupIgual As New SqlCommand("
             SELECT 1 
             FROM RADICACIONES
@@ -140,7 +137,7 @@ Public Class GestionarFormWeb
                         cmdDupIgual.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
 
                         If cmdDupIgual.ExecuteScalar() IsNot Nothing Then
-                            estadoCarga = "Y fue ingresada"
+                            estadoCarga = "Ya fue ingresada"
                         End If
                     End Using
 

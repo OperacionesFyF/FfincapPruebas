@@ -62,7 +62,7 @@ Public Class CargarEstadoEmpleado
                     Dim sql As String = "UPDATE RADICACIONES SET ESTADO_INCAPACIDAD='12' " &
                                     "WHERE NUMRAD='" & dataParts(0).Trim() & "' AND NO_RADICACION='" & dataParts(1).Trim() &
                                     "' AND NIT='" & dataParts(2).Trim() & "' AND NUMERO_IDENTIFICACION='" & dataParts(3).Trim() &
-                                    "' AND ESTADO_INCAPACIDAD IN ('3','9');"
+                                    "' AND ESTADO_INCAPACIDAD IN ('3','9','5','10');"
                     cls.Ejecutar(sql)
                     Dim logMessage As String = String.Format($"Se actualizó el estado de la incapacidad a '12' para la incapacidad con numero de radicacion: {dataParts(1).Trim()} de la empresa con nit {dataParts(2).Trim()} para el empleado con numero de identificacion {dataParts(3).Trim()}",
                                                           dataParts(3).Trim(), dataParts(1).Trim(), dataParts(2).Trim())

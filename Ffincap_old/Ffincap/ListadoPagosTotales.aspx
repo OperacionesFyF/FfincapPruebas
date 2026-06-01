@@ -46,7 +46,11 @@
                        <asp:Label ID="lblFecPago" runat="server" Text="Fecha Pago:" CssClass="SeguFijoLabel" />
                        <asp:TextBox ID="txtFecPago" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="90px" />
                    </td> 
-                <td colspan="4" align="center">
+                  <td>
+                          <asp:Label ID="lblCausal" runat="server" Text="EPS:" CssClass="SeguFijoLabel" />
+                          <asp:DropDownList ID="ddlCausal" runat="server" CssClass="textBoxDatosIngreso" Width="90px"></asp:DropDownList>
+                      </td>
+                    <td colspan="4" align="center">
                     <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
                 </td>
 
@@ -128,7 +132,11 @@
                         <asp:BoundField DataField="TOTAL_ARL" HeaderText="Valor Pagado ARL" DataFormatString="{0:n0}" ItemStyle-ForeColor="Red">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
-                        </asp:BoundField>                      
+                        </asp:BoundField>        
+                           <asp:BoundField DataField="CAUDEV" HeaderText="Causal Pago">
+                          <HeaderStyle HorizontalAlign="Center" />
+                          <ItemStyle HorizontalAlign="Center" />
+                      </asp:BoundField>               
                        <asp:TemplateField HeaderText="pdf">
     <ItemTemplate>
        <asp:ImageButton ID="UnirYDescargarPdfs" runat="server" 

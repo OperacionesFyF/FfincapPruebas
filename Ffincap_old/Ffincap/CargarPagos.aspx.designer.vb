@@ -185,6 +185,42 @@ Partial Public Class CargarPagos
     Protected WithEvents txtRegistrosConsolidados As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblTotalArchivos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblTotalArchivos As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtTotalArchivos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtTotalArchivos As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control lblArchivosExitosos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblArchivosExitosos As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtArchivosExitosos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtArchivosExitosos As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
     '''Control lblDetalleConsolidados.
     '''</summary>
     '''<remarks>
