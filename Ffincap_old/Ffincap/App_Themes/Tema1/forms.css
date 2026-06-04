@@ -132,15 +132,18 @@ body {
 .advertenciaModificado,
 .exitoModificado {
     width: 100%;
-    display: inline-block;
+    display: block;
     font-family: Verdana;
-    font-size: x-small;
+    font-size: 12px;
     border: 2px solid;
-    vertical-align: middle;
-    padding-top: 5px;
-    padding-bottom: 5px;
-    height: 15px;
-    align-items: center;
+    padding: 10px;
+    min-height: 30px;
+    height: auto !important;
+    line-height: 18px;
+    box-sizing: border-box;
+    white-space: normal;
+    word-wrap: break-word;
+    overflow: visible;
 }
 
 .errorModificado {

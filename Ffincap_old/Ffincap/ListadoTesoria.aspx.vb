@@ -1070,11 +1070,12 @@ Public Class ListadoTesoria
     Private Function EstaCompletoEnTesoreria(con As SqlConnection,
                                          numrad As String,
                                          nit As Object) As Boolean
+        ' Obtener todos los comprobantes del NUMRAD
         Dim sqlCompag As String =
-        "SELECT DISTINCT H.NUMCOMPAG " &
-        "FROM HISPAGOS H " &
-        "WHERE H.NUMRAD = @Numrad " &
-        "AND H.NUMCOMPAG IS NOT NULL AND H.NUMCOMPAG <> ''"
+    "SELECT DISTINCT H.NUMCOMPAG " &
+    "FROM HISPAGOS H " &
+    "WHERE H.NUMRAD = @Numrad " &
+    "AND H.NUMCOMPAG IS NOT NULL AND H.NUMCOMPAG <> ''"
         Dim cmdCompag As New SqlCommand(sqlCompag, con)
         cmdCompag.Parameters.AddWithValue("@Numrad", numrad)
         Dim comprobantes As New List(Of String)
@@ -1083,26 +1084,66 @@ Public Class ListadoTesoria
             comprobantes.Add(reader("NUMCOMPAG").ToString())
         End While
         reader.Close()
+
         If comprobantes.Count = 0 Then Return False
+
         For Each compag As String In comprobantes
-            Dim sqlCaja As String =
-            "SELECT ISNULL(SUM(VALOR_PAGADO), 0) FROM CAJA " &
-            "WHERE RECIBO_CAJA = @RC AND NIT = @Nit"
-            Dim cmdCaja As New SqlCommand(sqlCaja, con)
-            cmdCaja.Parameters.AddWithValue("@RC", compag)
-            cmdCaja.Parameters.AddWithValue("@Nit", nit)
-            Dim valorCaja As Decimal = Convert.ToDecimal(cmdCaja.ExecuteScalar())
+
+            ' ── ¿Está en TESORERIA? ──
             Dim sqlTes As String =
-            "SELECT ISNULL(SUM(VALOR_PAGADO), 0) FROM TESORERIA " &
-            "WHERE RECIBO_CAJA = @RC AND NIT = @Nit"
+        "SELECT ISNULL(SUM(VALOR_PAGADO), 0) FROM TESORERIA " &
+        "WHERE RECIBO_CAJA = @RC AND NIT = @Nit"
             Dim cmdTes As New SqlCommand(sqlTes, con)
             cmdTes.Parameters.AddWithValue("@RC", compag)
             cmdTes.Parameters.AddWithValue("@Nit", nit)
             Dim valorTes As Decimal = Convert.ToDecimal(cmdTes.ExecuteScalar())
-            If valorCaja > 0 AndAlso valorTes < valorCaja Then
+
+            If valorTes > 0 Then
+                ' Este comprobante SÍ está en tesorería → OK, continuar al siguiente
+                Continue For
+            End If
+
+            ' ── No está en TESORERIA: verificar si existe en CAJA ──
+            Dim sqlCaja As String =
+        "SELECT ISNULL(SUM(VALOR_PAGADO), 0) FROM CAJA " &
+        "WHERE RECIBO_CAJA = @RC AND NIT = @Nit"
+            Dim cmdCaja As New SqlCommand(sqlCaja, con)
+            cmdCaja.Parameters.AddWithValue("@RC", compag)
+            cmdCaja.Parameters.AddWithValue("@Nit", nit)
+            Dim valorCaja As Decimal = Convert.ToDecimal(cmdCaja.ExecuteScalar())
+
+            If valorCaja > 0 Then
+                ' Existe en CAJA pero NO en TESORERIA → pago pendiente real → bloquear
                 Return False
             End If
-            If valorTes = 0 Then Return False
+
+
+            Dim sqlFecha As String =
+        "SELECT TOP 1 FECPAG FROM HISPAGOS " &
+        "WHERE NUMCOMPAG = @RC AND NUMRAD = @Numrad"
+            Dim cmdFecha As New SqlCommand(sqlFecha, con)
+            cmdFecha.Parameters.AddWithValue("@RC", compag)
+            cmdFecha.Parameters.AddWithValue("@Numrad", numrad)
+            Dim objFecha As Object = cmdFecha.ExecuteScalar()
+
+            If objFecha Is Nothing OrElse IsDBNull(objFecha) Then
+                ' Sin fecha: tratar como pendiente para no asumir
+                Return False
+            End If
+
+            Dim fecPag As DateTime = Convert.ToDateTime(objFecha)
+
+            If fecPag.Year >= 2026 Then
+                InsertarLog("INFO",
+                $"NUMRAD {numrad} bloqueado: comprobante {compag} fecha {fecPag:dd/MM/yyyy} >= 2026, sin CAJA ni TESORERIA",
+                Session("usuario").ToString(), "EstaCompletoEnTesoreria", Nothing)
+                Return False
+            End If
+
+            InsertarLog("INFO",
+            $"NUMRAD {numrad}: comprobante {compag} fecha {fecPag:dd/MM/yyyy} < 2026, sin CAJA → se omite (histórico)",
+            Session("usuario").ToString(), "EstaCompletoEnTesoreria", Nothing)
+
         Next
 
         Return True

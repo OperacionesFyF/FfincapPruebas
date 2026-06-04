@@ -439,7 +439,7 @@ Public Class CargarAutSinPago
     Private Function ProcesarFilaSALUDTOTAL(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Try
 
-            Dim columna12 As String = worksheet.Cell(fila, 21).GetString().Trim()
+            Dim columna12 As String = worksheet.Cell(fila, 19).GetString().Trim()
             Dim textoEsperado As String = "1 y 2 días iniciales no reconocidos por EPS"
 
             If columna12 <> textoEsperado Then

@@ -112,15 +112,25 @@ Public Class RegistrarIncapacidades
                         Me.txtNumRadicado.Text = ultimos4 & fechaFormato
                     End If
 
-                    Dim FechaPago As String = Session("FecPago")
-                    Me.txtFecFF.Text = FechaPago
-                    Me.txtFecRecEmp.Text = FechaPago
+                    Dim FechaPago As String = If(Session("FecPago") IsNot Nothing,
+                             Session("FecPago").ToString(), "")
 
-                    ' ── Fecha de causación: último día del mes de inicio ──
-                    If inicioOk Then
-                        Dim ultimoDiaMes As DateTime = New DateTime(dtInicio.Year, dtInicio.Month,
-                                                           DateTime.DaysInMonth(dtInicio.Year, dtInicio.Month))
+                    Dim dtFechaPago As DateTime
+
+                    If DateTime.TryParse(FechaPago, dtFechaPago) Then
+
+                        Me.txtFecFF.Text = dtFechaPago.ToString("yyyy-MM-dd")
+                        Me.txtFecRecEmp.Text = dtFechaPago.ToString("yyyy-MM-dd")
+
+                        ' Último día del mes de la fecha de pago
+                        Dim ultimoDiaMes As New DateTime(
+                                dtFechaPago.Year,
+                                dtFechaPago.Month,
+                                DateTime.DaysInMonth(dtFechaPago.Year, dtFechaPago.Month)
+                              )
+
                         Me.txtFecCausacion.Text = ultimoDiaMes.ToString("yyyy-MM-dd")
+
                     End If
 
                     Me.txtValIncap.Text = "0"

@@ -392,7 +392,7 @@ Public Class DetalleCargaPagos
             fechaFinStr = If(String.IsNullOrEmpty(Me.txtFecFinal.Text), "NULL", "'" & Convert.ToDateTime(Me.txtFecFinal.Text).ToString("yyyy-MM-dd") & "'")
             Dim diasIncapacidad As String = If(String.IsNullOrEmpty(Me.txtDiasInc.Text), "0", Me.txtDiasInc.Text.Trim())
             Dim NoRadicacion As String = If(String.IsNullOrEmpty(Me.txtNumRadicado.Text), "0", Me.txtNumRadicado.Text.Trim())
-            Dim NoComprobante As String = If(String.IsNullOrEmpty(Me.txtOriEnfermedadPosExi.Text), "0", Me.txtOriEnfermedadPosExi.Text.Trim())
+            Dim NoComprobante As String = Me.txtOriEnfermedadPosExi.Text.Trim()
             Dim diasIncapacidadp As String = If(String.IsNullOrEmpty(Me.txtDiasIncPosExi.Text), "0", Me.txtDiasIncPosExi.Text.Trim())
             Dim ValorPagado As String = If(String.IsNullOrEmpty(Me.txtValor.Text), "0", Me.txtValor.Text.Trim())
             Dim valorIncap As String = If(String.IsNullOrEmpty(Me.txtValorIncap.Text), "0", Me.txtValorIncap.Text.Trim())
@@ -445,15 +445,17 @@ Public Class DetalleCargaPagos
                     Dim diasIncInt As Integer = 0
                     Integer.TryParse(diasIncapacidad, diasIncInt)
 
+                    Dim diasIncapacidadpInt As Integer = 0
+                    Integer.TryParse(diasIncapacidadp, diasIncapacidadpInt)
 
-                    Dim nuevoEstado As String = If(diasReconocidos > diasIncInt,
-                                               "Mayores dias pagados",
-                                               "Ok")
+                    Dim nuevoEstado As String = If(diasIncapacidadpInt > diasIncInt,
+                               "Mayores dias pagados",
+                               "Ok")
 
                     sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
                       "DIAS_RECONOCIDOS = " & diasIncapacidadp & ", " &
                       "VALOR_PAGADO = " & ValorPagado & ", " &
-                      "RC_NO_COMPROBANTE_PAGO = '" & NoComprobante & "', " &
+                      "RC_NO_COMPROBANTE_PAGO = " & If(String.IsNullOrEmpty(NoComprobante), "NULL", "'" & NoComprobante & "'") & ", " &
                       "ESTADO_CARGA = '" & nuevoEstado & "' " &
                       "WHERE ID = '" & Id & "'"
                 Else

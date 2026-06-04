@@ -119,10 +119,11 @@ Public Class ProcesoDriveFundacion
             End If
         End If
     End Sub
-    Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
+    Protected Async Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         Try
             Dim fechaIniSelec As Date
             Dim fechaFinSelec As Date
+
             If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
                 MostrarAdvertencia("Debe ingresar una fecha válida para consultar.")
                 Return
@@ -130,42 +131,40 @@ Public Class ProcesoDriveFundacion
             If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then
                 fechaFinSelec = fechaIniSelec
             End If
-            Dim listaNITs As String = "'860007335','800070965','830501720','830501720','901528731','901528731','800226175','800226175','860013626','860013626','860079456','860079456','860501448','901043534','901043534','860502036','890300383','900164089','900164089','900164089','900716160','900780571','901040215','901040215','901196014','901196014','901196014','901521912','901521912','901489480','900950187','900950187'"
+
+            Dim listaNITs As String = "'860007335','800070965','830501720','901528731'," &
+                                  "'800226175','860013626','860079456','860501448'," &
+                                  "'901043534','860502036','890300383','900164089'," &
+                                  "'900716160','900780571','901040215','901196014'," &
+                                  "'901521912','901489480','900950187'"
+
             Dim fechaFormateada As String = fechaIniSelec.ToString("yyyy-MM-dd")
-            Dim sql As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
-                            "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
-                            "AND NIT IN (" & listaNITs & ")"
-            ds = cls.CrearDS(sql)
-            Dim existeRegistro As Boolean = (ds.Tables(0).Rows.Count > 0 AndAlso CInt(ds.Tables(0).Rows(0)(0)) > 0)
+            Dim sqlCheck As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
+                                 "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
+                                 "AND NIT IN (" & listaNITs & ")"
+            ds = cls.CrearDS(sqlCheck)
+
+            Dim existeRegistro As Boolean =
+            (ds.Tables(0).Rows.Count > 0 AndAlso CInt(ds.Tables(0).Rows(0)(0)) > 0)
+
             If existeRegistro Then
                 CargarGridFormularios(fechaIniSelec, fechaFinSelec)
-                btnCargar.Visible = True
-                btnDescargarExcel.Visible = True
-                btnAzure.Visible = True
-                btnDescargarPdfs.Visible = True
-                imgbttActualizar_Click.Visible = True
-                btnEliminar.Visible = True
+                MostrarBotones()
             Else
-                ProcesoFundacion()
+                Await ProcesoFundacionAsync(fechaIniSelec)
             End If
+
         Catch ex As Exception
             MostrarAdvertencia("Error al consultar: " & ex.Message)
         End Try
     End Sub
-    Protected Async Sub ProcesoFundacion()
 
-        Server.ScriptTimeout = 300
+    Protected Async Function ProcesoFundacionAsync(fechaSeleccionada As Date) As Task
+
+        Server.ScriptTimeout = 1800
         OcultarMensajes()
         OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("Ffincap")
-        If String.IsNullOrEmpty(txtFecDesde.Text) Then
-            MostrarError("Debe ingresar una fecha antes de buscar.")
-            Return
-        End If
-        Dim fechaSeleccionada As Date
-        If Not Date.TryParse(txtFecDesde.Text, fechaSeleccionada) Then
-            MostrarError("La fecha ingresada no tiene un formato válido.")
-            Return
-        End If
+
         pdfDescargado = 0
         pdfSinContra = 0
         pdfConContra = 0
@@ -175,309 +174,226 @@ Public Class ProcesoDriveFundacion
         personasExcel = 0
         noPdfsCarpetas.Clear()
         noPdfsNoCarpetas.Clear()
+
         LogProceso($"INICIO DEL PROCESO PARA FECHA: {fechaSeleccionada:dd/MM/yyyy}")
 
         Try
 
+            ' ── 1. Obtener configuración y cliente Graph ──────────────────────────
             Dim cfg = Await ObtenerConfiguracionFundacion()
             Dim graphClient As GraphServiceClient = cfg.GraphClient
             Dim correo As String = cfg.Correo
+
+            ' ── 2. Buscar carpeta GESTIONADOS ────────────────────────────────────
             Dim carpetas = Await graphClient.Users(correo) _
             .MailFolders _
             .GetAsync(
                 Sub(req)
                     req.QueryParameters.Filter = "displayName eq 'GESTIONADOS'"
                 End Sub)
+
             Dim folderId As String = ""
-            If carpetas IsNot Nothing AndAlso carpetas.Value IsNot Nothing AndAlso carpetas.Value.Count > 0 Then
+            If carpetas IsNot Nothing AndAlso
+           carpetas.Value IsNot Nothing AndAlso
+           carpetas.Value.Count > 0 Then
                 folderId = carpetas.Value(0).Id
             End If
+
             If String.IsNullOrEmpty(folderId) Then
                 MostrarError("No se encontró la carpeta GESTIONADOS")
                 Return
             End If
+
+            ' ── 3. Construir patrón de búsqueda por fecha ────────────────────────
             Dim dia As String = fechaSeleccionada.Day.ToString("00")
             Dim mesTexto As String = ObtenerMesTexto(fechaSeleccionada.Month)
             Dim ano As String = fechaSeleccionada.Year.ToString()
             Dim patronBase As String = $"Incapacidades {dia} de {mesTexto} de {ano}"
             LogInfo($"Buscando correos con patrón: {patronBase}")
+
+            ' ── 4. Buscar mensajes en la carpeta GESTIONADOS ─────────────────────
             Dim mensajes = Await graphClient.Users(correo) _
             .MailFolders(folderId) _
             .Messages _
             .GetAsync(
                 Sub(req)
-
                     req.QueryParameters.Filter = $"contains(subject,'{patronBase}')"
-
-                    req.QueryParameters.Select =
-                        New String() {
-                            "id",
-                            "subject",
-                            "hasAttachments"
-                        }
-
+                    req.QueryParameters.Select = New String() {"id", "subject", "hasAttachments"}
                     req.QueryParameters.Top = 50
                 End Sub)
 
-            If mensajes Is Nothing OrElse mensajes.Value Is Nothing OrElse mensajes.Value.Count = 0 Then
+            If mensajes Is Nothing OrElse
+           mensajes.Value Is Nothing OrElse
+           mensajes.Value.Count = 0 Then
                 LogWarning($"No se encontraron correos para la fecha: {fechaSeleccionada:dd/MM/yyyy}")
-                MostrarAdvertencia(
-                $"No se encontraron correos para la fecha: {fechaSeleccionada:dd/MM/yyyy}")
+                MostrarAdvertencia($"No se encontraron correos para la fecha: {fechaSeleccionada:dd/MM/yyyy}")
                 Return
             End If
+
             LogInfo($"Se encontraron {mensajes.Value.Count} correos")
+
+            ' ── 5. Clasificar adjuntos por tipo ──────────────────────────────────
             Dim archivosZIP As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
             Dim archivosExcel As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
             Dim archivosSoloPDF As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
+
             Dim patronCorreoElectronico As String = "-Correo electrónico"
             Dim patronCorrespondenciaFisica As String = "-Correspondencia física"
 
             For Each mensaje In mensajes.Value
+
                 Dim subject As String = mensaje.Subject
-                If String.IsNullOrEmpty(subject) Then
+                If String.IsNullOrEmpty(subject) Then Continue For
+
+                Dim esCorreoElectronico As Boolean =
+                subject.IndexOf(patronCorreoElectronico, StringComparison.OrdinalIgnoreCase) >= 0
+                Dim esCorrespondenciaFisica As Boolean =
+                subject.IndexOf(patronCorrespondenciaFisica, StringComparison.OrdinalIgnoreCase) >= 0
+
+                If Not esCorreoElectronico AndAlso Not esCorrespondenciaFisica Then
+                    LogInfo($"Ignorando mensaje: {subject}")
                     Continue For
                 End If
-                If subject.IndexOf(patronCorreoElectronico, StringComparison.OrdinalIgnoreCase) >= 0 OrElse subject.IndexOf(patronCorrespondenciaFisica, StringComparison.OrdinalIgnoreCase) >= 0 Then
 
-                    LogInfo($"Procesando mensaje: {subject}")
-                    Dim mensajeCompleto =
-                        Await graphClient.Users(correo) _
-                        .Messages(mensaje.Id) _
-                        .GetAsync()
+                LogInfo($"Procesando mensaje: {subject}")
 
-                    Dim adjuntos =
-                    Await graphClient.Users(correo) _
-                        .Messages(mensaje.Id) _
-                        .Attachments _
-                        .GetAsync()
+                Dim adjuntos = Await graphClient.Users(correo) _
+                .Messages(mensaje.Id) _
+                .Attachments _
+                .GetAsync()
 
-                    If adjuntos Is Nothing OrElse
-                   adjuntos.Value Is Nothing Then
+                If adjuntos Is Nothing OrElse adjuntos.Value Is Nothing Then
+                    Continue For
+                End If
 
-                        Continue For
+                For Each adjunto In adjuntos.Value
 
+                    If Not TypeOf adjunto Is FileAttachment Then Continue For
+
+                    Dim fileAtt = CType(adjunto, FileAttachment)
+                    Dim nombreArchivo As String = fileAtt.Name
+                    Dim ms As New MemoryStream(fileAtt.ContentBytes)
+                    ms.Position = 0
+
+                    If nombreArchivo.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) Then
+                        archivosZIP.Add((subject, ms, nombreArchivo))
+                        zipDescargado += 1
+
+                    ElseIf nombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) OrElse
+                       nombreArchivo.EndsWith(".xlsm", StringComparison.OrdinalIgnoreCase) Then
+                        archivosExcel.Add((subject, ms, nombreArchivo))
+                        excelLeido += 1
+
+                    ElseIf nombreArchivo.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+                        archivosSoloPDF.Add((subject, ms, nombreArchivo))
+                        pdfSoloLeido += 1
                     End If
 
-                    For Each adjunto In adjuntos.Value
-                        If TypeOf adjunto Is FileAttachment Then
-                            Dim fileAtt = CType(adjunto, FileAttachment)
-                            Dim nombreArchivo As String = fileAtt.Name
-                            Dim ms As New MemoryStream(fileAtt.ContentBytes)
-
-                            ms.Position = 0
-
-                            ' ZIP
-                            If nombreArchivo.EndsWith(
-                            ".zip",
-                            StringComparison.OrdinalIgnoreCase) Then
-
-                                archivosZIP.Add((
-                                subject,
-                                ms,
-                                nombreArchivo))
-
-                                zipDescargado += 1
-
-                                ' EXCEL
-                            ElseIf nombreArchivo.EndsWith(
-                            ".xlsx",
-                            StringComparison.OrdinalIgnoreCase) OrElse
-                               nombreArchivo.EndsWith(
-                            ".xlsm",
-                            StringComparison.OrdinalIgnoreCase) Then
-
-                                archivosExcel.Add((
-                                subject,
-                                ms,
-                                nombreArchivo))
-
-                                excelLeido += 1
-
-                                ' PDF
-                            ElseIf nombreArchivo.EndsWith(
-                            ".pdf",
-                            StringComparison.OrdinalIgnoreCase) Then
-
-                                archivosSoloPDF.Add((
-                                subject,
-                                ms,
-                                nombreArchivo))
-
-                                pdfSoloLeido += 1
-
-                            End If
-
-                        End If
-
-                    Next
-
-                Else
-
-                    LogInfo($"Ignorando mensaje: {subject}")
-
-                End If
+                Next
 
             Next
 
+            ' ── 6. Validar que exista al menos un Excel ──────────────────────────
             If archivosExcel.Count = 0 Then
-
-                LogWarning(
-                "No se encontró archivo Excel en los adjuntos")
-
-                MostrarAdvertencia(
-                "No se encontró archivo Excel en los adjuntos del correo.")
-
+                LogWarning("No se encontró archivo Excel en los adjuntos")
+                MostrarAdvertencia("No se encontró archivo Excel en los adjuntos del correo.")
                 Return
-
             End If
 
+            ' ── 7. Cargar IBC desde Azure ────────────────────────────────────────
+            Dim ibcDatosGlobal As Dictionary(Of String, Integer) = CargarIbcDesdeAzure()
+
+            ' ── 8. Procesar todos los Excels y combinar registros ────────────────
             Dim registrosExcel As New List(Of Dictionary(Of String, String))()
 
-            Dim ibcDatosGlobal As Dictionary(Of String, Integer) =
-            CargarIbcDesdeAzure()
-
             For Each excelArchivo In archivosExcel
-
                 LogInfo($"Procesando Excel: {excelArchivo.nombre}")
-
-                Dim registrosDelExcel =
-                ProcesarExcelFundacion(excelArchivo.stream, fechaSeleccionada, ibcDatosGlobal)
-
+                Dim registrosDelExcel = ProcesarExcelFundacion(
+                excelArchivo.stream, fechaSeleccionada, ibcDatosGlobal)
                 LogInfo($"Excel '{excelArchivo.nombre}' aportó {registrosDelExcel.Count} registros")
-
                 registrosExcel.AddRange(registrosDelExcel)
-
             Next
 
             LogProceso($"Total registros combinados: {registrosExcel.Count}")
 
             If registrosExcel.Count = 0 Then
-
                 LogWarning("Ningún Excel contenía filas válidas")
-
                 MostrarAdvertencia("Los archivos Excel no contenían filas con datos válidos.")
-
                 Return
-
             End If
+
+            ' ── 9. Insertar en base de datos ─────────────────────────────────────
             InsertarRegistrosEnBD(registrosExcel)
 
-            Dim idxCedula As New Dictionary(
-            Of String,
-            Dictionary(Of String, String))()
-
-            Dim idxRadicado As New Dictionary(
-            Of String,
-            Dictionary(Of String, String))()
+            ' ── 10. Construir índices para búsqueda rápida de PDFs ───────────────
+            Dim idxCedula As New Dictionary(Of String, Dictionary(Of String, String))()
+            Dim idxRadicado As New Dictionary(Of String, Dictionary(Of String, String))()
 
             For Each r In registrosExcel
+                Dim ced = LimpiarNumero(r("NUMERO_IDENTIFICACION"))
+                Dim rad = LimpiarNumero(r("NO_RADICACION"))
 
-                Dim ced =
-                LimpiarNumero(r("NUMERO_IDENTIFICACION"))
-
-                Dim rad =
-                LimpiarNumero(r("NO_RADICACION"))
-
-                If Not String.IsNullOrEmpty(ced) AndAlso
-               Not idxCedula.ContainsKey(ced) Then
-
+                If Not String.IsNullOrEmpty(ced) AndAlso Not idxCedula.ContainsKey(ced) Then
                     idxCedula(ced) = r
-
                 End If
-
-                If Not String.IsNullOrEmpty(rad) AndAlso
-               Not idxRadicado.ContainsKey(rad) Then
-
+                If Not String.IsNullOrEmpty(rad) AndAlso Not idxRadicado.ContainsKey(rad) Then
                     idxRadicado(rad) = r
-
                 End If
-
             Next
 
-
+            ' ── 11. Procesar ZIPs ────────────────────────────────────────────────
             If archivosZIP.Count > 0 Then
-
                 For Each zip In archivosZIP
-
-                    ProcesarZipFundacion(zip.stream, zip.asunto, registrosExcel, idxCedula, idxRadicado, fechaSeleccionada)
-
+                    ProcesarZipFundacion(
+                    zip.stream, zip.asunto,
+                    registrosExcel, idxCedula, idxRadicado,
+                    fechaSeleccionada)
                 Next
-
             End If
 
+            ' ── 12. Procesar PDFs sueltos ────────────────────────────────────────
             If archivosSoloPDF.Count > 0 Then
-
                 For Each pdf In archivosSoloPDF
-
-                    ProcesarPDFSueltoFundacion(pdf.stream, pdf.asunto, pdf.nombre, registrosExcel, idxCedula, idxRadicado, fechaSeleccionada)
-
+                    ProcesarPDFSueltoFundacion(
+                    pdf.stream, pdf.asunto, pdf.nombre,
+                    registrosExcel, idxCedula, idxRadicado,
+                    fechaSeleccionada)
                 Next
-
             End If
 
-            CargarGridFormularios(
-            fechaSeleccionada,
-            fechaSeleccionada)
+            ' ── 13. Recargar grilla y mostrar botones ────────────────────────────
+            CargarGridFormularios(fechaSeleccionada, fechaSeleccionada)
+            MostrarBotones()
 
-            btnCargar.Visible = True
-            btnAzure.Visible = True
-            btnDescargarExcel.Visible = True
-            btnDescargarPdfs.Visible = True
-            imgbttActualizar_Click.Visible = True
-            btnEliminar.Visible = True
-
+            ' ── 14. Enviar correo de feedback ────────────────────────────────────
             EnviarCorreoFeedback(fechaSeleccionada)
 
-            ' ============================================
-            ' LOG FINAL
-            ' ============================================
-
+            ' ── 15. Log final ────────────────────────────────────────────────────
             LogProceso("PROCESO COMPLETADO")
-
-            LogInfo($"PDFs descargados: {pdfDescargado}")
-            LogInfo($"PDFs desbloqueados: {pdfSinContra}")
-            LogInfo($"PDFs con contraseña: {pdfConContra}")
-            LogInfo($"ZIPs descargados: {zipDescargado}")
-            LogInfo($"PDFs sueltos: {pdfSoloLeido}")
-            LogInfo($"Excels leídos: {excelLeido}")
-            LogInfo($"Personas Excel: {personasExcel}")
+            LogInfo($"PDFs descargados     : {pdfDescargado}")
+            LogInfo($"PDFs desbloqueados   : {pdfSinContra}")
+            LogInfo($"PDFs con contraseña  : {pdfConContra}")
+            LogInfo($"ZIPs descargados     : {zipDescargado}")
+            LogInfo($"PDFs sueltos         : {pdfSoloLeido}")
+            LogInfo($"Excels leídos        : {excelLeido}")
+            LogInfo($"Personas en Excel    : {personasExcel}")
 
             If noPdfsNoCarpetas.Count > 0 Then
-
-                LogWarning(
-                $"PDFs sin coincidencia: {noPdfsNoCarpetas.Count}")
-
+                LogWarning($"PDFs sin coincidencia: {noPdfsNoCarpetas.Count}")
                 For Each item In noPdfsNoCarpetas
-
                     LogInfo($" - {item}")
-
                 Next
-
             End If
 
-            MostrarExito(
-            $"Proceso de Fundación completado para la fecha: {fechaSeleccionada:dd/MM/yyyy}")
+            MostrarExito($"Proceso de Fundación completado para la fecha: {fechaSeleccionada:dd/MM/yyyy}")
 
         Catch ex As Exception
-
-            LogError(
-            "Error en el proceso de Fundación",
-            ex)
-
-            MostrarError(
-            "Error en el proceso de Fundación: " &
-            ex.Message)
-
-            RegistrarLog(
-            ex.ToString(),
-            "ERROR",
-            Session("usuario"),
-            "ProcesoFundacion",
-            "")
-
+            LogError("Error en el proceso de Fundación", ex)
+            MostrarError("Error en el proceso de Fundación: " & ex.Message)
+            RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "ProcesoFundacion", "")
         End Try
 
-    End Sub
+    End Function
 
     Private Async Function ObtenerConfiguracionFundacion() As Task(Of (GraphClient As GraphServiceClient, Correo As String))
         Try
@@ -1055,10 +971,18 @@ Public Class ProcesoDriveFundacion
             reportarError(ex.Message)
         End Try
     End Sub
-    Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
+    Protected Async Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
             Me.GridView1.PageIndex = e.NewPageIndex
-            ProcesoFundacion()
+
+            Dim fechaIniSelec As Date
+            If Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
+                Dim fechaFinSelec As Date
+                If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then
+                    fechaFinSelec = fechaIniSelec
+                End If
+                CargarGridFormularios(fechaIniSelec, fechaFinSelec)
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

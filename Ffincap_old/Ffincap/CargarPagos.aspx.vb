@@ -108,6 +108,11 @@ Public Class CargarPagos
             Dim datosJSON As New List(Of Object)
             Dim totalArchivos As Integer = 0
             Dim archivosExitosos As Integer = 0
+
+            ' ── Lista para acumular archivos con error crítico de formato ──────────
+            Dim archivosConError As New List(Of String)
+            ' ── ─────────────────────────────────────────────────────────────────
+
             For Each archivoItem In archivosXlsx
                 Try
                     totalArchivos += 1
@@ -134,10 +139,36 @@ Public Class CargarPagos
                     If File.Exists(tempPath) Then
                         File.Delete(tempPath)
                     End If
+                Catch exArchivo As InvalidOperationException
+                    ' ── Error crítico de formato: registrar el archivo problemático
+                    '    limpiar temporal y CONTINUAR con los demás archivos ─────────
+                    Dim tempPathLimpieza As String = Path.Combine(Path.GetTempPath(), archivoItem.Name)
+                    If File.Exists(tempPathLimpieza) Then
+                        File.Delete(tempPathLimpieza)
+                    End If
+                    Dim mensajeError As String =
+                    $"Archivo: '{archivoItem.Name}' — {exArchivo.Message}"
+                    archivosConError.Add(mensajeError)
+                    InsertarLog("ERROR",
+                            $"Valor inválido en '{archivoItem.Name}': {exArchivo.Message}",
+                            usuario, "CargarPagos")
+                    ' No hay Return aquí: el For Each sigue con el siguiente archivo
+                    ' ─────────────────────────────────────────────────────────────────
                 Catch exArchivo As Exception
                     InsertarLog("ERROR", $"Error al procesar archivo {archivoItem.Name}: {exArchivo.Message}", usuario, "CargarPagos")
                 End Try
             Next
+
+            ' ── Mostrar advertencia consolidada de archivos con error ──────────────
+            If archivosConError.Count > 0 Then
+                Dim mensajeConsolidado As String =
+                $"⚠ {archivosConError.Count} archivo(s) no se cargaron por valores inválidos:" &
+                Environment.NewLine &
+                String.Join(Environment.NewLine, archivosConError)
+                reportarAdvertencia(mensajeConsolidado)
+            End If
+            ' ── ─────────────────────────────────────────────────────────────────────
+
             If datosJSON.Count = 0 Then
                 reportarAdvertencia($"No se procesaron datos de los {totalArchivos} archivos encontrados.")
                 Return
@@ -177,16 +208,12 @@ Public Class CargarPagos
                 If existioDato Then
                     ocultarProcesamientoOk()
                     reportarExito($"Se procesaron {archivosExitosos} de {totalArchivos} archivos para {If(epsSeleccionada, "EPS", "ARL")}: {entidadSeleccionada}.")
-
-                    ' ── Archivos (valores locales, ya calculados antes del SP) ──
                     Me.txtTotalArchivos.Text = totalArchivos.ToString()
                     Me.txtArchivosExitosos.Text = archivosExitosos.ToString()
                     Me.lblTotalArchivos.Visible = True
                     Me.lblArchivosExitosos.Visible = True
                     Me.txtTotalArchivos.Visible = True
                     Me.txtArchivosExitosos.Visible = True
-
-                    ' ── Registros (vienen del SP) ──
                     Me.txtTotalLeidos.Text = totalLeidos.ToString()
                     Me.txtNumCargaExitosa.Text = cargaExitosos.ToString()
                     Me.txtNumCargaError.Text = noCargados.ToString()
@@ -277,7 +304,7 @@ Public Class CargarPagos
                 End Select
                 Dim filaActual As Integer = filaInicio
                 Dim columnaControl As Integer =
-                    If(epsUpper = "COLMENA SEGUROS", 2, 1)
+                If(epsUpper = "COLMENA SEGUROS", 2, 1)
                 While Not worksheet.Cell(filaActual, columnaControl).IsEmpty()
                     Try
                         If epsUpper = "COLMENA SEGUROS" Then
@@ -333,12 +360,18 @@ Public Class CargarPagos
                         If registro IsNot Nothing Then
                             datos.Add(registro)
                         End If
+                    Catch exFila As InvalidOperationException
+
+                        Throw
                     Catch exFila As Exception
                         InsertarLog("WARNING", $"Error en fila {filaActual}: {exFila.Message}", Session("usuario"), "ProcesarExcel")
                     End Try
                     filaActual += 1
                 End While
             End Using
+        Catch ex As InvalidOperationException
+
+            Throw
         Catch ex As Exception
             InsertarLog("ERROR", $"Error al procesar Excel {rutaArchivo}: {ex.Message}", Session("usuario"), "ProcesarExcel")
         End Try
@@ -447,8 +480,26 @@ Public Class CargarPagos
             Dim nroIncapRaw As String = worksheet.Cell(fila, 4).GetString().Trim()
             Dim diasRec As String = worksheet.Cell(fila, 11).GetString().Trim()
             Dim diasIncap As String = worksheet.Cell(fila, 7).GetString().Trim()
-            Dim valorPagado As Decimal = 0
-            valorPagado += LeerValorNUEVAEPS(worksheet.Cell(fila, 12))
+
+            ' ── VALIDACIÓN: detectar valor con coma o recortado ──────────────────
+            Dim celdaValor As IXLCell = worksheet.Cell(fila, 12)
+            Dim rawValorStr As String = celdaValor.GetFormattedString().Trim()
+            If rawValorStr.Contains(",") Then
+                Throw New InvalidOperationException(
+                $"NUEVA EPS fila {fila}: el valor pagado '{rawValorStr}' contiene coma " &
+                "(valor recortado/mal formateado). Corrija el archivo Excel y vuelva a cargar.")
+            End If
+            ' ── FIN VALIDACIÓN ───────────────────────────────────────────────────
+
+            Dim valorPagado As Decimal = LeerValorNUEVAEPS(celdaValor)
+
+            ' Validación adicional: valor irrazonablemente bajo (< 1000 pesos)
+            If valorPagado > 0 AndAlso valorPagado < 1000 Then
+                Throw New InvalidOperationException(
+                $"NUEVA EPS fila {fila}: el valor pagado '{valorPagado}' parece recortado " &
+                "(menor a $1.000). Corrija el archivo Excel y vuelva a cargar.")
+            End If
+
             Dim fechaCobro As String = ParseFechaExcel(worksheet.Cell(fila, 13))
             Dim fechaPago As String = fechaCobro
             Dim noComprobantePago As String = ""
@@ -456,29 +507,31 @@ Public Class CargarPagos
                 Dim iniciales As String = ObtenerInicialesEPS(eps)
                 Dim fechaPagoDate As DateTime
                 If DateTime.TryParse(fechaPago, fechaPagoDate) Then
-                    Dim fechaFormateada As String = fechaPagoDate.ToString("yyyyMMdd")
-                    noComprobantePago = iniciales & fechaFormateada
+                    noComprobantePago = iniciales & fechaPagoDate.ToString("yyyyMMdd")
                 End If
             End If
-            Return New With
-                {
-                    .NIT = nit,
-                    .NumeroIdentificacion = numId,
-                    .FechaInicio = fecInicio,
-                    .FechaFin = fecFin,
-                    .ObservacionEPS = eps.ToUpper(),
-                    .DiasReconocidos = diasRec,
-                    .NroIncapacidad = nroIncapRaw,
-                    .FechaCobro = fechaCobro,
-                    .ValorPagado = valorPagado.ToString(),
-                    .NoComprobantePago = noComprobantePago,
-                    .FechaPago = fechaPago,
-                    .IBC = "",
-                    .DiasIncap = diasIncap,
-                    .ValorIncap = ""
-                }
+
+            Return New With {
+            .NIT = nit,
+            .NumeroIdentificacion = numId,
+            .FechaInicio = fecInicio,
+            .FechaFin = fecFin,
+            .ObservacionEPS = eps.ToUpper(),
+            .DiasReconocidos = diasRec,
+            .NroIncapacidad = nroIncapRaw,
+            .FechaCobro = fechaCobro,
+            .ValorPagado = valorPagado.ToString(),
+            .NoComprobantePago = noComprobantePago,
+            .FechaPago = fechaPago,
+            .IBC = "",
+            .DiasIncap = diasIncap,
+            .ValorIncap = ""
+        }
+        Catch ex As InvalidOperationException
+
+            Throw
         Catch ex As Exception
-            InsertarLog("ERROR", $"Error en ProcesarFilaNUEVAEPS ARL fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
+            InsertarLog("ERROR", $"Error en ProcesarFilaNUEVAEPS fila {fila}: {ex.Message}", Session("usuario"), "ProcesarExcel")
             Return Nothing
         End Try
     End Function
