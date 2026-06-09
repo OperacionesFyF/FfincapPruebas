@@ -186,7 +186,7 @@ Public Class ListadoTramites
               " AND ( " &
               "     r.ESTADO_INCAPACIDAD IN ('2', '12') " &
               "     OR ( " &
-              "         r.ESTADO_INCAPACIDAD = '7' " &
+              "         r.ESTADO_INCAPACIDAD  IN ('7','11') " &
               "         AND ISNULL(h.VALAPR, 0) = 0 " &
               "     ) " &
               " ) " &

@@ -82,7 +82,7 @@
 
             <tr>
                 <td class="primeraColumna">
-                    <asp:Label ID="lblNumCargaExitosa" runat="server" Text="Pagos en estado OK:" CssClass="fijoLabel" Visible="false" />
+                    <asp:Label ID="lblNumCargaExitosa" runat="server" Text="Estado OK:" CssClass="fijoLabel" Visible="false" />
                 </td>
                 <td>
                     <asp:TextBox ID="txtNumCargaExitosa" runat="server" CssClass="textBoxDatosIngreso" Width="92%" Enabled="false" Visible="false" />
@@ -100,7 +100,7 @@
 
             <tr>
                     <td class="primeraColumna" style="vertical-align: top; padding-top: 10px;">
-                        <asp:Label ID="lblNumPagCargaError" runat="server" Text="Pagos no cargados:" CssClass="fijoLabel" Visible="false" />
+                        <asp:Label ID="lblNumPagCargaError" runat="server" Text="No OK" CssClass="fijoLabel" Visible="false" />
                     </td>
                     <td>
                         <asp:TextBox ID="txtNumPagCargaError" runat="server" 
@@ -114,37 +114,14 @@
                     </td>
             </tr>
             <tr>
-    <td class="primeraColumna">
-        <asp:Label ID="lblValorTotalPagado" runat="server" Text="Valor total pagado:" CssClass="fijoLabel" Visible="false" />
-    </td>
     <td>
         <asp:TextBox ID="txtValorTotalPagado" runat="server" CssClass="textBoxDatosIngreso" Width="92%" Enabled="false" Visible="false" />
     </td>
 </tr>
 
-<tr>
-    <td class="primeraColumna">
-        <asp:Label ID="lblRegistrosConsolidados" runat="server" Text="Registros consolidados:" CssClass="fijoLabel" Visible="false" />
-    </td>
-    <td>
-        <asp:TextBox ID="txtRegistrosConsolidados" runat="server" CssClass="textBoxDatosIngreso" Width="92%" Enabled="false" Visible="false" />
-    </td>
-</tr>
 
 <tr>
-    <td class="primeraColumna" style="vertical-align: top; padding-top: 10px;">
-        <asp:Label ID="lblDetalleConsolidados" runat="server" Text="Detalle consolidados:" CssClass="fijoLabel" Visible="false" />
-    </td>
-    <td>
-        <asp:TextBox ID="txtDetalleConsolidados" runat="server" 
-            CssClass="textBoxDatosIngreso" 
-            Width="92%" 
-            TextMode="MultiLine" 
-            Rows="4" 
-            Enabled="false" 
-            Visible="false"
-            style="resize: vertical; min-height: 80px; white-space: pre-wrap; overflow-y: auto;" />
-                </td>
+
             </tr>
             <tr>
                 <td>&nbsp;</td>
@@ -191,5 +168,9 @@
                 </td>
             </tr>
         </table>
+
+       
     </div>
+
+
 </asp:Content>

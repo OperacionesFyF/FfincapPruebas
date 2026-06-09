@@ -69,8 +69,8 @@ Public Class ListadoCargaAutSinPago
                     WHERE NO_RADICACION = '{numRadicacion}' 
                       AND NIT = '{nit}' 
                       AND ID = '{id}' 
-                      AND NUMERO_IDENTIFICACION = '{identificacion}' 
-                      AND USUARIO_CARGA = '{Session("usuario")}'"
+                      AND NUMERO_IDENTIFICACION = '{identificacion}' "
+
                 ds = cls.CrearDS(sql)
                 If ds.Tables(0).Rows.Count = 0 Then
                     reportarError("No se encontraron datos para actualizar.")
@@ -185,8 +185,7 @@ Public Class ListadoCargaAutSinPago
                 AND NUMERO_IDENTIFICACION = '{identificacion}' 
                 AND NO_RADICACION = '{numRadicacion}' 
                 AND NIT = '{nit}' 
-                AND FECHA_INICIO_INCAPACIDAD = '{fechaInicioSql}' 
-                AND USUARIO_CARGA = '{usuario}'"
+                AND FECHA_INICIO_INCAPACIDAD = '{fechaInicioSql}' "
             Debug.WriteLine("SQL: " & sql)
             cls.CrearDS(sql)
             cargarListado()
@@ -207,8 +206,7 @@ Public Class ListadoCargaAutSinPago
     Private Sub cargarListado()
         Try
             sql = "SELECT * " &
-                " FROM " & database & "..AUT_SIN_PAGO_RES_CARGA " &
-                " WHERE USUARIO_CARGA = '" & Session("usuario") & "' "
+                " FROM " & database & "..AUT_SIN_PAGO_RES_CARGA "
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 Me.btnCargar.Visible = False
@@ -232,7 +230,7 @@ Public Class ListadoCargaAutSinPago
                     nitEmpresa = dsNit.Tables(0).Rows(0)("NIT").ToString().Trim()
                 End If
             End If
-            Dim baseQuery As String = $"SELECT * FROM {database}..AUT_SIN_PAGO_RES_CARGA WHERE USUARIO_CARGA = '{usuario}'"
+            Dim baseQuery As String = $"SELECT * FROM {database}..AUT_SIN_PAGO_RES_CARGA"
             If txtBusNumRad.Text.Trim() <> "" Then
                 condiciones.Add($"NO_RADICACION = '{txtBusNumRad.Text.Trim()}'")
             End If
@@ -353,14 +351,21 @@ Public Class ListadoCargaAutSinPago
             Dim numRadicado As String = filaSeleccionar.Cells(1).Text
             Dim nit As String = filaSeleccionar.Cells(2).Text
             Dim identificacion As String = filaSeleccionar.Cells(3).Text
-            Dim fecInicio As String = filaSeleccionar.Cells(4).Text
-            Dim fecFinal As String = filaSeleccionar.Cells(5).Text
+            Dim fecInicioRaw As String = filaSeleccionar.Cells(4).Text
+            Dim fecFinalRaw As String = filaSeleccionar.Cells(5).Text
             Dim estadoCarga As String = filaSeleccionar.Cells(6).Text
+
+            Dim fecInicio As String = DateTime.ParseExact(fecInicioRaw.Trim(), "dd/MM/yyyy",
+                                  System.Globalization.CultureInfo.InvariantCulture).ToString("yyyy-MM-dd")
+            Dim fecFinal As String = DateTime.ParseExact(fecFinalRaw.Trim(), "dd/MM/yyyy",
+                                 System.Globalization.CultureInfo.InvariantCulture).ToString("yyyy-MM-dd")
+
             Session("numRadicado") = numRadicado
             Session("nit") = nit
             Session("identificacion") = identificacion
             Session("fecInicio") = fecInicio
             Session("fecFinal") = fecFinal
+
             If estadoCarga = "Es una prorroga" Then
                 Response.Redirect("~/RegistrarCorrecProrroga.aspx", False)
             End If
@@ -368,6 +373,8 @@ Public Class ListadoCargaAutSinPago
             reportarError(ex.Message)
         End Try
     End Sub
+
+
     Protected Sub imgbttEliminar_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender

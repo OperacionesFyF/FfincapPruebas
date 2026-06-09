@@ -9,24 +9,20 @@
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
-            Dim numRadicado As String
-            Dim nit As String
-            Dim identificacion As String
-            Dim fecInicio As String
-            Dim fecFinal As String
             inicializarAdvertencia()
             inicializarError()
             inicializarExito()
             If Not IsPostBack Then
-                numRadicado = Session("numRadicado")
-                nit = Session("nit")
-                identificacion = Session("identificacion")
-                fecInicio = Session("fecInicio")
-                fecFinal = Session("fecFinal")
+                Dim numRadicado As String = Session("numRadicado")
+                Dim nit As String = Session("nit")
+                Dim identificacion As String = Session("identificacion")
+                Dim fecInicio As String = Session("fecInicio")
+                Dim fecFinal As String = Session("fecFinal")
                 If numRadicado <> "" And nit <> "" And identificacion <> "" And fecInicio <> "" And fecFinal <> "" Then
                     cargardetalle()
                 End If
             End If
+            CargarContabilidad()
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -48,8 +44,7 @@
                   "NIT = '" & Me.txtNit.Text & "' AND " &
                   "NUMERO_IDENTIFICACION = '" & Me.txtIdentificacion.Text & "' AND " &
                   "FECHA_INICIO_INCAPACIDAD = '" & CDate(Me.txtFecInicio.Text).ToString("yyyy-MM-dd") & "' AND " &
-                  "FECHA_FIN_INCAPACIDAD = '" & CDate(Me.txtFecFinal.Text).ToString("yyyy-MM-dd") & "' AND " &
-                  "USUARIO_CARGA = '" & Session("usuario") & "'"
+                  "FECHA_FIN_INCAPACIDAD = '" & CDate(Me.txtFecFinal.Text).ToString("yyyy-MM-dd") & "'"
                 cls.Ejecutar(sql)
                 ocultarProcesamientoOk()
                 reportarExito("Se actualizó correctamente")
@@ -58,6 +53,51 @@
             End If
         Catch ex As Exception
             reportarError(ex.Message)
+        End Try
+    End Sub
+
+
+
+    Private Sub CargarContabilidad()
+        Try
+            Dim numeroIdentificacion As String = If(Session("identificacion") IsNot Nothing,
+                                               Session("identificacion").ToString().Trim().Replace("'", "''"), "")
+            Dim FechaInicio As String = ""
+            Dim FechaFin As String = ""
+            If Session("fecInicio") IsNot Nothing AndAlso Session("fecInicio").ToString().Trim() <> "" Then
+                FechaInicio = DateTime.ParseExact(Session("fecInicio").ToString().Trim(), "yyyy-MM-dd",
+              System.Globalization.CultureInfo.InvariantCulture).ToString("yyyy-MM-dd")
+            End If
+            If Session("fecFinal") IsNot Nothing AndAlso Session("fecFinal").ToString().Trim() <> "" Then
+                FechaFin = CDate(Session("fecFinal").ToString().Trim()).ToString("yyyy-MM-dd")
+            End If
+            Dim numrad As String = If(Session("numRadicado") IsNot Nothing,
+                                 Session("numRadicado").ToString(), "")
+            If String.IsNullOrEmpty(numeroIdentificacion) Then Exit Sub
+            Dim sqlQuery As String =
+            "SELECT R.NO_RADICACION, R.DIAGNOSTICO, R.DIAS_INCAPACIDAD, R.VALINC, " &
+            "R.FECHA_INICIO_INCAPACIDAD, R.FECHA_FIN_INCAPACIDAD, " &
+            "R.FECHA_RECEPCION, R.ESTADO_INCAPACIDAD, RT.VALAPR " &
+            "FROM " & database & "..RADICACIONES R " &
+            "LEFT JOIN " & database & "..RTAEPS RT ON R.NUMRAD = RT.NUMRAD " &
+            "WHERE R.NUMRAD <> '" & numrad & "' " &
+            "AND R.NUMERO_IDENTIFICACION = '" & numeroIdentificacion & "' "
+            If Not String.IsNullOrEmpty(FechaInicio) AndAlso Not String.IsNullOrEmpty(FechaFin) Then
+                sqlQuery &=
+                "AND ( " &
+                "(R.FECHA_INICIO_INCAPACIDAD BETWEEN DATEADD(DAY, -30, '" & FechaInicio & "') AND DATEADD(DAY, 30, '" & FechaFin & "')) " &
+                "OR (R.FECHA_FIN_INCAPACIDAD BETWEEN DATEADD(DAY, -30, '" & FechaInicio & "') AND DATEADD(DAY, 30, '" & FechaFin & "')) " &
+                "OR ('" & FechaInicio & "' BETWEEN R.FECHA_INICIO_INCAPACIDAD AND R.FECHA_FIN_INCAPACIDAD) " &
+                "OR ('" & FechaFin & "' BETWEEN R.FECHA_INICIO_INCAPACIDAD AND R.FECHA_FIN_INCAPACIDAD) " &
+                ") "
+            End If
+            sqlQuery &= "ORDER BY R.FECHA_RECEPCION ASC"
+
+            Dim dsResult As DataSet = cls.CrearDS(sqlQuery)
+            gvContabilidad.DataSource = dsResult
+            gvContabilidad.DataBind()
+        Catch ex As Exception
+            reportarError("Error al cargar historial: " & ex.Message)
         End Try
     End Sub
 #End Region
@@ -69,20 +109,25 @@
             Dim identificacion As String = Session("identificacion")
             Dim fecInicio As Date = CDate(Session("fecInicio"))
             Dim fecFinal As Date = CDate(Session("fecFinal"))
-            sql = "SELECT * FROM " &
-                "" & database & "..AUT_SIN_PAGO_RES_CARGA " &
-                "WHERE NO_RADICACION = '" & numRadicado.ToString().Trim() & "' AND " &
-                "NIT = '" & nit.ToString().Trim() & "' AND " &
-                "NUMERO_IDENTIFICACION = '" & identificacion.ToString().Trim() & "' AND " &
-                "FECHA_INICIO_INCAPACIDAD = '" & fecInicio.ToString("yyyy-MM-dd") & "' AND " &
-                "FECHA_FIN_INCAPACIDAD = '" & fecFinal.ToString("yyyy-MM-dd") & "'"
+
+            sql = "SELECT C.*, R.ESTADO_INCAPACIDAD " &
+              "FROM " & database & "..AUT_SIN_PAGO_RES_CARGA C " &
+              "INNER JOIN " & database & "..RADICACIONES R ON C.NO_RADICACION = R.NO_RADICACION " &
+              "WHERE C.NO_RADICACION = '" & numRadicado.ToString().Trim() & "' AND " &
+              "C.NIT = '" & nit.ToString().Trim() & "' AND " &
+              "C.NUMERO_IDENTIFICACION = '" & identificacion.ToString().Trim() & "' AND " &
+              "C.FECHA_INICIO_INCAPACIDAD = '" & fecInicio.ToString("yyyy-MM-dd") & "' AND " &
+              "C.FECHA_FIN_INCAPACIDAD = '" & fecFinal.ToString("yyyy-MM-dd") & "'"
+
             ds = cls.CrearDS(sql)
             Me.txtNumRadicacion.Text = ds.Tables(0).Rows(0).Item("NO_RADICACION")
             Me.txtNit.Text = ds.Tables(0).Rows(0).Item("NIT")
             Me.txtIdentificacion.Text = ds.Tables(0).Rows(0).Item("NUMERO_IDENTIFICACION")
             Me.txtFecInicio.Text = ds.Tables(0).Rows(0).Item("FECHA_INICIO_INCAPACIDAD")
             Me.txtFecFinal.Text = ds.Tables(0).Rows(0).Item("FECHA_FIN_INCAPACIDAD")
-            Me.hdfEstado.Value = ds.Tables(0).Rows(0).Item("ESTADO_CARGA")
+
+            Me.hdfEstado.Value = ds.Tables(0).Rows(0).Item("ESTADO_INCAPACIDAD").ToString().Trim()
+
             Me.btnRegistrar.Text = "Actualizar"
         Catch ex As Exception
             reportarError(ex.Message)

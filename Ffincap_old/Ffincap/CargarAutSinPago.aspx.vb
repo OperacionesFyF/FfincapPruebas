@@ -243,22 +243,16 @@ Public Class CargarAutSinPago
                     Me.txtNumCargaError.Text = noCargados.ToString()
                     Me.txtNumPagCargaError.Text = pagosNoCargados
                     Me.txtValorTotalPagado.Text = valorTotalPagado.ToString("N0")
-                    Me.txtRegistrosConsolidados.Text = registrosConsolidados.ToString()
-                    Me.txtDetalleConsolidados.Text = detalleConsolidados
                     Me.lblTotalLeidos.Visible = True
                     Me.lblNumCargaExitosa.Visible = True
                     Me.lblNumCargaError.Visible = True
                     Me.lblNumPagCargaError.Visible = True
-                    Me.lblValorTotalPagado.Visible = True
-                    Me.lblRegistrosConsolidados.Visible = True
-                    Me.lblDetalleConsolidados.Visible = True
                     Me.txtTotalLeidos.Visible = True
                     Me.txtNumCargaExitosa.Visible = True
                     Me.txtNumCargaError.Visible = True
                     Me.txtNumPagCargaError.Visible = True
                     Me.txtValorTotalPagado.Visible = True
-                    Me.txtRegistrosConsolidados.Visible = True
-                    Me.txtDetalleConsolidados.Visible = True
+
                     Me.btnResultado.Visible = True
                 Else
                     reportarAdvertencia("No se procesaron datos de los archivos.")
@@ -271,6 +265,8 @@ Public Class CargarAutSinPago
             InsertarLog("ERROR", "Error en CargarArchivosDesdeAzure: " & ex.Message, Session("usuario"), "CargarPagos")
         End Try
     End Sub
+
+
     Private Function ProcesarArchivoExcel(rutaArchivo As String, nit As String, eps As String) As List(Of Object)
         Dim datos As New List(Of Object)
         Try
@@ -393,12 +389,15 @@ Public Class CargarAutSinPago
             Return Nothing
         End Try
     End Function
+
+
     Private Function ProcesarFilaSANITAS(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Try
             Dim columna12 As String = worksheet.Cell(fila, 26).GetString().Trim()
             Dim textoEsperado As String = "LIQUIDADA"
+            Dim DiasPagados As String = worksheet.Cell(fila, 20).GetString().Trim()
 
-            If columna12 <> textoEsperado Then
+            If columna12 <> textoEsperado OrElse DiasPagados <> "0" Then
                 Return Nothing
             End If
             Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())

@@ -43,7 +43,12 @@ Public Class CargarEstadoEmpleado
             Dim csvFileName As String = Path.GetFileName(FileUploader.FileName)
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             FileUploader.SaveAs(csvFilePath)
+
             Dim existioDato As Boolean = False
+            Dim totalLeidas As Integer = 0
+            Dim exitosas As Integer = 0
+            Dim errores As Integer = 0
+
             Using reader As New StreamReader(csvFilePath)
                 Dim leeCsvEncabezado As Boolean = False
                 Do While Not reader.EndOfStream
@@ -57,29 +62,57 @@ Public Class CargarEstadoEmpleado
                     End If
                     Dim dataParts As String() = line.Split(";"c)
                     If dataParts.Length < 4 Then
+                        errores += 1
+                        totalLeidas += 1
                         Continue Do
                     End If
-                    Dim sql As String = "UPDATE RADICACIONES SET ESTADO_INCAPACIDAD='12' " &
+                    totalLeidas += 1
+                    Try
+                        Dim sql As String = "UPDATE RADICACIONES SET ESTADO_INCAPACIDAD='12' " &
                                     "WHERE NUMRAD='" & dataParts(0).Trim() & "' AND NO_RADICACION='" & dataParts(1).Trim() &
                                     "' AND NIT='" & dataParts(2).Trim() & "' AND NUMERO_IDENTIFICACION='" & dataParts(3).Trim() &
                                     "' AND ESTADO_INCAPACIDAD IN ('3','9','5','10');"
-                    cls.Ejecutar(sql)
-                    Dim logMessage As String = String.Format($"Se actualizó el estado de la incapacidad a '12' para la incapacidad con numero de radicacion: {dataParts(1).Trim()} de la empresa con nit {dataParts(2).Trim()} para el empleado con numero de identificacion {dataParts(3).Trim()}",
-                                                          dataParts(3).Trim(), dataParts(1).Trim(), dataParts(2).Trim())
-                    Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
+                        cls.Ejecutar(sql)
+                        Dim logMessage As String = $"Se actualizó el estado de la incapacidad a '12' para la incapacidad con numero de radicacion: {dataParts(1).Trim()} de la empresa con nit {dataParts(2).Trim()} para el empleado con numero de identificacion {dataParts(3).Trim()}"
+                        Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
                                        "('" & logMessage.Replace("'", "''") & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & nombre & "', 'CAMBIO ESTADO 12', '" & dataParts(1).Trim() & "')"
-                    cls.Ejecutar(logSql)
-                    mdIncap.ActualizarFecRtaeps(dataParts(0).Trim())
-                    existioDato = True
+                        cls.Ejecutar(logSql)
+                        mdIncap.ActualizarFecRtaeps(dataParts(0).Trim())
+                        exitosas += 1
+                        existioDato = True
+                    Catch exLinea As Exception
+                        errores += 1
+                    End Try
                 Loop
             End Using
+
             If Not existioDato Then
                 reportarAdvertencia("Deben existir datos en el archivo a cargar.")
             Else
                 ocultarProcesamientoOk()
-                reportarExito("Archivo: " & FileUploader.FileName & " fue cargado exitosamente.")
+                ActualizarInterfaz(totalLeidas, exitosas, errores)
+                reportarExito("Archivo: " & FileUploader.FileName & " fue cargado exitosamente. " &
+                         $"Registros procesados: {totalLeidas} | Exitosos: {exitosas} | Errores: {errores}")
             End If
-            File.Delete(csvFilePath)
+
+            If File.Exists(csvFilePath) Then
+                File.Delete(csvFilePath)
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Private Sub ActualizarInterfaz(totalLeidas As Integer, exitosas As Integer, errores As Integer)
+        Try
+            txtTotalLeidas.Text = totalLeidas.ToString()
+            txtNumCargaExitosa.Text = exitosas.ToString()
+            txtNumCargaError.Text = errores.ToString()
+            lblTotalLeidas.Visible = True
+            lblNumCargaExitosa.Visible = True
+            lblNumCargaError.Visible = True
+            txtTotalLeidas.Visible = True
+            txtNumCargaExitosa.Visible = True
+            txtNumCargaError.Visible = True
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

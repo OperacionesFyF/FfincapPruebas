@@ -149,15 +149,6 @@ Partial Public Class CargarAutSinPago
     Protected WithEvents txtNumPagCargaError As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblValorTotalPagado.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblValorTotalPagado As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
     '''Control txtValorTotalPagado.
     '''</summary>
     '''<remarks>
@@ -165,42 +156,6 @@ Partial Public Class CargarAutSinPago
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents txtValorTotalPagado As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblRegistrosConsolidados.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblRegistrosConsolidados As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtRegistrosConsolidados.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtRegistrosConsolidados As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control lblDetalleConsolidados.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblDetalleConsolidados As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtDetalleConsolidados.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtDetalleConsolidados As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
     '''Control btnCargar.

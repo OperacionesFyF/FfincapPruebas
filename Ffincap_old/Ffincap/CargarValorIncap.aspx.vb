@@ -50,7 +50,7 @@ Public Class CargarValorIncap
             Dim incapCargaExitosas As Integer = 0
             Dim incapNoCargas As Integer = 0
             Dim numRadIncapNoCargas As New List(Of String)
-            Dim formatoFecha As String = "yyyyMMdd"
+            Dim formatoFecha As String = "yyyy-MM-dd"
             Dim existioDato As Boolean = False
 
             Using reader As New StreamReader(csvFilePath)

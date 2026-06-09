@@ -473,7 +473,7 @@ Public Class ListadoTesoria
             Case nombreARL.Contains("BOLIVAR")
                 Return "ARL BOLIVAR"
             Case nombreARL.Contains("AXXA") OrElse nombreARL.Contains("AXA")
-                Return "AXA COLPATRIA"
+                Return "ARL AXA"
             Case Else
                 Return nombreARL
         End Select
@@ -1089,7 +1089,7 @@ Public Class ListadoTesoria
 
         For Each compag As String In comprobantes
 
-            ' ── ¿Está en TESORERIA? ──
+
             Dim sqlTes As String =
         "SELECT ISNULL(SUM(VALOR_PAGADO), 0) FROM TESORERIA " &
         "WHERE RECIBO_CAJA = @RC AND NIT = @Nit"
@@ -1099,11 +1099,10 @@ Public Class ListadoTesoria
             Dim valorTes As Decimal = Convert.ToDecimal(cmdTes.ExecuteScalar())
 
             If valorTes > 0 Then
-                ' Este comprobante SÍ está en tesorería → OK, continuar al siguiente
+
                 Continue For
             End If
 
-            ' ── No está en TESORERIA: verificar si existe en CAJA ──
             Dim sqlCaja As String =
         "SELECT ISNULL(SUM(VALOR_PAGADO), 0) FROM CAJA " &
         "WHERE RECIBO_CAJA = @RC AND NIT = @Nit"

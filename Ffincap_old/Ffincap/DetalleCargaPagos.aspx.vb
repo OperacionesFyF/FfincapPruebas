@@ -15,42 +15,22 @@ Public Class DetalleCargaPagos
 #End Region
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
+            inicializarAdvertencia()
+            inicializarError()
+            inicializarExito()
             If Not IsPostBack Then
-                CargarTIPOSPAG()
-                CargarCONTINGENCIAS()
-                CargarTIPOSORIGEN()
-                CargarTIPOSaTENCION()
-                CargarEmpresas()
-                Dim numrad = Session("numRadicado")
-                If numrad Is Nothing Then
-                    Throw New Exception("No se encontró el valor 'numrad' en la sesión.")
+                Dim numRadicado As String = Session("numRadicado")
+                Dim nit As String = Session("nit")
+                Dim identificacion As String = Session("identificacion")
+                Dim fecInicio As String = Session("fecInicio")
+                Dim fecFinal As String = Session("fecFinal")
+                If numRadicado <> "" And nit <> "" And identificacion <> "" And fecInicio <> "" And fecFinal <> "" Then
+                    cargardetalle()
                 End If
-                Dim sql As String = "SELECT * FROM " & database & "..RADICACIONES " &
-                                "WHERE NUMRAD = '" & numrad & "'"
-                Dim ds As DataSet = cls.CrearDS(sql)
-                If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                    Dim row = ds.Tables(0).Rows(0)
-                    hdfSecuancial.Value = row("NO_RADICACION").ToString()
-                    hdfId.Value = row("NUMRAD").ToString()
-                    hdfNumeroIdenti.Value = row("NUMERO_IDENTIFICACION").ToString()
-                    hdfFecIni.Value = row("FECHA_INICIO_INCAPACIDAD").ToString()
-                    hdfFecFin.Value = row("FECHA_FIN_INCAPACIDAD").ToString()
-                    hdfDias.Value = row("DIAS_INCAPACIDAD").ToString()
-                Else
-                    Throw New Exception("No se encontró información en Recursos_Humanos para el secuencial indicado.")
-                End If
-                sql = "SELECT NIT FROM " & database & "..empresas " &
-                  "WHERE CODEMP = '" & Session("empresa") & "'"
-                ds = cls.CrearDS(sql)
-                If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                    hdfNit.Value = ds.Tables(0).Rows(0)("NIT").ToString()
-                Else
-                    Throw New Exception("No se encontró el NIT para la empresa.")
-                End If
-                cargardetalle()
+                CargarContabilidad()
             End If
         Catch ex As Exception
-            reportarError("Error en Page_Load: " & ex.Message)
+            reportarError(ex.Message)
         End Try
     End Sub
 #Region "Acciones objetos"
