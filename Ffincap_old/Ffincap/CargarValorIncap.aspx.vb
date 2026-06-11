@@ -46,12 +46,13 @@ Public Class CargarValorIncap
             Dim csvFilePath As String = Path.Combine(uploadFolderPath, csvFileName)
             FileUploader.SaveAs(csvFilePath)
 
-            Dim totalIncapLeidas As Integer = 0
-            Dim incapCargaExitosas As Integer = 0
-            Dim incapNoCargas As Integer = 0
-            Dim numRadIncapNoCargas As New List(Of String)
             Dim formatoFecha As String = "yyyy-MM-dd"
-            Dim existioDato As Boolean = False
+            Dim totalIncapLeidas As Integer = 0
+            Dim erroresLectura As New List(Of String)
+
+            ' ── Construir XML con todos los registros ──────────────────────
+            Dim sb As New System.Text.StringBuilder()
+            sb.Append("<R>")
 
             Using reader As New StreamReader(csvFilePath)
                 Dim encabezadoLeido As Boolean = False
@@ -63,75 +64,90 @@ Public Class CargarValorIncap
                         Continue While
                     End If
 
-                    Dim dataParts As String() = line.Split(";"c)
+                    Dim p As String() = line.Split(";"c)
                     totalIncapLeidas += 1
-
-                    Dim nit As String = dataParts(0).Trim()
-                    Dim identificacion As String = dataParts(1).Trim()
-                    Dim valinc As String = dataParts(4).Trim()
-                    Dim txtMedTelcto As String = If(dataParts.Length > 5, dataParts(5).Trim(), "")
 
                     Dim fechaInicio As DateTime
                     Dim fechaFinal As DateTime
 
-                    If Not DateTime.TryParseExact(dataParts(2).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaInicio) Then
-                        reportarError("No se logró convertir la fecha inicio: " & dataParts(2).Trim())
+                    If Not DateTime.TryParseExact(p(2).Trim(), formatoFecha,
+                        CultureInfo.InvariantCulture, DateTimeStyles.None, fechaInicio) Then
+                        erroresLectura.Add($"Fila {totalIncapLeidas}: fecha inicio inválida '{p(2).Trim()}'")
                         Continue While
                     End If
-                    If Not DateTime.TryParseExact(dataParts(3).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaFinal) Then
-                        reportarError("No se logró convertir la fecha fin: " & dataParts(3).Trim())
+                    If Not DateTime.TryParseExact(p(3).Trim(), formatoFecha,
+                        CultureInfo.InvariantCulture, DateTimeStyles.None, fechaFinal) Then
+                        erroresLectura.Add($"Fila {totalIncapLeidas}: fecha fin inválida '{p(3).Trim()}'")
                         Continue While
                     End If
 
-                    Try
-                        Dim parametros As New List(Of SqlParameter)()
-                        parametros.Add(New SqlParameter("@NIT", nit))
-                        parametros.Add(New SqlParameter("@Identificacion", identificacion))
-                        parametros.Add(New SqlParameter("@FechaInicio", fechaInicio))
-                        parametros.Add(New SqlParameter("@FechaFin", fechaFinal))
-                        parametros.Add(New SqlParameter("@ValInc", valinc))
-                        parametros.Add(New SqlParameter("@TxtMedTelcto",
-                        If(String.IsNullOrWhiteSpace(txtMedTelcto), CObj(DBNull.Value), CObj(txtMedTelcto))))
+                    Dim txtMed As String = If(p.Length > 5, p(5).Trim(), "")
 
-                        Dim dsResultado As DataSet = cls.EjecutarSPConResultado("SP_CargarValorIncapacidad", parametros)
-                        Dim resultado As Integer = Convert.ToInt32(dsResultado.Tables(0).Rows(0)("RESULTADO"))
+                    ' Escapar caracteres especiales XML
+                    Dim nit As String = System.Security.SecurityElement.Escape(p(0).Trim())
+                    Dim iden As String = System.Security.SecurityElement.Escape(p(1).Trim())
+                    Dim val As String = System.Security.SecurityElement.Escape(p(4).Trim())
+                    Dim med As String = System.Security.SecurityElement.Escape(txtMed)
 
-                        If resultado = 1 Then
-                            incapCargaExitosas += 1
-                            existioDato = True
-                        Else
-                            incapNoCargas += 1
-                            numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - no encontrado en BD")
-                        End If
-
-                    Catch ex As Exception
-                        incapNoCargas += 1
-                        numRadIncapNoCargas.Add($"{identificacion} - {fechaInicio:yyyy-MM-dd} - error inserción")
-                    End Try
-
+                    sb.Append("<I>")
+                    sb.Append($"<NIT>{nit}</NIT>")
+                    sb.Append($"<ID>{iden}</ID>")
+                    sb.Append($"<FI>{fechaInicio:yyyy-MM-dd}</FI>")
+                    sb.Append($"<FF>{fechaFinal:yyyy-MM-dd}</FF>")
+                    sb.Append($"<VAL>{val}</VAL>")
+                    sb.Append($"<MED>{med}</MED>")
+                    sb.Append("</I>")
                 End While
             End Using
 
+            sb.Append("</R>")
             File.Delete(csvFilePath)
 
-            If Not existioDato Then
-                reportarAdvertencia("Deben existir datos en el archivo a cargar.")
-            Else
-                ocultarProcesamientoOk()
-                reportarExito("Archivo: " & csvFileName & " fue cargado exitosamente.")
-                txtTotalLeidas.Text = totalIncapLeidas.ToString()
-                txtNumCargaExitosa.Text = incapCargaExitosas.ToString()
-                txtNumCargaError.Text = incapNoCargas.ToString()
-                txtNumRadCargaError.Text = String.Join(" | ", numRadIncapNoCargas)
-                lblTotalLeidas.Visible = True
-                lblNumCargaExitosa.Visible = True
-                lblNumCargaError.Visible = True
-                lblNumRadCargaError.Visible = True
-                txtTotalLeidas.Visible = True
-                txtNumCargaExitosa.Visible = True
-                txtNumCargaError.Visible = True
-                txtNumRadCargaError.Visible = True
+            If totalIncapLeidas = 0 OrElse (totalIncapLeidas = erroresLectura.Count) Then
+                reportarAdvertencia("Deben existir datos válidos en el archivo a cargar.")
+                Exit Sub
             End If
+
+            ' ── Una sola llamada al SP ─────────────────────────────────────
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@DatosXML", SqlDbType.Xml) With {
+            .Value = sb.ToString()
+        })
+
+            Dim dsResultado As DataSet = cls.EjecutarSPConResultado(
+            "SP_CargarValorIncapacidad", parametros)
+
+            ' ── Conteo de resultados ───────────────────────────────────────
+            Dim incapCargaExitosas As Integer = 0
+            Dim incapNoCargas As Integer = 0
+            Dim numRadIncapNoCargas As New List(Of String)
+
+            For Each row As DataRow In dsResultado.Tables(0).Rows
+                If Convert.ToInt32(row("RESULTADO")) = 1 Then
+                    incapCargaExitosas += 1
+                Else
+                    incapNoCargas += 1
+                    numRadIncapNoCargas.Add(
+                    $"{row("Identificacion")} - {Convert.ToDateTime(row("FechaInicio")):yyyy-MM-dd} - no encontrado en BD")
+                End If
+            Next
+
+            ' Sumar errores de lectura del CSV
+            numRadIncapNoCargas.AddRange(erroresLectura)
+            incapNoCargas += erroresLectura.Count
+
+            ' ── Mostrar resultados ─────────────────────────────────────────
+            ocultarProcesamientoOk()
+            reportarExito("Archivo: " & csvFileName & " fue cargado exitosamente.")
+            txtTotalLeidas.Text = totalIncapLeidas.ToString()
+            txtNumCargaExitosa.Text = incapCargaExitosas.ToString()
+            txtNumCargaError.Text = incapNoCargas.ToString()
+            txtNumRadCargaError.Text = String.Join(" | ", numRadIncapNoCargas)
+
+            lblTotalLeidas.Visible = True : txtTotalLeidas.Visible = True
+            lblNumCargaExitosa.Visible = True : txtNumCargaExitosa.Visible = True
+            lblNumCargaError.Visible = True : txtNumCargaError.Visible = True
+            lblNumRadCargaError.Visible = True : txtNumRadCargaError.Visible = True
 
         Catch ex As Exception
             reportarError(ex.Message)

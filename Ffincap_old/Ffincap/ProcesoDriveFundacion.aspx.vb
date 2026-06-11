@@ -123,7 +123,6 @@ Public Class ProcesoDriveFundacion
         Try
             Dim fechaIniSelec As Date
             Dim fechaFinSelec As Date
-
             If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
                 MostrarAdvertencia("Debe ingresar una fecha válida para consultar.")
                 Return
@@ -131,29 +130,24 @@ Public Class ProcesoDriveFundacion
             If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then
                 fechaFinSelec = fechaIniSelec
             End If
-
             Dim listaNITs As String = "'860007335','800070965','830501720','901528731'," &
                                   "'800226175','860013626','860079456','860501448'," &
                                   "'901043534','860502036','890300383','900164089'," &
                                   "'900716160','900780571','901040215','901196014'," &
                                   "'901521912','901489480','900950187'"
-
             Dim fechaFormateada As String = fechaIniSelec.ToString("yyyy-MM-dd")
             Dim sqlCheck As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
                                  "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
                                  "AND NIT IN (" & listaNITs & ")"
             ds = cls.CrearDS(sqlCheck)
-
             Dim existeRegistro As Boolean =
             (ds.Tables(0).Rows.Count > 0 AndAlso CInt(ds.Tables(0).Rows(0)(0)) > 0)
-
             If existeRegistro Then
                 CargarGridFormularios(fechaIniSelec, fechaFinSelec)
                 MostrarBotones()
             Else
                 Await ProcesoFundacionAsync(fechaIniSelec)
             End If
-
         Catch ex As Exception
             MostrarAdvertencia("Error al consultar: " & ex.Message)
         End Try
