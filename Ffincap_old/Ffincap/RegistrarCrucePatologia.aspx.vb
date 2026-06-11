@@ -34,7 +34,7 @@
                 If Me.txtNombrePatologia.Text = "" Then
                     reportarAdvertencia("Todos los campos deben estar completos.")
                 Else
-                    sql = "INSERT INTO " & database & "..CRUCE_PATOLOGIAS (DESCRIPCION_CRUCE_PATOLOGIA) " &
+                    sql = "INSERT INTO " & database & "..CRUCE_PATOLOGIAS_2 (DESCRIPCION_CRUCE_PATOLOGIA) " &
                       " VALUES ('" & Me.txtNombrePatologia.Text & "')"
                     cls.Ejecutar(sql)
                     ocultarProcesamientoOk()
@@ -42,7 +42,7 @@
                     ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoCrucePatologia.aspx'; }, 6000);", True)
                 End If
             Else
-                sql = "UPDATE " & database & "..CRUCE_PATOLOGIAS SET " &
+                sql = "UPDATE " & database & "..CRUCE_PATOLOGIAS_2 SET " &
                   " DESCRIPCION_CRUCE_PATOLOGIA = '" & Me.txtNombrePatologia.Text & "' " &
                   " WHERE CRUCE_PATOLOGIA = '" & Me.hdfPatologia.Value & "'"
                 cls.Ejecutar(sql)
@@ -56,7 +56,7 @@
     End Sub
     Protected Sub btnEliminar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEliminar.Click
         Try
-            sql = "DELETE FROM " & database & "..CRUCE_PATOLOGIAS WHERE CRUCE_PATOLOGIA = '" & Me.hdfPatologia.Value & "'"
+            sql = "DELETE FROM " & database & "..CRUCE_PATOLOGIAS_2 WHERE CRUCE_PATOLOGIA = '" & Me.hdfPatologia.Value & "'"
             cls.Ejecutar(sql)
             ocultarProcesamientoOk()
             reportarExito("Se eliminó correctamente el cruce de patología seleccionado.")
@@ -72,7 +72,7 @@
             Dim codCrucePatol As Integer
             Dim nomCrucePatol As String
             sql = "SELECT * FROM" &
-                " " & database & "..CRUCE_PATOLOGIAS " &
+                " " & database & "..CRUCE_PATOLOGIAS_2 " &
                 " WHERE CRUCE_PATOLOGIA = '" & Me.hdfPatologia.Value & "'"
             ds = cls.CrearDS(sql)
             codCrucePatol = CInt(ds.Tables(0).Rows(0).Item("CRUCE_PATOLOGIA"))

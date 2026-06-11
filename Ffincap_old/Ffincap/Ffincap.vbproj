@@ -640,6 +640,7 @@
     <Content Include="ListadoDiagnosticos.aspx" />
     <Content Include="ListadoDocumentosAnexos.aspx" />
     <Content Include="ListadoEmpleados.aspx" />
+    <Content Include="ListadoEmpleadosHusi.aspx" />
     <Content Include="ListadoEmpresas.aspx" />
     <Content Include="ListadoEps.aspx" />
     <Content Include="ListadoEstadoEliminadas.aspx" />
@@ -1188,6 +1189,13 @@
     <Compile Include="ListadoEmpleados.aspx.vb">
       <DependentUpon>ListadoEmpleados.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ListadoEmpleadosHusi.aspx.designer.vb">
+      <DependentUpon>ListadoEmpleadosHusi.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoEmpleadosHusi.aspx.vb">
+      <DependentUpon>ListadoEmpleadosHusi.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ListadoEmpresas.aspx.designer.vb">
       <DependentUpon>ListadoEmpresas.aspx</DependentUpon>
