@@ -1988,7 +1988,6 @@ Public Class RegistrarIncapacidades
 
     Private Function ValidarYCambiarNit(nitNuevo As String, numeroIdentificacion As String, numRad As String) As Boolean
         Try
-            ' 1. ¿Existe el NIT en EMPRESAS?
             Dim dsEmp As DataSet = cls.CrearDS(
             $"SELECT NIT FROM {database}..EMPRESAS WHERE NIT = '{nitNuevo}'")
             If dsEmp.Tables(0).Rows.Count = 0 Then
@@ -1996,7 +1995,6 @@ Public Class RegistrarIncapacidades
                 Return False
             End If
 
-            ' 2. ¿El empleado pertenece a esa empresa?
             Dim dsEmpl As DataSet = cls.CrearDS(
             $"SELECT NUMERO_IDENTIFICACION FROM {database}..EMPLEADO " &
             $"WHERE NIT_EMPRESA = '{nitNuevo}' " &
@@ -2006,8 +2004,6 @@ Public Class RegistrarIncapacidades
                                 " no existe en la empresa con NIT " & nitNuevo & ".")
                 Return False
             End If
-
-            ' 3. Actualizar NIT en RADICACIONES
             cls.Ejecutar(
             $"UPDATE {database}..RADICACIONES SET NIT = '{nitNuevo}' " &
             $"WHERE NUMRAD = '{numRad}'")
@@ -2018,15 +2014,12 @@ Public Class RegistrarIncapacidades
             If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "Sistema"),
             "CAMBIO_NIT",
             numRad)
-
             Return True
-
         Catch ex As Exception
             reportarError("Error al validar o cambiar NIT: " & ex.Message)
             Return False
         End Try
     End Function
-
     Protected Sub btnRegisNuevo_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegisNuevo.Click
         Try
             Response.Redirect("~/RegistrarIncapacidades.aspx", False)

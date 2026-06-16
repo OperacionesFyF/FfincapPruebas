@@ -17,7 +17,7 @@
                 <td class="primeraColumna" width="28%">
                     <asp:Label ID="lblNit" runat="server" Text="Nit:" CssClass="fijoLabel"/>
                 </td>
-                <td width="72%">
+                <td width="72%"><a href="RegistrarEps.aspx">RegistrarEps.aspx</a>
                     <asp:TextBox ID="txtNit" runat="server" CssClass="textBoxIngresoDatos" Enabled="false" />
                 </td>
             </tr>

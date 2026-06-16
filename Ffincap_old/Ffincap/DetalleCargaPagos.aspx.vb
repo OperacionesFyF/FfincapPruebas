@@ -19,16 +19,30 @@ Public Class DetalleCargaPagos
             inicializarError()
             inicializarExito()
             If Not IsPostBack Then
+                Me.hdfNit.Value = Session("nit")
+                Me.hdfNumeroIdenti.Value = Session("identificacion")
+                Me.hdfFecIni.Value = Session("fecInicio")
+                Me.hdfFecFin.Value = Session("fecFinal")
+                Me.hdfId.Value = Session("ID")
+
+                CargarEmpresas()
+                CargarTIPOSPAG()
+                CargarTIPOSaTENCION()
+                CargarCONTINGENCIAS()
+                CargarTIPOSORIGEN()
+
                 Dim numRadicado As String = Session("numRadicado")
                 Dim nit As String = Session("nit")
                 Dim identificacion As String = Session("identificacion")
                 Dim fecInicio As String = Session("fecInicio")
                 Dim fecFinal As String = Session("fecFinal")
+
                 If numRadicado <> "" And nit <> "" And identificacion <> "" And fecInicio <> "" And fecFinal <> "" Then
                     cargardetalle()
                 End If
                 CargarContabilidad()
             End If
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -172,12 +186,24 @@ Public Class DetalleCargaPagos
         Try
             Dim Id As String = Session("ID")
             Dim NUMRAD = Session("numRadicado")
-            Dim fechaInicio As String = CDate(Me.hdfFecIni.Value).ToString("yyyy-MM-dd")
+            Dim fechaInicio As String = ""
+            If Not String.IsNullOrEmpty(Me.hdfFecIni.Value) Then
+                Dim dtTemp As DateTime
+                If DateTime.TryParse(Me.hdfFecIni.Value, dtTemp) Then
+                    fechaInicio = dtTemp.ToString("yyyy-MM-dd")
+                End If
+            End If
             Dim numeroId As String = Me.hdfNumeroIdenti.Value.ToString().Trim()
             Dim Secuancial As String = Me.hdfSecuancial.Value.ToString().Trim()
             Dim idRegistro As String = Me.hdfId.Value.ToString().Trim()
             Dim nit As String = Me.hdfNit.Value.ToString().Trim()
-            Dim fechaFin As String = CDate(Me.hdfFecFin.Value).ToString("yyyy-MM-dd")
+            Dim fechaFin As String = ""
+            If Not String.IsNullOrEmpty(Me.hdfFecFin.Value) Then
+                Dim dtTemp As DateTime
+                If DateTime.TryParse(Me.hdfFecFin.Value, dtTemp) Then
+                    fechaFin = dtTemp.ToString("yyyy-MM-dd")
+                End If
+            End If
             Dim diagnostico As String = Me.hdfDias.Value.ToString().Trim()
             Dim no_radicacion As String
             Dim sql As String = $"SELECT NO_RADICACION FROM {database}..RADICACIONES WHERE NUMRAD = '{NUMRAD}'"

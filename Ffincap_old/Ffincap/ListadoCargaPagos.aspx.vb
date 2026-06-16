@@ -510,15 +510,26 @@ Public Class ListadoCargaPagos
             Dim id As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0).ToString()
             Dim noRadicacion As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(1).ToString()
             Dim Nit As String = filaSeleccionar.Cells(1).Text
+            Dim numeroIdentificacion As String = filaSeleccionar.Cells(3).Text
+            Dim fecInicio As String = filaSeleccionar.Cells(4).Text
+            Dim fecFinal As String = filaSeleccionar.Cells(5).Text
+
             Dim sqlBuscarNumRad As String =
             "SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
             "WHERE NO_RADICACION = '" & noRadicacion.Trim() & "'"
             Dim dsBuscar As DataSet = cls.CrearDS(sqlBuscarNumRad)
+
             If dsBuscar.Tables(0).Rows.Count > 0 Then
                 Dim numRad As String = dsBuscar.Tables(0).Rows(0)("NUMRAD").ToString()
+
                 Session("numRadicado") = numRad
                 Session("nitSel") = Nit
-                Session("ID") = id  '
+                Session("ID") = id
+                Session("nit") = Nit
+                Session("identificacion") = numeroIdentificacion
+                Session("fecInicio") = fecInicio
+                Session("fecFinal") = fecFinal
+
                 Response.Redirect("~/DetalleCargaPagos.aspx", False)
             Else
                 reportarError("No se encontró la radicación en la base de datos.")

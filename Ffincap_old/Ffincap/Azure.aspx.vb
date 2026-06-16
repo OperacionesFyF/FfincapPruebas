@@ -312,8 +312,8 @@ Partial Class Azure
                 Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\CORPORACION EMPRENDER PAZ\{fechaSeleccionada.Day}", "900780571")
             Case "DECO"
                 Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\DECO\{fechaSeleccionada.Day}", "830501720")
-            Case "ENTRE AMIGOS SAS"
-                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\ENTRE AMIGOS SAS\{fechaSeleccionada.Day}", "901489480")
+            Case "ENTRE AMIGOS"
+                Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\ENTRE AMIGOS\{fechaSeleccionada.Day}", "901489480")
             Case "FDILCARIBE"
                 Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\FDILCARIBE\{fechaSeleccionada.Day}", "901043534")
             Case "FIDUCIARIA COLMENA FIDEICOMISOS"

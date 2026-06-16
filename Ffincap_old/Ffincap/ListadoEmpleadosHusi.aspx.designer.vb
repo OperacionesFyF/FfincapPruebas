@@ -14,6 +14,87 @@ Option Explicit On
 Partial Public Class ListadoEmpleadosHusi
 
     '''<summary>
+    '''Control hfNumeroIdent.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfNumeroIdent As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control txtModalNumIdent.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalNumIdent As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalApellidosNombres.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalApellidosNombres As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalTelefono.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalTelefono As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalEmail.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalEmail As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalEmailJefe.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalEmailJefe As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalIdentJefe.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalIdentJefe As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control txtModalActivo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtModalActivo As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control btnActualizarModal.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnActualizarModal As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
     '''Control lblBusNumIdent.
     '''</summary>
     '''<remarks>

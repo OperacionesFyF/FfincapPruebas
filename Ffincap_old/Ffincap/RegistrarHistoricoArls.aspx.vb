@@ -48,68 +48,61 @@ Public Class RegistrarHistoricoArls
             Dim nit As String = Me.txtnit.Text.Trim()
             Dim fechaIni As String = Me.txtFecIniArl.Text
             Dim fechaFin As String = Me.txtFecFinArl.Text
-            If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(Me.ddlArl.SelectedValue) OrElse
+            If String.IsNullOrEmpty(nit) OrElse
            String.IsNullOrEmpty(fechaIni) OrElse
            (Not Me.checkActivo.Checked And Not Me.checkInactivo.Checked) Then
                 reportarAdvertencia("Todos los campos deben estar completos.")
                 Exit Sub
             End If
             If Me.checkActivo.Checked And Me.checkInactivo.Checked Then
-                reportarAdvertencia("Debe seleccionar solo un estado para la EPS del usuario")
+                reportarAdvertencia("Debe seleccionar solo un estado.")
                 Exit Sub
             End If
-            Dim ARL As String = obtenerARL(Me.ddlArl.SelectedValue)
-            If String.IsNullOrEmpty(ARL) Then
-                reportarError("No se pudo obtener el código ARL.")
-                Exit Sub
-            End If
+            If Me.checkActivo.Checked Then estado = 1
             If nuevoRegistro Then
-                If Not existeHistorico(nit) Then
-                    nit = obtenerNIT(Session("empresa").ToString()) ' ? Sin Dim
-                    Dim ArlAntigua As String = obtenerARLAntigua(nit)
-
-
-                    If Not String.IsNullOrEmpty(ArlAntigua) Then
-                        Dim hoy As String = DateTime.Now.ToString("yyyy-MM-dd")
-                        insertarHistorico(nit, ArlAntigua, hoy, hoy, 1)
-                    End If
+                Dim ARL As String = obtenerARL(Me.ddlArl.SelectedValue)
+                If String.IsNullOrEmpty(ARL) Then
+                    reportarError("No se pudo obtener el código ARL.")
+                    Exit Sub
                 End If
-                If Me.checkActivo.Checked Then
-                    estado = 1
-                    Dim dsAnt As DataSet = cls.CrearDS("SELECT FECHA_INICIAL FROM " & database & "..HISTORICO_ARLS WHERE NIT= '" & nit & "' AND ESTADO = '1'")
-                    If dsAnt.Tables(0).Rows.Count > 0 Then
-                        Dim fechaAnt As Date = CDate(dsAnt.Tables(0).Rows(0)("FECHA_INICIAL"))
-                        If fechaAnt >= CDate(fechaIni) Then
-                            reportarAdvertencia("La fecha inicial es igual o menor a la fecha incial de su actual arl.")
-                            Exit Sub
-                        End If
-                        Dim fechaCierre As String = CDate(fechaIni).AddDays(-1).ToString("yyyy-MM-dd")
-                        cls.Ejecutar("UPDATE " & database & "..HISTORICO_ARLS SET FECHA_FINAL = '" & fechaCierre & "' WHERE NIT = '" & nit & "' AND ESTADO = '1'")
-                        cls.Ejecutar("UPDATE " & database & "..HISTORICO_ARLS SET ESTADO = '0' WHERE NIT = '" & nit & "'")
-                        cls.Ejecutar("UPDATE " & database & "..EMPLEADO SET CODARL = '" & ARL & "' WHERE NIT_EMPRESA = '" & nit & "'")
-                        cls.Ejecutar("UPDATE " & database & "..EMPRESAS SET ARL = '" & ARL & "' WHERE NIT = '" & nit & "'")
+                Dim dsAnt As DataSet = cls.CrearDS(
+                "SELECT FECHA_INICIAL FROM " & database & "..HISTORICO_ARLS " &
+                "WHERE NIT = '" & nit & "' AND ESTADO = '1'")
+                If dsAnt.Tables(0).Rows.Count > 0 Then
+                    Dim fechaAnt As Date = CDate(dsAnt.Tables(0).Rows(0)("FECHA_INICIAL"))
+                    If CDate(fechaIni) <= fechaAnt Then
+                        reportarAdvertencia("La fecha inicial debe ser mayor a la fecha inicial de la ARL activa actual.")
+                        Exit Sub
                     End If
+                    Dim fechaCierre As String = CDate(fechaIni).AddDays(-1).ToString("yyyy-MM-dd")
+                    cls.Ejecutar("UPDATE " & database & "..HISTORICO_ARLS SET FECHA_FINAL = '" & fechaCierre & "', ESTADO = '0' WHERE NIT = '" & nit & "' AND ESTADO = '1'")
                 End If
                 insertarHistorico(nit, ARL, fechaIni, fechaFin, estado)
-                cls.Ejecutar("UPDATE " & database & "..EMPRESAS SET ARL = '" & ARL & "' WHERE NIT  = '" & nit & "'")
-                ocultarProcesamientoOk()
-                reportarExito("Se registró correctamente")
-            Else
-                If Me.checkActivo.Checked Then
-                    estado = 1
-                    cls.Ejecutar("UPDATE " & database & "..HISTORICO_ARLS SET ESTADO = '0' WHERE NIT = '" & nit & "'")
-                    cls.Ejecutar("UPDATE " & database & "..EMPLEADO SET CODARL = '" & ARL & "' WHERE NIT_EMPRESA  = '" & nit & "'")
-                    cls.Ejecutar("UPDATE " & database & "..EMPRESAS SET ARL = '" & ARL & "' WHERE NIT  = '" & nit & "'")
+                If estado = 1 Then
+                    cls.Ejecutar("UPDATE " & database & "..EMPRESAS SET ARL = '" & ARL & "' WHERE NIT = '" & nit & "'")
+                    cls.Ejecutar("UPDATE " & database & "..EMPLEADO SET CODARL = '" & ARL & "' WHERE NIT_EMPRESA = '" & nit & "'")
                 End If
-                Dim sqlUpdate As String = "UPDATE " & database & "..HISTORICO_ARLS SET " &
-                "CODARL = '" & ARL & "', " &
+                ocultarProcesamientoOk()
+                reportarExito("Se registró correctamente.")
+            Else
+                Dim idRegistro As String = Session("id").ToString()
+                If estado = 1 Then
+                    cls.Ejecutar("UPDATE " & database & "..HISTORICO_ARLS SET ESTADO = '0' WHERE NIT = '" & nit & "' AND ID <> '" & idRegistro & "'")
+                    Dim dsActual As DataSet = cls.CrearDS("SELECT CODARL FROM " & database & "..HISTORICO_ARLS WHERE ID = '" & idRegistro & "'")
+                    If dsActual.Tables(0).Rows.Count > 0 Then
+                        Dim arlActual As String = dsActual.Tables(0).Rows(0)("CODARL").ToString()
+                        cls.Ejecutar("UPDATE " & database & "..EMPRESAS SET ARL = '" & arlActual & "' WHERE NIT = '" & nit & "'")
+                        cls.Ejecutar("UPDATE " & database & "..EMPLEADO SET CODARL = '" & arlActual & "' WHERE NIT_EMPRESA = '" & nit & "'")
+                    End If
+                End If
+                cls.Ejecutar(
+                "UPDATE " & database & "..HISTORICO_ARLS SET " &
                 "FECHA_INICIAL = '" & fechaIni & "', " &
                 "FECHA_FINAL = '" & fechaFin & "', " &
                 "ESTADO = '" & estado & "' " &
-                "WHERE ID = '" & Session("id").ToString() & "'"
-                cls.Ejecutar(sqlUpdate)
+                "WHERE ID = '" & idRegistro & "'")
                 ocultarProcesamientoOk()
-                reportarExito("Se actualizó correctamente")
+                reportarExito("Se actualizó correctamente.")
             End If
         Catch ex As Exception
             reportarError(ex.Message)
@@ -165,33 +158,31 @@ Public Class RegistrarHistoricoArls
         Try
             sql = "SELECT * FROM " & database & "..HISTORICO_ARLS WHERE ID = '" & Session("id") & "'"
             ds = cls.CrearDS(sql)
-
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No se encontró información del historial de ARL.")
                 Exit Sub
             End If
             With ds.Tables(0).Rows(0)
                 Me.txtnit.Text = .Item("NIT").ToString()
+                Me.txtnit.Enabled = False
                 Dim codigoArl As String = .Item("CODARL").ToString()
-                Dim fecIniArl As Date = CDate(.Item("FECHA_INICIAL"))
-                Dim fecFinArl As Date = CDate(.Item("FECHA_FINAL"))
-                Dim estado As Integer = CInt(.Item("ESTADO"))
                 sql = "SELECT NOMBRE_ARL FROM " & database & "..ARLS WHERE ARL = '" & codigoArl & "'"
                 Dim dsArl = cls.CrearDS(sql)
                 If dsArl.Tables(0).Rows.Count > 0 Then
-                    Me.lblArl.Text = dsArl.Tables(0).Rows(0).Item("NOMBRE_ARL").ToString()
-                Else
-                    Me.lblArl.Text = ""
+                    Me.ddlArl.Enabled = False
+                    Dim itemArl As ListItem = Me.ddlArl.Items.FindByText(dsArl.Tables(0).Rows(0)("NOMBRE_ARL").ToString())
+                    If itemArl IsNot Nothing Then
+                        Me.ddlArl.SelectedValue = itemArl.Value
+                    End If
                 End If
-                Me.txtnit.Enabled = False
-                Me.txtFecIniArl.Text = fecIniArl.ToString("yyyy-MM-dd")
-                Me.txtFecFinArl.Text = fecFinArl.ToString("yyyy-MM-dd")
+                Me.txtFecIniArl.Text = CDate(.Item("FECHA_INICIAL")).ToString("yyyy-MM-dd")
+                Me.txtFecFinArl.Text = CDate(.Item("FECHA_FINAL")).ToString("yyyy-MM-dd")
+                Dim estado As Integer = CInt(.Item("ESTADO"))
                 Me.checkActivo.Checked = (estado = 1)
                 Me.checkInactivo.Checked = (estado = 0)
                 Me.btnRegistrar.Text = "Actualizar"
                 Me.btnEliminar.Visible = True
             End With
-
         Catch ex As Exception
             reportarError("Error al cargar detalle: " & ex.Message)
         End Try

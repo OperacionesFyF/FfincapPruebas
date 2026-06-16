@@ -54,15 +54,14 @@ Public Class ProcesoDriveFundacion
         {"PROJUVENTUD", "860013626"},
         {"FUNDACION SOCIAL", "860079456"},
         {"FUNDACION GRUPO SOCIAL", "860079456"},
-        {"COLMENA FIDUCIARIA", "860501448"},
-        {"FUNDACION FDILCARIBE", "901043534"},
-        {"FUNDACION PARA EL DESARROLLO Y LA PROMOCION DEL CARIBE", "901043534"},
+        {"FIDUCIARIA CAJA SOCIAL", "860501448"},
+        {"FDILCARIBE", "901043534"},
         {"FUNDACION EMPRENDER REGION", "860502036"},
         {"COLMENA CAPITALIZADORA", "890300383"},
         {"PROMOTORA DE INVERSIONES Y COBRANZAS", "900164089"},
         {"PROMOTORA INVERSIONES Y COBRANZAS", "900164089"},
         {"PROMOTORA INVERSIONES Y COBRANZAS S.A.S", "900164089"},
-        {"FUNDACION PARA EL DESARROLLO INTEGRAL LOCAL", "900716160"},
+        {"FUNDACION PARA EL DESARROLLO I", "900716160"},
         {"CORPORACION EMPRENDER PAZ", "900780571"},
         {"FUNDACION EMPRENDER POPULAR", "901040215"},
         {"FUNDACION PARA LA PROMOCION POPULAR", "901040215"},
@@ -73,7 +72,8 @@ Public Class ProcesoDriveFundacion
         {"COLMENA SEGUROS GENERALES S.A", "901521912"},
         {"ENTRE AMIGOS", "901489480"},
         {"GESTORA DE PROYECTOS EMPRESARIALES", "900950187"},
-        {"GESTORA DE PROYECTOS EMPRESARIALES S.A.S", "900950187"}
+        {"GESTORA DE PROYECTOS EMPRESARIALES S.A.S", "900950187"},
+                {"FIDUCIARIA COLMENA FIDEICOMISOS", "830054090"}
     }
 
     Private ReadOnly diccionarioAusencias As New Dictionary(Of String, (origen As String, contingencia As String, tramite As String)) From {
@@ -1573,7 +1573,7 @@ Public Class ProcesoDriveFundacion
     End Sub
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
         Try
-            Dim listaNITs As String = "'860007335','800070965','800070965','830501720','830501720','901528731','901528731','800226175','800226175','860013626','860013626','860079456','860079456','860501448','901043534','901043534','860502036','890300383','900164089','900164089','900164089','900716160','900780571','901040215','901040215','901196014','901196014','901196014','901521912','901521912','901489480','900950187','900950187'"
+            Dim listaNITs As String = "'800070965','800226175','830054090','830501720','860007335','860013626','860079456','860501448','860502036','890300383','900164089','900716160','900780571','901040215','901043534','901196014','901489480','901521912','901528731'"
             Dim fechaIniSelec As String = CDate(Me.txtFecDesde.Text).ToString("yyyy-MM-dd")
             sql = $"SELECT 
                 R.NO_RADICACION,
@@ -1634,48 +1634,64 @@ Public Class ProcesoDriveFundacion
         Dim share As New ShareClient(connectionStringAzure, shareName)
         Dim archivosProcesados As Integer = 0
         Dim errores As New List(Of String)
-        Dim selectedRow As GridViewRow = Nothing
+
+        Dim registrosSeleccionados As New List(Of (numRadicacion As String, numeroIdent As String, nit As String))
+
         For Each row As GridViewRow In GridView1.Rows
             If row.RowType = DataControlRowType.DataRow Then
                 Dim chk As CheckBox = TryCast(row.FindControl("chkSeleccionar"), CheckBox)
                 If chk IsNot Nothing AndAlso chk.Checked Then
-                    selectedRow = row
-                    Exit For
+                    Dim numRad As String = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
+                    Dim numId As String = GridView1.DataKeys(row.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
+                    Dim nitVal As String = GridView1.DataKeys(row.RowIndex).Values("NIT").ToString().Trim()
+                    registrosSeleccionados.Add((numRad, numId, nitVal))
                 End If
             End If
         Next
-        If selectedRow Is Nothing Then
+
+        If registrosSeleccionados.Count = 0 Then
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
-            "alert('Debe seleccionar un registro.');", True)
+            "alert('Debe seleccionar al menos un registro.');", True)
             Return
         End If
-        Dim numRadicacion As String = GridView1.DataKeys(selectedRow.RowIndex).Values("NO_RADICACION").ToString().Trim()
-        Dim numeroIdent As String = GridView1.DataKeys(selectedRow.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
-        Dim nit As String = GridView1.DataKeys(selectedRow.RowIndex).Values("NIT").ToString().Trim()
-        If String.IsNullOrEmpty(numRadicacion) OrElse
-       String.IsNullOrEmpty(numeroIdent) OrElse
-       String.IsNullOrEmpty(nit) Then
-            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
-            "alert('Datos incompletos en el registro seleccionado.');", True)
-            Return
-        End If
-        Dim remoteDirOrigen As String = $"PROCESOS_RADICACION/{nit}/{numeroIdent}"
-        Dim remoteDirDestino As String = $"{nit}/{numeroIdent}"
-        Dim pdfNameBuscado As String = $"{numRadicacion}.pdf"
-        Try
-            Dim dirOrigen = share.GetDirectoryClient(remoteDirOrigen)
-            If Not dirOrigen.Exists().Value Then
-                errores.Add($"No existe carpeta origen: {remoteDirOrigen}")
-            Else
+
+
+        For Each reg In registrosSeleccionados
+            Dim numRadicacion As String = reg.numRadicacion
+            Dim numeroIdent As String = reg.numeroIdent
+            Dim nit As String = reg.nit
+
+            If String.IsNullOrEmpty(numRadicacion) OrElse
+           String.IsNullOrEmpty(numeroIdent) OrElse
+           String.IsNullOrEmpty(nit) Then
+                errores.Add($"Datos incompletos - Rad:{numRadicacion}, ID:{numeroIdent}, NIT:{nit}")
+                Continue For
+            End If
+
+            Dim remoteDirOrigen As String = $"PROCESOS_RADICACION/{nit}/{numeroIdent}"
+            Dim remoteDirDestino As String = $"{nit}/{numeroIdent}"
+            Dim pdfNameBuscado As String = $"{numRadicacion}.pdf"
+
+            Try
+                Dim dirOrigen = share.GetDirectoryClient(remoteDirOrigen)
+
+                If Not dirOrigen.Exists().Value Then
+                    errores.Add($"No existe carpeta origen para radicación {numRadicacion}: {remoteDirOrigen}")
+                    Continue For
+                End If
+
                 Dim dirDestino = share.GetDirectoryClient(remoteDirDestino)
                 If Not dirDestino.Exists().Value Then
                     dirDestino.Create()
                     LogInfo($"Directorio destino creado: {remoteDirDestino}")
                 End If
+
                 Dim pdfsEncontrados As Integer = 0
+
                 For Each item As ShareFileItem In dirOrigen.GetFilesAndDirectories()
                     If Not item.IsDirectory AndAlso
                    item.Name.Equals(pdfNameBuscado, StringComparison.OrdinalIgnoreCase) Then
+
                         pdfsEncontrados += 1
                         Try
                             Dim fileClientOrigen = dirOrigen.GetFileClient(item.Name)
@@ -1686,6 +1702,7 @@ Public Class ProcesoDriveFundacion
                                 End Using
                                 tmpStream.Position = 0
                                 Dim pdfBytes As Byte() = tmpStream.ToArray()
+
                                 Try
                                     Dim tieneContrasena As Boolean = VerificarPdfContra(pdfBytes)
                                     If tieneContrasena Then
@@ -1698,37 +1715,50 @@ Public Class ProcesoDriveFundacion
                                 Catch ex As Exception
                                     LogWarning($"No se pudo verificar contraseña {item.Name}: {ex.Message}")
                                 End Try
+
                                 Dim fileClientDestino = dirDestino.GetFileClient(item.Name)
                                 fileClientDestino.Create(pdfBytes.Length)
                                 Using uploadStream As New MemoryStream(pdfBytes)
                                     Dim httpRange As New HttpRange(0, pdfBytes.Length)
                                     fileClientDestino.UploadRange(httpRange, uploadStream)
                                 End Using
+
                                 archivosProcesados += 1
                                 LogInfo($"PDF copiado: {item.Name} -> {remoteDirDestino}/{item.Name}")
                             End Using
                         Catch ex As Exception
-                            errores.Add($"Error procesando {item.Name}: {ex.Message}")
+                            errores.Add($"Error procesando {item.Name} (Rad:{numRadicacion}): {ex.Message}")
                             RegistrarLog($"Error copiando {item.Name}: {ex.Message}", "ERROR",
                             Session("usuario"), "btnAzure_Click", numRadicacion)
                         End Try
                     End If
                 Next
+
                 If pdfsEncontrados = 0 Then
                     errores.Add($"No se encontró el PDF '{pdfNameBuscado}' en: {remoteDirOrigen}")
                 End If
-            End If
-        Catch ex As Exception
-            errores.Add($"Error general con radicación {numRadicacion}: {ex.Message}")
-            RegistrarLog($"Error en btnAzure_Click para {numRadicacion}: {ex.Message}",
-            "ERROR", Session("usuario"), "btnAzure_Click", numRadicacion)
-        End Try
-        Dim mensajeFinal As String = $"Proceso completado. {archivosProcesados} archivo(s) copiado(s) exitosamente."
+
+            Catch ex As Exception
+                errores.Add($"Error general con radicación {numRadicacion}: {ex.Message}")
+                RegistrarLog($"Error en btnAzure_Click para {numRadicacion}: {ex.Message}",
+                "ERROR", Session("usuario"), "btnAzure_Click", numRadicacion)
+            End Try
+        Next
+
+        Dim mensajeFinal As String =
+        $"Proceso completado.{vbCrLf}" &
+        $"Registros seleccionados: {registrosSeleccionados.Count}{vbCrLf}" &
+        $"PDFs copiados exitosamente: {archivosProcesados}"
+
         If errores.Count > 0 Then
-            mensajeFinal &= $" Con {errores.Count} error(es). Ver logs para más detalles."
+            mensajeFinal &= $"{vbCrLf}Errores ({errores.Count}):{vbCrLf}" &
+                        String.Join(vbCrLf, errores)
             RegistrarLog(String.Join(vbCrLf, errores), "WARNING",
             Session("usuario"), "btnAzure_Click", "")
         End If
+
+        mensajeFinal = mensajeFinal.Replace("'", "\'")
+
         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
         $"alert('{mensajeFinal}');", True)
     End Sub

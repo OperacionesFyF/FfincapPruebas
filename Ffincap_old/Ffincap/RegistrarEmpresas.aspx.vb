@@ -19,7 +19,7 @@
                 sql = "SELECT ha.codarl, a.NOMBRE_ARL " &
                   "FROM " & database & "..HISTORICO_ARLS ha " &
                   "INNER JOIN " & database & "..ARLS a ON ha.codarl = a.ARL " &
-                  "WHERE ha.nit = '" & nitEmpresa & "'"
+                  "WHERE ha.nit = '" & nitEmpresa & "' and ha.ESTADO=1"
                 Dim ds As DataSet = cls.CrearDS(sql)
                 If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                     Dim arl As String = ds.Tables(0).Rows(0)("codarl").ToString()
@@ -105,6 +105,14 @@
             Me.btnHisArl.Visible = True
             Me.lblCodEmpValor.Visible = True
             Me.lblCodEmp.Visible = True
+            Me.btnRegistrar.Text = "Actualizar"
+            Me.btnEliminar.Visible = True
+            Me.btnHisArl.Visible = True
+            Me.lblCodEmpValor.Visible = True
+            Me.lblCodEmp.Visible = True
+
+            Me.btnRegistrarArl.Visible = True
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
