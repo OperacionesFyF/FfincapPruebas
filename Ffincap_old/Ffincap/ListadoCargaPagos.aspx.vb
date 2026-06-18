@@ -656,27 +656,30 @@ Public Class ListadoCargaPagos
         Try
             sql = "SELECT COUNT(*) AS Cargados " &
               "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-              "WHERE  ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria'"
+              "WHERE (ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria')"
             ds = cls.CrearDS(sql)
             Dim cargados As Integer = ds.Tables(0).Rows(0)("Cargados")
             If cargados = 0 Then
                 reportarAdvertencia("No hay pagos en estado 'Ok' para cargar")
                 Exit Sub
             End If
+
             sql = "SELECT * " &
               "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-              "WHERE USUARIO_CARGA = '" & Session("usuario") & "' AND ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria'"
+              "WHERE (ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria')"
             ds = cls.CrearDS(sql)
             Dim dataTable As DataTable = ds.Tables(0)
             Dim exitosos As Integer = 0
             Dim errores As Integer = 0
             Dim mensajesError As New List(Of String)
+
             For Each row As DataRow In dataTable.Rows
                 Try
                     Dim fechaInicio As DateTime
                     Dim fechaFin As DateTime
                     Dim fechaCobro As DateTime
                     Dim fechaPago As DateTime
+
                     If Not DateTime.TryParse(row("FECHA_INICIO").ToString(), fechaInicio) Then
                         mensajesError.Add("Error en fecha inicio para ID " & row("ID").ToString())
                         errores += 1
@@ -697,8 +700,10 @@ Public Class ListadoCargaPagos
                         errores += 1
                         Continue For
                     End If
+
                     Dim numDiasReconocidos As Integer = 0
                     Dim valorPagado As Decimal = 0
+
                     If Not Integer.TryParse(row("DIAS_RECONOCIDOS").ToString().Trim(), numDiasReconocidos) Then
                         mensajesError.Add("Error en días reconocidos para ID " & row("ID").ToString())
                         errores += 1
@@ -709,6 +714,7 @@ Public Class ListadoCargaPagos
                         errores += 1
                         Continue For
                     End If
+
                     Dim parametros As New List(Of SqlParameter)()
                     parametros.Add(New SqlParameter("@Id", row("ID").ToString()))
                     parametros.Add(New SqlParameter("@Identificacion", row("NUMERO_IDENTIFICACION").ToString().Trim()))
@@ -724,41 +730,49 @@ Public Class ListadoCargaPagos
                     parametros.Add(New SqlParameter("@NumComprobante", row("RC_NO_COMPROBANTE_PAGO").ToString().Trim()))
                     parametros.Add(New SqlParameter("@Usuario", Session("usuario").ToString()))
                     parametros.Add(New SqlParameter("@NO_RADICACION", row("NO_RADICACION").ToString().Trim()))
+
                     Dim paramMensaje As New SqlParameter("@Mensaje", SqlDbType.VarChar, 500)
                     paramMensaje.Direction = ParameterDirection.Output
                     parametros.Add(paramMensaje)
+
                     Dim paramExito As New SqlParameter("@Exito", SqlDbType.Bit)
                     paramExito.Direction = ParameterDirection.Output
                     parametros.Add(paramExito)
+
                     cls.EjecutarSP("sp_CargarPagoIncapacidad", parametros)
+
                     Dim exito As Boolean = If(paramExito.Value IsNot DBNull.Value,
-                                          Convert.ToBoolean(paramExito.Value), False)
+                                      Convert.ToBoolean(paramExito.Value), False)
                     If exito Then
                         exitosos += 1
                     Else
                         Dim mensaje As String = If(paramMensaje.Value IsNot DBNull.Value,
-                                               paramMensaje.Value.ToString(), "Error desconocido")
+                                           paramMensaje.Value.ToString(), "Error desconocido")
                         mensajesError.Add("ID " & row("ID").ToString() & ": " & mensaje)
                         errores += 1
                     End If
+
                 Catch ex As Exception
                     mensajesError.Add("ID " & row("ID").ToString() & ": " & ex.Message)
                     errores += 1
                 End Try
             Next
+
             vertificarCorrecciones()
             cargarListado()
+
             If exitosos > 0 AndAlso errores = 0 Then
                 reportarExito("Se cargaron exitosamente " & exitosos & " pago(s)")
             ElseIf exitosos > 0 AndAlso errores > 0 Then
                 reportarAdvertencia("Se cargaron " & exitosos & " pago(s) exitosamente. " &
-                              errores & " pago(s) con errores. Revisar log para detalles.")
+                          errores & " pago(s) con errores. Revisar log para detalles.")
                 For Each msgError As String In mensajesError
                     Debug.WriteLine(msgError)
                 Next
             Else
-                reportarError("No se pudo cargar ningún pago por que ningun nit tiene todos los registro ok . ")
+                reportarError("No se pudo cargar ningún pago. Errores: " & String.Join(" | ", mensajesError))
             End If
+
         Catch ex As Exception
             reportarError("Error general al cargar pagos: " & ex.Message)
         End Try
@@ -770,8 +784,7 @@ Public Class ListadoCargaPagos
     Private Sub vertificarCorrecciones()
         Try
             sql = "SELECT * " &
-            " FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-            " WHERE USUARIO_CARGA = '" & Session("usuario") & "' "
+            " FROM " & database & "..PAGOS_RESULTADO_CARGA "
             ds = cls.CrearDS(sql)
             Dim dataTable As DataTable = ds.Tables(0)
             For Each row As DataRow In dataTable.Rows

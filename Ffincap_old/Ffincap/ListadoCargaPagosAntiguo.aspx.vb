@@ -143,247 +143,269 @@
             Dim valorEsperado As Integer
             Dim variacionCincoPorc As Integer
             Dim cantidadHispagos As Integer
+
             If estadoCarga = "Ok" Then
-                sql = "SELECT * FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-                    " WHERE ID ='" & id & "' AND NUMERO_IDENTIFICACION = '" & identificacion & "'"
-                ds = cls.CrearDS(sql)
-                If DateTime.TryParse(filaSeleccionar.Cells(4).Text.ToString(), fechaInicio) Then
-                Else
+                If Not DateTime.TryParse(filaSeleccionar.Cells(4).Text, fechaInicio) Then
                     reportarError("No se logró convertir la fecha de inicio: " & filaSeleccionar.Cells(4).Text)
+                    Exit Sub
                 End If
-                If DateTime.TryParse(filaSeleccionar.Cells(5).Text.ToString(), fechaFin) Then
-                Else
+                If Not DateTime.TryParse(filaSeleccionar.Cells(5).Text, fechaFin) Then
                     reportarError("No se logró convertir la fecha final: " & filaSeleccionar.Cells(5).Text)
+                    Exit Sub
                 End If
-                If DateTime.TryParse(filaSeleccionar.Cells(8).Text.ToString(), fechaCobro) Then
-                Else
+                If Not DateTime.TryParse(filaSeleccionar.Cells(8).Text, fechaCobro) Then
                     reportarError("No se logró convertir la fecha de cobro: " & filaSeleccionar.Cells(8).Text)
+                    Exit Sub
                 End If
-                If DateTime.TryParse(filaSeleccionar.Cells(10).Text.ToString(), fechaPago) Then
-                Else
+                If Not DateTime.TryParse(filaSeleccionar.Cells(10).Text, fechaPago) Then
                     reportarError("No se logró convertir la fecha pago: " & filaSeleccionar.Cells(10).Text)
+                    Exit Sub
                 End If
+
                 sql = " SELECT TOP (1) COUNT(*) AS CANTIDAD, NUMRAD, NO_RADICACION, NUMERO_IDENTIFICACION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, ESTADO_INCAPACIDAD, VALINC FROM " & database & "..RADICACIONES " &
-                        " WHERE NUMERO_IDENTIFICACION = '" & identificacion & "' AND FECHA_INICIO_INCAPACIDAD = '" &
-                        fechaInicio.ToString("yyyy-MM-dd") & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND ESTADO_INCAPACIDAD NOT IN ('8','6') AND NIT = '" & nit &
-                        "' GROUP BY NUMRAD, NO_RADICACION, NUMERO_IDENTIFICACION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, ESTADO_INCAPACIDAD, VALINC "
+                    " WHERE NUMERO_IDENTIFICACION = '" & identificacion & "' AND FECHA_INICIO_INCAPACIDAD = '" &
+                    fechaInicio.ToString("yyyy-MM-dd") & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND ESTADO_INCAPACIDAD NOT IN ('8','6') AND NIT = '" & nit &
+                    "' GROUP BY NUMRAD, NO_RADICACION, NUMERO_IDENTIFICACION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, ESTADO_INCAPACIDAD, VALINC "
                 ds = cls.CrearDS(sql)
+
+                ' ✅ CORREGIDO: verificar antes de acceder
+                If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                    reportarAdvertencia("No se encontró una radicación activa para este pago.")
+                    Exit Sub
+                End If
+
                 numRad = ds.Tables(0).Rows(0)("NUMRAD").ToString()
                 numeroRadicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
-                If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                    If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" OrElse ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
-                        valorEsperado = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim())
-                        variacionCincoPorc = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim()) * 0.05
-                        sql = "SELECT COUNT(*) AS CANTIDAD FROM " & database & "..HISPAGOS " &
-                            "WHERE NUMRAD = '" & ds.Tables(0).Rows(0)("NUMRAD").ToString().Trim() & "'"
-                        ds = cls.CrearDS(sql)
-                        cantidadHispagos = 0
-                        If ds.Tables(0).Rows.Count > 0 Then
-                            cantidadHispagos = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
-                        End If
-                        If cantidadHispagos <= 0 Then
-                            sql = "INSERT INTO " & database & "..HISPAGOS (NUMLOTE,NUMRAD,NUMDIAREC,VALAPR,NUMAUTPAG,FECCOB,OBSERV,NUMCOMPAG,FECPAG) " &
-                                                                            " VALUES " &
-                                                                            " ('" & numRad & "', '" & numRad & "', '" &
-                                                                            filaSeleccionar.Cells(6).Text.ToString().Trim() & "', '" & filaSeleccionar.Cells(9).Text.ToString().Trim() & "', '" &
-                                                                            filaSeleccionar.Cells(7).Text.ToString().Trim() & "', '" & fechaCobro.ToString("yyyy-MM-dd") & "', '" & filaSeleccionar.Cells(11).Text.ToString().Trim() & "', '" &
-                                                                            filaSeleccionar.Cells(12).Text.ToString().Trim() & "', '" & fechaPago.ToString("yyyy-MM-dd") & "')"
-                            cls.Ejecutar(sql)
-                            sql = " SELECT NUMDIAREC, VALAPR FROM " & database & "..RTAEPS " & " WHERE NUMRAD = '" & numRad & "'"
-                            ds = cls.CrearDS(sql)
-                            numDiaRecRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("NUMDIAREC").ToString().Trim()) + Integer.Parse(filaSeleccionar.Cells(6).Text.ToString().Trim())
-                            valaprRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("VALAPR").ToString().Trim()) + Integer.Parse(filaSeleccionar.Cells(9).Text.ToString().Trim())
-                            valorReconocidoEps = valaprRtaeps
-                            sql = " UPDATE " & database & "..RTAEPS SET " &
-                                                                        " NUMDIAREC = '" & numDiaRecRtaeps & "', " &
-                                                                        " ULTNUMDIAREC = '" & filaSeleccionar.Cells(6).Text.ToString().Trim() & "', " &
-                                                                        " VALAPR = '" & valaprRtaeps & "', " &
-                                                                        " ULTVALAPR = '" & filaSeleccionar.Cells(9).Text.ToString().Trim() & "', " &
-                                                                        " NUMAUTPAG = '" & filaSeleccionar.Cells(7).Text.ToString().Trim() & "', " &
-                                                                        " FECCOB = '" & fechaCobro.ToString("yyyy-MM-dd") & "', " &
-                                                                        " OBSERV = '" & filaSeleccionar.Cells(11).Text.ToString().Trim() & "', " &
-                                                                        " NUMCOMPAG = '" & filaSeleccionar.Cells(12).Text.ToString().Trim() & "', " &
-                                                                        " FECPAG = '" & fechaPago.ToString("yyyy-MM-dd") & "' " &
-                                                                        " WHERE NUMRAD = '" & numRad & "'"
-                            cls.Ejecutar(sql)
-                            Dim logMessage As String = "Se insertó un nuevo pago para la incapacidad . " &
-                               "numero el numero de radicacion " & numeroRadicacion & ", " &
-                               "con  " & filaSeleccionar.Cells(9).Text.ToString().Trim() & ", " &
-                               "dias reconocidos por un valor de  " & valaprRtaeps & ", " &
-                               "con un numero de autorizacion de pago=" & filaSeleccionar.Cells(7).Text.ToString().Trim() & ", " &
-                               "una fecha de cobro=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
-                               "unas observaciones=" & filaSeleccionar.Cells(11).Text.ToString().Trim() & ", " &
-                               "un comprobante de pago =" & filaSeleccionar.Cells(12).Text.ToString().Trim() & ", " &
-                               "y una fecha de pago=" & fechaPago.ToString("yyyy-MM-dd")
-                            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO,IDENTICADOR) " &
-                           "VALUES ('" & logMessage & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'CARGA PAGOS','" & numeroRadicacion & "')"
-                            cls.Ejecutar(logSql)
-                            Dim estado As String = ""
-                            If valorReconocidoEps >= (valorEsperado - variacionCincoPorc) Then
-                                estado = "7"
-                            ElseIf valorReconocidoEps < (valorEsperado - variacionCincoPorc) Then
-                                estado = "11"
-                            End If
-                            sql = " UPDATE " & database & "..RADICACIONES SET " &
-                                    " ESTADO_INCAPACIDAD = '" & estado & "'" &
-                                    " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
-                                    " NUMRAD = '" & numRad & "' AND " &
-                                    " NUMERO_IDENTIFICACION = '" & identificacion.ToString().Trim() & "' AND " &
-                                    " FECHA_INICIO_INCAPACIDAD = '" & CDate(fechaInicio).ToString("yyyy-MM-dd") & "' AND " &
-                                    " FECHA_FIN_INCAPACIDAD = '" & CDate(fechaFin).ToString("yyyy-MM-dd") & "'"
-                            Debug.WriteLine("estado: " & estado & "sql:" & sql)
-                            cls.Ejecutar(sql)
 
-                            Dim logMessages As String = "Se realizo una actualizacion " &
-                               "para la incapacidad con numero de radicacion=" & numeroRadicacion & ", " &
-                               "para el empleado con numero de identificacion=" & identificacion.ToString().Trim() & ", " &
-                               "con una incapacidad que incia el =" & CDate(fechaInicio).ToString("yyyy-MM-dd") & ", " &
-                               "y el termina el =" & CDate(fechaFin).ToString("yyyy-MM-dd") & ", " &
-                               "y su nuevo estado es =" & estado
-                            Dim logSqls As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-                           "VALUES ('" & logMessages & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "'CARGA PAGOS' ,'" & numeroRadicacion & "')"
-                            cls.Ejecutar(logSqls)
-                            If valorEsperado = 0 OrElse valorEsperado = 1 Then
-                                sql = " UPDATE " & database & "..RADICACIONES SET " &
-                                        " VALINC = '" & valaprRtaeps & "' " &
-                                        " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
-                                        " NUMRAD = '" & numRad & "' AND " &
-                                        " NUMERO_IDENTIFICACION = '" & identificacion.ToString().Trim() & "' AND " &
-                                        " FECHA_INICIO_INCAPACIDAD = '" & CDate(fechaInicio).ToString("yyyy-MM-dd") & "' AND " &
-                                        " FECHA_FIN_INCAPACIDAD = '" & CDate(fechaFin).ToString("yyyy-MM-dd") & "'"
-                                cls.Ejecutar(sql)
-                            End If
-                            mdIncap.ActualizarFecRtaeps(numRad)
-                            sql = " DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-                                " WHERE ID = '" & id.ToString().Trim() & "' AND " &
-                                " NIT = '" & filaSeleccionar.Cells(1).Text.ToString().Trim() & "' AND " &
-                                " NUMERO_IDENTIFICACION = '" & identificacion.ToString().Trim() & "' AND " &
-                                " FECHA_INICIO = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
-                                " FECHA_FIN = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND " &
-                                " NO_AUTORIZADOR = '" & filaSeleccionar.Cells(7).Text.ToString().Trim() & "' AND " &
-                                " FECHA_COBRO = '" & fechaCobro.ToString("yyyy-MM-dd") & "' AND " &
-                                " VALOR_PAGADO = '" & filaSeleccionar.Cells(9).Text.ToString().Trim() & "' AND " &
-                                " FECHA_PAGO = '" & fechaPago.ToString("yyyy-MM-dd") & "'"
-                            Debug.WriteLine(sql)
-                            ds = cls.CrearDS(sql)
+                If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" OrElse ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
+                    valorEsperado = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim())
+                    variacionCincoPorc = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim()) * 0.05
 
+                    sql = "SELECT COUNT(*) AS CANTIDAD FROM " & database & "..HISPAGOS " &
+                    "WHERE NUMRAD = '" & ds.Tables(0).Rows(0)("NUMRAD").ToString().Trim() & "'"
+                    ds = cls.CrearDS(sql)
+                    cantidadHispagos = 0
+                    If ds.Tables(0).Rows.Count > 0 Then
+                        cantidadHispagos = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
+                    End If
 
-                            vertificarCorrecciones()
-                            cargarListado()
-                            reportarExito("Se cargaron correctamente loas pagos.")
-                        Else
-                        End If
-                    ElseIf ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "11" Then
-                        valorEsperado = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim())
-                        variacionCincoPorc = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim()) * 0.05
+                    If cantidadHispagos <= 0 Then
+                        sql = "INSERT INTO " & database & "..HISPAGOS (NUMLOTE,NUMRAD,NUMDIAREC,VALAPR,NUMAUTPAG,FECCOB,OBSERV,NUMCOMPAG,FECPAG) " &
+                        " VALUES ('" & numRad & "', '" & numRad & "', '" &
+                        filaSeleccionar.Cells(6).Text.Trim() & "', '" & filaSeleccionar.Cells(9).Text.Trim() & "', '" &
+                        filaSeleccionar.Cells(7).Text.Trim() & "', '" & fechaCobro.ToString("yyyy-MM-dd") & "', '" &
+                        filaSeleccionar.Cells(11).Text.Trim() & "', '" & filaSeleccionar.Cells(12).Text.Trim() & "', '" &
+                        fechaPago.ToString("yyyy-MM-dd") & "')"
+                        cls.Ejecutar(sql)
+
+                        ' ✅ CORREGIDO: verificar RTAEPS antes de acceder
                         sql = " SELECT NUMDIAREC, VALAPR FROM " & database & "..RTAEPS WHERE NUMRAD = '" & numRad & "'"
                         ds = cls.CrearDS(sql)
-                        numDiaRecRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("NUMDIAREC").ToString().Trim()) + Integer.Parse(filaSeleccionar.Cells(6).Text.ToString().Trim())
-                        valaprRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("VALAPR").ToString().Trim()) + Integer.Parse(filaSeleccionar.Cells(9).Text.ToString().Trim())
-                        valorReconocidoEps = valaprRtaeps
                         If ds.Tables(0).Rows.Count = 0 Then
-                        Else
-                            sql = "INSERT INTO " & database & "..HISPAGOS (NUMLOTE,NUMRAD,NUMDIAREC,VALAPR,NUMAUTPAG,FECCOB,OBSERV,NUMCOMPAG,FECPAG) " &
-                                                                            " VALUES " &
-                                                                            " ('" & numRad & "', '" & numRad & "', '" &
-                                                                            filaSeleccionar.Cells(6).Text.ToString().Trim() & "', '" & filaSeleccionar.Cells(9).Text.ToString().Trim() & "', '" &
-                                                                            filaSeleccionar.Cells(7).Text.ToString().Trim() & "', '" & fechaCobro.ToString("yyyy-MM-dd") & "', '" & filaSeleccionar.Cells(11).Text.ToString().Trim() & "', '" &
-                                                                            filaSeleccionar.Cells(12).Text.ToString().Trim() & "', '" & fechaPago.ToString("yyyy-MM-dd") & "')"
-                            cls.Ejecutar(sql)
-                            Dim logMess As String = "Se registro un pago para la incapacidad con numero de radicacion" & numeroRadicacion & ", " &
-                               "para =" & filaSeleccionar.Cells(6).Text.ToString().Trim() & ", " &
-                               "dias reconocidos con un valor de =" & filaSeleccionar.Cells(9).Text.ToString().Trim() & ", " &
-                               "con numero de autorizacion de pago=" & filaSeleccionar.Cells(7).Text.ToString().Trim() & ", " &
-                               "fecha de cobro=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
-                               "observaciones=" & filaSeleccionar.Cells(11).Text.ToString().Trim() & ", " &
-                               "numero de pago=" & filaSeleccionar.Cells(12).Text.ToString().Trim() & ", " &
-                               "y fecha de pago=" & fechaPago.ToString("yyyy-MM-dd")
-                            Dim log As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-                           "VALUES ('" & logMess & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'InsertarHISPAGOS','" & numeroRadicacion & "')"
-                            cls.Ejecutar(log)
-                            sql = " UPDATE " & database & "..RTAEPS SET " &
-                                " NUMDIAREC = '" & numDiaRecRtaeps & "', " &
-                                " ULTNUMDIAREC = '" & filaSeleccionar.Cells(6).Text.ToString().Trim() & "', " &
-                                " VALAPR = '" & valaprRtaeps & "', " &
-                                " ULTVALAPR = '" & filaSeleccionar.Cells(9).Text.ToString().Trim() & "', " &
-                                " NUMAUTPAG = '" & filaSeleccionar.Cells(7).Text.ToString().Trim() & "', " &
-                                " FECCOB = '" & fechaCobro.ToString("yyyy-MM-dd") & "', " &
-                                " OBSERV = '" & filaSeleccionar.Cells(11).Text.ToString().Trim() & "', " &
-                                " NUMCOMPAG = '" & filaSeleccionar.Cells(12).Text.ToString().Trim() & "', " &
-                                " FECPAG = '" & fechaPago.ToString("yyyy-MM-dd") & "' " &
-                                " WHERE NUMRAD = '" & numRad & "'"
-                            cls.Ejecutar(sql)
-                            Dim logMessage As String = "Se autorizo para pago el . " &
-                               "numero de radicado=" & numRad & ", " &
-                               "NUMDIAREC=" & numDiaRecRtaeps & ", " &
-                               "ULTNUMDIAREC=" & filaSeleccionar.Cells(6).Text.ToString().Trim() & ", " &
-                               "VALAPR=" & valaprRtaeps & ", " &
-                               "ULTVALAPR=" & filaSeleccionar.Cells(9).Text.ToString().Trim() & ", " &
-                               "NUMAUTPAG=" & filaSeleccionar.Cells(7).Text.ToString().Trim() & ", " &
-                               "FECCOB=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
-                               "OBSERV=" & filaSeleccionar.Cells(11).Text.ToString().Trim() & ", " &
-                               "NUMCOMPAG=" & filaSeleccionar.Cells(12).Text.ToString().Trim() & ", " &
-                               "FECPAG=" & fechaPago.ToString("yyyy-MM-dd")
-                            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-                           "VALUES ('" & logMessage & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time') 'INFO', '" & Session("usuario") & "', 'CargaPagos', '" & numeroRadicacion & "')"
-                            cls.Ejecutar(logSql)
-                            Dim estado As String = ""
-                            If valorReconocidoEps >= (valorEsperado - variacionCincoPorc) Then
-                                estado = "7"
-                            ElseIf valorReconocidoEps < (valorEsperado - variacionCincoPorc) Then
-                                estado = "11"
-                            End If
-                            Dim descripcionEstado As String = If(estado = "7", "PAGADA", "CXC PAGO PARCIAL")
-
-                            sql = " UPDATE " & database & "..RADICACIONES SET " &
-                                    " ESTADO_INCAPACIDAD = '" & estado & "'" &
-                                    " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
-                                    " NUMRAD = '" & numRad & "' AND " &
-                                    " NUMERO_IDENTIFICACION = '" & identificacion.ToString().Trim() & "' AND " &
-                                    " FECHA_INICIO_INCAPACIDAD = '" & CDate(fechaInicio).ToString("yyyy-MM-dd") & "' AND " &
-                                    " FECHA_FIN_INCAPACIDAD = '" & CDate(fechaFin).ToString("yyyy-MM-dd") & "'"
-                            Debug.WriteLine("estado: " & estado & "sql:" & sql)
-                            cls.Ejecutar(sql)
-
-
-                            Dim logMessageS As String = "Actualización en RADICACIONES. " &
-                               "NO_RADICACION=" & numeroRadicacion & ", " &
-                               "NUMRAD=" & numRad & ", " &
-                               "NUMERO_IDENTIFICACION=" & identificacion.ToString().Trim() & ", " &
-                               "FECHA_INICIO_INCAPACIDAD=" & CDate(fechaInicio).ToString("yyyy-MM-dd") & ", " &
-                               "FECHA_FIN_INCAPACIDAD=" & CDate(fechaFin).ToString("yyyy-MM-dd") & ", " &
-                               "ESTADO_INCAPACIDAD (Nuevo)=" & estado
-
-                            Dim logSS As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           "VALUES ('" & logMessageS & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarRADICACIONES')"
-                            cls.Ejecutar(logSS)
-
-
-                            mdIncap.ActualizarFecRtaeps(numRad)
-                            sql = " DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-                                " WHERE ID = '" & id.ToString().Trim() & "' AND " &
-                                " NIT = '" & filaSeleccionar.Cells(1).Text.ToString().Trim() & "' AND " &
-                                " NUMERO_IDENTIFICACION = '" & identificacion.ToString().Trim() & "' AND " &
-                                " FECHA_INICIO = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
-                                " FECHA_FIN = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND " &
-                                " NO_AUTORIZADOR = '" & filaSeleccionar.Cells(7).Text.ToString().Trim() & "' AND " &
-                                " FECHA_COBRO = '" & fechaCobro.ToString("yyyy-MM-dd") & "' AND " &
-                                " VALOR_PAGADO = '" & filaSeleccionar.Cells(9).Text.ToString().Trim() & "' AND " &
-                                " FECHA_PAGO = '" & fechaPago.ToString("yyyy-MM-dd") & "'"
-                            Debug.WriteLine(sql)
-                            ds = cls.CrearDS(sql)
-                            vertificarCorrecciones()
-                            cargarListado()
-                            reportarExito("Se cargaron correctamente loas pagos.")
+                            reportarAdvertencia("No se encontró registro en RTAEPS para NUMRAD: " & numRad)
+                            Exit Sub
                         End If
+
+                        numDiaRecRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("NUMDIAREC").ToString().Trim()) + Integer.Parse(filaSeleccionar.Cells(6).Text.Trim())
+                        valaprRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("VALAPR").ToString().Trim()) + Integer.Parse(filaSeleccionar.Cells(9).Text.Trim())
+                        valorReconocidoEps = valaprRtaeps
+
+                        sql = " UPDATE " & database & "..RTAEPS SET " &
+                        " NUMDIAREC = '" & numDiaRecRtaeps & "', " &
+                        " ULTNUMDIAREC = '" & filaSeleccionar.Cells(6).Text.Trim() & "', " &
+                        " VALAPR = '" & valaprRtaeps & "', " &
+                        " ULTVALAPR = '" & filaSeleccionar.Cells(9).Text.Trim() & "', " &
+                        " NUMAUTPAG = '" & filaSeleccionar.Cells(7).Text.Trim() & "', " &
+                        " FECCOB = '" & fechaCobro.ToString("yyyy-MM-dd") & "', " &
+                        " OBSERV = '" & filaSeleccionar.Cells(11).Text.Trim() & "', " &
+                        " NUMCOMPAG = '" & filaSeleccionar.Cells(12).Text.Trim() & "', " &
+                        " FECPAG = '" & fechaPago.ToString("yyyy-MM-dd") & "' " &
+                        " WHERE NUMRAD = '" & numRad & "'"
+                        cls.Ejecutar(sql)
+
+                        Dim logMessage As String = "Se insertó un nuevo pago para la incapacidad con numero de radicacion=" & numeroRadicacion & ", " &
+                        "con " & filaSeleccionar.Cells(9).Text.Trim() & ", " &
+                        "dias reconocidos por un valor de " & valaprRtaeps & ", " &
+                        "con un numero de autorizacion de pago=" & filaSeleccionar.Cells(7).Text.Trim() & ", " &
+                        "una fecha de cobro=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
+                        "unas observaciones=" & filaSeleccionar.Cells(11).Text.Trim() & ", " &
+                        "un comprobante de pago=" & filaSeleccionar.Cells(12).Text.Trim() & ", " &
+                        "y una fecha de pago=" & fechaPago.ToString("yyyy-MM-dd")
+                        Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                        "VALUES ('" & logMessage & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'CARGA PAGOS','" & numeroRadicacion & "')"
+                        cls.Ejecutar(logSql)
+
+                        Dim estado As String = ""
+                        If valorReconocidoEps >= (valorEsperado - variacionCincoPorc) Then
+                            estado = "7"
+                        ElseIf valorReconocidoEps < (valorEsperado - variacionCincoPorc) Then
+                            estado = "11"
+                        End If
+
+                        sql = " UPDATE " & database & "..RADICACIONES SET " &
+                        " ESTADO_INCAPACIDAD = '" & estado & "'" &
+                        " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
+                        " NUMRAD = '" & numRad & "' AND " &
+                        " NUMERO_IDENTIFICACION = '" & identificacion.Trim() & "' AND " &
+                        " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                        " FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "'"
+                        cls.Ejecutar(sql)
+
+                        Dim logMessages As String = "Se realizo una actualizacion para la incapacidad con numero de radicacion=" & numeroRadicacion & ", " &
+                        "para el empleado con numero de identificacion=" & identificacion.Trim() & ", " &
+                        "con una incapacidad que inicia el=" & fechaInicio.ToString("yyyy-MM-dd") & ", " &
+                        "y termina el=" & fechaFin.ToString("yyyy-MM-dd") & ", " &
+                        "y su nuevo estado es=" & estado
+                        Dim logSqls As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                        "VALUES ('" & logMessages & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'CARGA PAGOS','" & numeroRadicacion & "')"
+                        cls.Ejecutar(logSqls)
+
+                        If valorEsperado = 0 OrElse valorEsperado = 1 Then
+                            sql = " UPDATE " & database & "..RADICACIONES SET " &
+                            " VALINC = '" & valaprRtaeps & "' " &
+                            " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
+                            " NUMRAD = '" & numRad & "' AND " &
+                            " NUMERO_IDENTIFICACION = '" & identificacion.Trim() & "' AND " &
+                            " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                            " FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "'"
+                            cls.Ejecutar(sql)
+                        End If
+
+                        mdIncap.ActualizarFecRtaeps(numRad)
+
+                        sql = " DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA " &
+                        " WHERE ID = '" & id.Trim() & "' AND " &
+                        " NIT = '" & filaSeleccionar.Cells(1).Text.Trim() & "' AND " &
+                        " NUMERO_IDENTIFICACION = '" & identificacion.Trim() & "' AND " &
+                        " FECHA_INICIO = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                        " FECHA_FIN = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND " &
+                        " NO_AUTORIZADOR = '" & filaSeleccionar.Cells(7).Text.Trim() & "' AND " &
+                        " FECHA_COBRO = '" & fechaCobro.ToString("yyyy-MM-dd") & "' AND " &
+                        " VALOR_PAGADO = '" & filaSeleccionar.Cells(9).Text.Trim() & "' AND " &
+                        " FECHA_PAGO = '" & fechaPago.ToString("yyyy-MM-dd") & "'"
+                        cls.Ejecutar(sql)
+
+                        vertificarCorrecciones()
+                        cargarListado()
+                        reportarExito("Se cargaron correctamente los pagos.")
                     End If
+
+                ElseIf ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "11" Then
+                    valorEsperado = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim())
+                    variacionCincoPorc = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim()) * 0.05
+
+                    sql = " SELECT NUMDIAREC, VALAPR FROM " & database & "..RTAEPS WHERE NUMRAD = '" & numRad & "'"
+                    ds = cls.CrearDS(sql)
+                    If ds.Tables(0).Rows.Count = 0 Then
+                        reportarAdvertencia("No se encontró registro en RTAEPS para NUMRAD: " & numRad)
+                        Exit Sub
+                    End If
+
+                    numDiaRecRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("NUMDIAREC").ToString().Trim()) + Integer.Parse(filaSeleccionar.Cells(6).Text.Trim())
+                    valaprRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("VALAPR").ToString().Trim()) + Integer.Parse(filaSeleccionar.Cells(9).Text.Trim())
+                    valorReconocidoEps = valaprRtaeps
+
+                    sql = "INSERT INTO " & database & "..HISPAGOS (NUMLOTE,NUMRAD,NUMDIAREC,VALAPR,NUMAUTPAG,FECCOB,OBSERV,NUMCOMPAG,FECPAG) " &
+                    " VALUES ('" & numRad & "', '" & numRad & "', '" &
+                    filaSeleccionar.Cells(6).Text.Trim() & "', '" & filaSeleccionar.Cells(9).Text.Trim() & "', '" &
+                    filaSeleccionar.Cells(7).Text.Trim() & "', '" & fechaCobro.ToString("yyyy-MM-dd") & "', '" &
+                    filaSeleccionar.Cells(11).Text.Trim() & "', '" & filaSeleccionar.Cells(12).Text.Trim() & "', '" &
+                    fechaPago.ToString("yyyy-MM-dd") & "')"
+                    cls.Ejecutar(sql)
+
+                    Dim logMess As String = "Se registro un pago para la incapacidad con numero de radicacion=" & numeroRadicacion & ", " &
+                    "para=" & filaSeleccionar.Cells(6).Text.Trim() & ", " &
+                    "dias reconocidos con un valor de=" & filaSeleccionar.Cells(9).Text.Trim() & ", " &
+                    "con numero de autorizacion de pago=" & filaSeleccionar.Cells(7).Text.Trim() & ", " &
+                    "fecha de cobro=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
+                    "observaciones=" & filaSeleccionar.Cells(11).Text.Trim() & ", " &
+                    "numero de pago=" & filaSeleccionar.Cells(12).Text.Trim() & ", " &
+                    "y fecha de pago=" & fechaPago.ToString("yyyy-MM-dd")
+                    Dim log As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                    "VALUES ('" & logMess & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'InsertarHISPAGOS','" & numeroRadicacion & "')"
+                    cls.Ejecutar(log)
+
+                    sql = " UPDATE " & database & "..RTAEPS SET " &
+                    " NUMDIAREC = '" & numDiaRecRtaeps & "', " &
+                    " ULTNUMDIAREC = '" & filaSeleccionar.Cells(6).Text.Trim() & "', " &
+                    " VALAPR = '" & valaprRtaeps & "', " &
+                    " ULTVALAPR = '" & filaSeleccionar.Cells(9).Text.Trim() & "', " &
+                    " NUMAUTPAG = '" & filaSeleccionar.Cells(7).Text.Trim() & "', " &
+                    " FECCOB = '" & fechaCobro.ToString("yyyy-MM-dd") & "', " &
+                    " OBSERV = '" & filaSeleccionar.Cells(11).Text.Trim() & "', " &
+                    " NUMCOMPAG = '" & filaSeleccionar.Cells(12).Text.Trim() & "', " &
+                    " FECPAG = '" & fechaPago.ToString("yyyy-MM-dd") & "' " &
+                    " WHERE NUMRAD = '" & numRad & "'"
+                    cls.Ejecutar(sql)
+
+                    Dim logMessageS As String = "Se autorizo para pago el numero de radicado=" & numRad & ", " &
+                    "NUMDIAREC=" & numDiaRecRtaeps & ", " &
+                    "ULTNUMDIAREC=" & filaSeleccionar.Cells(6).Text.Trim() & ", " &
+                    "VALAPR=" & valaprRtaeps & ", " &
+                    "ULTVALAPR=" & filaSeleccionar.Cells(9).Text.Trim() & ", " &
+                    "NUMAUTPAG=" & filaSeleccionar.Cells(7).Text.Trim() & ", " &
+                    "FECCOB=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
+                    "OBSERV=" & filaSeleccionar.Cells(11).Text.Trim() & ", " &
+                    "NUMCOMPAG=" & filaSeleccionar.Cells(12).Text.Trim() & ", " &
+                    "FECPAG=" & fechaPago.ToString("yyyy-MM-dd")
+                    Dim logSqlS As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
+                    "VALUES ('" & logMessageS & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'CargaPagos','" & numeroRadicacion & "')"
+                    cls.Ejecutar(logSqlS)
+
+                    Dim estadoE As String = ""
+                    If valorReconocidoEps >= (valorEsperado - variacionCincoPorc) Then
+                        estadoE = "7"
+                    ElseIf valorReconocidoEps < (valorEsperado - variacionCincoPorc) Then
+                        estadoE = "11"
+                    End If
+
+                    sql = " UPDATE " & database & "..RADICACIONES SET " &
+                    " ESTADO_INCAPACIDAD = '" & estadoE & "'" &
+                    " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
+                    " NUMRAD = '" & numRad & "' AND " &
+                    " NUMERO_IDENTIFICACION = '" & identificacion.Trim() & "' AND " &
+                    " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                    " FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "'"
+                    cls.Ejecutar(sql)
+
+                    Dim logMessageSS As String = "Actualización en RADICACIONES. " &
+                    "NO_RADICACION=" & numeroRadicacion & ", " &
+                    "NUMRAD=" & numRad & ", " &
+                    "NUMERO_IDENTIFICACION=" & identificacion.Trim() & ", " &
+                    "FECHA_INICIO_INCAPACIDAD=" & fechaInicio.ToString("yyyy-MM-dd") & ", " &
+                    "FECHA_FIN_INCAPACIDAD=" & fechaFin.ToString("yyyy-MM-dd") & ", " &
+                    "ESTADO_INCAPACIDAD (Nuevo)=" & estadoE
+                    Dim logSS As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
+                    "VALUES ('" & logMessageSS & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarRADICACIONES')"
+                    cls.Ejecutar(logSS)
+
+                    mdIncap.ActualizarFecRtaeps(numRad)
+
+                    sql = " DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA " &
+                    " WHERE ID = '" & id.Trim() & "' AND " &
+                    " NIT = '" & filaSeleccionar.Cells(1).Text.Trim() & "' AND " &
+                    " NUMERO_IDENTIFICACION = '" & identificacion.Trim() & "' AND " &
+                    " FECHA_INICIO = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                    " FECHA_FIN = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND " &
+                    " NO_AUTORIZADOR = '" & filaSeleccionar.Cells(7).Text.Trim() & "' AND " &
+                    " FECHA_COBRO = '" & fechaCobro.ToString("yyyy-MM-dd") & "' AND " &
+                    " VALOR_PAGADO = '" & filaSeleccionar.Cells(9).Text.Trim() & "' AND " &
+                    " FECHA_PAGO = '" & fechaPago.ToString("yyyy-MM-dd") & "'"
+                    cls.Ejecutar(sql)
+
+                    vertificarCorrecciones()
+                    cargarListado()
+                    reportarExito("Se cargaron correctamente los pagos.")
                 Else
+                    reportarAdvertencia("La incapacidad no está en un estado admitido (2, 11 o 12).")
                 End If
             End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
+
+
     Protected Sub imgbttCorregirFechas_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
@@ -422,259 +444,284 @@
     End Sub
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
         Try
-            sql = "SELECT count(*) Cargados" &
-                " FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-                " WHERE USUARIO_CARGA = '" & Session("usuario") & "' and ESTADO_CARGA='Ok'"
+            sql = "SELECT count(*) Cargados FROM " & database & "..PAGOS_RESULTADO_CARGA " &
+            " WHERE USUARIO_CARGA = '" & Session("usuario") & "' AND ESTADO_CARGA='Ok'"
             ds = cls.CrearDS(sql)
             Dim cargados As Integer = ds.Tables(0).Rows(0)("Cargados")
-            sql = "SELECT * " &
-                " FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-                " WHERE USUARIO_CARGA = '" & Session("usuario") & "' and ESTADO_CARGA='Ok'"
+
+            sql = "SELECT * FROM " & database & "..PAGOS_RESULTADO_CARGA " &
+            " WHERE USUARIO_CARGA = '" & Session("usuario") & "' AND ESTADO_CARGA='Ok'"
             ds = cls.CrearDS(sql)
             Dim dataTable As DataTable = ds.Tables(0)
             Dim resultadoCarg As Boolean = False
+
             For Each row As DataRow In dataTable.Rows
                 Dim fechaInicio As DateTime
                 Dim fechaFin As DateTime
                 Dim fechaCobro As DateTime
                 Dim fechaPago As DateTime
-                Dim numRad As String
-                Dim numeroRadicacion As String
+                Dim numRad As String = ""
+                Dim numeroRadicacion As String = ""
                 Dim cantidadHispagos As Integer
                 Dim numDiaRecRtaeps As Integer
                 Dim valaprRtaeps As Integer
                 Dim valorEsperado As Integer = 0
                 Dim valorReconocidoEps As Integer = 0
                 Dim variacionCincoPorc As Integer = 0
-                If DateTime.TryParse(row("FECHA_INICIO").ToString(), fechaInicio) Then
-                Else
+
+                If Not DateTime.TryParse(row("FECHA_INICIO").ToString(), fechaInicio) Then
                     reportarError("No se logró convertir la fecha de inicio: " & row("FECHA_INICIO"))
+                    Continue For
                 End If
-                If DateTime.TryParse(row("FECHA_FIN").ToString(), fechaFin) Then
-                Else
+                If Not DateTime.TryParse(row("FECHA_FIN").ToString(), fechaFin) Then
                     reportarError("No se logró convertir la fecha final: " & row("FECHA_FIN"))
+                    Continue For
                 End If
-                If DateTime.TryParse(row("FECHA_COBRO").ToString(), fechaCobro) Then
-                Else
+                If Not DateTime.TryParse(row("FECHA_COBRO").ToString(), fechaCobro) Then
                     reportarError("No se logró convertir la fecha de cobro: " & row("FECHA_COBRO"))
+                    Continue For
                 End If
-                If DateTime.TryParse(row("FECHA_PAGO").ToString(), fechaPago) Then
-                Else
+                If Not DateTime.TryParse(row("FECHA_PAGO").ToString(), fechaPago) Then
                     reportarError("No se logró convertir la fecha pago: " & row("FECHA_PAGO"))
+                    Continue For
                 End If
+
                 sql = " SELECT TOP (1) COUNT(*) AS CANTIDAD, NUMRAD, NO_RADICACION, NUMERO_IDENTIFICACION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, ESTADO_INCAPACIDAD, VALINC FROM " & database & "..RADICACIONES " &
-                    " WHERE NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION") & "' AND FECHA_INICIO_INCAPACIDAD = '" &
-                    fechaInicio.ToString("yyyy-MM-dd") & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND ESTADO_INCAPACIDAD NOT IN ('8','6') AND NIT = '" & row("NIT") & "' " &
-                    " GROUP BY NUMRAD, NO_RADICACION, NUMERO_IDENTIFICACION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, ESTADO_INCAPACIDAD, VALINC "
+                " WHERE NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION") & "' AND FECHA_INICIO_INCAPACIDAD = '" &
+                fechaInicio.ToString("yyyy-MM-dd") & "' AND FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") &
+                "' AND ESTADO_INCAPACIDAD NOT IN ('8','6') AND NIT = '" & row("NIT") & "' " &
+                " GROUP BY NUMRAD, NO_RADICACION, NUMERO_IDENTIFICACION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, ESTADO_INCAPACIDAD, VALINC "
                 ds = cls.CrearDS(sql)
+
+                If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                    Debug.WriteLine("La incapacidad no ha sido ingresada al sistema para: " & row("NUMERO_IDENTIFICACION").ToString())
+                    Continue For
+                End If
+
                 numRad = ds.Tables(0).Rows(0)("NUMRAD").ToString()
                 numeroRadicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
-                If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                    If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" OrElse ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
-                        valorEsperado = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim())
-                        variacionCincoPorc = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim()) * 0.05
-                        sql = "SELECT COUNT(*) AS CANTIDAD FROM " & database & "..HISPAGOS" &
-                                                                " WHERE NUMRAD = '" & ds.Tables(0).Rows(0)("NUMRAD").ToString().Trim() & "' AND " &
-                                                                " NUMDIAREC = '" & row("DIAS_RECONOCIDOS").ToString().Trim() & "' AND " &
-                                                                " VALAPR = '" & row("VALOR_PAGADO").ToString().Trim() & "' AND " &
-                                                                " NUMAUTPAG = '" & row("NO_AUTORIZADOR").ToString().Trim() & "' AND " &
-                                                                " FECCOB = '" & fechaCobro.ToString("yyyy-MM-dd") & "'"
+
+                If ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "2" OrElse ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
+                    valorEsperado = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim())
+                    variacionCincoPorc = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim()) * 0.05
+
+                    sql = "SELECT COUNT(*) AS CANTIDAD FROM " & database & "..HISPAGOS" &
+                    " WHERE NUMRAD = '" & ds.Tables(0).Rows(0)("NUMRAD").ToString().Trim() & "' AND " &
+                    " NUMDIAREC = '" & row("DIAS_RECONOCIDOS").ToString().Trim() & "' AND " &
+                    " VALAPR = '" & row("VALOR_PAGADO").ToString().Trim() & "' AND " &
+                    " NUMAUTPAG = '" & row("NO_AUTORIZADOR").ToString().Trim() & "' AND " &
+                    " FECCOB = '" & fechaCobro.ToString("yyyy-MM-dd") & "'"
+                    ds = cls.CrearDS(sql)
+
+                    If ds.Tables(0).Rows.Count = 0 Then
+                        cantidadHispagos = 0
+                    Else
+                        cantidadHispagos = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
+                    End If
+
+                    If cantidadHispagos <= 0 Then
+                        sql = "INSERT INTO " & database & "..HISPAGOS (NUMLOTE,NUMRAD,NUMDIAREC,VALAPR,NUMAUTPAG,FECCOB,OBSERV,NUMCOMPAG,FECPAG) " &
+                        " VALUES ('" & numRad & "', '" & numRad & "', '" &
+                        row("DIAS_RECONOCIDOS").ToString().Trim() & "', '" & row("VALOR_PAGADO").ToString() & "', '" &
+                        row("NO_AUTORIZADOR").ToString().Trim() & "', '" & fechaCobro.ToString("yyyy-MM-dd") & "', '" &
+                        row("OBSERVACION_EPS_ARL").ToString().Trim() & "', '" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & "', '" &
+                        fechaPago.ToString("yyyy-MM-dd") & "')"
+                        cls.Ejecutar(sql)
+
+                        ' ✅ CORREGIDO: verificar RTAEPS antes de acceder
+                        sql = " SELECT NUMDIAREC, VALAPR FROM " & database & "..RTAEPS WHERE NUMRAD = '" & numRad & "'"
                         ds = cls.CrearDS(sql)
                         If ds.Tables(0).Rows.Count = 0 Then
-                            cantidadHispagos = 0
-                        Else
-                            cantidadHispagos = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
+                            reportarAdvertencia("No se encontró registro en RTAEPS para NUMRAD: " & numRad)
+                            Continue For
                         End If
-                        If cantidadHispagos <= 0 Then
 
-                            sql = "INSERT INTO " & database & "..HISPAGOS (NUMLOTE,NUMRAD,NUMDIAREC,VALAPR,NUMAUTPAG,FECCOB,OBSERV,NUMCOMPAG,FECPAG) " &
-                                                                            " VALUES " &
-                                                                            " ('" & numRad & "', '" & numRad & "', '" &
-                                                                            row("DIAS_RECONOCIDOS").ToString().Trim() & "', '" & row("VALOR_PAGADO").ToString() & "', '" &
-                                                                            row("NO_AUTORIZADOR").ToString().Trim() & "', '" & fechaCobro.ToString("yyyy-MM-dd") & "', '" &
-                                                                            row("OBSERVACION_EPS_ARL").ToString().Trim() & "', '" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & "', '" &
-                                                                            fechaPago.ToString("yyyy-MM-dd") & "')"
-                            cls.Ejecutar(sql)
-
-                            sql = " SELECT NUMDIAREC, VALAPR FROM " & database & "..RTAEPS " &
-                                                                        " WHERE NUMRAD = '" & numRad & "'"
-                            ds = cls.CrearDS(sql)
-                            numDiaRecRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("NUMDIAREC").ToString().Trim()) + Integer.Parse(row("DIAS_RECONOCIDOS").ToString().Trim())
-                            valaprRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("VALAPR").ToString().Trim()) + Integer.Parse(row("VALOR_PAGADO").ToString())
-                            valorReconocidoEps = valaprRtaeps
-                            sql = " UPDATE " & database & "..RTAEPS SET " &
-                                                                        " NUMDIAREC = '" & row("DIAS_RECONOCIDOS").ToString().Trim() & "', " &
-                                                                        " ULTNUMDIAREC = '" & row("DIAS_RECONOCIDOS").ToString().Trim() & "', " &
-                                                                        " VALAPR = '" & row("VALOR_PAGADO").ToString() & "', " &
-                                                                        " ULTVALAPR = '" & row("VALOR_PAGADO").ToString() & "', " &
-                                                                        " NUMAUTPAG = '" & row("NO_AUTORIZADOR").ToString().Trim() & "', " &
-                                                                        " FECCOB = '" & fechaCobro.ToString("yyyy-MM-dd") & "', " &
-                                                                        " OBSERV = '" & row("OBSERVACION_EPS_ARL").ToString().Trim() & "', " &
-                                                                        " NUMCOMPAG = '" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & "', " &
-                                                                        " FECPAG = '" & fechaPago.ToString("yyyy-MM-dd") & "' " &
-                                                                        " WHERE NUMRAD = '" & numRad & "'"
-                            cls.Ejecutar(sql)
-                            Dim logMessage As String = "Se agrega un nuevo pago para el  " &
-                               "numero de incapacidad " & numeroRadicacion & ", " &
-                               "con " & row("DIAS_RECONOCIDOS").ToString().Trim() & ", " &
-                               "dias reconocidos  con un valor pagado de " & row("VALOR_PAGADO").ToString() & ", " &
-                               "bajo un numero autizador" & row("NO_AUTORIZADOR").ToString().Trim() & ", " &
-                               ",una fecha de cobro" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
-                               "con la observacion " & row("OBSERVACION_EPS_ARL").ToString().Trim() & ", " &
-                               ".El recibo de caja es " & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & ", " &
-                               "y su fecha de pago es " & fechaPago.ToString("yyyy-MM-dd")
-                            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           "VALUES ('" & logMessage & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarRTAEPS')"
-                            cls.Ejecutar(logSql)
-                            Dim estado = ""
-                            If valorReconocidoEps >= (valorEsperado - variacionCincoPorc) Then
-                                estado = "7"
-                            ElseIf valorReconocidoEps < (valorEsperado - variacionCincoPorc) Then
-                                estado = "11"
-                            End If
-                            sql = " UPDATE " & database & "..RADICACIONES SET " &
-                                         " ESTADO_INCAPACIDAD = '" & estado & "'" &
-                                         " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
-                                         " NUMRAD = '" & numRad & "' AND " &
-                                         " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString().Trim() & "' AND " &
-                                         " FECHA_INICIO_INCAPACIDAD = '" & CDate(fechaInicio).ToString("yyyy-MM-dd") & "' AND " &
-                                         " FECHA_FIN_INCAPACIDAD = '" & CDate(fechaFin).ToString("yyyy-MM-dd") & "'"
-                            Debug.WriteLine("estado: " & estado & "sql:" & sql)
-                            cls.Ejecutar(sql)
-                            Dim logMessagess As String = "Actualización en RADICACIONES. " &
-                               "NO_RADICACION=" & numeroRadicacion & ", " &
-                               "NUMRAD=" & numRad & ", " &
-                               "NUMERO_IDENTIFICACION=" & row("NUMERO_IDENTIFICACION").ToString().Trim() & ", " &
-                               "ESTADO_INCAPACIDAD=" & estado & ", " &
-                               "FECHA_INICIO_INCAPACIDAD=" & CDate(fechaInicio).ToString("yyyy-MM-dd") & ", " &
-                               "FECHA_FIN_INCAPACIDAD=" & CDate(fechaFin).ToString("yyyy-MM-dd")
-                            Dim logSqlss As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           "VALUES ('" & logMessagess & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarRADICACIONES')"
-                            cls.Ejecutar(logSqlss)
-                            If valorEsperado = 0 OrElse valorEsperado = 1 Then
-                                sql = " UPDATE " & database & "..RADICACIONES SET " &
-                                    " VALINC = '" & row("VALOR_PAGADO").ToString() & "' " &
-                                    " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
-                                    " NUMRAD = '" & numRad & "' AND " &
-                                    " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString().Trim() & "' AND " &
-                                    " FECHA_INICIO_INCAPACIDAD = '" & CDate(fechaInicio).ToString("yyyy-MM-dd") & "' AND " &
-                                    " FECHA_FIN_INCAPACIDAD = '" & CDate(fechaFin).ToString("yyyy-MM-dd") & "'"
-                                cls.Ejecutar(sql)
-                            End If
-                            mdIncap.ActualizarFecRtaeps(numRad)
-                            sql = " DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-                                " WHERE ID = '" & row("ID").ToString() & "' AND " &
-                                " NIT = '" & row("NIT").ToString() & "' AND " &
-                                " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString() & "' AND " &
-                                " FECHA_INICIO = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
-                                " FECHA_FIN = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND " &
-                                " NO_AUTORIZADOR = '" & row("NO_AUTORIZADOR").ToString() & "' AND " &
-                                " FECHA_COBRO = '" & fechaCobro.ToString("yyyy-MM-dd") & "' AND " &
-                                " VALOR_PAGADO = '" & row("VALOR_PAGADO").ToString() & "' AND " &
-                                " FECHA_PAGO = '" & fechaPago.ToString("yyyy-MM-dd") & "'"
-                            Debug.WriteLine(sql)
-                            ds = cls.CrearDS(sql)
-                            resultadoCarg = True
-
-                        Else
-                            Debug.WriteLine("La incapacidad ya tiene un pago en los campos: NUMRAD, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB ")
-
-                        End If
-                    ElseIf ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "11" Then
-                        valorEsperado = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim())
-                        variacionCincoPorc = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim()) * 0.05
-                        sql = " SELECT NUMDIAREC, VALAPR FROM " & database & "..RTAEPS " &
-                                                                       " WHERE NUMRAD = '" & numRad & "'"
-                        ds = cls.CrearDS(sql)
                         numDiaRecRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("NUMDIAREC").ToString().Trim()) + Integer.Parse(row("DIAS_RECONOCIDOS").ToString().Trim())
                         valaprRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("VALAPR").ToString().Trim()) + Integer.Parse(row("VALOR_PAGADO").ToString())
                         valorReconocidoEps = valaprRtaeps
-                        If ds.Tables(0).Rows.Count = 0 Then
-                        Else
-                            sql = "INSERT INTO " & database & "..HISPAGOS (NUMLOTE,NUMRAD,NUMDIAREC,VALAPR,NUMAUTPAG,FECCOB,OBSERV,NUMCOMPAG,FECPAG) " &
-                                                                            " VALUES " &
-                                                                            " ('" & numRad & "', '" & numRad & "', '" &
-                                                                            row("DIAS_RECONOCIDOS").ToString().Trim() & "', '" & row("VALOR_PAGADO").ToString() & "', '" &
-                                                                            row("NO_AUTORIZADOR").ToString().Trim() & "', '" & fechaCobro.ToString("yyyy-MM-dd") & "', '" &
-                                                                            row("OBSERVACION_EPS_ARL").ToString().Trim() & "', '" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & "', '" &
-                                                                            fechaPago.ToString("yyyy-MM-dd") & "')"
-                            cls.Ejecutar(sql)
-                            Dim logMessage As String = "Inserción en HISPAGOS. " &
-                                                   "NUMLOTE=" & numRad & ", " &
-                                                   "NUMRAD=" & numRad & ", " &
-                                                   "NUMDIAREC=" & row("DIAS_RECONOCIDOS").ToString().Trim() & ", " &
-                                                   "VALAPR=" & row("VALOR_PAGADO").ToString() & ", " &
-                                                   "NUMAUTPAG=" & row("NO_AUTORIZADOR").ToString().Trim() & ", " &
-                                                   "FECCOB=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
-                                                   "OBSERV=" & row("OBSERVACION_EPS_ARL").ToString().Trim() & ", " &
-                                                   "NUMCOMPAG=" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & ", " &
-                                                   "FECPAG=" & fechaPago.ToString("yyyy-MM-dd")
-                            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                                               "VALUES ('" & logMessage & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'InsertarHISPAGOS')"
-                            cls.Ejecutar(logSql)
-                            sql = " UPDATE " & database & "..RTAEPS SET " &
-                                                                            " NUMDIAREC = '" & numDiaRecRtaeps & "', " &
-                                                                            " ULTNUMDIAREC = '" & row("DIAS_RECONOCIDOS").ToString().Trim() & "', " &
-                                                                            " VALAPR = '" & valaprRtaeps & "', " &
-                                                                            " ULTVALAPR = '" & row("VALOR_PAGADO").ToString() & "', " &
-                                                                            " NUMAUTPAG = '" & row("NO_AUTORIZADOR").ToString().Trim() & "', " &
-                                                                            " FECCOB = '" & fechaCobro.ToString("yyyy-MM-dd") & "', " &
-                                                                            " OBSERV = '" & row("OBSERVACION_EPS_ARL").ToString().Trim() & "', " &
-                                                                            " NUMCOMPAG = '" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & "', " &
-                                                                            " FECPAG = '" & fechaPago.ToString("yyyy-MM-dd") & "' " &
-                                                                            " WHERE NUMRAD = '" & numRad & "'"
-                            cls.Ejecutar(sql)
-                            Dim estado = ""
-                            If valorReconocidoEps >= (valorEsperado - variacionCincoPorc) Then
-                                estado = "7"
-                            ElseIf valorReconocidoEps < (valorEsperado - variacionCincoPorc) Then
-                                estado = "11"
-                            End If
-                            sql = " UPDATE " & database & "..RADICACIONES SET " &
-                                           " ESTADO_INCAPACIDAD = '" & estado & "'" &
-                                           " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
-                                           " NUMRAD = '" & numRad & "' AND " &
-                                           " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString().Trim() & "' AND " &
-                                           " FECHA_INICIO_INCAPACIDAD = '" & CDate(fechaInicio).ToString("yyyy-MM-dd") & "' AND " &
-                                           " FECHA_FIN_INCAPACIDAD = '" & CDate(fechaFin).ToString("yyyy-MM-dd") & "'"
-                            Debug.WriteLine("estado: " & estado & "sql:" & sql)
-                            cls.Ejecutar(sql)
-                            If valorEsperado = 0 OrElse valorEsperado = 1 Then
-                                sql = " UPDATE " & database & "..RADICACIONES SET " &
-                                    " VALINC = '" & row("VALOR_PAGADO").ToString() & "' " &
-                                    " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
-                                    " NUMRAD = '" & numRad & "' AND " &
-                                    " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString().Trim() & "' AND " &
-                                    " FECHA_INICIO_INCAPACIDAD = '" & CDate(fechaInicio).ToString("yyyy-MM-dd") & "' AND " &
-                                    " FECHA_FIN_INCAPACIDAD = '" & CDate(fechaFin).ToString("yyyy-MM-dd") & "'"
-                                cls.Ejecutar(sql)
-                            End If
-                            mdIncap.ActualizarFecRtaeps(numRad)
-                            sql = " DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-                                " WHERE ID = '" & row("ID").ToString() & "' AND " &
-                                " NIT = '" & row("NIT").ToString() & "' AND " &
-                                " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString() & "' AND " &
-                                " FECHA_INICIO = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
-                                " FECHA_FIN = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND " &
-                                " NO_AUTORIZADOR = '" & row("NO_AUTORIZADOR").ToString() & "' AND " &
-                                " FECHA_COBRO = '" & fechaCobro.ToString("yyyy-MM-dd") & "' AND " &
-                                " VALOR_PAGADO = '" & row("VALOR_PAGADO").ToString() & "' AND " &
-                                " FECHA_PAGO = '" & fechaPago.ToString("yyyy-MM-dd") & "'"
-                            Debug.WriteLine(sql)
-                            ds = cls.CrearDS(sql)
-                            resultadoCarg = True
+
+                        sql = " UPDATE " & database & "..RTAEPS SET " &
+                        " NUMDIAREC = '" & row("DIAS_RECONOCIDOS").ToString().Trim() & "', " &
+                        " ULTNUMDIAREC = '" & row("DIAS_RECONOCIDOS").ToString().Trim() & "', " &
+                        " VALAPR = '" & row("VALOR_PAGADO").ToString() & "', " &
+                        " ULTVALAPR = '" & row("VALOR_PAGADO").ToString() & "', " &
+                        " NUMAUTPAG = '" & row("NO_AUTORIZADOR").ToString().Trim() & "', " &
+                        " FECCOB = '" & fechaCobro.ToString("yyyy-MM-dd") & "', " &
+                        " OBSERV = '" & row("OBSERVACION_EPS_ARL").ToString().Trim() & "', " &
+                        " NUMCOMPAG = '" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & "', " &
+                        " FECPAG = '" & fechaPago.ToString("yyyy-MM-dd") & "' " &
+                        " WHERE NUMRAD = '" & numRad & "'"
+                        cls.Ejecutar(sql)
+
+                        Dim logMessage As String = "Se agrega un nuevo pago para el numero de incapacidad=" & numeroRadicacion & ", " &
+                        "con " & row("DIAS_RECONOCIDOS").ToString().Trim() & " dias reconocidos con un valor pagado de " & row("VALOR_PAGADO").ToString() & ", " &
+                        "bajo un numero autorizador=" & row("NO_AUTORIZADOR").ToString().Trim() & ", " &
+                        "una fecha de cobro=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
+                        "con la observacion=" & row("OBSERVACION_EPS_ARL").ToString().Trim() & ", " &
+                        "el recibo de caja es=" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & ", " &
+                        "y su fecha de pago es=" & fechaPago.ToString("yyyy-MM-dd")
+                        Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
+                        "VALUES ('" & logMessage & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarRTAEPS')"
+                        cls.Ejecutar(logSql)
+
+                        Dim estado = ""
+                        If valorReconocidoEps >= (valorEsperado - variacionCincoPorc) Then
+                            estado = "7"
+                        ElseIf valorReconocidoEps < (valorEsperado - variacionCincoPorc) Then
+                            estado = "11"
                         End If
+
+                        sql = " UPDATE " & database & "..RADICACIONES SET " &
+                        " ESTADO_INCAPACIDAD = '" & estado & "'" &
+                        " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
+                        " NUMRAD = '" & numRad & "' AND " &
+                        " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString().Trim() & "' AND " &
+                        " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                        " FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "'"
+                        cls.Ejecutar(sql)
+
+                        Dim logMessagess As String = "Actualización en RADICACIONES. " &
+                        "NO_RADICACION=" & numeroRadicacion & ", " &
+                        "NUMRAD=" & numRad & ", " &
+                        "NUMERO_IDENTIFICACION=" & row("NUMERO_IDENTIFICACION").ToString().Trim() & ", " &
+                        "ESTADO_INCAPACIDAD=" & estado & ", " &
+                        "FECHA_INICIO_INCAPACIDAD=" & fechaInicio.ToString("yyyy-MM-dd") & ", " &
+                        "FECHA_FIN_INCAPACIDAD=" & fechaFin.ToString("yyyy-MM-dd")
+                        Dim logSqlss As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
+                        "VALUES ('" & logMessagess & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarRADICACIONES')"
+                        cls.Ejecutar(logSqlss)
+
+                        If valorEsperado = 0 OrElse valorEsperado = 1 Then
+                            sql = " UPDATE " & database & "..RADICACIONES SET " &
+                            " VALINC = '" & row("VALOR_PAGADO").ToString() & "' " &
+                            " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
+                            " NUMRAD = '" & numRad & "' AND " &
+                            " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString().Trim() & "' AND " &
+                            " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                            " FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "'"
+                            cls.Ejecutar(sql)
+                        End If
+
+                        mdIncap.ActualizarFecRtaeps(numRad)
+
+                        sql = " DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA " &
+                        " WHERE ID = '" & row("ID").ToString() & "' AND " &
+                        " NIT = '" & row("NIT").ToString() & "' AND " &
+                        " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString() & "' AND " &
+                        " FECHA_INICIO = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                        " FECHA_FIN = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND " &
+                        " NO_AUTORIZADOR = '" & row("NO_AUTORIZADOR").ToString() & "' AND " &
+                        " FECHA_COBRO = '" & fechaCobro.ToString("yyyy-MM-dd") & "' AND " &
+                        " VALOR_PAGADO = '" & row("VALOR_PAGADO").ToString() & "' AND " &
+                        " FECHA_PAGO = '" & fechaPago.ToString("yyyy-MM-dd") & "'"
+                        cls.Ejecutar(sql)
+                        resultadoCarg = True
                     Else
-                        Debug.WriteLine("La incapacidad no esta en estado 2 o 11")
+                        Debug.WriteLine("La incapacidad ya tiene un pago en los campos: NUMRAD, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB")
                     End If
+
+                ElseIf ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "11" Then
+                    valorEsperado = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim())
+                    variacionCincoPorc = Integer.Parse(ds.Tables(0).Rows(0)("VALINC").ToString().Trim()) * 0.05
+
+                    sql = " SELECT NUMDIAREC, VALAPR FROM " & database & "..RTAEPS WHERE NUMRAD = '" & numRad & "'"
+                    ds = cls.CrearDS(sql)
+                    If ds.Tables(0).Rows.Count = 0 Then
+                        reportarAdvertencia("No se encontró registro en RTAEPS para NUMRAD: " & numRad)
+                        Continue For
+                    End If
+
+                    numDiaRecRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("NUMDIAREC").ToString().Trim()) + Integer.Parse(row("DIAS_RECONOCIDOS").ToString().Trim())
+                    valaprRtaeps = Integer.Parse(ds.Tables(0).Rows(0)("VALAPR").ToString().Trim()) + Integer.Parse(row("VALOR_PAGADO").ToString())
+                    valorReconocidoEps = valaprRtaeps
+
+                    sql = "INSERT INTO " & database & "..HISPAGOS (NUMLOTE,NUMRAD,NUMDIAREC,VALAPR,NUMAUTPAG,FECCOB,OBSERV,NUMCOMPAG,FECPAG) " &
+                    " VALUES ('" & numRad & "', '" & numRad & "', '" &
+                    row("DIAS_RECONOCIDOS").ToString().Trim() & "', '" & row("VALOR_PAGADO").ToString() & "', '" &
+                    row("NO_AUTORIZADOR").ToString().Trim() & "', '" & fechaCobro.ToString("yyyy-MM-dd") & "', '" &
+                    row("OBSERVACION_EPS_ARL").ToString().Trim() & "', '" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & "', '" &
+                    fechaPago.ToString("yyyy-MM-dd") & "')"
+                    cls.Ejecutar(sql)
+
+                    Dim logMessage11 As String = "Inserción en HISPAGOS. " &
+                    "NUMLOTE=" & numRad & ", NUMRAD=" & numRad & ", " &
+                    "NUMDIAREC=" & row("DIAS_RECONOCIDOS").ToString().Trim() & ", " &
+                    "VALAPR=" & row("VALOR_PAGADO").ToString() & ", " &
+                    "NUMAUTPAG=" & row("NO_AUTORIZADOR").ToString().Trim() & ", " &
+                    "FECCOB=" & fechaCobro.ToString("yyyy-MM-dd") & ", " &
+                    "OBSERV=" & row("OBSERVACION_EPS_ARL").ToString().Trim() & ", " &
+                    "NUMCOMPAG=" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & ", " &
+                    "FECPAG=" & fechaPago.ToString("yyyy-MM-dd")
+                    Dim logSql11 As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
+                    "VALUES ('" & logMessage11 & "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'InsertarHISPAGOS')"
+                    cls.Ejecutar(logSql11)
+
+                    sql = " UPDATE " & database & "..RTAEPS SET " &
+                    " NUMDIAREC = '" & numDiaRecRtaeps & "', " &
+                    " ULTNUMDIAREC = '" & row("DIAS_RECONOCIDOS").ToString().Trim() & "', " &
+                    " VALAPR = '" & valaprRtaeps & "', " &
+                    " ULTVALAPR = '" & row("VALOR_PAGADO").ToString() & "', " &
+                    " NUMAUTPAG = '" & row("NO_AUTORIZADOR").ToString().Trim() & "', " &
+                    " FECCOB = '" & fechaCobro.ToString("yyyy-MM-dd") & "', " &
+                    " OBSERV = '" & row("OBSERVACION_EPS_ARL").ToString().Trim() & "', " &
+                    " NUMCOMPAG = '" & row("RC_NO_COMPROBANTE_PAGO").ToString().Trim() & "', " &
+                    " FECPAG = '" & fechaPago.ToString("yyyy-MM-dd") & "' " &
+                    " WHERE NUMRAD = '" & numRad & "'"
+                    cls.Ejecutar(sql)
+
+                    Dim estado11 = ""
+                    If valorReconocidoEps >= (valorEsperado - variacionCincoPorc) Then
+                        estado11 = "7"
+                    ElseIf valorReconocidoEps < (valorEsperado - variacionCincoPorc) Then
+                        estado11 = "11"
+                    End If
+
+                    sql = " UPDATE " & database & "..RADICACIONES SET " &
+                    " ESTADO_INCAPACIDAD = '" & estado11 & "'" &
+                    " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
+                    " NUMRAD = '" & numRad & "' AND " &
+                    " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString().Trim() & "' AND " &
+                    " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                    " FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "'"
+                    cls.Ejecutar(sql)
+
+                    If valorEsperado = 0 OrElse valorEsperado = 1 Then
+                        sql = " UPDATE " & database & "..RADICACIONES SET " &
+                        " VALINC = '" & row("VALOR_PAGADO").ToString() & "' " &
+                        " WHERE NO_RADICACION = '" & numeroRadicacion & "' AND " &
+                        " NUMRAD = '" & numRad & "' AND " &
+                        " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString().Trim() & "' AND " &
+                        " FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                        " FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "'"
+                        cls.Ejecutar(sql)
+                    End If
+
+                    mdIncap.ActualizarFecRtaeps(numRad)
+
+                    sql = " DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA " &
+                    " WHERE ID = '" & row("ID").ToString() & "' AND " &
+                    " NIT = '" & row("NIT").ToString() & "' AND " &
+                    " NUMERO_IDENTIFICACION = '" & row("NUMERO_IDENTIFICACION").ToString() & "' AND " &
+                    " FECHA_INICIO = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                    " FECHA_FIN = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND " &
+                    " NO_AUTORIZADOR = '" & row("NO_AUTORIZADOR").ToString() & "' AND " &
+                    " FECHA_COBRO = '" & fechaCobro.ToString("yyyy-MM-dd") & "' AND " &
+                    " VALOR_PAGADO = '" & row("VALOR_PAGADO").ToString() & "' AND " &
+                    " FECHA_PAGO = '" & fechaPago.ToString("yyyy-MM-dd") & "'"
+                    cls.Ejecutar(sql)
+                    resultadoCarg = True
                 Else
-                    Debug.WriteLine("La incapacidad no ha sido ingresada al sistema")
+                    Debug.WriteLine("La incapacidad no esta en estado 2, 11 o 12")
                 End If
             Next
+
+            vertificarCorrecciones()
+            cargarListado()
+
             If resultadoCarg Then
-                reportarExito("Se cargaron:" & cargados & " pagos que no tienen problemas en el estado de la carga")
+                reportarExito("Se cargaron " & cargados & " pagos que no tienen problemas en el estado de la carga.")
             Else
-                reportarAdvertencia("No se subio ningún pago debido a su estado de carga")
+                reportarAdvertencia("No se subió ningún pago debido a su estado de carga.")
             End If
         Catch ex As Exception
             reportarError(ex.Message)

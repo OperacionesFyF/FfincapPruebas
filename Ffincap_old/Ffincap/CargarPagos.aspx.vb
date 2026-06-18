@@ -162,15 +162,22 @@ Public Class CargarPagos
             ' ── Mostrar advertencia consolidada de archivos con error ──────────────
             If archivosConError.Count > 0 Then
                 Dim mensajeConsolidado As String =
-                $"⚠ {archivosConError.Count} archivo(s) no se cargaron por valores inválidos:" &
-                Environment.NewLine &
-                String.Join(Environment.NewLine, archivosConError)
+        $"{archivosConError.Count} archivo(s) no se cargaron por valores inválidos:" &
+        Environment.NewLine &
+        String.Join(Environment.NewLine, archivosConError)
                 reportarAdvertencia(mensajeConsolidado)
             End If
             ' ── ─────────────────────────────────────────────────────────────────────
 
             If datosJSON.Count = 0 Then
-                reportarAdvertencia($"No se procesaron datos de los {totalArchivos} archivos encontrados.")
+                If archivosConError.Count > 0 Then
+                    Me.lblAdvertencia.Text = Me.lblAdvertencia.Text &
+            Environment.NewLine & Environment.NewLine &
+            $"No se generaron datos para procesar. " &
+            $"Corrija los {archivosConError.Count} archivo(s) indicado(s) y vuelva a cargar."
+                Else
+                    reportarAdvertencia($"No se procesaron datos de los {totalArchivos} archivos encontrados.")
+                End If
                 Return
             End If
             Dim jsonSerializer As New System.Web.Script.Serialization.JavaScriptSerializer()
@@ -1282,31 +1289,23 @@ Public Class CargarPagos
                 iniciales = "PIJAOS"
             Case "CAJACOPI"
                 iniciales = "CAJACOPI"
-            Case "Capital Salud"
+            Case "CAPITAL SALUD"
                 iniciales = "CAPITAL"
-            Case "Capital Salud"
-                iniciales = "CAPITAL"
-            Case "CAPRESOCA"
-                iniciales = "CAPRESOC"
-            Case "SAVIA SALUD"
-                iniciales = "SAVI"
-            Case "MUTUAL SER"
-                iniciales = "MUTUAL"
-            Case "ECOOPSOS"
-                iniciales = "ECOOPSOS"
-            Case "SALUD MIA"
-                iniciales = "SALUDMIA"
-            Case "MALLAMAS EPS"
-                iniciales = "MALLAMAS"
-            Case "Anas Wayuu"
+            Case "ASMETSALUD"
+                iniciales = "ASMET"
+            Case "COMFENALCO VALLE"
+                iniciales = "COMFENALCO"
+            Case "COOSALUD"
+                iniciales = "COOS"
+            Case "EMSANAR"
+                iniciales = "EMSS"
+            Case "PIJAOS SALUD EPSI"
+                iniciales = "PIJAOS"
+            Case "ANAS WAYUU"
                 iniciales = "ANASW"
-            Case "COMFAORIENTE"
-                iniciales = "COMFAORIENTE"
-            Case "EPS FAMILIAR DE COLOMBIA"
-                iniciales = "EPSFAMILIAR"
-            Case "Salud Bolivar"
+            Case "SALUD BOLIVAR"
                 iniciales = "SALUDBOLIVAR"
-            Case "AIC Asociación Indígena del Cauca"
+            Case "AIC ASOCIACIÓN INDÍGENA DEL CAUCA"
                 iniciales = "ASOINDIGENA"
             Case Else
                 iniciales = entidad.Substring(0, Math.Min(5, entidad.Length)).Replace(" ", "")
