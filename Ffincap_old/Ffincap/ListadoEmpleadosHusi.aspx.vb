@@ -124,6 +124,7 @@ Public Class ListadoEmpleadosHusi
                     If dr.Read() Then
                         ' Guardar en hidden field para postback
                         hfNumeroIdent.Value = numeroIdent
+                        Session("empleadoEditando") = numeroIdent
 
                         txtModalNumIdent.Text = dr("NUMERO_IDENTIFICACION").ToString()
                         txtModalApellidosNombres.Text = dr("APELLIDOS_NOMBRES").ToString()
@@ -153,7 +154,12 @@ Public Class ListadoEmpleadosHusi
             inicializarAdvertencia()
             inicializarExito()
 
-            If hfNumeroIdent.Value = "" Then
+
+            Dim numeroIdentEmpleado As String = hfNumeroIdent.Value
+            If String.IsNullOrEmpty(numeroIdentEmpleado) AndAlso Session("empleadoEditando") IsNot Nothing Then
+                numeroIdentEmpleado = Session("empleadoEditando").ToString()
+            End If
+            If String.IsNullOrEmpty(numeroIdentEmpleado) Then
                 reportarError("Error: no se pudo identificar el empleado a actualizar.")
                 Exit Sub
             End If

@@ -1,4 +1,5 @@
 ﻿Imports System.Data.SqlClient
+Imports System.Diagnostics.Eventing.Reader
 Imports Azure
 Imports Azure.Storage.Files.Shares
 Imports IO = System.IO
@@ -519,13 +520,17 @@ Public Class RegistrarIncapacidades
     Private Sub cargarListadoCargaPagos()
         Try
             bloquearCampos()
-            Dim numrad = Session("numRadicado")
+
+            Dim numrad As String = Session("numRadicado")
+
             sql = "SELECT NUMRAD, IDPAGO, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB, OBSERV, FECPAG, NUMCOMPAG " &
-                      "FROM " & database & "..HISPAGOS " &
-                      "WHERE NUMRAD = '" & numrad & "' " &
-                      "ORDER BY FECPAG DESC"
+              "FROM " & database & "..HISPAGOS " &
+              "WHERE NUMRAD = '" & numrad & "' " &
+              "ORDER BY FECPAG DESC"
+
             ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count = 0 Then
+
+            If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertenciaDos("No existe ningún pago registrado para esta incapacidad: " & Me.hdfNumRadicado.Value)
                 Me.grdConfi.Visible = False
             Else
@@ -533,12 +538,28 @@ Public Class RegistrarIncapacidades
                 Me.lblAdvertenciaDos.Visible = False
                 Me.grdConfi.Visible = True
             End If
+
             Me.grdConfi.DataSource = ds.Tables(0)
             Me.grdConfi.DataBind()
+
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
             Me.btnRegresar.Visible = True
+
+            If Request.QueryString.Item("tramite") = "listadoReenviadas" Then
+                Me.lblCausalDevol.Visible = True
+                Me.ddlCausalDevol.Visible = True
+                Me.lblObservacionesUno.Visible = True
+                Me.txtObservacionesUno.Visible = True
+            Else
+                Me.lblCausalDevol.Visible = False
+                Me.ddlCausalDevol.Visible = False
+                Me.lblObservacionesUno.Visible = False
+                Me.txtObservacionesUno.Visible = False
+            End If
+
             Debug.WriteLine("Filas en GridView: " & ds.Tables(0).Rows.Count.ToString())
+
         Catch ex As Exception
             reportarError("Error en cargarListadoCargaPagos: " & ex.Message)
             Me.grdConfi.Visible = False

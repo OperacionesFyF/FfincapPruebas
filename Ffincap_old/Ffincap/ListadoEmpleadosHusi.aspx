@@ -196,6 +196,7 @@
         </tr>
         <tr class="filtrosBusqueda">
             <td align="center">
+                <asp:Panel ID="pnlFiltros" runat="server" DefaultButton="btnBusqueda">
                 <table style="width:80%;" class="filtrosBusqueda">
                     <tr>
                         <td>
@@ -226,6 +227,8 @@
                         </td>
                     </tr>
                 </table>
+                    </asp:Panel>
+
             </td>
         </tr>
         <tr>

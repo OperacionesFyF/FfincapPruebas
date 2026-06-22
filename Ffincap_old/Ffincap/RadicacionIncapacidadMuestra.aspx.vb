@@ -13,7 +13,6 @@ Public Class RadicacionIncapacidadMuestra
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
 
 #End Region
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
 
     End Sub
@@ -172,7 +171,6 @@ Public Class RadicacionIncapacidadMuestra
                         resultadoArchivo = azureFile.SubirArchivoAzure("860015536", Me.txtNumIdentificacion.Text, nomArcRegisAtencion, Me.fileRegisAtencion.FileContent)
                     ElseIf Not Me.fileIncapMedica.HasFile Or Not Me.fileFotoCedula.HasFile Or Not Me.fileRegisAtencion.HasFile Then
                         Debug.WriteLine("Alguno de los archivos solicitados no tiene fue cargado")
-
                     Else
                         Debug.WriteLine("genero error en los ifs de los archivos")
                     End If
@@ -185,7 +183,6 @@ Public Class RadicacionIncapacidadMuestra
                         resultadoArchivo = azureFile.SubirArchivoAzure("860015536", Me.txtNumIdentificacion.Text, nomArcCedula, Me.fileFotoCedula.FileContent)
                     ElseIf Not Me.fileIncapMedica.HasFile Or Not Me.fileFotoCedula.HasFile Then
                         Debug.WriteLine("Alguno de los archivos solicitados no tiene fue cargado")
-
                     Else
                         Debug.WriteLine("genero error en los ifs de los archivos")
                     End If
@@ -203,7 +200,6 @@ Public Class RadicacionIncapacidadMuestra
                     resultadoArchivo = azureFile.SubirArchivoAzure("860015536", Me.txtNumIdentificacion.Text, nomArcFurip, Me.fileFurip.FileContent)
                 ElseIf Not Me.fileIncapMedica.HasFile Or Not Me.fileFotoCedula.HasFile Or Not Me.fileRegisAtencion.HasFile Then
                     Debug.WriteLine("Alguno de los archivos solicitados no tiene fue cargado")
-
                 Else
                     Debug.WriteLine("genero error en los ifs de los archivos")
                 End If
@@ -218,10 +214,8 @@ Public Class RadicacionIncapacidadMuestra
                     resultadoArchivo = azureFile.SubirArchivoAzure("860015536", Me.txtNumIdentificacion.Text, nomArcCedula, Me.fileFotoCedula.FileContent)
                     resultadoArchivo = azureFile.SubirArchivoAzure("860015536", Me.txtNumIdentificacion.Text, nomArcRegisAtencion, Me.fileRegisAtencion.FileContent)
                     resultadoArchivo = azureFile.SubirArchivoAzure("860015536", Me.txtNumIdentificacion.Text, nomArcRegisCivil, Me.fileRegisCivil.FileContent)
-
                 ElseIf Not Me.fileIncapMedica.HasFile Or Not Me.fileRegisAtencion.HasFile Or Not Me.fileFotoCedula.HasFile Or Not Me.fileRegisCivil.HasFile Then
                     Debug.WriteLine("Alguno de los archivos solicitados no tiene fue cargado")
-
                 Else
                     Debug.WriteLine("genero error en los ifs de los archivos")
                 End If
@@ -234,18 +228,13 @@ Public Class RadicacionIncapacidadMuestra
                     resultadoArchivo = azureFile.SubirArchivoAzure("860015536", Me.txtNumIdentificacion.Text, nomArcRegisCivil, Me.fileRegisCivil.FileContent)
                 ElseIf Not Me.fileRegisCivil.HasFile Or Not Me.fileFotoCedula.HasFile Then
                     Debug.WriteLine("Alguno de los archivos solicitados no tiene fue cargado")
-
                 Else
                     Debug.WriteLine("genero error en los ifs de los archivos")
                 End If
             Else
                 Debug.WriteLine("Genero error en los ifs de archivos")
             End If
-
-            correo.EnviarCorreo(correoJefe, nombre, Me.txtFecInicia.Text, Me.txtFecFinal.Text)
-
             Response.Redirect("~/MensajeRadicacionMuestra.aspx?numRadWeb=" & numRadWeb & "&fecIniIncapRadi=" & fecIniIncapRadi & "&fecFinIncapRadi=" & fecFinIncapRadi & "&diasIncapRadi=" & diasIncapRadi, False)
-            'Response.Redirect("~/MensajeRadicacion.aspx?numRadWeb=" & numRadWeb, False)
         Catch ex As Exception
             Debug.WriteLine(ex)
         End Try

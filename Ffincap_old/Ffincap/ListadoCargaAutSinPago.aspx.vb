@@ -57,11 +57,15 @@ Public Class ListadoCargaAutSinPago
             Dim fechaInicio As DateTime
             Dim fechaFin As DateTime
             If estadoCarga = "Ok" Then
-                If Not DateTime.TryParse(filaSeleccionar.Cells(4).Text, fechaInicio) Then
+                If Not DateTime.TryParseExact(filaSeleccionar.Cells(4).Text.Trim(), "dd/MM/yyyy",
+                    Globalization.CultureInfo.InvariantCulture,
+                    Globalization.DateTimeStyles.None, fechaInicio) Then
                     reportarError("No se logró convertir la fecha de inicio: " & filaSeleccionar.Cells(4).Text)
                     Exit Sub
                 End If
-                If Not DateTime.TryParse(filaSeleccionar.Cells(5).Text, fechaFin) Then
+                If Not DateTime.TryParseExact(filaSeleccionar.Cells(5).Text.Trim(), "dd/MM/yyyy",
+                            Globalization.CultureInfo.InvariantCulture,
+                            Globalization.DateTimeStyles.None, fechaFin) Then
                     reportarError("No se logró convertir la fecha final: " & filaSeleccionar.Cells(5).Text)
                     Exit Sub
                 End If
@@ -221,16 +225,18 @@ Public Class ListadoCargaAutSinPago
     Private Sub cargarBusqueda()
         Try
             Dim condiciones As New List(Of String)
-            Dim usuario As String = Session("usuario").ToString()
             Dim nitEmpresa As String = ""
+
             If Me.ddlEMPRESA.SelectedValue.Trim() <> "" Then
-                Dim queryNit As String = "SELECT NIT FROM " & database & "..EMPRESAS WHERE EMPRESA = '" & Me.ddlEMPRESA.SelectedValue.Trim() & "' "
+                Dim queryNit As String = "SELECT NIT FROM " & database & "..EMPRESAS WHERE EMPRESA = '" & Me.ddlEMPRESA.SelectedValue.Trim() & "'"
                 Dim dsNit As DataSet = cls.CrearDS(queryNit)
                 If dsNit.Tables(0).Rows.Count > 0 Then
                     nitEmpresa = dsNit.Tables(0).Rows(0)("NIT").ToString().Trim()
                 End If
             End If
+
             Dim baseQuery As String = $"SELECT * FROM {database}..AUT_SIN_PAGO_RES_CARGA"
+
             If txtBusNumRad.Text.Trim() <> "" Then
                 condiciones.Add($"NO_RADICACION = '{txtBusNumRad.Text.Trim()}'")
             End If
@@ -241,23 +247,24 @@ Public Class ListadoCargaAutSinPago
                 condiciones.Add($"FECHA_INICIO_INCAPACIDAD = '{txtBusFecIni.Text.Trim()}'")
             End If
             If Me.ddlEstado.SelectedValue.Trim() <> "" Then
-                condiciones.Add($"ESTADO_CARGA = '" & Me.ddlEstado.SelectedValue.Trim() & "' ")
+                condiciones.Add($"ESTADO_CARGA = '{Me.ddlEstado.SelectedValue.Trim()}'")
             End If
-
             If nitEmpresa <> "" Then
-                condiciones.Add($"NIT = '" & nitEmpresa & "' ")
+                condiciones.Add($"NIT = '{nitEmpresa}'")
             End If
 
             Dim finalQuery As String = baseQuery
             If condiciones.Count > 0 Then
-                finalQuery &= " AND " & String.Join(" AND ", condiciones)
+                finalQuery &= " WHERE " & String.Join(" AND ", condiciones)
             End If
+
             ds = cls.CrearDS(finalQuery)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
             End If
             grdConfi.DataSource = ds
             grdConfi.DataBind()
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -265,80 +272,80 @@ Public Class ListadoCargaAutSinPago
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
         Try
             Dim resultadoCarg As Boolean = False
-            sql = "SELECT * FROM " & database & "..AUT_SIN_PAGO_RES_CARGA WHERE USUARIO_CARGA = '" & Session("usuario") & "'"
+            sql = "SELECT * FROM " & database & "..AUT_SIN_PAGO_RES_CARGA " &
+              "WHERE USUARIO_CARGA = '" & Session("usuario") & "' AND ESTADO_CARGA = 'Ok'"
             ds = cls.CrearDS(sql)
-            Dim dataTable As DataTable = ds.Tables(0)
-            For Each row As DataRow In dataTable.Rows
-                Dim estadoCarga As String = row("ESTADO_CARGA").ToString()
-                If estadoCarga <> "Ok" Then Continue For
-                Dim numRadicacion As String = row("NO_RADICACION").ToString()
-                Dim nit As String = row("NIT").ToString()
-                Dim cedula As String = row("NUMERO_IDENTIFICACION").ToString()
-                Dim fechaInicioIncapStr As String = row("FECHA_INICIO_INCAPACIDAD").ToString()
-                Dim fechaInicioSelec As DateTime
-                If Not DateTime.TryParse(fechaInicioIncapStr, fechaInicioSelec) Then
-                    reportarError("Fecha inválida: " & fechaInicioIncapStr)
-                    Continue For
-                End If
-                sql = "SELECT * FROM " & database & "..AUT_SIN_PAGO_RES_CARGA " &
-                  "WHERE NO_RADICACION = '" & numRadicacion & "' AND " &
-                  "NIT = '" & nit & "' AND " &
-                  "FECHA_INICIO_INCAPACIDAD = '" & fechaInicioSelec.ToString("yyyy-MM-dd") & "' AND " &
-                  "USUARIO_CARGA = '" & Session("usuario") & "'"
-                ds = cls.CrearDS(sql)
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarError("No se encontraron datos para la radicación: " & numRadicacion)
-                    Continue For
-                End If
-                Dim reg As DataRow = ds.Tables(0).Rows(0)
+
+            ' Copiar filas a lista para no pisar ds dentro del bucle
+            Dim filas As New List(Of DataRow)
+            For Each row As DataRow In ds.Tables(0).Rows
+                filas.Add(row)
+            Next
+
+            For Each reg As DataRow In filas
+                Dim numRadicacion As String = reg("NO_RADICACION").ToString()
+                Dim nit As String = reg("NIT").ToString()
+                Dim cedula As String = reg("NUMERO_IDENTIFICACION").ToString()
+                Dim numRad As String = reg("NUMRAD").ToString()
+
                 Dim fechaInicio As DateTime, fechaFin As DateTime
                 If Not DateTime.TryParse(reg("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicio) Then
-                    reportarError("Fecha inicio inválida en registro: " & reg("FECHA_INICIO_INCAPACIDAD").ToString())
+                    reportarError("Fecha inicio inválida: " & reg("FECHA_INICIO_INCAPACIDAD").ToString())
                     Continue For
                 End If
                 If Not DateTime.TryParse(reg("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin) Then
-                    reportarError("Fecha fin inválida en registro: " & reg("FECHA_FIN_INCAPACIDAD").ToString())
+                    reportarError("Fecha fin inválida: " & reg("FECHA_FIN_INCAPACIDAD").ToString())
                     Continue For
                 End If
+
+                ' Actualizar RADICACIONES
                 sql = "UPDATE " & database & "..RADICACIONES SET ESTADO_INCAPACIDAD = '9' " &
-                  "WHERE NO_RADICACION = '" & numRadicacion & "' AND " &
-                  "NIT = '" & nit & "' AND " &
+                  "WHERE NO_RADICACION = '" & numRadicacion & "' AND NIT = '" & nit & "' AND " &
                   "NUMERO_IDENTIFICACION = '" & cedula & "' AND " &
                   "FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
                   "FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "'"
                 cls.Ejecutar(sql)
-                Dim logMsg As String = $"Se actualizo el estado de la incapacidad con numero de incapacidad {numRadicacion} de la empresa con nit {nit}, para el empleado con numero de indentificacion {cedula}, de la incapacidad que inicia el {fechaInicio:yyyy-MM-dd} y termna el {fechaFin:yyyy-MM-dd}"
+
+                ' Log
+                Dim logMsg As String = $"Se actualizó el estado de la incapacidad {numRadicacion}, NIT {nit}, " &
+                                   $"identificación {cedula}, desde {fechaInicio:yyyy-MM-dd} hasta {fechaFin:yyyy-MM-dd}"
                 sql = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                  $"('{logMsg}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '{Session("usuario")}', 'CARGA AUT SIN PAGO', '{numRadicacion}')"
+                  $"('{logMsg.Replace("'", "''")}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
+                  $"'INFO', '{Session("usuario")}', 'CARGA AUT SIN PAGO', '{numRadicacion}')"
                 cls.Ejecutar(sql)
-                Dim observacion As String = reg("OBSERV").ToString().Trim()
-                Dim numRad As String = reg("NUMRAD").ToString()
+
+                ' Actualizar RTAEPS — escapar OBSERV
+                Dim observacion As String = reg("OBSERV").ToString().Trim().Replace("'", "''")
                 sql = "UPDATE " & database & "..RTAEPS SET " &
                   "NUMDIAREC = '0', ULTNUMDIAREC = '0', VALAPR = '0', ULTVALAPR = '0', NUMAUTPAG = '0', " &
                   "FECCOB = '" & Date.Now.ToString("yyyy-MM-dd") & "', OBSERV = '" & observacion & "' " &
-                  $"WHERE NUMRAD = '{numRad}'"
+                  "WHERE NUMRAD = '" & numRad & "'"
                 cls.Ejecutar(sql)
                 mdIncap.ActualizarFecRtaeps(numRad)
+
+                ' Eliminar de AUT_SIN_PAGO_RES_CARGA
                 sql = "DELETE FROM " & database & "..AUT_SIN_PAGO_RES_CARGA " &
-                  $"WHERE NO_RADICACION = '{numRadicacion}' AND NUMRAD = '{numRad}' AND NUMERO_IDENTIFICACION = '{cedula}' AND " &
-                  $"FECHA_INICIO_INCAPACIDAD = '{fechaInicio:yyyy-MM-dd}' AND FECHA_FIN_INCAPACIDAD = '{fechaFin:yyyy-MM-dd}' AND ESTADO_CARGA = 'Ok'"
+                  "WHERE NO_RADICACION = '" & numRadicacion & "' AND NUMRAD = '" & numRad & "' AND " &
+                  "NUMERO_IDENTIFICACION = '" & cedula & "' AND " &
+                  "FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
+                  "FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "' AND ESTADO_CARGA = 'Ok'"
                 cls.Ejecutar(sql)
-                logMsg = $"Se elimino de carga de autoriza para pago la incapacidad con numero de radicacion {numRadicacion}"
-                sql = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) VALUES " &
-                  $"('{logMsg}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '{Session("usuario")}', 'CARGA AUT SIN PAGO')"
-                cls.Ejecutar(sql)
+
                 resultadoCarg = True
             Next
-            sql = "SELECT * FROM " & database & "..AUT_SIN_PAGO_RES_CARGA WHERE USUARIO_CARGA = '" & Session("usuario") & "'"
-            ds = cls.CrearDS(sql)
-            grdConfi.DataSource = If(ds.Tables(0).Rows.Count > 0, ds, Nothing)
+
+            sql = "SELECT * FROM " & database & "..AUT_SIN_PAGO_RES_CARGA"
+            Dim dsRefresh As DataSet = cls.CrearDS(sql)
+            grdConfi.DataSource = If(dsRefresh.Tables(0).Rows.Count > 0, dsRefresh, Nothing)
             grdConfi.DataBind()
-            btnCargar.Visible = (ds.Tables(0).Rows.Count > 0)
+            btnCargar.Visible = (dsRefresh.Tables(0).Rows.Count > 0)
+
             If resultadoCarg Then
                 reportarExito("Se cargaron correctamente las incapacidades.")
             Else
                 reportarAdvertencia("No se subió ninguna incapacidad debido a su estado de carga.")
             End If
+
         Catch ex As Exception
             reportarError("Error al cargar incapacidades: " & ex.Message)
         End Try

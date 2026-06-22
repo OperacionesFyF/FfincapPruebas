@@ -17,47 +17,7 @@ Public Class Correo
 
     End Sub
 
-    Public Sub EnviarCorreo(correoDestinatario As String, nombreIncapacitado As String, fechaIni As String, fechaFin As String)
-        Dim remitente As String = "developerjulian01@gmail.com"
-        Dim contraseña As String = "cdrnhrbwcnyqdhyg"
-        Dim asunto As String = "Incapacidad de " & nombreIncapacitado
-        Dim fechaHoraActual As DateTime = DateTime.Now
-        Dim diasIncapacidad As String = ""
-        Dim fechaInicio As DateTime
-        Dim fechaFinal As DateTime
-        If DateTime.TryParse(fechaIni, fechaInicio) AndAlso DateTime.TryParse(fechaFin, fechaFinal) Then
-            Dim diferencia As TimeSpan = fechaFinal - fechaInicio
-            Dim diferenciaEnDias As Integer = diferencia.Days + 1
-            diasIncapacidad = diferenciaEnDias.ToString()
-        Else
-            Debug.WriteLine("No se lograron convertir las fechas")
-        End If
-        Dim cuerpo As String = "
-        
-        Reciba un cordial saludo Sr(a),
 
-        La presente es para informarle que " & nombreIncapacitado & " ha radicado una incapacidad el día " & fechaHoraActual & ", estará incapacitado(a) desde el " & fechaIni & " hasta el " & fechaFin & ", con " & diasIncapacidad & " días de incapacidad.
- 
-        Agradezco su atención.
-        
-        Nota: Por favor, tenga en cuenta que no es necesario responder a este correo porque ha sido generado automáticamente por nuestro sistema.
-        "
-
-        ' Configuración
-        Dim clienteSmtp As New SmtpClient("smtp.gmail.com")
-        clienteSmtp.Port = 587
-        clienteSmtp.Credentials = New NetworkCredential(remitente, contraseña)
-        clienteSmtp.EnableSsl = True
-
-        Try
-            Dim mensaje As New MailMessage(remitente, correoDestinatario, asunto, cuerpo)
-
-            clienteSmtp.Send(mensaje)
-            Debug.WriteLine("Correo enviado con éxito.")
-        Catch ex As Exception
-            Debug.WriteLine("Error al enviar el correo: " & ex.Message)
-        End Try
-    End Sub
     Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
         Try
             ' Usar parámetros
@@ -333,7 +293,7 @@ Public Class Correo
                     Dim msg = BuildMessage(destinatario, asunto, cuerpoHtml, correoHusi)
                     Dim sendRequest = New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
                         .Message = msg,
-                        .SaveToSentItems = False
+                        .SaveToSentItems = True
                     }
                     Await graphClient.Users(correoHusi).SendMail.PostAsync(sendRequest)
                 End Function
