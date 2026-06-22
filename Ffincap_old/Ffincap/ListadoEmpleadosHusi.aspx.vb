@@ -103,7 +103,6 @@ Public Class ListadoEmpleadosHusi
                     End Try
                 End If
             Catch
-                ' silencioso por fila
             End Try
         End If
     End Sub
@@ -122,7 +121,6 @@ Public Class ListadoEmpleadosHusi
                 cmd.Parameters.AddWithValue("@NUMERO_IDENTIFICACION", numeroIdent)
                 Using dr As SqlDataReader = cmd.ExecuteReader()
                     If dr.Read() Then
-                        ' Guardar en hidden field para postback
                         hfNumeroIdent.Value = numeroIdent
                         Session("empleadoEditando") = numeroIdent
 
@@ -141,8 +139,6 @@ Public Class ListadoEmpleadosHusi
                 End Using
             End Using
         End Using
-
-        ' Abrir modal
         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal",
         "var m=document.getElementById('modalEditar');" &
         "m.classList.add('show'); m.style.display='flex';", True)

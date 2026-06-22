@@ -520,16 +520,12 @@ Public Class RegistrarIncapacidades
     Private Sub cargarListadoCargaPagos()
         Try
             bloquearCampos()
-
             Dim numrad As String = Session("numRadicado")
-
             sql = "SELECT NUMRAD, IDPAGO, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB, OBSERV, FECPAG, NUMCOMPAG " &
               "FROM " & database & "..HISPAGOS " &
               "WHERE NUMRAD = '" & numrad & "' " &
-              "ORDER BY FECPAG DESC"
-
+             "ORDER BY FECPAG DESC"
             ds = cls.CrearDS(sql)
-
             If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertenciaDos("No existe ningún pago registrado para esta incapacidad: " & Me.hdfNumRadicado.Value)
                 Me.grdConfi.Visible = False
@@ -538,14 +534,11 @@ Public Class RegistrarIncapacidades
                 Me.lblAdvertenciaDos.Visible = False
                 Me.grdConfi.Visible = True
             End If
-
             Me.grdConfi.DataSource = ds.Tables(0)
             Me.grdConfi.DataBind()
-
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
             Me.btnRegresar.Visible = True
-
             If Request.QueryString.Item("tramite") = "listadoReenviadas" Then
                 Me.lblCausalDevol.Visible = True
                 Me.ddlCausalDevol.Visible = True
@@ -557,9 +550,7 @@ Public Class RegistrarIncapacidades
                 Me.lblObservacionesUno.Visible = False
                 Me.txtObservacionesUno.Visible = False
             End If
-
             Debug.WriteLine("Filas en GridView: " & ds.Tables(0).Rows.Count.ToString())
-
         Catch ex As Exception
             reportarError("Error en cargarListadoCargaPagos: " & ex.Message)
             Me.grdConfi.Visible = False
@@ -1767,14 +1758,12 @@ Public Class RegistrarIncapacidades
                 If Session("idperfil") IsNot Nothing Then
                     Integer.TryParse(Session("idperfil").ToString(), idPerfilReg)
                 End If
-
                 Dim nitIngresado As String = Me.txtNit.Text.Trim()
                 Dim estadoBd As Integer = 0
-
                 Dim dsEstado As DataSet = cls.CrearDS(
-    $"SELECT ESTADO_INCAPACIDAD
-      FROM {database}..RADICACIONES
-      WHERE NUMRAD = '{Me.hdfNumRad.Value.Trim()}'")
+                $"SELECT ESTADO_INCAPACIDAD
+                  FROM {database}..RADICACIONES
+                  WHERE NUMRAD = '{Me.hdfNumRad.Value.Trim()}'")
 
                 If dsEstado.Tables(0).Rows.Count > 0 Then
                     Integer.TryParse(dsEstado.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString(), estadoBd)

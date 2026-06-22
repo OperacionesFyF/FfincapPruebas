@@ -119,7 +119,6 @@
                     <PagerStyle CssClass="pgr"/>
                     <RowStyle HorizontalAlign="Left" />
                 </asp:GridView>
-
             </td>
         </tr>
         <tr>
@@ -162,7 +161,6 @@
             </td>
         </tr>
     </table>
-
     <div id="myModal" class="modal" style="display: none;" runat="server">
         <div class="modal-content">
             <h2 id="tituloModal" style="text-align: center;" runat="server"></h2>
@@ -177,7 +175,4 @@
             <asp:Button ID="btnCerrarModal" runat="server" Text="Cancelar" CssClass="miBoton btnEliminar" />
         </div>
     </div> 
-
-
-
 </asp:Content>

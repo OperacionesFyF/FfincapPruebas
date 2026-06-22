@@ -20,11 +20,41 @@
             The specification implemented by this class is ISO 19005-1
             </remarks>
         </member>
-        <member name="M:iText.Pdfa.Checker.PdfA1Checker.#ctor(iText.Kernel.Pdf.PdfAConformanceLevel)">
-            <summary>Creates a PdfA1Checker with the required conformance level</summary>
-            <param name="conformanceLevel">
-            the required conformance level, <c>a</c> or
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.#ctor(iText.Kernel.Pdf.PdfAConformance)">
+            <summary>Creates a PdfA1Checker with the required conformance</summary>
+            <param name="aConformance">
+            the required conformance, <c>a</c> or
             <c>b</c>
+            </param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckColor(iText.Kernel.Pdf.Canvas.CanvasGraphicsState,iText.Kernel.Colors.Color,iText.Kernel.Pdf.PdfDictionary,System.Nullable{System.Boolean},iText.Kernel.Pdf.PdfStream)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckColorSpace(iText.Kernel.Pdf.Colorspace.PdfColorSpace,iText.Kernel.Pdf.PdfObject,iText.Kernel.Pdf.PdfDictionary,System.Boolean,System.Nullable{System.Boolean})">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckPageColorsUsages(iText.Kernel.Pdf.PdfDictionary,iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckCrypto(iText.Kernel.Pdf.PdfObject)">
+            <summary><inheritDoc/></summary>
+            <param name="crypto">
+            
+            <inheritDoc/>
+            </param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckSignatureType(System.Boolean)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckText(System.String,iText.Kernel.Font.PdfFont)">
+            <summary><inheritDoc/></summary>
+            <param name="text">
+            
+            <inheritDoc/>
+            </param>
+            <param name="font">
+            
+            <inheritDoc/>
             </param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfA1Checker.GetMaxRealValue">
@@ -46,6 +76,16 @@
         <member name="M:iText.Pdfa.Checker.PdfA1Checker.GetMaxStringLength">
             <summary>Returns maximum allowed bytes length of the string in a PDF document.</summary>
             <returns>maximum string length</returns>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckAnnotation(iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.GetForbiddenAnnotations">
+            <summary>Gets forbidden annotation types.</summary>
+            <returns>a set of forbidden annotation types</returns>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckCatalog(iText.Kernel.Pdf.PdfCatalog)">
+            <summary><inheritDoc/></summary>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfA1Checker.GetFormFields(iText.Kernel.Pdf.PdfArray)">
             <summary>
@@ -84,11 +124,64 @@
             The specification implemented by this class is ISO 19005-2
             </remarks>
         </member>
-        <member name="M:iText.Pdfa.Checker.PdfA2Checker.#ctor(iText.Kernel.Pdf.PdfAConformanceLevel)">
-            <summary>Creates a PdfA2Checker with the required conformance level</summary>
-            <param name="conformanceLevel">
-            the required conformance level, <c>a</c> or
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.#ctor(iText.Kernel.Pdf.PdfAConformance)">
+            <summary>Creates a PdfA2Checker with the required conformance</summary>
+            <param name="aConformance">
+            the required conformance, <c>a</c> or
             <c>u</c> or <c>b</c>
+            </param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckColor(iText.Kernel.Pdf.Canvas.CanvasGraphicsState,iText.Kernel.Colors.Color,iText.Kernel.Pdf.PdfDictionary,System.Nullable{System.Boolean},iText.Kernel.Pdf.PdfStream)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckColorSpace(iText.Kernel.Pdf.Colorspace.PdfColorSpace,iText.Kernel.Pdf.PdfObject,iText.Kernel.Pdf.PdfDictionary,System.Boolean,System.Nullable{System.Boolean})">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckNumberOfDeviceNComponents(iText.Kernel.Pdf.Colorspace.PdfSpecialCs.DeviceN)">
+            <summary>Checks the number of components in DeviceN color space.</summary>
+            <param name="deviceN">the color space to check</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckAnnotation(iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.GetAppearanceLessAnnotations">
+            <summary>Gets annotation types which are allowed not to have appearance stream.</summary>
+            <returns>set of annotation names.</returns>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckAnnotationAgainstActions(iText.Kernel.Pdf.PdfDictionary)">
+            <summary>
+            Checked annotation against actions, exception will be thrown if either
+            <c>A</c>
+            or
+            <c>AA</c>
+            actions aren't allowed for specific type of annotation.
+            </summary>
+            <param name="annotDic">an annotation PDF dictionary</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.GetForbiddenAnnotations">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckCatalogAAConformance(iText.Kernel.Pdf.PdfDictionary)">
+            <summary>Checks if the catalog is compliant with the PDF/A-2 standard.</summary>
+            <param name="dict">the catalog dictionary</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckPageAAConformance(iText.Kernel.Pdf.PdfDictionary)">
+            <summary>Checks if the page is compliant with the PDF/A-2 standard.</summary>
+            <param name="dict">the page dictionary</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckPageColorsUsages(iText.Kernel.Pdf.PdfDictionary,iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckFormXObject(iText.Kernel.Pdf.PdfStream)">
+            <summary>
+            For pdf/a-2+ checkers this method is overridden to use
+            <see cref="M:iText.Pdfa.Checker.PdfA2Checker.CheckFormXObject(iText.Kernel.Pdf.PdfStream,iText.Kernel.Pdf.PdfStream)"/>
+            method.
+            </summary>
+            <param name="form">
+            the
+            <see cref="T:iText.Kernel.Pdf.PdfStream"/>
+            to check
             </param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckFormXObject(iText.Kernel.Pdf.PdfStream,iText.Kernel.Pdf.PdfStream)">
@@ -111,6 +204,38 @@
             current content stream
             </param>
         </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckTransparencyGroup(iText.Kernel.Pdf.PdfStream,iText.Kernel.Pdf.PdfStream)">
+            <summary>
+            Verify the conformity of the transparency group XObject with appropriate
+            specification.
+            </summary>
+            <remarks>
+            Verify the conformity of the transparency group XObject with appropriate
+            specification. Throws PdfAConformanceException if any discrepancy was found
+            </remarks>
+            <param name="form">
+            the
+            <see cref="T:iText.Kernel.Pdf.PdfStream"/>
+            transparency group XObject.
+            </param>
+            <param name="contentStream">
+            the
+            <see cref="T:iText.Kernel.Pdf.PdfStream"/>
+            current content stream
+            </param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckContentConfigurationDictAgainstAsKey(iText.Kernel.Pdf.PdfDictionary)">
+            <summary>Check optional content configuration dictionary against AS key.</summary>
+            <param name="config">a content configuration dictionary</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.GetTransparencyErrorMessage">
+            <summary>Retrieve transparency error message valid for the pdf/a standard being used.</summary>
+            <returns>error message.</returns>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckBlendMode(iText.Kernel.Pdf.PdfName)">
+            <summary>Check if blendMode is compatible with pdf/a standard being used.</summary>
+            <param name="blendMode">blend mode name to check.</param>
+        </member>
         <member name="T:iText.Pdfa.Checker.PdfA3Checker">
             <summary>
             PdfA3Checker defines the requirements of the PDF/A-3 standard and contains a
@@ -124,12 +249,152 @@
             The specification implemented by this class is ISO 19005-3
             </remarks>
         </member>
-        <member name="M:iText.Pdfa.Checker.PdfA3Checker.#ctor(iText.Kernel.Pdf.PdfAConformanceLevel)">
-            <summary>Creates a PdfA3Checker with the required conformance level</summary>
-            <param name="conformanceLevel">
-            the required conformance level, <c>a</c> or
+        <member name="M:iText.Pdfa.Checker.PdfA3Checker.#ctor(iText.Kernel.Pdf.PdfAConformance)">
+            <summary>Creates a PdfA3Checker with the required conformance</summary>
+            <param name="aConformance">
+            the required conformance, <c>a</c> or
             <c>u</c> or <c>b</c>
             </param>
+        </member>
+        <member name="T:iText.Pdfa.Checker.PdfA4Checker">
+            <summary>
+            PdfA4Checker defines the requirements of the PDF/A-4 standard and contains a
+            number of methods that override the implementations of its superclass
+            <see cref="T:iText.Pdfa.Checker.PdfA3Checker"/>.
+            </summary>
+            <remarks>
+            PdfA4Checker defines the requirements of the PDF/A-4 standard and contains a
+            number of methods that override the implementations of its superclass
+            <see cref="T:iText.Pdfa.Checker.PdfA3Checker"/>.
+            <para />
+            The specification implemented by this class is ISO 19005-4
+            </remarks>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.#ctor(iText.Kernel.Pdf.PdfAConformance)">
+            <summary>Creates a PdfA4Checker with the required conformance</summary>
+            <param name="aConformance">the required conformance</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckColorSpace(iText.Kernel.Pdf.Colorspace.PdfColorSpace,iText.Kernel.Pdf.PdfObject,iText.Kernel.Pdf.PdfDictionary,System.Boolean,System.Nullable{System.Boolean})">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckPageColorsUsages(iText.Kernel.Pdf.PdfDictionary,iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckTrailer(iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckCatalog(iText.Kernel.Pdf.PdfCatalog)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckPageObject(iText.Kernel.Pdf.PdfDictionary,iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckCatalogValidEntries(iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckFileSpec(iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckPageTransparency(iText.Kernel.Pdf.PdfDictionary,iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckCatalogAAConformance(iText.Kernel.Pdf.PdfDictionary)">
+            <summary>Check the conformity of the AA dictionary on catalog level.</summary>
+            <param name="dict">the catalog dictionary</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckPageAAConformance(iText.Kernel.Pdf.PdfDictionary)">
+            <summary>Check the conformity of the AA dictionary on catalog level.</summary>
+            <param name="dict">the catalog dictionary</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckPdfNumber(iText.Kernel.Pdf.PdfNumber)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckCanvasStack(System.Char)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckSignatureType(System.Boolean)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.GetMaxStringLength">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckNumberOfDeviceNComponents(iText.Kernel.Pdf.Colorspace.PdfSpecialCs.DeviceN)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckFormXObject(iText.Kernel.Pdf.PdfStream,iText.Kernel.Pdf.PdfStream)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckAnnotation(iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.GetForbiddenAnnotations">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.GetAppearanceLessAnnotations">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckWidgetAAConformance(iText.Kernel.Pdf.PdfDictionary)">
+            <summary>Check the conformity of the AA dictionary on widget level.</summary>
+            <param name="dict">the widget dictionary</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckMetaData(iText.Kernel.Pdf.PdfDictionary)">
+            <param name="catalog">
+            the catalog
+            <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
+            to check
+            </param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckOutputIntents(iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckAnnotationAgainstActions(iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.GetForbiddenActions">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckContentConfigurationDictAgainstAsKey(iText.Kernel.Pdf.PdfDictionary)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.GetTransparencyErrorMessage">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.CheckBlendMode(iText.Kernel.Pdf.PdfName)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.GetMaxNameLength">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA4Checker.IsValidXmpConformance(System.String)">
+            <summary>
+            A PDF/A-4e conforming file shall specify the value of
+            <c>pdfa:conformance</c>
+            as E.
+            </summary>
+            <remarks>
+            A PDF/A-4e conforming file shall specify the value of
+            <c>pdfa:conformance</c>
+            as E. A PDF/A-4f conforming file
+            shall specify the value of
+            <c>pdfa:conformance</c>
+            as F. A file that does not conform to either PDF/A-4e or
+            PDF/A-4f shall not provide any
+            <c>pdfa:conformance</c>.
+            </remarks>
+            <param name="value">
+            
+            <c>pdfa:conformance</c>
+            value to check
+            </param>
+            <returns>
+            
+            <see langword="true"/>
+            if
+            <c>pdfa:conformance</c>
+            value is valid,
+            <see langword="false"/>
+            otherwise
+            </returns>
         </member>
         <member name="T:iText.Pdfa.Checker.PdfAChecker">
             <summary>
@@ -149,7 +414,7 @@
             should always refuse to create non-compliant PDF/A, which would be possible
             with client code implementations. Any future generations of the PDF/A
             standard and its derivates will get their own implementation in the
-            iText 7 - pdfa project.
+            iText - pdfa project.
             </remarks>
         </member>
         <member name="F:iText.Pdfa.Checker.PdfAChecker.ICC_COLOR_SPACE_RGB">
@@ -188,6 +453,7 @@
             maximum number of graphics state operators with code <c>q</c> that
             may be opened (i.e. not yet closed by a corresponding <c>Q</c>) at
             any point in a content stream sequence.
+            <para />
             Defined as 28 by PDF/A-1 section 6.1.12, by referring to the PDF spec
             Appendix C table 1 "architectural limits".
             </remarks>
@@ -198,14 +464,15 @@
             Contains some objects that are already checked.
             NOTE: Not all objects that were checked are stored in that set. This set is used for avoiding double checks for
             actions, signatures, xObjects and page objects; and for letting those objects to be manually flushed.
+            <para />
             Use this mechanism carefully: objects that are able to be changed (or at least if object's properties
             that shall be checked are able to be changed) shouldn't be marked as checked if they are not to be
             flushed immediately.
             </remarks>
         </member>
-        <member name="M:iText.Pdfa.Checker.PdfAChecker.#ctor(iText.Kernel.Pdf.PdfAConformanceLevel)">
-            <summary>Creates a PdfAChecker with the required conformance level.</summary>
-            <param name="conformanceLevel">the required conformance level</param>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.#ctor(iText.Kernel.Pdf.PdfAConformance)">
+            <summary>Creates a PdfAChecker with the required conformance.</summary>
+            <param name="aConformance">the required conformance</param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckDocument(iText.Kernel.Pdf.PdfCatalog)">
             <summary>
@@ -219,6 +486,16 @@
             as private methods in this class.
             </remarks>
             <param name="catalog">The catalog being checked</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.Validate(iText.Kernel.Validation.IValidationContext)">
+            <summary>
+            <inheritDoc/>.
+            </summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.IsPdfObjectReadyToFlush(iText.Kernel.Pdf.PdfObject)">
+            <summary>
+            <inheritDoc/>.
+            </summary>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckSinglePage(iText.Kernel.Pdf.PdfPage)">
             <summary>
@@ -234,13 +511,13 @@
             </summary>
             <param name="obj">the COS object that must be checked</param>
         </member>
-        <member name="M:iText.Pdfa.Checker.PdfAChecker.GetConformanceLevel">
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.GetAConformance">
             <summary>
             Gets the
-            <see cref="T:iText.Kernel.Pdf.PdfAConformanceLevel"/>
+            <see cref="T:iText.Kernel.Pdf.PdfAConformance"/>
             for this file.
             </summary>
-            <returns>the defined conformance level for this document.</returns>
+            <returns>the defined conformance for this document.</returns>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.IsFullCheckMode">
             <summary>In full check mode all objects will be tested for ISO conformance.</summary>
@@ -262,14 +539,6 @@
             <param name="fullCheckMode">is a new value for full check mode switcher</param>
             <seealso cref="M:iText.Kernel.Pdf.PdfObject.IsModified"/>
         </member>
-        <member name="M:iText.Pdfa.Checker.PdfAChecker.ObjectIsChecked(iText.Kernel.Pdf.PdfObject)">
-            <summary>
-            Remembers which objects have already been checked, in order to avoid
-            redundant checks.
-            </summary>
-            <param name="object">the object to check</param>
-            <returns>whether or not the object has already been checked</returns>
-        </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckTagStructureElement(iText.Kernel.Pdf.PdfObject)">
             <summary>
             This method checks compliance of the tag structure elements, such as struct elements
@@ -283,6 +552,16 @@
             a
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
             containing the signature.
+            </param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckSignatureType(System.Boolean)">
+            <summary>This method checks compliance of the signature type.</summary>
+            <param name="isCAdES">
+            
+            <see langword="true"/>
+            if CAdES signature type is used,
+            <see langword="false"/>
+            otherwise
             </param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckCanvasStack(System.Char)">
@@ -309,16 +588,12 @@
             containing the color spaces used in the document
             </param>
         </member>
-        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckColor(iText.Kernel.Colors.Color,iText.Kernel.Pdf.PdfDictionary,System.Nullable{System.Boolean},iText.Kernel.Pdf.PdfStream)">
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckColor(iText.Kernel.Pdf.Canvas.CanvasGraphicsState,iText.Kernel.Colors.Color,iText.Kernel.Pdf.PdfDictionary,System.Nullable{System.Boolean},iText.Kernel.Pdf.PdfStream)">
             <summary>
             This method checks compliance with the color restrictions imposed by the
             available color spaces in the document.
             </summary>
-            <remarks>
-            This method checks compliance with the color restrictions imposed by the
-            available color spaces in the document.
-            This method will be abstract in update 7.2
-            </remarks>
+            <param name="gState">canvas graphics state</param>
             <param name="color">the color to check</param>
             <param name="currentColorSpaces">
             a
@@ -328,12 +603,13 @@
             <param name="fill">whether the color is used for fill or stroke operations</param>
             <param name="contentStream">current content stream</param>
         </member>
-        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckColorSpace(iText.Kernel.Pdf.Colorspace.PdfColorSpace,iText.Kernel.Pdf.PdfDictionary,System.Boolean,System.Nullable{System.Boolean})">
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckColorSpace(iText.Kernel.Pdf.Colorspace.PdfColorSpace,iText.Kernel.Pdf.PdfObject,iText.Kernel.Pdf.PdfDictionary,System.Boolean,System.Nullable{System.Boolean})">
             <summary>
             This method performs a range of checks on the given color space, depending
             on the type and properties of that color space.
             </summary>
             <param name="colorSpace">the color space to check</param>
+            <param name="pdfObject">the pdf object to check color space in</param>
             <param name="currentColorSpaces">
             a
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
@@ -341,6 +617,10 @@
             </param>
             <param name="checkAlternate">whether or not to also check the parent color space</param>
             <param name="fill">whether the color space is used for fill or stroke operations</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.SetPdfAOutputIntentColorSpace(iText.Kernel.Pdf.PdfDictionary)">
+            <summary>Set Pdf A output intent color space.</summary>
+            <param name="catalog">Catalog dictionary to retrieve the color space from.</param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckRenderingIntent(iText.Kernel.Pdf.PdfName)">
             <summary>
@@ -395,13 +675,37 @@
             <summary>Verify the conformity of the cross-reference table.</summary>
             <param name="xrefTable">is the Xref table</param>
         </member>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckCrypto(iText.Kernel.Pdf.PdfObject)">
+            <summary>Verify the conformity of encryption usage.</summary>
+            <param name="crypto">encryption object to verify</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckText(System.String,iText.Kernel.Font.PdfFont)">
+            <summary>Verify the conformity of the text written by the specified font.</summary>
+            <param name="text">text to verify</param>
+            <param name="font">font to verify the text against</param>
+        </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckContentStream(iText.Kernel.Pdf.PdfStream)">
             <summary>Attest content stream conformance with appropriate specification.</summary>
             <remarks>
             Attest content stream conformance with appropriate specification.
-            Throws PdfAConformanceException if any discrepancy was found
+            <para />
+            Throws
+            <see cref="T:iText.Pdfa.Exceptions.PdfAConformanceException"/>
+            if any discrepancy was found.
             </remarks>
             <param name="contentStream">is a content stream to validate</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckContentStream(iText.Kernel.Pdf.PdfStream,iText.Kernel.Pdf.PdfResources)">
+            <summary>Attest content stream conformance with appropriate specification.</summary>
+            <remarks>
+            Attest content stream conformance with appropriate specification.
+            <para />
+            Throws
+            <see cref="T:iText.Pdfa.Exceptions.PdfAConformanceException"/>
+            if any discrepancy was found.
+            </remarks>
+            <param name="contentStream">is a content stream to validate</param>
+            <param name="resources">the resources of the contentStream</param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckContentStreamObject(iText.Kernel.Pdf.PdfObject)">
             <summary>
@@ -454,8 +758,18 @@
             to be checked
             </param>
         </member>
-        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckColorsUsages">
-            <summary>Verify the conformity of used color spaces.</summary>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckPageColorsUsages(iText.Kernel.Pdf.PdfDictionary,iText.Kernel.Pdf.PdfDictionary)">
+            <summary>Verify the conformity of used color spaces on the page.</summary>
+            <param name="pageDict">
+            the
+            <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
+            contains contents for colors to be checked
+            </param>
+            <param name="pageResources">
+            the
+            <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
+            contains resources for colors to be checked
+            </param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckImage(iText.Kernel.Pdf.PdfStream,iText.Kernel.Pdf.PdfDictionary)">
             <summary>Verify the conformity of the given image.</summary>
@@ -516,10 +830,10 @@
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckOutputIntents(iText.Kernel.Pdf.PdfDictionary)">
             <summary>Verify the conformity of the output intents array in the catalog dictionary.</summary>
-            <param name="catalog">
+            <param name="catalogOrPageDict">
             the
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
-            to check
+            of a catalog or page to check
             </param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckPageObject(iText.Kernel.Pdf.PdfDictionary,iText.Kernel.Pdf.PdfDictionary)">
@@ -603,6 +917,14 @@
             of trailer to check
             </param>
         </member>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckCatalog(iText.Kernel.Pdf.PdfCatalog)">
+            <summary>Verify the conformity of the pdf catalog.</summary>
+            <param name="catalog">
+            the
+            <see cref="T:iText.Kernel.Pdf.PdfCatalog"/>
+            of trailer to check
+            </param>
+        </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckPageTransparency(iText.Kernel.Pdf.PdfDictionary,iText.Kernel.Pdf.PdfDictionary)">
             <summary>Verify the conformity of the page transparency.</summary>
             <param name="pageDict">
@@ -616,13 +938,14 @@
             contains resources for transparency to be checked
             </param>
         </member>
-        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckResources(iText.Kernel.Pdf.PdfDictionary)">
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckResources(iText.Kernel.Pdf.PdfDictionary,iText.Kernel.Pdf.PdfObject)">
             <summary>Verify the conformity of the resources dictionary.</summary>
             <param name="resources">
             the
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
             to be checked
             </param>
+            <param name="pdfObject">the pdf object to check resources for</param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckFlag(System.Int32,System.Int32)">
             <summary>Checks if the specified flag is set.</summary>
@@ -630,14 +953,14 @@
             <param name="flag">to be checked</param>
             <returns>true if the specified flag is set</returns>
         </member>
-        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckStructure(iText.Kernel.Pdf.PdfAConformanceLevel)">
-            <summary>Checks conformance level of PDF/A standard.</summary>
-            <param name="conformanceLevel">
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckStructure(iText.Kernel.Pdf.PdfAConformance)">
+            <summary>Checks conformance of PDF/A standard.</summary>
+            <param name="aConformance">
             the
-            <see cref="T:iText.Kernel.Pdf.PdfAConformanceLevel"/>
+            <see cref="T:iText.Kernel.Pdf.PdfAConformance"/>
             to be checked
             </param>
-            <returns>true if the specified conformanceLevel is <c>a</c> for PDF/A-1, PDF/A-2 or PDF/A-3</returns>
+            <returns>true if the specified aConformance is <c>a</c> for PDF/A-1, PDF/A-2 or PDF/A-3</returns>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.IsContainsTransparencyGroup(iText.Kernel.Pdf.PdfDictionary)">
             <summary>Checks whether the specified dictionary has a transparency group.</summary>
@@ -697,62 +1020,24 @@
         <member name="T:iText.Pdfa.Logs.PdfALogMessageConstant">
             <summary>Class containing constants to be used in logging.</summary>
         </member>
-        <member name="T:iText.Pdfa.PdfAAgnosticPdfDocument">
+        <member name="T:iText.Pdfa.PdfADefaultFontStrategy">
             <summary>
-            This class extends
-            <see cref="T:iText.Pdfa.PdfADocument"/>
-            and serves as
-            <see cref="T:iText.Pdfa.PdfADocument"/>
-            for
-            PDF/A compliant documents and as
-            <see cref="T:iText.Kernel.Pdf.PdfDocument"/>
-            for non PDF/A documents.
+            The class presents default font strategy for PDF/A documents which
+            doesn't provide default font because all used fonts must be embedded.
             </summary>
-            <remarks>
-            This class extends
-            <see cref="T:iText.Pdfa.PdfADocument"/>
-            and serves as
-            <see cref="T:iText.Pdfa.PdfADocument"/>
-            for
-            PDF/A compliant documents and as
-            <see cref="T:iText.Kernel.Pdf.PdfDocument"/>
-            for non PDF/A documents.
-            <para />
-            This class can throw various exceptions like
-            <see cref="T:iText.Kernel.Exceptions.PdfException"/>
-            as well as
-            <see cref="T:iText.Pdfa.Exceptions.PdfAConformanceException"/>
-            for PDF/A documents.
-            </remarks>
         </member>
-        <member name="M:iText.Pdfa.PdfAAgnosticPdfDocument.#ctor(iText.Kernel.Pdf.PdfReader,iText.Kernel.Pdf.PdfWriter)">
-            <summary>Opens a PDF/A document in stamping mode.</summary>
-            <param name="reader">
-            the
-            <see cref="T:iText.Kernel.Pdf.PdfReader"/>
-            </param>
-            <param name="writer">
-            the
-            <see cref="T:iText.Kernel.Pdf.PdfWriter"/>
-            object to write to
-            </param>
+        <member name="M:iText.Pdfa.PdfADefaultFontStrategy.#ctor(iText.Kernel.Pdf.PdfDocument)">
+            <summary>
+            Instantiates a new
+            <see cref="T:iText.Pdfa.PdfADefaultFontStrategy"/>
+            instance based on the document which will use that strategy.
+            </summary>
+            <param name="pdfDocument">the pdf document which will use that strategy</param>
         </member>
-        <member name="M:iText.Pdfa.PdfAAgnosticPdfDocument.#ctor(iText.Kernel.Pdf.PdfReader,iText.Kernel.Pdf.PdfWriter,iText.Kernel.Pdf.StampingProperties)">
-            <summary>Opens a PDF/A document in stamping mode.</summary>
-            <param name="reader">
-            the
-            <see cref="T:iText.Kernel.Pdf.PdfReader"/>
-            </param>
-            <param name="writer">
-            the
-            <see cref="T:iText.Kernel.Pdf.PdfWriter"/>
-            object to write to
-            </param>
-            <param name="properties">
-            
-            <see cref="T:iText.Kernel.Pdf.StampingProperties"/>
-            of the stamping process
-            </param>
+        <member name="M:iText.Pdfa.PdfADefaultFontStrategy.GetFont">
+            <summary>
+            <inheritDoc/>.
+            </summary>
         </member>
         <member name="T:iText.Pdfa.PdfADocument">
             <summary>
@@ -766,23 +1051,25 @@
             <see cref="T:iText.Kernel.Pdf.PdfDocument"/>
             and is in charge of creating files
             that comply with the PDF/A standard.
+            <para />
             Client code is still responsible for making sure the file is actually PDF/A
             compliant: multiple steps must be undertaken (depending on the
-            <see cref="T:iText.Kernel.Pdf.PdfAConformanceLevel"/>
+            <see cref="T:iText.Kernel.Pdf.PdfConformance"/>
             ) to ensure that the PDF/A standard is followed.
+            <para />
             This class will throw exceptions, mostly
             <see cref="T:iText.Pdfa.Exceptions.PdfAConformanceException"/>
             ,
             and thus refuse to output a PDF/A file if at any point the document does not
             adhere to the PDF/A guidelines specified by the
-            <see cref="T:iText.Kernel.Pdf.PdfAConformanceLevel"/>.
+            <see cref="T:iText.Kernel.Pdf.PdfConformance"/>.
             </remarks>
         </member>
-        <member name="M:iText.Pdfa.PdfADocument.#ctor(iText.Kernel.Pdf.PdfWriter,iText.Kernel.Pdf.PdfAConformanceLevel,iText.Kernel.Pdf.PdfOutputIntent)">
+        <member name="M:iText.Pdfa.PdfADocument.#ctor(iText.Kernel.Pdf.PdfWriter,iText.Kernel.Pdf.PdfAConformance,iText.Kernel.Pdf.PdfOutputIntent)">
             <summary>Constructs a new PdfADocument for writing purposes, i.e. from scratch.</summary>
             <remarks>
             Constructs a new PdfADocument for writing purposes, i.e. from scratch. A
-            PDF/A file has a conformance level, and must have an explicit output
+            PDF/A file has a conformance, and must have an explicit output
             intent.
             </remarks>
             <param name="writer">
@@ -790,17 +1077,17 @@
             <see cref="T:iText.Kernel.Pdf.PdfWriter"/>
             object to write to
             </param>
-            <param name="conformanceLevel">the generation and strictness level of the PDF/A that must be followed.</param>
+            <param name="aConformance">the generation and strictness level of the PDF/A that must be followed.</param>
             <param name="outputIntent">
             a
             <see cref="T:iText.Kernel.Pdf.PdfOutputIntent"/>
             </param>
         </member>
-        <member name="M:iText.Pdfa.PdfADocument.#ctor(iText.Kernel.Pdf.PdfWriter,iText.Kernel.Pdf.PdfAConformanceLevel,iText.Kernel.Pdf.PdfOutputIntent,iText.Kernel.Pdf.DocumentProperties)">
+        <member name="M:iText.Pdfa.PdfADocument.#ctor(iText.Kernel.Pdf.PdfWriter,iText.Kernel.Pdf.PdfAConformance,iText.Kernel.Pdf.PdfOutputIntent,iText.Kernel.Pdf.DocumentProperties)">
             <summary>Constructs a new PdfADocument for writing purposes, i.e. from scratch.</summary>
             <remarks>
             Constructs a new PdfADocument for writing purposes, i.e. from scratch. A
-            PDF/A file has a conformance level, and must have an explicit output
+            PDF/A file has a conformance, and must have an explicit output
             intent.
             </remarks>
             <param name="writer">
@@ -808,7 +1095,7 @@
             <see cref="T:iText.Kernel.Pdf.PdfWriter"/>
             object to write to
             </param>
-            <param name="conformanceLevel">the generation and strictness level of the PDF/A that must be followed.</param>
+            <param name="aConformance">the generation and strictness level of the PDF/A that must be followed.</param>
             <param name="outputIntent">
             a
             <see cref="T:iText.Kernel.Pdf.PdfOutputIntent"/>
@@ -829,29 +1116,58 @@
             <param name="writer">PDF writer.</param>
             <param name="properties">properties of the stamping process</param>
         </member>
-        <member name="M:iText.Pdfa.PdfADocument.GetConformanceLevel">
+        <member name="M:iText.Pdfa.PdfADocument.GetCorrectCheckerFromConformance(iText.Kernel.Pdf.PdfAConformance)">
             <summary>
-            Gets the PdfAConformanceLevel set in the constructor or in the metadata
-            of the
-            <see cref="T:iText.Kernel.Pdf.PdfReader"/>.
+            Gets correct
+            <see cref="T:iText.Pdfa.Checker.PdfAChecker"/>
+            for specified PDF/A conformance.
             </summary>
-            <returns>
-            a
-            <see cref="T:iText.Kernel.Pdf.PdfAConformanceLevel"/>
-            </returns>
+            <param name="aConformance">the conformance for which checker is needed</param>
+            <returns>the correct PDF/A checker</returns>
         </member>
-        <member name="M:iText.Pdfa.PdfADocument.SetChecker(iText.Kernel.Pdf.PdfAConformanceLevel)">
+        <member name="T:iText.Pdfa.PdfADocumentInfoHelper">
+            <summary>The class is helper which used for PDF/A document to properly configure PDF document's info dictionary.
+                </summary>
+        </member>
+        <member name="M:iText.Pdfa.PdfADocumentInfoHelper.#ctor(iText.Kernel.Pdf.PdfDocument)">
             <summary>
-            Sets the checker that defines the requirements of the PDF/A standard
-            depending on conformance level.
+            Instantiates a new
+            <see cref="T:iText.Pdfa.PdfADocumentInfoHelper"/>
+            instance based on the document.
             </summary>
-            <param name="conformanceLevel">
-            
-            <see cref="T:iText.Kernel.Pdf.PdfAConformanceLevel"/>
-            </param>
+            <param name="pdfDocument">the pdf document which will use that helper</param>
         </member>
-        <member name="M:iText.Pdfa.PdfADocument.InitTagStructureContext">
-            <summary>Initializes tagStructureContext to track necessary information of document's tag structure.</summary>
+        <member name="M:iText.Pdfa.PdfADocumentInfoHelper.ShouldAddDocumentInfoToTrailer">
+            <summary>
+            <inheritDoc/>.
+            </summary>
+        </member>
+        <member name="M:iText.Pdfa.PdfADocumentInfoHelper.AdjustDocumentInfo(iText.Kernel.Pdf.PdfDocumentInfo)">
+            <summary>
+            <inheritDoc/>.
+            </summary>
+        </member>
+        <member name="T:iText.Pdfa.PdfAPageFactory">
+            <summary>The class implements PDF page factory which is used for creating correct PDF/A documents.</summary>
+        </member>
+        <member name="M:iText.Pdfa.PdfAPageFactory.#ctor(iText.Pdfa.Checker.PdfAChecker)">
+            <summary>
+            Instantiates a new
+            <see cref="T:iText.Pdfa.PdfAPageFactory"/>
+            instance based on
+            <see cref="T:iText.Pdfa.Checker.PdfAChecker"/>.
+            </summary>
+            <param name="checker">the PDF/A checker</param>
+        </member>
+        <member name="M:iText.Pdfa.PdfAPageFactory.CreatePdfPage(iText.Kernel.Pdf.PdfDictionary)">
+            <summary>
+            <inheritDoc/>.
+            </summary>
+        </member>
+        <member name="M:iText.Pdfa.PdfAPageFactory.CreatePdfPage(iText.Kernel.Pdf.PdfDocument,iText.Kernel.Geom.PageSize)">
+            <summary>
+            <inheritDoc/>.
+            </summary>
         </member>
         <member name="T:iText.Pdfa.PdfAXMPUtil">
             <summary>Utilities to construct an XMP for a PDF/A file.</summary>

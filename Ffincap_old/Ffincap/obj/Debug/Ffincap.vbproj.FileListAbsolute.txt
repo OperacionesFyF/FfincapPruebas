@@ -830,7 +830,6 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.Security.Principal
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.Text.Encodings.Web.dll
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.Text.Json.dll
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.Threading.Tasks.Extensions.dll
-C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.ValueTuple.dll
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Tesseract.dll
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Core.dll
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.dll
@@ -948,7 +947,6 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.Security.Principal
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.Text.Encodings.Web.xml
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.Text.Json.xml
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.Threading.Tasks.Extensions.xml
-C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.ValueTuple.xml
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.pdb
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.xml
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Core.pdb
@@ -1039,3 +1037,19 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\WebDriverManager.dll
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\AngleSharp.xml
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Microsoft.Win32.Registry.xml
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.Text.Encoding.CodePages.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\itext.bouncy-castle-connector.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\itext.html2pdf.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\itext.pdfua.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Microsoft.Extensions.Configuration.Abstractions.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Microsoft.Extensions.Diagnostics.Abstractions.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Microsoft.Extensions.FileProviders.Abstractions.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Microsoft.Extensions.Hosting.Abstractions.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.IO.Pipelines.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\itext.bouncy-castle-connector.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\itext.html2pdf.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\itext.pdfua.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Microsoft.Extensions.Configuration.Abstractions.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Microsoft.Extensions.Diagnostics.Abstractions.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Microsoft.Extensions.FileProviders.Abstractions.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\Microsoft.Extensions.Hosting.Abstractions.xml
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\System.IO.Pipelines.xml

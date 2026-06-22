@@ -276,7 +276,6 @@ Public Class ListadoCargaAutSinPago
               "WHERE USUARIO_CARGA = '" & Session("usuario") & "' AND ESTADO_CARGA = 'Ok'"
             ds = cls.CrearDS(sql)
 
-            ' Copiar filas a lista para no pisar ds dentro del bucle
             Dim filas As New List(Of DataRow)
             For Each row As DataRow In ds.Tables(0).Rows
                 filas.Add(row)
@@ -306,7 +305,6 @@ Public Class ListadoCargaAutSinPago
                   "FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "'"
                 cls.Ejecutar(sql)
 
-                ' Log
                 Dim logMsg As String = $"Se actualizó el estado de la incapacidad {numRadicacion}, NIT {nit}, " &
                                    $"identificación {cedula}, desde {fechaInicio:yyyy-MM-dd} hasta {fechaFin:yyyy-MM-dd}"
                 sql = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &

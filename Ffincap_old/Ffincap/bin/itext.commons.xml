@@ -1011,6 +1011,9 @@
         <member name="F:iText.Commons.Actions.ProductNameConstant.PDF_OCR_ONNXTR">
             <summary>pdfocr-onnxtr constant.</summary>
         </member>
+        <member name="F:iText.Commons.Actions.ProductNameConstant.PDF_OCR_ONNX">
+            <summary>pdfocr-onnx constant.</summary>
+        </member>
         <member name="F:iText.Commons.Actions.ProductNameConstant.PRODUCT_NAMES">
             <summary>set of product names.</summary>
         </member>
@@ -1614,6 +1617,14 @@
             </summary>
             <returns>int value of the wrapped ASN1BitString.</returns>
         </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.IDerBitString.GetBytes">
+            <summary>
+            Call actual
+            <c>getBytes</c>
+            method for the wrapped ASN1BitString object.
+            </summary>
+            <returns>bytes of the wrapped ASN1BitString.</returns>
+        </member>
         <member name="T:iText.Commons.Bouncycastle.Asn1.IDerEnumerated">
             <summary>
             This interface represents the wrapper for ASN1Enumerated that provides the ability
@@ -1992,6 +2003,86 @@
             values will be small.
             </remarks>
         </member>
+        <member name="T:iText.Commons.Bouncycastle.Asn1.Pkix.AbstractPKIXNameConstraintValidatorException">
+            <summary>
+            This abstract class represents the wrapper for PKIXNameConstraintValidatorException that provides the ability
+            to switch between bouncy-castle and bouncy-castle FIPS implementations.
+            </summary>
+        </member>
+        <member name="T:iText.Commons.Bouncycastle.Asn1.Pkix.IPKIXConstraintValidator">
+            <summary>
+            This interface represents the wrapper for PKIXConstraintValidator that provides the ability
+            to switch between bouncy-castle and bouncy-castle FIPS implementations.
+            </summary>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.Pkix.IPKIXConstraintValidator.CheckPermittedDN(iText.Commons.Bouncycastle.Asn1.IAsn1Sequence)">
+            <summary>
+            Calls actual
+            <c>checkPermittedDN</c>
+            method for the wrapped PKIXConstraintValidator object.
+            </summary>
+            <param name="dns">
+            
+            <see cref="T:iText.Commons.Bouncycastle.Asn1.IAsn1Sequence"/>
+            direct name sequence wrapper to be checked
+            </param>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.Pkix.IPKIXConstraintValidator.CheckExcludedDN(iText.Commons.Bouncycastle.Asn1.IAsn1Sequence)">
+            <summary>
+            Calls actual
+            <c>checkExcludedDN</c>
+            method for the wrapped PKIXConstraintValidator object.
+            </summary>
+            <param name="dns">
+            
+            <see cref="T:iText.Commons.Bouncycastle.Asn1.IAsn1Sequence"/>
+            direct name sequence wrapper to be checked
+            </param>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.Pkix.IPKIXConstraintValidator.CheckPermitted(iText.Commons.Bouncycastle.Asn1.X509.IGeneralName)">
+            <summary>
+            Calls actual
+            <c>checkPermitted</c>
+            method for the wrapped PKIXConstraintValidator object.
+            </summary>
+            <param name="name">
+            
+            <see cref="T:iText.Commons.Bouncycastle.Asn1.X509.IGeneralName"/>
+            general name wrapper to be checked
+            </param>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.Pkix.IPKIXConstraintValidator.CheckExcluded(iText.Commons.Bouncycastle.Asn1.X509.IGeneralName)">
+            <summary>
+            Calls actual
+            <c>checkExcluded</c>
+            method for the wrapped PKIXConstraintValidator object.
+            </summary>
+            <param name="name">
+            
+            <see cref="T:iText.Commons.Bouncycastle.Asn1.X509.IGeneralName"/>
+            general name wrapper to be checked
+            </param>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.Pkix.IPKIXConstraintValidator.IntersectPermittedSubtree(iText.Commons.Bouncycastle.Asn1.X509.IGeneralSubtree[])">
+            <summary>
+            Calls actual
+            <c>intersectPermittedSubtree</c>
+            method for the wrapped PKIXConstraintValidator object.
+            </summary>
+            <param name="permitted">sequence of GeneralSubtree wrappers</param>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.Pkix.IPKIXConstraintValidator.AddExcludedSubtree(iText.Commons.Bouncycastle.Asn1.X509.IGeneralSubtree)">
+            <summary>
+            Calls actual
+            <c>addExcludedSubtree</c>
+            method for the wrapped PKIXConstraintValidator object.
+            </summary>
+            <param name="subtree">
+            
+            <see cref="T:iText.Commons.Bouncycastle.Asn1.X509.IGeneralSubtree"/>
+            wrapper
+            </param>
+        </member>
         <member name="T:iText.Commons.Bouncycastle.Asn1.Tsp.IMessageImprint">
             <summary>
             This interface represents the wrapper for MessageImprint that provides the ability
@@ -2078,6 +2169,10 @@
         <member name="M:iText.Commons.Bouncycastle.Asn1.X500.IX500Name.GetName">
             <summary>Gets the RFC2253 name.</summary>
             <returns>the RFC2253 name</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.X500.IX500Name.GetEncoded">
+            <summary>Gets byte array representation of a wrapped X500Name.</summary>
+            <returns>byte array representation of a wrapped X500Name</returns>
         </member>
         <member name="T:iText.Commons.Bouncycastle.Asn1.X509.IAlgorithmIdentifier">
             <summary>
@@ -2281,6 +2376,12 @@
             <see cref="T:iText.Commons.Bouncycastle.Asn1.X509.IGeneralName"/>.
             </returns>
         </member>
+        <member name="T:iText.Commons.Bouncycastle.Asn1.X509.IGeneralSubtree">
+            <summary>
+            This interface represents the wrapper for GeneralSubtree that provides the ability
+            to switch between bouncy-castle and bouncy-castle FIPS implementations.
+            </summary>
+        </member>
         <member name="T:iText.Commons.Bouncycastle.Asn1.X509.IIssuingDistributionPoint">
             <summary>
             This interface represents the wrapper for IssuingDistributionPoint that provides the ability
@@ -2379,6 +2480,36 @@
             </summary>
             <returns>KeyUsage.nonRepudiation value.</returns>
         </member>
+        <member name="T:iText.Commons.Bouncycastle.Asn1.X509.INameConstraints">
+            <summary>
+            This interface represents the wrapper for NameConstraints that provides the ability
+            to switch between bouncy-castle and bouncy-castle FIPS implementations.
+            </summary>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.X509.INameConstraints.GetPermittedSubtrees">
+            <summary>
+            Calls actual
+            <c>getPermittedSubtrees</c>
+            method for the wrapped NameConstraints object.
+            </summary>
+            <returns>
+            
+            <see cref="T:iText.Commons.Bouncycastle.Asn1.X509.IGeneralSubtree"/>
+            array of wrapped GeneralSubtree objects.
+            </returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.X509.INameConstraints.GetExcludedSubtrees">
+            <summary>
+            Calls actual
+            <c>getExcludedSubtrees</c>
+            method for the wrapped NameConstraints object.
+            </summary>
+            <returns>
+            
+            <see cref="T:iText.Commons.Bouncycastle.Asn1.X509.IGeneralSubtree"/>
+            array of wrapped GeneralSubtree objects.
+            </returns>
+        </member>
         <member name="T:iText.Commons.Bouncycastle.Asn1.X509.IReasonFlags">
             <summary>
             This interface represents the wrapper for ReasonFlags that provides the ability
@@ -2407,6 +2538,18 @@
             
             <see cref="T:iText.Commons.Bouncycastle.Asn1.X509.IAlgorithmIdentifier"/>
             wrapped AlgorithmIdentifier.
+            </returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Asn1.X509.ISubjectPublicKeyInfo.GetPublicKeyData">
+            <summary>
+            Calls actual
+            <c>getPublicKeyData</c>
+            method for the wrapped SubjectPublicKeyInfo object.
+            </summary>
+            <returns>
+            
+            <see cref="T:iText.Commons.Bouncycastle.Asn1.IDerBitString"/>
+            wrapped ASN1 Bit String representing public key data.
             </returns>
         </member>
         <member name="T:iText.Commons.Bouncycastle.Asn1.X509.ITbsCertificateStructure">
@@ -3202,7 +3345,19 @@
             <c>getName</c>
             method for the wrapped BasicOCSPResp object.
             </summary>
-            <returns>wrapped X500NAme.</returns>
+            <returns>wrapped X500NAme</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Cert.Ocsp.IResponderID.GetKeyHash">
+            <summary>
+            Calls actual
+            <c>getKeyHash</c>
+            method for the wrapped BasicOCSPResp object.
+            </summary>
+            <returns>
+            
+            <c>byte[]</c>
+            representing corresponding key hash
+            </returns>
         </member>
         <member name="T:iText.Commons.Bouncycastle.Cert.Ocsp.IRevokedCertStatus">
             <summary>
@@ -3436,6 +3591,12 @@
             <param name="inpLen">Input data length</param>
             <returns>Processed bytes</returns>
         </member>
+        <member name="M:iText.Commons.Bouncycastle.Crypto.ICipherCBCnoPad.DoFinal">
+            <summary>
+            Finishes a multiple-part encryption or decryption operation, depending on how this cipher was initialized.
+            </summary>
+            <returns>Processed bytes</returns>
+        </member>
         <member name="T:iText.Commons.Bouncycastle.Crypto.IDigest">
             <summary>
             This interface represents the wrapper for IDigest that provides the ability
@@ -3568,6 +3729,16 @@
             <param name="output">the buffer for the result</param>
             <param name="outOffset">the offset in output where the result is stored</param>
         </member>
+        <member name="M:iText.Commons.Bouncycastle.Crypto.Modes.IGCMBlockCipher.ProcessBytes(System.Byte[],System.Int32,System.Int32)">
+            <summary>
+            Perform a multiple-part encryption or decryption operation (depending on how this cipher was initialized),
+            processing another data part.
+            </summary>
+            <param name="input">the input buffer</param>
+            <param name="inputOffset">the offset in input where the input starts</param>
+            <param name="len">the input length</param>
+            <returns>byte array with the result</returns>
+        </member>
         <member name="M:iText.Commons.Bouncycastle.Crypto.Modes.IGCMBlockCipher.GetOutputSize(System.Int32)">
             <summary>
             Returns the length in bytes that an output buffer would need to be in order to hold the result of
@@ -3586,6 +3757,16 @@
             </remarks>
             <param name="plainText">the buffer for the result</param>
             <param name="i">the offset in output where the result is stored</param>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.Crypto.Modes.IGCMBlockCipher.DoFinal">
+            <summary>Finishes a multiple-part encryption or decryption operation, depending on how this cipher was initialized.
+                </summary>
+            <remarks>
+            Finishes a multiple-part encryption or decryption operation, depending on how this cipher was initialized.
+            Input data that may have been buffered during a previous update operation is processed, also
+            the authentication tag is appended in the case of encryption, or verified in the case of decryption.
+            </remarks>
+            <returns>byte array with the result</returns>
         </member>
         <member name="T:iText.Commons.Bouncycastle.IBouncyCastleFactory">
             <summary>
@@ -4319,6 +4500,13 @@
             <summary>Create general name wrapper without parameters.</summary>
             <returns>created general name wrapper</returns>
         </member>
+        <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.CreateGeneralName(iText.Commons.Bouncycastle.Asn1.IAsn1Encodable)">
+            <summary>
+            Creates General Name wrapper from the provided ASN1 Encodable wrapper.
+            </summary>
+            <param name="encodable">ASN1 Encodable wrapper</param>
+            <returns>General Name wrapper</returns>
+        </member>
         <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.CreateOtherHashAlgAndValue(iText.Commons.Bouncycastle.Asn1.X509.IAlgorithmIdentifier,iText.Commons.Bouncycastle.Asn1.IAsn1OctetString)">
             <summary>Create other hash alg and value wrapper from algorithm identifier wrapper and ASN1 Octet string wrapper.
                 </summary>
@@ -4613,6 +4801,11 @@
         <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.CreateRespID(iText.Commons.Bouncycastle.Asn1.X500.IX500Name)">
             <summary>Create resp ID wrapper from X500 Name wrapper.</summary>
             <param name="x500Name">X500 Name wrapper to create resp ID wrapper from</param>
+            <returns>created resp ID wrapper</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.CreateRespID(iText.Commons.Bouncycastle.Cert.IX509Certificate)">
+            <summary>Creates resp ID wrapper from X509Certificate wrapper.</summary>
+            <param name="certificate">X509Certificate wrapper from which resp ID wrapper will be created</param>
             <returns>created resp ID wrapper</returns>
         </member>
         <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.CreateBasicOCSPRespBuilder(iText.Commons.Bouncycastle.Cert.Ocsp.IRespID)">
@@ -5263,6 +5456,19 @@
             </summary>
             <param name="qcStatementsExtensionValue">certificate QC Statements Extension value as byte array</param>
             <returns>list of IQCStatement</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.CreateNameConstraintValidator">
+            <summary>
+            Creates name constraint validator wrapper.
+            </summary>
+            <returns>name constraint validator wrapper</returns>
+        </member>
+        <member name="M:iText.Commons.Bouncycastle.IBouncyCastleFactory.CreateNameConstraints(iText.Commons.Bouncycastle.Asn1.IAsn1Object)">
+            <summary>
+            Creates name constraints wrapper out of ASN1 Object wrapper.
+            </summary>
+            <param name="primitive">ASN1 Object wrapper from which name constraints wrapper is created</param>
+            <returns>name constraints wrapper</returns>
         </member>
         <member name="T:iText.Commons.Bouncycastle.IBouncyCastleTestConstantsFactory">
             <summary>
@@ -6326,6 +6532,17 @@
             <param name="type">The type.</param>
             <returns></returns>
         </member>
+        <member name="T:iText.Commons.Json.IJsonSerializable">
+            <summary>Interface which marks classes serializable to JSON AST.</summary>
+        </member>
+        <member name="M:iText.Commons.Json.IJsonSerializable.ToJson">
+            <summary>Serializes object to JSON AST.</summary>
+            <returns>
+            
+            <see cref="T:iText.Commons.Json.JsonValue"/>
+            serialized object
+            </returns>
+        </member>
         <member name="T:iText.Commons.Json.JsonArray">
             <summary>Class representing json array value.</summary>
         </member>
@@ -6433,6 +6650,18 @@
         <member name="M:iText.Commons.Json.JsonObject.GetFields">
             <summary>Gets a copy of the json object fields.</summary>
             <returns>json object fields</returns>
+        </member>
+        <member name="M:iText.Commons.Json.JsonObject.GetField(System.String)">
+            <summary>Gets particular json object field.</summary>
+            <param name="fieldName">
+            
+            <see cref="T:System.String"/>
+            name of the field
+            </param>
+            <returns>
+            field as
+            <see cref="T:iText.Commons.Json.JsonValue"/>
+            </returns>
         </member>
         <member name="M:iText.Commons.Json.JsonObject.Add(System.String,iText.Commons.Json.JsonValue)">
             <summary>Adds a new field into json object.</summary>
@@ -6640,6 +6869,13 @@
             <param name="dateTime">date to be converted to millis</param>
             <returns>the date as UTC milliseconds from the epoch</returns>
         </member>
+        <member name="M:iText.Commons.Utils.DateTimeUtil.OfEpochSecondUTC(System.Int64)">
+            <summary>
+            Gets the LocalDateTime from UTC seconds from the epoch.
+            </summary>
+            <param name="epochSecond">the UTC milliseconds from the epoch</param>
+            <returns>local time from UTC seconds</returns>
+        </member>
         <member name="M:iText.Commons.Utils.DateTimeUtil.GetCalendar(System.DateTime)">
             <summary>
             Gets the calendar date and time of a day.
@@ -6694,6 +6930,22 @@
             <param name="date">the date to be parsed</param>
             <param name="format">the format of parsing the date</param>
             <returns>parsed date</returns>
+        </member>
+        <member name="M:iText.Commons.Utils.DateTimeUtil.ParseToLocalDateTime(System.String,System.String)">
+            <summary>
+            Parses passing date with specified format.
+            </summary>
+            <param name="date">the date to be parsed</param>
+            <param name="format">the format of parsing the date</param>
+            <returns>parsed date</returns>
+        </member>
+        <member name="M:iText.Commons.Utils.DateTimeUtil.ParseLocalDateTime(System.DateTime,System.String)">
+            <summary>
+            Parses date time according to specified format.
+            </summary>
+            <param name="dateTime">date time to parse</param>
+            <param name="format">parsing format</param>
+            <returns>parse date time as string</returns>
         </member>
         <member name="M:iText.Commons.Utils.DateTimeUtil.FormatWithDefaultPattern(System.DateTime)">
             <summary>
@@ -6766,6 +7018,13 @@
             <param name="minute">as int to be created</param>
             <param name="second">as int to be created</param>
             <returns>UTC date</returns>
+        </member>
+        <member name="M:iText.Commons.Utils.DateTimeUtil.SerializeDateToISO8601(System.DateTime)">
+            <summary>
+            Serialize time using format YYYY-MM-DDTHH-MM-SS
+            </summary>
+            <param name="dateTime">local time to be converted</param>
+            <returns>serialized time</returns>
         </member>
         <member name="T:iText.Commons.Utils.DIContainer">
             <summary>A simple dependency injection container.</summary>
@@ -6876,6 +7135,14 @@
             <param name="recursive">if <CODE>true</CODE>, files from all the subdirectories will be returned</param>
             <returns>all the files located at the provided directory</returns>
         </member>
+        <member name="M:iText.Commons.Utils.FileUtil.ListDirectoriesInDirectory(System.String,System.Boolean)">
+            <summary>
+            Lists all the directories located at the provided directory.
+            </summary>
+            <param name="path">path to the directory</param>
+            <param name="recursive">if <CODE>true</CODE>, directories from all the subdirectories will be returned</param>
+            <returns>all the directories located at the provided directory</returns>
+        </member>
         <member name="M:iText.Commons.Utils.FileUtil.ListFilesInDirectoryByFilter(System.String,iText.Commons.Utils.FileUtil.IFileFilter)">
             <summary>
             Lists all the files located at the provided directory, which are accepted by the provided filter.
@@ -6953,6 +7220,48 @@
             <param name="tempFilePrefix">the prefix of the temporary directory's name</param>
             <returns>the path to the temporary directory</returns>
             <exception cref="T:System.IO.IOException">signals that an I/O exception has occurred.</exception>
+        </member>
+        <member name="T:iText.Commons.Utils.FilterOutputStream">
+            <summary>
+            Analog of FilterOutputStream.
+            </summary>
+        </member>
+        <member name="F:iText.Commons.Utils.FilterOutputStream.out">
+            <summary>
+            The output stream to be filtered.
+            </summary>
+        </member>
+        <member name="F:iText.Commons.Utils.FilterOutputStream.closed">
+            <summary>
+            Whether the stream is closed;
+            </summary>
+        </member>
+        <member name="M:iText.Commons.Utils.FilterOutputStream.#ctor(System.IO.Stream)">
+            <summary>
+            Creates a FilterOutputStream on top of the specified output stream.
+            </summary>
+            <param name="out">The output stream to be assigned</param>
+        </member>
+        <member name="M:iText.Commons.Utils.FilterOutputStream.Write(System.Int32)">
+            <summary>
+            Writes the specified int value to output stream.
+            </summary>
+            <param name="value">The value to write.</param>
+        </member>
+        <member name="M:iText.Commons.Utils.FilterOutputStream.Write(System.Byte[])">
+            <summary>
+            Writes buffer.Length bytes to output stream.
+            </summary>
+        </member>
+        <member name="M:iText.Commons.Utils.FilterOutputStream.Write(System.Byte[],System.Int32,System.Int32)">
+            <summary>
+            Writes len bytes from the specified byte array starting at offset off to output stream.
+            </summary>
+        </member>
+        <member name="M:iText.Commons.Utils.FilterOutputStream.Flush">
+            <summary>
+            Flushes output stream.
+            </summary>
         </member>
         <member name="T:iText.Commons.Utils.FunctionalInterfaceAttribute">
             <summary>
@@ -7241,7 +7550,7 @@
         <member name="T:iText.Commons.Utils.TimerUtil">
             <summary>Utility class for creating and managing timers.</summary>
         </member>
-        <member name="M:iText.Commons.Utils.TimerUtil.NewTimerWithRecurringTask(iText.Commons.Utils.Action,System.Int64,System.Int64)">
+        <member name="M:iText.Commons.Utils.TimerUtil.NewTimerWithRecurringTask(System.Action,System.Int64,System.Int64)">
             <summary>Creates a new Timer instance.</summary>
             <returns>a new Timer instance</returns>
         </member>
