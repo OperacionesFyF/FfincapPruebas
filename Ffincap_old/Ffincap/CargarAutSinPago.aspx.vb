@@ -242,7 +242,6 @@ Public Class CargarAutSinPago
                     Me.txtNumCargaExitosa.Text = cargaExitosos.ToString()
                     Me.txtNumCargaError.Text = noCargados.ToString()
                     Me.txtNumPagCargaError.Text = pagosNoCargados
-                    Me.txtValorTotalPagado.Text = valorTotalPagado.ToString("N0")
                     Me.lblTotalLeidos.Visible = True
                     Me.lblNumCargaExitosa.Visible = True
                     Me.lblNumCargaError.Visible = True
@@ -251,7 +250,6 @@ Public Class CargarAutSinPago
                     Me.txtNumCargaExitosa.Visible = True
                     Me.txtNumCargaError.Visible = True
                     Me.txtNumPagCargaError.Visible = True
-                    Me.txtValorTotalPagado.Visible = True
 
                     Me.btnResultado.Visible = True
                 Else

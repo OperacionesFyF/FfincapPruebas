@@ -665,6 +665,7 @@
     <Content Include="ListadoRepetidas.aspx" />
     <Content Include="ListadoReporteDiario.aspx" />
     <Content Include="ListadoReprocesadas.aspx" />
+    <Content Include="ListadoSeguimientoCumplimiento.aspx" />
     <Content Include="ListadoSinContabilizacion.aspx" />
     <Content Include="ListadoTesoria.aspx" />
     <Content Include="ListadoTipoContingencia.aspx" />
@@ -1104,7 +1105,7 @@
     </Compile>
     <Compile Include="ListadoCargaAutSinPago.aspx.vb">
       <DependentUpon>ListadoCargaAutSinPago.aspx</DependentUpon>
-      <SubType>ASPXCodebehind</SubType>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ListadoCargaIncapacidad.aspx.designer.vb">
       <DependentUpon>ListadoCargaIncapacidad.aspx</DependentUpon>
@@ -1364,6 +1365,13 @@
     <Compile Include="ListadoReprocesadas.aspx.vb">
       <DependentUpon>ListadoReprocesadas.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ListadoSeguimientoCumplimiento.aspx.designer.vb">
+      <DependentUpon>ListadoSeguimientoCumplimiento.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoSeguimientoCumplimiento.aspx.vb">
+      <DependentUpon>ListadoSeguimientoCumplimiento.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ListadoSinContabilizacion.aspx.designer.vb">
       <DependentUpon>ListadoSinContabilizacion.aspx</DependentUpon>

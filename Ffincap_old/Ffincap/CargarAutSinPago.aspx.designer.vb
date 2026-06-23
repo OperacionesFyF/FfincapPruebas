@@ -149,15 +149,6 @@ Partial Public Class CargarAutSinPago
     Protected WithEvents txtNumPagCargaError As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control txtValorTotalPagado.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtValorTotalPagado As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
     '''Control btnCargar.
     '''</summary>
     '''<remarks>

@@ -20,7 +20,6 @@ Public Class Correo
 
     Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
         Try
-            ' Usar parámetros
             sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo WHERE METODO=@metodo"
             Dim parametros As New List(Of SqlParameter)()
             parametros.Add(New SqlParameter("@metodo", "Husi"))
@@ -48,27 +47,22 @@ Public Class Correo
     Public Async Function enviarCorreoHusiOutlook(correoDestinatario As String, correoJefe As String, nombreIncapacitado As String, fechaIni As String, fechaFin As String, tipoMensaje As String, numRadWeb As String, fecRecepcion As String, numIdenti As String, diasIncapacidad As String, docsFaltan As String, notaObservDocs As String) As Task
         Try
             Dim graphClient As GraphServiceClient = Await GetGraphClient()
-
             sql = "SELECT  * FROM " & database & "..ConfiguracionCorreo WHERE METODO='Husi'"
             Dim dsConfig As DataSet = cls.CrearDS(sql)
             Dim correoHusi As String = dsConfig.Tables(0).Rows(0)("correo").ToString().Trim()
-
             Dim asuntoJefe As String = "Incapacidad de " & nombreIncapacitado
             Dim asuntoEmpleado As String = "Incapacidad " & numRadWeb
             Dim fechaHoraActual As DateTime = DateTime.Now
-
             Dim FechaInicioI As String = ""
             Dim FechaFinI As String = ""
             Dim FechaFF As String = ""
             Dim incapaci As String = ""
-
             If tipoMensaje = "correoPrimeroIncompl" Then
                 sql = "SELECT MAX(NUM_RADICACION_WEB) AS NUM_RADICACION_WEB, FECHA_INICIA_INCAP, FECHA_FF, FECHA_FINAL_INCAP, DIAS_INCAPACIDAD, TIPO_CONTINGENCIA, DOC_INCAP_MEDICA, DOC_RESUMEN_ATENCION, DOC_FOTO_CEDULA, DOC_REG_CIV_NACIMIENTO, DOC_FURIPS, OBSERVACIONES_DOCS FROM " & database & "..RADICACIONES_FORMULARIOS" &
                     " WHERE NUMERO_IDENTIFICACION = '" & numIdenti & "'" &
                     " AND FECHA_INICIA_INCAP = '" & fechaIni & "'" &
                     " AND FECHA_FINAL_INCAP = '" & fechaFin & "' GROUP BY NUM_RADICACION_WEB, FECHA_FF, FECHA_INICIA_INCAP, FECHA_FINAL_INCAP, DIAS_INCAPACIDAD, TIPO_CONTINGENCIA, DOC_INCAP_MEDICA, DOC_RESUMEN_ATENCION, DOC_FOTO_CEDULA, DOC_REG_CIV_NACIMIENTO, DOC_FURIPS, OBSERVACIONES_DOCS"
                 ds = cls.CrearDS(sql)
-
                 Dim tipoConting As String = ds.Tables(0).Rows(0)("TIPO_CONTINGENCIA").ToString().Trim()
                 Dim docIncap As String = ds.Tables(0).Rows(0)("DOC_INCAP_MEDICA").ToString().Trim()
                 Dim docResumAten As String = ds.Tables(0).Rows(0)("DOC_RESUMEN_ATENCION").ToString().Trim()
@@ -76,7 +70,6 @@ Public Class Correo
                 Dim docRegCivNac As String = ds.Tables(0).Rows(0)("DOC_REG_CIV_NACIMIENTO").ToString().Trim()
                 Dim docFurips As String = ds.Tables(0).Rows(0)("DOC_FURIPS").ToString().Trim()
                 Dim observDocs As String = ds.Tables(0).Rows(0)("OBSERVACIONES_DOCS").ToString().Trim()
-
                 Select Case tipoConting
                     Case "1", "0", "2", "3" : incapaci = "incapacidad"
                     Case "5" : incapaci = "Licencia Maternidad"
@@ -84,10 +77,8 @@ Public Class Correo
                     Case "4" : incapaci = "incapacidad por accidente de tránsito"
                     Case Else : incapaci = "desconocido"
                 End Select
-
                 Dim docsAgrego As Boolean = False
                 docsFaltan = ""
-
                 Dim AgregarDoc As Action(Of String) = Sub(nombreDoc As String)
                                                           If Not docsAgrego Then
                                                               docsFaltan = nombreDoc
@@ -118,15 +109,11 @@ Public Class Correo
                     If docIncap <> "S" Then AgregarDoc("Incapacidad médica")
                     If docFotoCed <> "S" Then AgregarDoc("Fotocopia cédula")
                 End If
-
                 notaObservDocs = If(observDocs <> "", "Nota: " & observDocs, "")
             End If
-
             sql = "SELECT FECHA_INICIA_INCAP, FECHA_FF, FECHA_FINAL_INCAP " &
       "FROM " & database & "..RADICACIONES_FORMULARIOS " &
       "WHERE NUM_RADICACION_WEB = @numRadWeb"
-
-            ' Usar parámetros (corrige SQL Injection)
             Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
                 Using cmd As New SqlCommand(sql, conn)
                     cmd.Parameters.AddWithValue("@numRadWeb", numRadWeb)
@@ -152,7 +139,6 @@ Public Class Correo
             <p>Cordialmente,<br><strong>Área de Compensación y Beneficios</strong><br>Oficina de Gestión Humana</p>
             <p><em>Nota: Por favor, tenga en cuenta que no es necesario responder a este correo porque ha sido generado automáticamente por nuestro sistema. Si requiere algún tipo de asesoría o requiere ayuda, puede comunicarse con la Extensión 1075 o 1084.</em></p>
             </body></html>"
-
             Dim mensajePrimeroJefe As String = $"
             <html><body style='font-family:Arial,sans-serif;line-height:1.6;color:#333;'>
             <p>Buen día,</p>
@@ -161,7 +147,6 @@ Public Class Correo
             <p>Cordialmente,<br><strong>Área de Compensación y Beneficios</strong><br>Oficina de Gestión Humana</p>
             <p><em>Nota: Por favor, tenga en cuenta que no es necesario responder a este correo porque ha sido generado automáticamente por nuestro sistema. Si requiere algún tipo de asesoría o requiere ayuda, puede comunicarse con la Extensión 1075 o 1084.</em></p>
             </body></html>"
-
             Dim mensajeRadCompEmpl As String = $"
             <html>
             <head><style>
@@ -267,7 +252,41 @@ Public Class Correo
             <p>Cordialmente,<br><strong>Área de Compensación y Beneficios</strong><br>Oficina de Gestión Humana</p>
             <p><em>Nota: Por favor, tenga en cuenta que no es necesario responder a este correo porque ha sido generado automáticamente por nuestro sistema. Si requiere algún tipo de asesoría o requiere ayuda, puede comunicarse con la Extensión 1075 o 1084.</em></p>
             </body></html>"
-
+            Dim mensajeSegundoContacto As String = $"
+<html>
+<head><style>
+    body{{font-family:Arial,sans-serif;line-height:1.6;color:#333;margin:0;padding:0;background-color:#f9f9f9;}}
+    .container{{max-width:600px;margin:20px auto;padding:20px;background-color:white;border:1px solid #ddd;border-radius:5px;box-shadow:0 2px 5px rgba(0,0,0,0.1);}}
+    .header{{background-color:#c0392b;color:white;padding:10px;border-radius:5px 5px 0 0;text-align:center;}}
+    .content{{padding:20px;}}
+    .footer{{background-color:#eee;padding:10px;text-align:center;font-size:0.9em;border-radius:0 0 5px 5px;color:#666;}}
+    .important{{font-weight:bold;color:#c0392b;}}
+    a{{color:#009688;text-decoration:none;}} a:hover{{text-decoration:underline;}}
+</style></head>
+<body>
+    <div class='container'>
+        <div class='header'><h1>Segundo aviso: Documentación pendiente</h1></div>
+        <div class='content'>
+            <p>Buen día,</p>
+            <p>Le recordamos que su solicitud bajo el número de formulario web <strong>{numRadWeb}</strong> radicado el día <strong>{FechaFF}</strong> con fecha inicio <strong>{FechaInicioI}</strong> y fin <strong>{FechaFinI}</strong> <span class='important'>aún presenta documentación incompleta</span> y no ha podido ser tramitada.</p>
+            <p>Los siguientes soportes continúan pendientes:</p>
+            <p><strong>{docsFaltan}</strong></p>
+            <p><strong>{notaObservDocs}</strong></p>
+            <p class='important'>Este es un segundo y último aviso. De no recibir los documentos en los próximos días hábiles, su solicitud sera remitida a la persona responsable</p>
+            <p>Lo invitamos a enviar los documentos indicados a través del <a href='https://portaldeincapacidades.azurewebsites.net/'>Portal de Incapacidades</a>, siguiendo los pasos:</p>
+            <ul>
+                <li>Ingrese al enlace de incapacidades.</li>
+                <li>Haga clic en <strong>'Agregar documentos a una incapacidad ya registrada'</strong>.</li>
+                <li>Ingrese su número de identificación y el número de radicación web <strong>{numRadWeb}</strong>.</li>
+                <li>Adjunte el documento faltante en formato PDF.</li>
+                <li>Oprima el botón de enviar.</li>
+            </ul>
+            <p>Cordialmente,<br><strong>Área de Compensación y Beneficios</strong><br>Oficina de Gestión Humana</p>
+            <p><em>Nota: Este correo ha sido generado automáticamente. Si requiere ayuda, puede comunicarse con la Extensión 1075 o 1084.</em></p>
+        </div>
+        <div class='footer'>Hospital Universitario San Ignacio</div>
+    </div>
+</body></html>"
 
             Dim BuildMessage As Func(Of String, String, String, String, Microsoft.Graph.Models.Message) =
                 Function(destinatario As String, asunto As String, cuerpoHtml As String, remitente As String)
@@ -300,26 +319,23 @@ Public Class Correo
 
             ' ── 8. Envío según tipoMensaje ───────────────────────────────────────
             Select Case tipoMensaje
-
                 Case "correoPrimeroCompl"
                     Await EnviarConGraph(correoJefe, asuntoJefe, mensajePrimeroJefe)
                     Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeComplPrimeroEmpl)
-
                 Case "correoPrimeroIncompl"
                     Await EnviarConGraph(correoJefe, asuntoJefe, mensajePrimeroJefe)
                     Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeIncomplPrimeroEmpl)
-
                 Case "adjuntosAdicionales"
                     Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeAdjuntosAdici)
-
                 Case "completoAnalista"
                     Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeRadCompEmpl)
-
                 Case "incompletoAnalista"
                     Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeAnalista)
-
+                Case "segundoContactoAnalista"
+                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeSegundoContacto)
+                    Await EnviarConGraph(correoJefe, asuntoJefe, mensajeSegundoContacto)
+                    Await EnviarConGraph("mquintana@husi.org.co", asuntoEmpleado, mensajeSegundoContacto)
             End Select
-
         Catch ex As Exception
             Debug.WriteLine("Error al enviar el correo: " & ex.Message)
             RegistrarLog($"Error enviando correo tipoMensaje={tipoMensaje} numRadWeb={numRadWeb}: {ex.Message}",

@@ -252,10 +252,10 @@
             </tr>
             <tr>
                 <td class="primeraColumna">
-                    <asp:Label ID="lblFecInicio" runat="server" Text="Fecha inicio: " CssClass="fijoLabel" />
+                    <asp:Label ID="lblFecInicio" runat="server" Text="Fecha inicio: " CssClass="fijoLabel"  />
                 </td>
                 <td>
-                    <asp:TextBox ID="txtFecInicio" runat="server" CssClass="textBoxIngresoDatos" Enabled="false" />
+                    <asp:TextBox ID="txtFecInicio" runat="server" CssClass="textBoxIngresoDatos" Enabled="false"  DataFormatString="{0:dd/MM/yyyy}"/>
                 </td>
             </tr>
             <tr>
@@ -270,7 +270,7 @@
                     <asp:Label ID="lblFecFinal" runat="server" Text="Fecha final: " CssClass="fijoLabel" />
                 </td>
                 <td>
-                    <asp:TextBox ID="txtFecFinal" runat="server" CssClass="textBoxIngresoDatos" Enabled="false" />
+                    <asp:TextBox ID="txtFecFinal" runat="server" CssClass="textBoxIngresoDatos" Enabled="false"  DataFormatString="{0:dd/MM/yyyy}"/>
                 </td>
             </tr>
             <tr>
