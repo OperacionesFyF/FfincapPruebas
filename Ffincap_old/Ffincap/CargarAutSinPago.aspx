@@ -113,11 +113,7 @@
                             style="resize: vertical; min-height: 100px; white-space: pre-wrap; overflow-y: auto;" />
                     </td>
             </tr>
-            <tr>
-    <td>
-        <asp:TextBox ID="txtValorTotalPagado" runat="server" CssClass="textBoxDatosIngreso" Width="92%" Enabled="false" Visible="false" />
-    </td>
-</tr>
+
 
 
 <tr>

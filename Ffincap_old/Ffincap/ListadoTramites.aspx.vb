@@ -73,7 +73,7 @@ Public Class ListadoTramites
             If Convert.ToInt32(Session("perfilUsuario")) = 4 Then Return
             Dim fila As GridViewRow
             Dim estado As String
-            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12" Or estado = "7" Or estado = "11" Or estado = "5" Or estado = "10") Then
+            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12" Or estado = "7" Or estado = "11" Or estado = "5" Or estado = "10" Or estado = "9" Or estado = "3") Then
                 Session("numRadicado") = fila.Cells(1).Text
                 Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=rechazada", False)
             End If

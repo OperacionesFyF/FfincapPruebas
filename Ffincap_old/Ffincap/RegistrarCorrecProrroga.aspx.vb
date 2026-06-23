@@ -91,7 +91,7 @@
                 "OR ('" & FechaFin & "' BETWEEN R.FECHA_INICIO_INCAPACIDAD AND R.FECHA_FIN_INCAPACIDAD) " &
                 ") "
             End If
-            sqlQuery &= "ORDER BY R.FECHA_RECEPCION ASC"
+            sqlQuery &= "ORDER BY R.FECHA_INICIO_INCAPACIDAD ASC"
 
             Dim dsResult As DataSet = cls.CrearDS(sqlQuery)
             gvContabilidad.DataSource = dsResult

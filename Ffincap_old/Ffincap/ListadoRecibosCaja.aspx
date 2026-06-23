@@ -13,6 +13,67 @@
     </style>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
+       <%-- Hidden fields --%>
+   <asp:HiddenField ID="hfNumeroIdent" runat="server" />
+
+   <%-- ===== MODAL EDITAR EMPLEADO ===== --%>
+   <div id="modalEditar" class="modal-overlay">
+       <div class="modal-box">
+           <div class="modal-title"> Modificar Empleado</div>
+
+           <div class="modal-field">
+               <label>N° Identificación:</label>
+               <asp:TextBox ID="txtModalNumIdent" runat="server" CssClass="textBoxDatosIngreso" ReadOnly="True" Width="220px" />
+           </div>
+           <div class="modal-field">
+               <label>Apellidos y Nombres:</label>
+               <asp:TextBox ID="txtModalApellidosNombres" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
+           </div>
+           <div class="modal-field">
+               <label>Teléfono:</label>
+               <asp:TextBox ID="txtModalTelefono" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
+           </div>
+           <div class="modal-field">
+               <label>Email:</label>
+               <asp:TextBox ID="txtModalEmail" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
+           </div>
+           <div class="modal-field">
+               <label>Email Jefe:</label>
+               <asp:TextBox ID="txtModalEmailJefe" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
+           </div>
+           <div class="modal-field">
+               <label>Identificación Jefe:</label>
+               <asp:TextBox ID="txtModalIdentJefe" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
+           </div>
+           <div class="modal-field">
+               <label>Activo:</label>
+               <asp:TextBox ID="txtModalActivo" runat="server" CssClass="textBoxDatosIngreso" Width="60px" MaxLength="1" />
+               <span style="font-size:11px; color:#888;">(S / N)</span>
+           </div>
+
+           <div class="modal-footer">
+               <button type="button" class="btn-modal-cerrar" onclick="cerrarModal()">Cancelar</button>
+               <asp:Button ID="btnActualizarModal" runat="server" Text="Guardar cambios"
+                   CssClass="myButton" OnClick="btnActualizarModal_Click" />
+           </div>
+       </div>
+   </div>
+        <script type="text/javascript">
+            function cerrarModal() {
+                var m = document.getElementById('modalEditar');
+                if (m) {
+                    m.classList.remove('show');
+                    m.style.display = '';
+                }
+            }
+            // Cerrar al hacer clic fuera del cuadro
+            document.addEventListener('click', function (e) {
+                var modal = document.getElementById('modalEditar');
+                if (modal && modal.classList.contains('show') && e.target === modal) {
+                    cerrarModal();
+                }
+            });
+        </script>
     <table class="datagridListado" width="100%">
         <tr>
             <td>&nbsp;</td>
@@ -95,6 +156,18 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField>
+                     <asp:TemplateField HeaderText="Editar">
+     <ItemTemplate>
+         <asp:ImageButton ID="imgbttEditar" runat="server"
+             AlternateText="Editar" ImageAlign="Middle" CssClass="imagenGrilla"
+             ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Editar registro"
+             Height="15px"
+             CommandName="SeleccionarFila"
+             CommandArgument='<%# DataBinder.Eval(Container.DataItem, "NUMERO_IDENTIFICACION") %>' />
+     </ItemTemplate>
+     <HeaderStyle HorizontalAlign="Center"/>
+     <ItemStyle HorizontalAlign="Center" />
+ </asp:TemplateField>
                     </Columns>
                    <FooterStyle CssClass="footer" />
                     <HeaderStyle HorizontalAlign="Center" />

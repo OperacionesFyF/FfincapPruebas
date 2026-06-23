@@ -92,7 +92,51 @@ Public Class ListadoRecibosCaja
             reportarError("Error al cargar detalle: " & ex.Message)
         End Try
     End Sub
+    Protected Sub grdConfi_RowCommand(ByVal sender As Object, ByVal e As GridViewCommandEventArgs) Handles grdConfi.RowCommand
+        If e.CommandName = "SeleccionarFila" Then
+            Try
+                Dim numeroIdent As String = e.CommandArgument.ToString()
+                cargarDatosEnModal(numeroIdent)
+            Catch ex As Exception
+                reportarError(ex.Message)
+            End Try
+        End If
+    End Sub
+    Private Sub cargarDatosEnModal(numeroIdent As String)
+        Using cn As New SqlConnection(connectionString)
+            cn.Open()
+            Dim query As String =
+            "SELECT NUMERO_IDENTIFICACION, APELLIDOS_NOMBRES, TELEFONO,
+                    EMAIL, EMAIL_JEFE, IDENTIFICACION_JEFE, ACTIVO
+             FROM empleados_form
+             WHERE NUMERO_IDENTIFICACION = @NUMERO_IDENTIFICACION"
 
+            Using cmd As New SqlCommand(query, cn)
+                cmd.Parameters.AddWithValue("@NUMERO_IDENTIFICACION", numeroIdent)
+                Using dr As SqlDataReader = cmd.ExecuteReader()
+                    If dr.Read() Then
+                        hfNumeroIdent.Value = numeroIdent
+                        Session("empleadoEditando") = numeroIdent
+
+                        txtModalNumIdent.Text = dr("NUMERO_IDENTIFICACION").ToString()
+                        txtModalApellidosNombres.Text = dr("APELLIDOS_NOMBRES").ToString()
+                        txtModalTelefono.Text = dr("TELEFONO").ToString()
+                        txtModalEmail.Text = dr("EMAIL").ToString()
+                        txtModalEmailJefe.Text = dr("EMAIL_JEFE").ToString()
+                        txtModalIdentJefe.Text = If(IsDBNull(dr("IDENTIFICACION_JEFE")), "",
+                                                        dr("IDENTIFICACION_JEFE").ToString())
+                        txtModalActivo.Text = dr("ACTIVO").ToString()
+                    Else
+                        reportarAdvertencia("No se encontró el empleado: " & numeroIdent)
+                        Return
+                    End If
+                End Using
+            End Using
+        End Using
+        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal",
+        "var m=document.getElementById('modalEditar');" &
+        "m.classList.add('show'); m.style.display='flex';", True)
+    End Sub
     Private Sub CargarDetallePagos(ByVal nit As String, ByVal reciboCaja As String)
         Try
             Using con As New SqlConnection(connectionString)
