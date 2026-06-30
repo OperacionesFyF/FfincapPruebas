@@ -82,213 +82,6 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CargarAutSinPago._lblMes">
-<summary>
-Control lblMes.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._ddlMES">
-<summary>
-Control ddlMES.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._lblEPS">
-<summary>
-Control lblEPS.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._ddlEPS">
-<summary>
-Control ddlEPS.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._lblARL">
-<summary>
-Control lblARL.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._ddlARL">
-<summary>
-Control ddlARL.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._tblExcepcion2">
-<summary>
-Control tblExcepcion2.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._lblTotalLeidos">
-<summary>
-Control lblTotalLeidos.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._txtTotalLeidos">
-<summary>
-Control txtTotalLeidos.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._lblNumCargaExitosa">
-<summary>
-Control lblNumCargaExitosa.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._txtNumCargaExitosa">
-<summary>
-Control txtNumCargaExitosa.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._lblNumCargaError">
-<summary>
-Control lblNumCargaError.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._txtNumCargaError">
-<summary>
-Control txtNumCargaError.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._lblNumPagCargaError">
-<summary>
-Control lblNumPagCargaError.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._txtNumPagCargaError">
-<summary>
-Control txtNumPagCargaError.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._btnCargar">
-<summary>
-Control btnCargar.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._btnResultado">
-<summary>
-Control btnResultado.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._imgError">
-<summary>
-Control imgError.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._lblError">
-<summary>
-Control lblError.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._imgAdvertencia">
-<summary>
-Control imgAdvertencia.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._lblAdvertencia">
-<summary>
-Control lblAdvertencia.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._imgExito">
-<summary>
-Control imgExito.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.CargarAutSinPago._lblExito">
-<summary>
-Control lblExito.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
 <member name="F:Ffincap.BasePagos._lblBusNumRad">
 <summary>
 Control lblBusNumRad.
@@ -2605,6 +2398,213 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.CargaRecursosHumanos._pnlLoading">
 <summary>
 Control pnlLoading.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._lblMes">
+<summary>
+Control lblMes.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._ddlMES">
+<summary>
+Control ddlMES.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._lblEPS">
+<summary>
+Control lblEPS.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._ddlEPS">
+<summary>
+Control ddlEPS.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._lblARL">
+<summary>
+Control lblARL.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._ddlARL">
+<summary>
+Control ddlARL.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._tblExcepcion2">
+<summary>
+Control tblExcepcion2.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._lblTotalLeidos">
+<summary>
+Control lblTotalLeidos.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._txtTotalLeidos">
+<summary>
+Control txtTotalLeidos.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._lblNumCargaExitosa">
+<summary>
+Control lblNumCargaExitosa.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._txtNumCargaExitosa">
+<summary>
+Control txtNumCargaExitosa.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._lblNumCargaError">
+<summary>
+Control lblNumCargaError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._txtNumCargaError">
+<summary>
+Control txtNumCargaError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._lblNumPagCargaError">
+<summary>
+Control lblNumPagCargaError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._txtNumPagCargaError">
+<summary>
+Control txtNumPagCargaError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._btnCargar">
+<summary>
+Control btnCargar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._btnResultado">
+<summary>
+Control btnResultado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._imgError">
+<summary>
+Control imgError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._lblError">
+<summary>
+Control lblError.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._imgAdvertencia">
+<summary>
+Control imgAdvertencia.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._lblAdvertencia">
+<summary>
+Control lblAdvertencia.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._imgExito">
+<summary>
+Control imgExito.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarAutSinPago._lblExito">
+<summary>
+Control lblExito.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -15799,63 +15799,63 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoRecibosCaja._txtModalNumIdent">
+<member name="F:Ffincap.ListadoRecibosCaja._hfReciboCaja">
 <summary>
-Control txtModalNumIdent.
+Control hfReciboCaja.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoRecibosCaja._txtModalApellidosNombres">
+<member name="F:Ffincap.ListadoRecibosCaja._hfNitOriginal">
 <summary>
-Control txtModalApellidosNombres.
+Control hfNitOriginal.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoRecibosCaja._txtModalTelefono">
+<member name="F:Ffincap.ListadoRecibosCaja._txtModalReciboCaja">
 <summary>
-Control txtModalTelefono.
+Control txtModalReciboCaja.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoRecibosCaja._txtModalEmail">
+<member name="F:Ffincap.ListadoRecibosCaja._txtModalNit">
 <summary>
-Control txtModalEmail.
+Control txtModalNit.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoRecibosCaja._txtModalEmailJefe">
+<member name="F:Ffincap.ListadoRecibosCaja._txtModalFechaPago">
 <summary>
-Control txtModalEmailJefe.
+Control txtModalFechaPago.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoRecibosCaja._txtModalIdentJefe">
+<member name="F:Ffincap.ListadoRecibosCaja._txtModalNombreEntidad">
 <summary>
-Control txtModalIdentJefe.
+Control txtModalNombreEntidad.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoRecibosCaja._txtModalActivo">
+<member name="F:Ffincap.ListadoRecibosCaja._txtModalValorPagado">
 <summary>
-Control txtModalActivo.
+Control txtModalValorPagado.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -18574,6 +18574,15 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.Maestra._lblUsuario">
 <summary>
 Control lblUsuario.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.Maestra._lblRutaLogo">
+<summary>
+Control lblRutaLogo.
 </summary>
 <remarks>
 Campo generado automáticamente.

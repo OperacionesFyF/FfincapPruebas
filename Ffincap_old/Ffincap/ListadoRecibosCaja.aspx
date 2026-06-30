@@ -1,79 +1,137 @@
 ﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ListadoRecibosCaja.aspx.vb" Inherits="Ffincap.ListadoRecibosCaja" %>
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
-    <style>
-        .badge-estado {
-            display: inline-block;
-            padding: 3px 10px;
-            border-radius: 12px;
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 0.3px;
-        }
-    </style>
+<style>
+    .badge-estado {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.3px;
+    }
+
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0,0,0,0.5);
+        z-index: 1000;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-overlay.show {
+        display: flex;
+    }
+
+    .modal-box {
+        background-color: #fff;
+        padding: 25px 30px;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        width: 400px;
+        max-width: 90%;
+    }
+
+    .modal-title {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 15px;
+        border-bottom: 1px solid #ddd;
+        padding-bottom: 10px;
+    }
+
+    .modal-field {
+        margin-bottom: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .modal-field label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #555;
+    }
+
+    .modal-footer {
+        margin-top: 20px;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+    }
+
+    .btn-modal-cerrar {
+        padding: 6px 16px;
+        border: 1px solid #ccc;
+        background-color: #f5f5f5;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    .btn-modal-cerrar:hover {
+        background-color: #e9e9e9;
+    }
+</style>
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
        <%-- Hidden fields --%>
    <asp:HiddenField ID="hfNumeroIdent" runat="server" />
+    <asp:HiddenField ID="hfReciboCaja" runat="server" />
+<asp:HiddenField ID="hfNitOriginal" runat="server" />
 
    <%-- ===== MODAL EDITAR EMPLEADO ===== --%>
-   <div id="modalEditar" class="modal-overlay">
-       <div class="modal-box">
-           <div class="modal-title"> Modificar Empleado</div>
+ <div id="modalEditar" class="modal-overlay">
+    <div class="modal-box">
+        <div class="modal-title">Modificar Recibo de Caja</div>
 
-           <div class="modal-field">
-               <label>N° Identificación:</label>
-               <asp:TextBox ID="txtModalNumIdent" runat="server" CssClass="textBoxDatosIngreso" ReadOnly="True" Width="220px" />
-           </div>
-           <div class="modal-field">
-               <label>Apellidos y Nombres:</label>
-               <asp:TextBox ID="txtModalApellidosNombres" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
-           </div>
-           <div class="modal-field">
-               <label>Teléfono:</label>
-               <asp:TextBox ID="txtModalTelefono" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
-           </div>
-           <div class="modal-field">
-               <label>Email:</label>
-               <asp:TextBox ID="txtModalEmail" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
-           </div>
-           <div class="modal-field">
-               <label>Email Jefe:</label>
-               <asp:TextBox ID="txtModalEmailJefe" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
-           </div>
-           <div class="modal-field">
-               <label>Identificación Jefe:</label>
-               <asp:TextBox ID="txtModalIdentJefe" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
-           </div>
-           <div class="modal-field">
-               <label>Activo:</label>
-               <asp:TextBox ID="txtModalActivo" runat="server" CssClass="textBoxDatosIngreso" Width="60px" MaxLength="1" />
-               <span style="font-size:11px; color:#888;">(S / N)</span>
-           </div>
+        <div class="modal-field">
+            <label>Recibo Caja:</label>
+            <asp:TextBox ID="txtModalReciboCaja" runat="server" CssClass="textBoxDatosIngreso"  Width="220px" />
+        </div>
+        <div class="modal-field">
+            <label>NIT:</label>
+            <asp:TextBox ID="txtModalNit" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
+        </div>
+        <div class="modal-field">
+            <label>Fecha Pago:</label>
+            <asp:TextBox ID="txtModalFechaPago" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="220px" />
+        </div>
+        <div class="modal-field">
+            <label>Nombre Entidad:</label>
+            <asp:TextBox ID="txtModalNombreEntidad" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
+        </div>
+        <div class="modal-field">
+            <label>Valor Pagado:</label>
+            <asp:TextBox ID="txtModalValorPagado" runat="server" CssClass="textBoxDatosIngreso" Width="220px" />
+        </div>
 
-           <div class="modal-footer">
-               <button type="button" class="btn-modal-cerrar" onclick="cerrarModal()">Cancelar</button>
-               <asp:Button ID="btnActualizarModal" runat="server" Text="Guardar cambios"
-                   CssClass="myButton" OnClick="btnActualizarModal_Click" />
-           </div>
-       </div>
-   </div>
-        <script type="text/javascript">
-            function cerrarModal() {
-                var m = document.getElementById('modalEditar');
-                if (m) {
-                    m.classList.remove('show');
-                    m.style.display = '';
-                }
-            }
-            // Cerrar al hacer clic fuera del cuadro
-            document.addEventListener('click', function (e) {
-                var modal = document.getElementById('modalEditar');
-                if (modal && modal.classList.contains('show') && e.target === modal) {
-                    cerrarModal();
-                }
-            });
-        </script>
+        <div class="modal-footer">
+            <button type="button" class="btn-modal-cerrar" onclick="cerrarModalEditar()">Cancelar</button>
+            <asp:Button ID="btnActualizarModal" runat="server" Text="Guardar cambios"
+                CssClass="myButton" OnClick="btnActualizarModal_Click" />
+        </div>
+    </div>
+</div>
+     <script type="text/javascript">
+         function cerrarModalEditar() {
+             var m = document.getElementById('modalEditar');
+             if (m) {
+                 m.classList.remove('show');
+                 m.style.display = '';
+             }
+         }
+         document.addEventListener('click', function (e) {
+             var modal = document.getElementById('modalEditar');
+             if (modal && modal.classList.contains('show') && e.target === modal) {
+                 cerrarModalEditar();
+             }
+         });
+</script>
     <table class="datagridListado" width="100%">
         <tr>
             <td>&nbsp;</td>
@@ -156,18 +214,18 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField>
-                     <asp:TemplateField HeaderText="Editar">
-     <ItemTemplate>
-         <asp:ImageButton ID="imgbttEditar" runat="server"
-             AlternateText="Editar" ImageAlign="Middle" CssClass="imagenGrilla"
-             ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Editar registro"
-             Height="15px"
-             CommandName="SeleccionarFila"
-             CommandArgument='<%# DataBinder.Eval(Container.DataItem, "NUMERO_IDENTIFICACION") %>' />
-     </ItemTemplate>
-     <HeaderStyle HorizontalAlign="Center"/>
-     <ItemStyle HorizontalAlign="Center" />
- </asp:TemplateField>
+                <asp:TemplateField HeaderText="Editar">
+    <ItemTemplate>
+        <asp:ImageButton ID="imgbttEditar" runat="server"
+            AlternateText="Editar" ImageAlign="Middle" CssClass="imagenGrilla"
+            ImageUrl="~/Imagenes/editar.png" ToolTip="Editar registro"
+            Height="15px"
+            CommandName="SeleccionarFila"
+            CommandArgument='<%# DataBinder.Eval(Container.DataItem, "RECIBO_CAJA") %>' />
+    </ItemTemplate>
+    <HeaderStyle HorizontalAlign="Center"/>
+    <ItemStyle HorizontalAlign="Center" />
+</asp:TemplateField>
                     </Columns>
                    <FooterStyle CssClass="footer" />
                     <HeaderStyle HorizontalAlign="Center" />

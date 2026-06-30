@@ -193,34 +193,31 @@ Public Class RegistrarEmpleados
     End Sub
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
-            Dim nuevoRegistro As Boolean = hdfEmpleado.Value = "0"
+            Dim numIdentificacion As String = txtNumIdentificacion.Text.Trim()
+            Dim nitEmpresa As String = ObtenerValor("EMPRESAS", "NIT", "EMPRESA", ddlNit.SelectedValue)
+            Dim empleadoExiste As Boolean = ExisteEmpleado(numIdentificacion, nitEmpresa)
+            Dim nuevoRegistro As Boolean = Not empleadoExiste
             Dim fechaActualDate As Date = Date.Now
+            Dim fechaInicialEps As Date = New Date(fechaActualDate.Year, 1, 1)
             Dim fechaActualFinDate As Date = fechaActualDate.AddDays(1080)
-            Dim fechaActual As String = fechaActualDate.ToString("yyyy-MM-dd")
-            If nuevoRegistro OrElse hdfCargaIncap.Value = "DesdeCarga" OrElse hdfCargaIncap.Value = "DesdeGestor" OrElse Request.QueryString("regIncapInterac") = "si" Then
+            Dim fechaActual As String = fechaInicialEps.ToString("yyyy-MM-dd")
+            If nuevoRegistro Then
                 If Not ValidarCampos() Then
                     reportarAdvertencia("Todos los campos deben estar completos.")
                     Exit Sub
                 End If
-
-                If ExisteEmpleado(txtNumIdentificacion.Text.Trim()) Then
-                    reportarAdvertencia("El colaborador " & txtNumIdentificacion.Text & " ya fue registrado.")
-                    Exit Sub
-                End If
-                Dim nitEmpresa As String = ObtenerValor("EMPRESAS", "NIT", "EMPRESA", ddlNit.SelectedValue)
                 Dim tipoEmpleado As String = ObtenerValor("TIPOS_EMPLEADO", "TIPO_EMPLEADO", "DESCRIPCION_TIPO_EMPLEADO", ddlTipoEmpleado.SelectedValue)
                 Dim area As String = ObtenerValor("AREAS", "AREA", "NOMBRE_AREA", ddlArea.SelectedValue)
                 Dim eps As String = ObtenerValor("EPSS", "EPS", "NOMBRE_EPS", ddlEps.SelectedValue)
                 Dim afp As String = ObtenerValor("AFPS", "AFP", "NOMBRE_AFP", ddlAfp.SelectedValue)
                 Dim arl As String = ObtenerValor("ARLS", "ARL", "NOMBRE_ARL", ddlArl.SelectedValue)
-                sql = $"INSERT INTO {database}..EMPLEADO (NIT_EMPRESA, TIPO_EMPLEADO, TIPO_IDENTIFICACION, NUMERO_IDENTIFICACION, APELLIDOS_NOMBRES, FECHA_NACIMIENTO, NO_CARNE, AREA, FECHA_INGRESO, IBC, TURNO, CARGO, CENTRO_COSTO, DIRECCION, TELEFONO, CELULAR, EMAIL, CODEPS, CODAFP, CODARL) VALUES ('{nitEmpresa}', '{tipoEmpleado}', '{ddlTipoIdentificacion.SelectedValue.ToUpper()}', '{txtNumIdentificacion.Text}', '{txtNombre.Text.ToUpper()}', '{txtFecNacimiento.Text}', '{txtNumCarnet.Text}', '{area}', '{txtFecIngreso.Text}', '{txtIbc.Text}', '{txtTurno.Text}', '{txtCargo.Text.ToUpper()}', '{txtCentroCostos.Text}', '{txtDireccion.Text.ToUpper()}', '{txtTelefono.Text}', '{txtCelular.Text}', '{txtEmail.Text}', '{eps}', '{afp}', '{arl}')"
+                sql = $"INSERT INTO {database}..EMPLEADO (NIT_EMPRESA, TIPO_EMPLEADO, TIPO_IDENTIFICACION, NUMERO_IDENTIFICACION, APELLIDOS_NOMBRES, FECHA_NACIMIENTO, NO_CARNE, AREA, FECHA_INGRESO, IBC, TURNO, CARGO, CENTRO_COSTO, DIRECCION, TELEFONO, CELULAR, EMAIL, CODEPS, CODAFP, CODARL) VALUES ('{nitEmpresa}', '{tipoEmpleado}', '{ddlTipoIdentificacion.SelectedValue.ToUpper()}', '{numIdentificacion}', '{txtNombre.Text.ToUpper()}', '{txtFecNacimiento.Text}', '{txtNumCarnet.Text}', '{area}', '{txtFecIngreso.Text}', '{txtIbc.Text}', '{txtTurno.Text}', '{txtCargo.Text.ToUpper()}', '{txtCentroCostos.Text}', '{txtDireccion.Text.ToUpper()}', '{txtTelefono.Text}', '{txtCelular.Text}', '{txtEmail.Text}', '{eps}', '{afp}', '{arl}')"
                 cls.Ejecutar(sql)
-                reportarExito("Se registró correctamente")
-                Dim logMessage As String = $"Se registró un nuevo empleado con identificación: {txtNumIdentificacion.Text}, nombre: {txtNombre.Text.ToUpper()}, NIT: {nitEmpresa}, cargo: {txtCargo.Text.ToUpper()}, centro de costos: {txtCentroCostos.Text}, EPS: {eps}, AFP: {afp}, ARL: {arl}"
-                sql = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES ('{logMessage.Replace("'", "''")}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '{Session("usuario")}', 'RegistrarEmpleado', '{txtNumIdentificacion.Text}')"
+                Dim logMessage As String = $"Se registró un nuevo empleado con identificación: {numIdentificacion}, nombre: {txtNombre.Text.ToUpper()}, NIT: {nitEmpresa}, cargo: {txtCargo.Text.ToUpper()}, centro de costos: {txtCentroCostos.Text}, EPS: {eps}, AFP: {afp}, ARL: {arl}"
+                sql = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES ('{logMessage.Replace("'", "''")}', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '{Session("usuario")}', 'RegistrarEmpleado', '{numIdentificacion}')"
                 cls.Ejecutar(sql)
-                cls.Ejecutar($"UPDATE {database}..HISTORICO_EPSS SET ESTADO = '0' WHERE NUM_IDENTIFICACION_EMPLEADO = '{txtNumIdentificacion.Text}'")
-                cls.Ejecutar($"INSERT INTO {database}..HISTORICO_EPSS (NUM_IDENTIFICACION_EMPLEADO, CODEPS, FECHA_INICIAL, FECHA_FINAL, ESTADO) VALUES ('{txtNumIdentificacion.Text}', '{eps}', '{fechaActual}', '{fechaActualFinDate:yyyy-MM-dd}', '1')")
+                cls.Ejecutar($"UPDATE {database}..HISTORICO_EPSS SET ESTADO = '0' WHERE NUM_IDENTIFICACION_EMPLEADO = '{numIdentificacion}'")
+                cls.Ejecutar($"INSERT INTO {database}..HISTORICO_EPSS (NUM_IDENTIFICACION_EMPLEADO, CODEPS, FECHA_INICIAL, FECHA_FINAL, ESTADO) VALUES ('{numIdentificacion}', '{eps}', '{fechaActual}', '{fechaActualFinDate:yyyy-MM-dd}', '1')")
                 ocultarProcesamientoOk()
                 reportarExito("Se registró correctamente")
                 If hdfCargaIncap.Value = "DesdeGestor" Then
@@ -235,13 +232,13 @@ Public Class RegistrarEmpleados
                     btnNuevoRegistro.Visible = True
                 End If
             Else
-                Dim nitEmpresa As String = ObtenerValor("EMPRESAS", "NIT", "EMPRESA", ddlNit.SelectedValue)
                 Dim tipoEmpleado As String = ObtenerValor("TIPOS_EMPLEADO", "TIPO_EMPLEADO", "DESCRIPCION_TIPO_EMPLEADO", ddlTipoEmpleado.SelectedValue)
                 Dim area As String = ObtenerValor("AREAS", "AREA", "NOMBRE_AREA", ddlArea.SelectedValue)
                 Dim eps As String = ObtenerValor("EPSS", "EPS", "NOMBRE_EPS", ddlEps.SelectedValue)
                 Dim afp As String = ObtenerValor("AFPS", "AFP", "NOMBRE_AFP", ddlAfp.SelectedValue)
                 Dim arl As String = ObtenerValor("ARLS", "ARL", "NOMBRE_ARL", ddlArl.SelectedValue)
-                sql = $"UPDATE {database}..EMPLEADO SET NIT_EMPRESA='{nitEmpresa}', TIPO_EMPLEADO='{tipoEmpleado}', TIPO_IDENTIFICACION='{ddlTipoIdentificacion.SelectedValue.ToUpper()}', APELLIDOS_NOMBRES='{txtNombre.Text.ToUpper()}', FECHA_NACIMIENTO='{txtFecNacimiento.Text}', NO_CARNE='{txtNumCarnet.Text}', AREA='{area}', FECHA_INGRESO='{txtFecIngreso.Text}', IBC='{txtIbc.Text}', TURNO='{txtTurno.Text}', CARGO='{txtCargo.Text.ToUpper()}', CENTRO_COSTO='{txtCentroCostos.Text}', DIRECCION='{txtDireccion.Text.ToUpper()}', TELEFONO='{txtTelefono.Text}', CELULAR='{txtCelular.Text}', EMAIL='{txtEmail.Text}', CODAFP='{afp}', CODARL='{arl}' WHERE NUMERO_IDENTIFICACION='{hdfEmpleado.Value}'"
+                Dim cedulaOriginal As String = If(Not String.IsNullOrEmpty(hdfEmpleado.Value) AndAlso hdfEmpleado.Value <> "0", hdfEmpleado.Value, numIdentificacion)
+                sql = $"UPDATE {database}..EMPLEADO SET NIT_EMPRESA='{nitEmpresa}', TIPO_EMPLEADO='{tipoEmpleado}', TIPO_IDENTIFICACION='{ddlTipoIdentificacion.SelectedValue.ToUpper()}', APELLIDOS_NOMBRES='{txtNombre.Text.ToUpper()}', FECHA_NACIMIENTO='{txtFecNacimiento.Text}', NO_CARNE='{txtNumCarnet.Text}', AREA='{area}', FECHA_INGRESO='{txtFecIngreso.Text}', IBC='{txtIbc.Text}', TURNO='{txtTurno.Text}', CARGO='{txtCargo.Text.ToUpper()}', CENTRO_COSTO='{txtCentroCostos.Text}', DIRECCION='{txtDireccion.Text.ToUpper()}', TELEFONO='{txtTelefono.Text}', CELULAR='{txtCelular.Text}', EMAIL='{txtEmail.Text}', CODAFP='{afp}', CODARL='{arl}' WHERE NUMERO_IDENTIFICACION='{cedulaOriginal}'"
                 cls.Ejecutar(sql)
                 reportarExito("Se Actualizo correctamente")
                 ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoEmpleados.aspx'; }, 3000);", True)
@@ -258,10 +255,31 @@ Public Class RegistrarEmpleados
     Private Function ValidarCampos() As Boolean
         Return Not (ddlNit.SelectedValue = "" Or ddlTipoIdentificacion.SelectedValue = "" Or txtNumIdentificacion.Text = "" Or txtNombre.Text = "" Or ddlTipoEmpleado.SelectedValue = "" Or txtNumCarnet.Text = "" Or ddlEps.SelectedValue = "" Or ddlAfp.SelectedValue = "" Or ddlArl.SelectedValue = "")
     End Function
-    Private Function ExisteEmpleado(cedula As String) As Boolean
-        Dim sql = $"SELECT NUMERO_IDENTIFICACION FROM {database}..EMPLEADO WHERE NIT_EMPRESA = (SELECT NIT FROM {database}..EMPRESAS WHERE CODEMP = '{Session("empresa")}') AND NUMERO_IDENTIFICACION = '{cedula}'"
-        Dim ds = cls.CrearDS(sql)
-        Return ds.Tables(0).Rows.Count > 0
+    Private Function ExisteEmpleado(cedula As String, nitEmpresa As String) As Boolean
+        Try
+            cedula = cedula.Trim()
+            nitEmpresa = nitEmpresa.Trim()
+
+            Dim sql As String = $"SELECT COUNT(*) AS TOTAL FROM {database}..EMPLEADO WHERE NIT_EMPRESA = @nitEmpresa AND NUMERO_IDENTIFICACION = @cedula"
+
+            Dim params As New List(Of SqlParameter) From {
+                New SqlParameter("@nitEmpresa", SqlDbType.VarChar, 20) With {.Value = nitEmpresa},
+                New SqlParameter("@cedula", SqlDbType.VarChar, 20) With {.Value = cedula}
+            }
+
+            Dim ds As DataSet = cls.CrearDSParametros(sql, params)
+
+            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                Return False
+            End If
+
+            Dim total As Integer = Convert.ToInt32(ds.Tables(0).Rows(0)("TOTAL"))
+            Return total > 0
+
+        Catch ex As Exception
+            reportarError("Error al verificar existencia del empleado: " & ex.Message)
+            Return False
+        End Try
     End Function
     Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
         Try

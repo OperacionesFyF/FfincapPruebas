@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="..\packages\PdfiumViewer.Native.x86_64.v8-xfa.2018.4.8.256\build\PdfiumViewer.Native.x86_64.v8-xfa.props" Condition="Exists('..\packages\PdfiumViewer.Native.x86_64.v8-xfa.2018.4.8.256\build\PdfiumViewer.Native.x86_64.v8-xfa.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
@@ -445,6 +445,7 @@
     <Reference Include="System.Threading.Tasks.Extensions, Version=4.2.4.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Threading.Tasks.Extensions.4.6.3\lib\net462\System.Threading.Tasks.Extensions.dll</HintPath>
     </Reference>
+    <Reference Include="System.ValueTuple" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml.Linq" />
@@ -573,9 +574,11 @@
     <Content Include="Imagenes\autorizaPago.png" />
     <Content Include="Imagenes\autorizaSinPago.png" />
     <Content Include="Imagenes\cargando.gif" />
+    <Content Include="Imagenes\correoP.png" />
     <Content Include="Imagenes\devuelta.png" />
     <Content Include="Imagenes\editar.png" />
     <Content Include="Imagenes\emp\blanco.png" />
+    <Content Include="Imagenes\emp\colemanfidecomisos.jpg" />
     <Content Include="Imagenes\emp\emp_3M.png" />
     <Content Include="Imagenes\emp\emp_baxter.png" />
     <Content Include="Imagenes\emp\emp_CAC_abogados.png" />
@@ -609,6 +612,7 @@
     <Content Include="Imagenes\emp\emp_Promo_Inver_Cobran.png" />
     <Content Include="Imagenes\emp\emp_Quala.png" />
     <Content Include="Imagenes\emp\emp_rts.png" />
+    <Content Include="Imagenes\emp\emp_SAI.png" />
     <Content Include="Imagenes\emp\emp_sancarlos.png" />
     <Content Include="Imagenes\emp\emp_sanignacio.png" />
     <Content Include="Imagenes\emp\emp_sanrafael.png" />
@@ -616,6 +620,10 @@
     <Content Include="Imagenes\emp\emp_tuscany.png" />
     <Content Include="Imagenes\emp\emp_VigilanciaSantafe.png" />
     <Content Include="Imagenes\emp\emp_Zoficol.png" />
+    <Content Include="Imagenes\emp\Fiduciaria.png" />
+    <Content Include="Imagenes\emp\FS_Social.png" />
+    <Content Include="Imagenes\emp\FundacionGrupo.jpg" />
+    <Content Include="Imagenes\emp\omnitempus.png" />
     <Content Include="Imagenes\error.jpg" />
     <Content Include="Imagenes\excel.png" />
     <Content Include="Imagenes\exito.png" />
@@ -626,6 +634,7 @@
     <Content Include="Imagenes\pdf.png" />
     <Content Include="Imagenes\rechazada.png" />
     <Content Include="Imagenes\rm222-mind-31.jpg" />
+    <Content Include="Imagenes\SegundoCor.png" />
     <Content Include="Imagenes\seleccionar.png" />
     <Content Include="Imagenes\tramite.png" />
     <Content Include="InformeCargaIncapsAzure.aspx" />
@@ -1121,7 +1130,7 @@
     </Compile>
     <Compile Include="ListadoCargaAutSinPago.aspx.vb">
       <DependentUpon>ListadoCargaAutSinPago.aspx</DependentUpon>
-      <SubType>ASPXCodebehind</SubType>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ListadoCargaIncapacidad.aspx.designer.vb">
       <DependentUpon>ListadoCargaIncapacidad.aspx</DependentUpon>
@@ -1387,7 +1396,7 @@
     </Compile>
     <Compile Include="ListadoSeguimientoCumplimiento.aspx.vb">
       <DependentUpon>ListadoSeguimientoCumplimiento.aspx</DependentUpon>
-      <SubType>ASPXCodebehind</SubType>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ListadoSinContabilizacion.aspx.designer.vb">
       <DependentUpon>ListadoSinContabilizacion.aspx</DependentUpon>
@@ -1876,12 +1885,10 @@
     <Error Condition="!Exists('..\packages\Selenium.WebDriver.ChromeDriver.145.0.7632.7600\build\Selenium.WebDriver.ChromeDriver.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Selenium.WebDriver.ChromeDriver.145.0.7632.7600\build\Selenium.WebDriver.ChromeDriver.targets'))" />
     <Error Condition="!Exists('..\packages\Tesseract.5.2.0\build\Tesseract.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Tesseract.5.2.0\build\Tesseract.targets'))" />
     <Error Condition="!Exists('..\packages\PdfiumViewer.Native.x86_64.v8-xfa.2018.4.8.256\build\PdfiumViewer.Native.x86_64.v8-xfa.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\PdfiumViewer.Native.x86_64.v8-xfa.2018.4.8.256\build\PdfiumViewer.Native.x86_64.v8-xfa.props'))" />
-    <Error Condition="!Exists('..\packages\System.ValueTuple.4.6.1\build\net471\System.ValueTuple.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\System.ValueTuple.4.6.1\build\net471\System.ValueTuple.targets'))" />
   </Target>
   <Import Project="..\packages\Selenium.WebDriver.4.40.0\build\Selenium.WebDriver.targets" Condition="Exists('..\packages\Selenium.WebDriver.4.40.0\build\Selenium.WebDriver.targets')" />
   <Import Project="..\packages\Selenium.WebDriver.ChromeDriver.145.0.7632.7600\build\Selenium.WebDriver.ChromeDriver.targets" Condition="Exists('..\packages\Selenium.WebDriver.ChromeDriver.145.0.7632.7600\build\Selenium.WebDriver.ChromeDriver.targets')" />
   <Import Project="..\packages\Tesseract.5.2.0\build\Tesseract.targets" Condition="Exists('..\packages\Tesseract.5.2.0\build\Tesseract.targets')" />
-  <Import Project="..\packages\System.ValueTuple.4.6.1\build\net471\System.ValueTuple.targets" Condition="Exists('..\packages\System.ValueTuple.4.6.1\build\net471\System.ValueTuple.targets')" />
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
        Other similar extension points exist, see Microsoft.Common.targets.
   <Target Name="BeforeBuild">

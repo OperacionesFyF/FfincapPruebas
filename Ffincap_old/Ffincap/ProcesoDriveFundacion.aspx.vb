@@ -27,10 +27,9 @@ Public Class ProcesoDriveFundacion
     Private shareName As String = "soportes"
     Private Const LOG_DETALLADO As Boolean = False
     Private Const RUTA_AZURE_BASE As String = "PROCESOS_RADICACION/"
-    Private Const HOST_IMAP As String = "imap.gmail.com"
-    Private Const USUARIO_CORREO As String = "operaciones.incap@gmail.com"
-    Private Const CONTRASENA_CORREO As String = "mbfz olbs zonw gdgx"
     Private Const FOLDER_CORREO As String = "GESTIONADOS"
+    Private Const CORREO_RESUMEN_DESTINO As String = "mmalagon@foreroconsultores.com"
+    Private Const CORREO_RESUMEN_DESTINO1 As String = "mhenao@foreroconsultores.com"
     Private _directoriosCreados As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)()
     Private pdfDescargado As Integer = 0
     Private pdfSinContra As Integer = 0
@@ -417,6 +416,146 @@ Public Class ProcesoDriveFundacion
         Catch ex As Exception
             RegistrarLog($"Error obteniendo configuración SAI: {ex.Message}", "ERROR", "SISTEMA", "ObtenerConfiguracionSAI", "")
             Throw
+        End Try
+    End Function
+
+    Private Async Function VerificarYEnviarResumenSiFinalizado(fechaIni As Date, fechaFin As Date) As Task
+        Try
+            Dim listaNITs As String() = {
+            "860007335", "800070965", "830501720", "901528731",
+            "800226175", "860013626", "860079456", "860501448",
+            "901043534", "860502036", "890300383", "900164089",
+            "900716160", "900780571", "901040215", "901196014",
+            "901521912", "901489480", "900950187"
+        }
+            Dim nitSet As New HashSet(Of String)(listaNITs)
+            Dim nitUnicos As String() = nitSet.ToArray()
+            Dim nitPlaceholders As String = String.Join(",", nitUnicos.Select(Function(n, index) "@NIT" & index))
+
+            Dim quedanPendientes As Boolean = True
+            Dim dtResumen As New DataTable()
+
+            Using conn As New SqlConnection(databaseO)
+                conn.Open()
+
+                ' 1. Verificar si quedan registros pendientes en RADICACIONES_RESULTADO_CARGA
+                Dim sqlCheck As String =
+                "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
+                "WHERE CONVERT(DATE, FECHA_RECEPCION) BETWEEN @FechaIni AND @FechaFin " &
+                "AND NIT IN (" & nitPlaceholders & ")"
+
+                Using cmdCheck As New SqlCommand(sqlCheck, conn)
+                    cmdCheck.Parameters.AddWithValue("@FechaIni", fechaIni)
+                    cmdCheck.Parameters.AddWithValue("@FechaFin", fechaFin)
+                    For i As Integer = 0 To nitUnicos.Length - 1
+                        cmdCheck.Parameters.AddWithValue("@NIT" & i, nitUnicos(i))
+                    Next
+                    Dim count As Integer = Convert.ToInt32(cmdCheck.ExecuteScalar())
+                    quedanPendientes = (count > 0)
+                End Using
+
+                If quedanPendientes Then
+                    LogInfo("Aún quedan registros pendientes en RADICACIONES_RESULTADO_CARGA. No se envía correo resumen todavía.")
+                    Return
+                End If
+
+                ' 2. Ya no quedan registros pendientes -> construir el resumen consultando RADICACIONES
+                Dim sqlResumen As String =
+                "SELECT R.NIT, ISNULL(E.EMPRESA, R.NIT) AS NOMBRE_EMPRESA, COUNT(*) AS TOTAL " &
+                "FROM RADICACIONES R " &
+                "LEFT JOIN EMPRESAS E ON E.NIT = R.NIT " &
+                "WHERE CONVERT(DATE, R.FECHA_RECEPCION) BETWEEN @FechaIni AND @FechaFin " &
+                "AND R.NIT IN (" & nitPlaceholders & ") " &
+                "GROUP BY R.NIT, E.EMPRESA " &
+                "ORDER BY NOMBRE_EMPRESA"
+
+                Using cmdResumen As New SqlCommand(sqlResumen, conn)
+                    cmdResumen.Parameters.AddWithValue("@FechaIni", fechaIni)
+                    cmdResumen.Parameters.AddWithValue("@FechaFin", fechaFin)
+                    For i As Integer = 0 To nitUnicos.Length - 1
+                        cmdResumen.Parameters.AddWithValue("@NIT" & i, nitUnicos(i))
+                    Next
+                    Using da As New SqlDataAdapter(cmdResumen)
+                        da.Fill(dtResumen)
+                    End Using
+                End Using
+            End Using
+
+            Await EnviarCorreoResumenFinalizacionGraph(fechaIni, fechaFin, dtResumen)
+
+        Catch ex As Exception
+            LogError("Error al verificar/enviar resumen de finalización", ex)
+            RegistrarLog($"Error al verificar/enviar resumen de finalización: {ex.Message}",
+            "ERROR", Session("usuario"), "VerificarYEnviarResumenSiFinalizado", "")
+        End Try
+    End Function
+
+    Private Async Function EnviarCorreoResumenFinalizacionGraph(fechaIni As Date, fechaFin As Date, dtResumen As DataTable) As Task
+        Try
+            Dim totalCargados As Integer = 0
+            For Each fila As DataRow In dtResumen.Rows
+                totalCargados += Convert.ToInt32(fila("TOTAL"))
+            Next
+
+            Dim htmlBody As New System.Text.StringBuilder()
+            htmlBody.AppendLine("<html><body style='font-family: Arial;'>")
+            htmlBody.AppendLine($"<h2 style='color:#217aad;'>Resumen final de carga - Fundación</h2>")
+            htmlBody.AppendLine($"<p>Se ha finalizado el procesamiento de todos los registros pendientes para el rango " &
+            $"<strong>{fechaIni:dd/MM/yyyy}</strong> a <strong>{fechaFin:dd/MM/yyyy}</strong>.</p>")
+            htmlBody.AppendLine($"<p><strong>Total de radicaciones cargadas exitosamente:</strong> {totalCargados}</p>")
+
+            If dtResumen.Rows.Count > 0 Then
+                htmlBody.AppendLine("<table border='1' style='border-collapse: collapse; width: 100%;'>")
+                htmlBody.AppendLine("<tr><th style='background-color:#217aad; color:white; padding:8px;'>EMPRESA</th>" &
+                "<th style='background-color:#217aad; color:white; padding:8px;'>NIT</th>" &
+                "<th style='background-color:#217aad; color:white; padding:8px;'>RADICACIONES CARGADAS</th></tr>")
+                For Each fila As DataRow In dtResumen.Rows
+                    htmlBody.AppendLine($"<tr><td style='padding:6px;'>{fila("NOMBRE_EMPRESA")}</td>" &
+                    $"<td style='padding:6px;'>{fila("NIT")}</td>" &
+                    $"<td style='padding:6px; text-align:center;'>{fila("TOTAL")}</td></tr>")
+                Next
+                htmlBody.AppendLine("</table>")
+            Else
+                htmlBody.AppendLine("<p><em>No se encontraron radicaciones cargadas en este rango.</em></p>")
+            End If
+
+            htmlBody.AppendLine("<br><p style='color:#777; font-size:12px;'>Correo generado automáticamente por el módulo de Incapacidades.</p>")
+            htmlBody.AppendLine("</body></html>")
+
+            ' Reutiliza la misma configuración/credenciales de Graph que el proceso de Fundación
+            Dim cfg = Await ObtenerConfiguracionFundacion()
+            Dim graphClient As GraphServiceClient = cfg.GraphClient
+            Dim correoRemitente As String = cfg.Correo
+
+            Dim mensaje As New Message With {
+    .Subject = $"Resumen final de carga Fundación - {fechaIni:dd/MM/yyyy} a {fechaFin:dd/MM/yyyy}",
+    .Body = New ItemBody With {
+        .ContentType = BodyType.Html,
+        .Content = htmlBody.ToString()
+    },
+    .ToRecipients = New List(Of Recipient) From {
+        New Recipient With {
+            .EmailAddress = New EmailAddress With {.Address = CORREO_RESUMEN_DESTINO}
+        },
+        New Recipient With {
+            .EmailAddress = New EmailAddress With {.Address = CORREO_RESUMEN_DESTINO1}
+        }
+    }
+}
+            Dim requestBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
+            .Message = mensaje,
+            .SaveToSentItems = True
+        }
+
+            Await graphClient.Users(correoRemitente).SendMail.PostAsync(requestBody)
+
+            LogProceso($"Correo resumen final enviado a {CORREO_RESUMEN_DESTINO} vía Graph")
+            RegistrarLog($"Correo resumen final enviado a {CORREO_RESUMEN_DESTINO} vía Graph. Total cargados: {totalCargados}",
+            "INFO", Session("usuario"), "EnviarCorreoResumenFinalizacionGraph", "")
+
+        Catch ex As Exception
+            LogError("Error enviando correo resumen final vía Graph", ex)
+            RegistrarLog($"Error enviando correo resumen final vía Graph: {ex.Message}", "ERROR", Session("usuario"), "EnviarCorreoResumenFinalizacionGraph", "")
         End Try
     End Function
     Private Sub ExtraerAdjuntosRecursivo(
@@ -1051,32 +1190,32 @@ Public Class ProcesoDriveFundacion
             dt.Rows.Add(r("NO_RADICACION"), r("NIT"), r("NUMERO_IDENTIFICACION"))
         Next
         Dim sql As String = "
-    SELECT 
-        r.NO_RADICACION, r.NIT, r.NUMERO_IDENTIFICACION,
-        r.FECHA_INICIO_INCAPACIDAD, r.FECHA_FIN_INCAPACIDAD, r.DIAS_INCAPACIDAD,
-        r.ORIGEN_ENFERMEDAD, r.TIPO_CONTINGENCIA, r.TIPO_ATENCION, r.TRAMITE,
-        r.DIAGNOSTICO,
-        CAST(CASE WHEN e.NUMERO_IDENTIFICACION IS NULL THEN 0 ELSE 1 END AS BIT) AS EMP_EXISTE,
-        CAST(CASE WHEN d.DIAGNOSTICO IS NULL THEN 0 ELSE 1 END AS BIT) AS DIAG_EXISTE,
-        CAST(CASE WHEN rx.NUMRAD IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_EXACTA,
-        CAST(CASE WHEN rp.NUMRAD IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_PARCIAL
-    FROM RADICACIONES_RESULTADO_CARGA r
-    LEFT JOIN EMPLEADO e ON e.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION AND e.NIT_EMPRESA = r.NIT
-    LEFT JOIN DIAGNOSTICOS d ON d.DIAGNOSTICO = r.DIAGNOSTICO
-    LEFT JOIN RADICACIONES rx ON rx.NIT = r.NIT AND rx.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
-        AND rx.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD
-        AND rx.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD
-    LEFT JOIN RADICACIONES rp ON rp.NIT = r.NIT AND rp.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
-        AND (rp.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD OR rp.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD)
-    WHERE CONVERT(DATE, r.FECHA_RECEPCION) = @fechaRec
-      AND r.NIT IN (SELECT NIT FROM @registros)
-    "
+  SELECT 
+      r.NO_RADICACION, r.NIT, r.NUMERO_IDENTIFICACION,
+      r.FECHA_INICIO_INCAPACIDAD, r.FECHA_FIN_INCAPACIDAD, r.DIAS_INCAPACIDAD,
+      r.ORIGEN_ENFERMEDAD, r.TIPO_CONTINGENCIA, r.TIPO_ATENCION, r.TRAMITE,
+      r.DIAGNOSTICO,
+      CAST(CASE WHEN e.NUMERO_IDENTIFICACION IS NULL THEN 0 ELSE 1 END AS BIT) AS EMP_EXISTE,
+      CAST(CASE WHEN d.DIAGNOSTICO IS NULL THEN 0 ELSE 1 END AS BIT) AS DIAG_EXISTE,
+      CAST(CASE WHEN rx.NUMRAD IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_EXACTA,
+      CAST(CASE WHEN rp.NUMRAD IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_PARCIAL
+  FROM RADICACIONES_RESULTADO_CARGA r
+  LEFT JOIN EMPLEADO e ON e.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION AND e.NIT_EMPRESA = r.NIT
+  LEFT JOIN DIAGNOSTICOS d ON d.DIAGNOSTICO = r.DIAGNOSTICO
+  LEFT JOIN RADICACIONES rx ON rx.NIT = r.NIT AND rx.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
+      AND rx.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD
+      AND rx.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD
+  LEFT JOIN RADICACIONES rp ON rp.NIT = r.NIT AND rp.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
+      AND (rp.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD OR rp.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD)
+  WHERE CONVERT(DATE, r.FECHA_RECEPCION) = @fechaRec
+    AND r.NIT IN (SELECT NIT FROM @registros)
+  "
         Dim estadosParaUpdate As New Dictionary(Of String, String)()
         Using cmd As New SqlCommand(sql, conn)
             cmd.Parameters.AddWithValue("@fechaRec", fechaRecepcion.ToString("yyyy-MM-dd"))
             Dim rads = String.Join(",", registros.Select(Function(r) "'" & r("NO_RADICACION") & "'"))
             cmd.CommandText = sql.Replace("AND r.NIT IN (SELECT NIT FROM @registros)",
-            $"AND r.NO_RADICACION IN ({rads})")
+          $"AND r.NO_RADICACION IN ({rads})")
             cmd.Parameters.Remove(cmd.Parameters("@fechaRec"))
             cmd.Parameters.AddWithValue("@fechaRec", fechaRecepcion.ToString("yyyy-MM-dd"))
             Using rdr = cmd.ExecuteReader()
@@ -1089,23 +1228,24 @@ Public Class ProcesoDriveFundacion
                     DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fechaIni)
                     DateTime.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin)
                     Integer.TryParse(rdr("DIAS_INCAPACIDAD").ToString(), dias)
+
                     If Not CBool(rdr("EMP_EXISTE")) Then
                         estado = "Empleado no existe"
                     ElseIf Not CBool(rdr("DIAG_EXISTE")) Then
                         estado = "Diagnostico no existe"
+                    ElseIf CBool(rdr("RAD_EXACTA")) Then
+                        estado = "DUPLICADA"
                     Else
                         Dim res = DeterminarTipoTramite(
-                        rdr("ORIGEN_ENFERMEDAD").ToString(),
-                        rdr("TIPO_CONTINGENCIA").ToString(),
-                        rdr("TIPO_ATENCION").ToString(),
-                        rdr("TRAMITE").ToString())
+                      rdr("ORIGEN_ENFERMEDAD").ToString(),
+                      rdr("TIPO_CONTINGENCIA").ToString(),
+                      rdr("TIPO_ATENCION").ToString(),
+                      rdr("TRAMITE").ToString())
                         If res <> "ok" Then
                             estado = res
                         ElseIf fechaIni <> DateTime.MinValue AndAlso fechaFin <> DateTime.MinValue Then
                             If (fechaFin - fechaIni).Days + 1 <> dias Then
                                 estado = "Dias incorrectos"
-                            ElseIf CBool(rdr("RAD_EXACTA")) Then
-                                estado = "DUPLICADA"
                             ElseIf CBool(rdr("RAD_PARCIAL")) Then
                                 estado = "Posible existe"
                             End If
@@ -1452,7 +1592,7 @@ Public Class ProcesoDriveFundacion
             LogError("Error al cargar GridView", ex)
         End Try
     End Sub
-    Protected Sub btnCargar_Click(sender As Object, e As EventArgs)
+    Protected Async Sub btnCargar_Click(sender As Object, e As EventArgs)
         Try
             Dim resultadoCargados As New List(Of String)
             Dim resultadoFallidos As New List(Of String)
@@ -1551,6 +1691,7 @@ Public Class ProcesoDriveFundacion
             Else
                 btnCargar.Visible = True
             End If
+            Await VerificarYEnviarResumenSiFinalizado(fechaIniSelec, fechaFinSelec)
             If resultadoCargados.Count > 0 Then
                 reportarExito("Se cargaron correctamente: " & String.Join(", ", resultadoCargados))
             End If
@@ -2148,7 +2289,7 @@ Public Class ProcesoDriveFundacion
         imgbttActualizar_Click.Visible = True
         btnEliminar.Visible = True
     End Sub
-    Protected Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
+    Protected Async Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
         Try
             Dim registrosEliminados As Integer = 0
             Dim registrosMovidos As Integer = 0
@@ -2231,6 +2372,7 @@ Public Class ProcesoDriveFundacion
                 Dim dsNIT = cls.EjecutarSPConResultado("SP_ObtenerNITEmpresa", parametrosNIT)
                 Dim nit As String = dsNIT.Tables(0).Rows(0)("NIT").ToString()
                 CargarGridFormularios(fechaIniSelec, fechaFinSelec)
+                Await VerificarYEnviarResumenSiFinalizado(fechaIniSelec, fechaFinSelec)
             End If
             If registrosEliminados > 0 Then
                 Dim mensaje As New System.Text.StringBuilder()

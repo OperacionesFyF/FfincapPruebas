@@ -23,67 +23,67 @@ Partial Public Class ListadoRecibosCaja
     Protected WithEvents hfNumeroIdent As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
-    '''Control txtModalNumIdent.
+    '''Control hfReciboCaja.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtModalNumIdent As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents hfReciboCaja As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
-    '''Control txtModalApellidosNombres.
+    '''Control hfNitOriginal.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtModalApellidosNombres As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents hfNitOriginal As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
-    '''Control txtModalTelefono.
+    '''Control txtModalReciboCaja.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtModalTelefono As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents txtModalReciboCaja As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control txtModalEmail.
+    '''Control txtModalNit.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtModalEmail As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents txtModalNit As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control txtModalEmailJefe.
+    '''Control txtModalFechaPago.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtModalEmailJefe As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents txtModalFechaPago As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control txtModalIdentJefe.
+    '''Control txtModalNombreEntidad.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtModalIdentJefe As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents txtModalNombreEntidad As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control txtModalActivo.
+    '''Control txtModalValorPagado.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtModalActivo As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents txtModalValorPagado As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
     '''Control btnActualizarModal.

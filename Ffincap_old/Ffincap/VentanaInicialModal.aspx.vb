@@ -27,11 +27,12 @@
 #Region "Acciones objetos"
     Protected Sub btnSeleccionar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnSeleccionar.Click
         Try
-            sql = "SELECT NIT,CODEMP,RUTALOGO FROM " & database & "..EMPRESAS " &
+            sql = "SELECT NIT,CODEMP,RUTALOGO ,empresa FROM " & database & "..EMPRESAS " &
                     " WHERE EMPRESA = '" & Me.ddlEmpresa.SelectedValue.Trim() & "'"
             ds = cls.CrearDS(sql)
             Session("empresa") = ds.Tables(0).Rows(0)("CODEMP").ToString()
             Session("logoSeleccionado") = ds.Tables(0).Rows(0)("RUTALOGO").ToString()
+            Session("empresaNombre") = ds.Tables(0).Rows(0)("empresa").ToString()
             Response.Redirect("~/Inicial.aspx", False)
         Catch ex As Exception
             'reportarError(ex.Message)

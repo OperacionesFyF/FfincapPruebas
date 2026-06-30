@@ -522,9 +522,9 @@ Public Class RegistrarIncapacidades
             bloquearCampos()
             Dim numrad As String = Session("numRadicado")
             sql = "SELECT NUMRAD, IDPAGO, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB, OBSERV, FECPAG, NUMCOMPAG " &
-              "FROM " & database & "..HISPAGOS " &
-              "WHERE NUMRAD = '" & numrad & "' " &
-             "ORDER BY FECPAG DESC"
+          "FROM " & database & "..HISPAGOS " &
+          "WHERE NUMRAD = '" & numrad & "' " &
+         "ORDER BY FECPAG DESC"
             ds = cls.CrearDS(sql)
             If ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertenciaDos("No existe ningún pago registrado para esta incapacidad: " & Me.hdfNumRadicado.Value)
@@ -539,17 +539,24 @@ Public Class RegistrarIncapacidades
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
             Me.btnRegresar.Visible = True
+
             If Request.QueryString.Item("tramite") = "listadoReenviadas" Then
                 Me.lblCausalDevol.Visible = True
                 Me.ddlCausalDevol.Visible = True
                 Me.lblObservacionesUno.Visible = True
                 Me.txtObservacionesUno.Visible = True
+            ElseIf Request.QueryString.Item("tramite") = "listadoRechazadas" Then
+                Me.lblCausalRechazo.Visible = True
+                Me.ddlCausalRechazo.Visible = True
+                Me.lblOservacionesDos.Visible = True
+                Me.txtOservacionesDos.Visible = True
             Else
                 Me.lblCausalDevol.Visible = False
                 Me.ddlCausalDevol.Visible = False
                 Me.lblObservacionesUno.Visible = False
                 Me.txtObservacionesUno.Visible = False
             End If
+
             Debug.WriteLine("Filas en GridView: " & ds.Tables(0).Rows.Count.ToString())
         Catch ex As Exception
             reportarError("Error en cargarListadoCargaPagos: " & ex.Message)
@@ -1388,7 +1395,7 @@ Public Class RegistrarIncapacidades
         End If
         Dim filasAfectadas As Integer = cls.Ejecutar(sql)
         If filasAfectadas > 0 Then
-            InsertarLog("Se actualizó la incapacidad con radicado: " & Me.hdfNumRadicado.Value &
+            InsertarLog("Se actualizó la incapacidad a estado 2 con radicado: " & Me.hdfNumRadicado.Value &
                 ", radicación web: " & Me.hdfNumRad.Value.Trim() &
                 ", observaciones: " & observaciones)
             ocultarProcesamientoOk()
@@ -2544,12 +2551,29 @@ Public Class RegistrarIncapacidades
             Select Case tramite
                 Case "devuelta"
                     parametros.Clear()
-                    parametros.Add(New SqlParameter("@TipoCatalogo", "CAUSALES_DEVOLUCION"))
-                    Dim dsDev = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
-                    Me.ddlCausalDevol.DataSource = dsDev
-                    Me.ddlCausalDevol.DataTextField = "DESDEV"
-                    Me.ddlCausalDevol.DataBind()
-                Case "rechazada"
+                        parametros.Add(New SqlParameter("@TipoCatalogo", "CAUSALES_DEVOLUCION"))
+                        Dim dsDev = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
+                        Me.ddlCausalDevol.DataSource = dsDev
+                        Me.ddlCausalDevol.DataTextField = "DESDEV"
+                        Me.ddlCausalDevol.DataBind()
+
+                        Dim sqlObservDevol As String = "SELECT CAUDEV, OBSERV FROM " & database & "..RTAEPS " &
+                                                        " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
+                        Dim dsObservDevol As DataSet = cls.CrearDS(sqlObservDevol)
+                        If dsObservDevol IsNot Nothing AndAlso dsObservDevol.Tables.Count > 0 AndAlso dsObservDevol.Tables(0).Rows.Count > 0 Then
+                            Me.txtObservacionesUno.Text = dsObservDevol.Tables(0).Rows(0)("OBSERV").ToString()
+
+                            Dim caudevActual As String = dsObservDevol.Tables(0).Rows(0)("CAUDEV").ToString()
+                            If Not String.IsNullOrWhiteSpace(caudevActual) Then
+                                Dim sqlOrdenCausal As String = "SELECT DESDEV FROM " & database & "..TIPOSDEV ORDER BY " &
+                                    " CASE WHEN CODDEV = '" & caudevActual & "' THEN 0 ELSE 1 END, DESDEV"
+                                Dim dsOrdenCausal As DataSet = cls.CrearDS(sqlOrdenCausal)
+                                Me.ddlCausalDevol.DataSource = dsOrdenCausal
+                                Me.ddlCausalDevol.DataTextField = "DESDEV"
+                                Me.ddlCausalDevol.DataBind()
+                            End If
+                        End If
+                    Case "rechazada"
                     parametros.Clear()
                     parametros.Add(New SqlParameter("@TipoCatalogo", "CAUSALES_RECHAZO"))
                     Dim dsRec = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
@@ -2819,6 +2843,10 @@ Public Class RegistrarIncapacidades
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
             Me.btnRegresar.Visible = True
+
+            ' --- Confirmación por modal antes de actualizar ---
+            Me.btnRegistrar.OnClientClick = "return mostrarModalConfirmacionDevolucion();"
+
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

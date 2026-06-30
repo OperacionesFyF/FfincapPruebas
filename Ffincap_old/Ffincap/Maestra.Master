@@ -68,7 +68,11 @@
             right:-170px;
             top:0px;
         }
-            
+            .labelRutaLogo {
+    color: #0B015E;
+    font-style: oblique;
+    font-size: 26px;
+}
         .labelUsuario 
         {
             color:#0B015E;
@@ -276,6 +280,15 @@ body {
                 </td>
 
             </tr>
+               <tr>
+       <td></td>
+                   <td align="center">
+                     <asp:Label ID="lblRutaLogo"
+    CssClass="labelRutaLogo"
+    runat="server" />
+                   </td>
+
+               </tr>
             <tr>
                 <td  colspan="4" >
                     <asp:ContentPlaceHolder ID="ContentPlaceHolder2" runat="server">        

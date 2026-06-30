@@ -60,7 +60,7 @@ Public Class ListadoTramites
         Try
             Dim fila As GridViewRow
             Dim estado As String
-            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12" Or estado = "7" Or estado = "11" Or estado = "5" Or estado = "10") Then
+            If obtenerFilaEstado(sender, fila, estado) AndAlso (estado = "2" Or estado = "12" Or estado = "7" Or estado = "11" Or estado = "5" Or estado = "10" Or estado = "9" Or estado = "3") Then
                 Session("numRadicado") = fila.Cells(1).Text
                 Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=devuelta", False)
             End If
@@ -109,7 +109,7 @@ Public Class ListadoTramites
             Dim fila As GridViewRow
             Dim estado As String
             If obtenerFilaEstado(sender, fila, estado) Then
-                If (estado = "2" Or estado = "12" Or estado = "5" Or estado = "10") Then
+                If (estado = "2" Or estado = "12" Or estado = "5" Or estado = "10" Or estado = "9" Or estado = "3") Then
                     Session("numRadicado") = fila.Cells(1).Text
                     Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=autorizaPago", False)
                 Else
@@ -130,7 +130,7 @@ Public Class ListadoTramites
             If obtenerFilaEstado(sender, fila, estado) Then
                 Dim diasIncap As Integer = Integer.Parse(fila.Cells(8).Text)
 
-                If (estado = "2" Or estado = "12" Or estado = "7" Or estado = "11" Or estado = "5" Or estado = "10") Then
+                If (estado = "2" Or estado = "12" Or estado = "7" Or estado = "11" Or estado = "5" Or estado = "10" Or estado = "9" Or estado = "3") Then
                     If estado = "7" OrElse diasIncap <= 2 Then
                         Session("numRadicado") = fila.Cells(1).Text
                         Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=autorizaSinPago", False)
@@ -184,7 +184,7 @@ Public Class ListadoTramites
               " LEFT JOIN " & database & "..rtaeps h ON r.numrad = h.numrad " &
               " WHERE r.NIT = '" & nit & "' " &
               " AND ( " &
-              "     r.ESTADO_INCAPACIDAD IN ('2', '12','5','10') " &
+              "     r.ESTADO_INCAPACIDAD IN ('2', '12','5','10','9','3') " &
               "     OR ( " &
               "         r.ESTADO_INCAPACIDAD  IN ('7','11') " &
               "         AND ISNULL(h.VALAPR, 0) = 0 " &
@@ -216,7 +216,7 @@ Public Class ListadoTramites
               " LEFT JOIN " & database & "..rtaeps h ON r.numrad = h.numrad " &
               " WHERE r.NIT = '" & nit & "' " &
               " AND ( " &
-              "     r.ESTADO_INCAPACIDAD IN ('2', '12','5','10') " &
+              "     r.ESTADO_INCAPACIDAD IN ('2', '12','5','10','9','3') " &
               "     OR ( " &
               "         r.ESTADO_INCAPACIDAD IN ('7','11') " &
               "         AND ISNULL(h.VALAPR, 0) = 0 " &

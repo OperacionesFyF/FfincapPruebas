@@ -368,6 +368,14 @@ Public Class ListadoCargaPagos
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
                 Exit Sub
             End If
+            If estado = "Menor valor pagado" Then
+                myModal.Style("display") = "block"
+                tituloModal.InnerText = "Menor valor pagado"
+                textoContenModal.InnerText = $"¿Acepta que este  pago con numero de radicacion {numRadicacion} sea menor valor pagado?"
+                hdfNumRadicado.Value = numRadicacion
+                hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
+                Exit Sub
+            End If
             If estado = "Mayores dias pagados" Then
                 myModal.Style("display") = "block"
                 tituloModal.InnerText = "Mayores dias pagados"

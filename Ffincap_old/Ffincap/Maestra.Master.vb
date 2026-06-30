@@ -15,6 +15,7 @@
             If Session("MostrarMenu") = "1" Then
                 cargarMenu()
                 Me.lblUsuario.Text = Session("usuario")
+                Me.lblRutaLogo.Text = Session("empresaNombre")
             End If
         Catch ex As Exception
         End Try

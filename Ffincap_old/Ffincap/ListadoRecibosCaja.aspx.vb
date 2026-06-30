@@ -27,6 +27,7 @@ Public Class ListadoRecibosCaja
 #Region "Acciones objetos"
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try
+            Session("modalAbierto") = Nothing
             cargarBusqueda()
         Catch ex As Exception
             reportarError(ex.Message)
@@ -95,47 +96,46 @@ Public Class ListadoRecibosCaja
     Protected Sub grdConfi_RowCommand(ByVal sender As Object, ByVal e As GridViewCommandEventArgs) Handles grdConfi.RowCommand
         If e.CommandName = "SeleccionarFila" Then
             Try
-                Dim numeroIdent As String = e.CommandArgument.ToString()
-                cargarDatosEnModal(numeroIdent)
+                Dim reciboCaja As String = e.CommandArgument.ToString()
+                cargarDatosEnModal(reciboCaja)
             Catch ex As Exception
                 reportarError(ex.Message)
             End Try
         End If
     End Sub
-    Private Sub cargarDatosEnModal(numeroIdent As String)
+
+    Private Sub cargarDatosEnModal(reciboCaja As String)
+        Session("modalAbierto") = Nothing  ' <-- evita que se reabra el modal de detalle
+
         Using cn As New SqlConnection(connectionString)
             cn.Open()
             Dim query As String =
-            "SELECT NUMERO_IDENTIFICACION, APELLIDOS_NOMBRES, TELEFONO,
-                    EMAIL, EMAIL_JEFE, IDENTIFICACION_JEFE, ACTIVO
-             FROM empleados_form
-             WHERE NUMERO_IDENTIFICACION = @NUMERO_IDENTIFICACION"
+        "SELECT RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO
+         FROM " & database & "..caja
+         WHERE RECIBO_CAJA = @RECIBO_CAJA"
 
             Using cmd As New SqlCommand(query, cn)
-                cmd.Parameters.AddWithValue("@NUMERO_IDENTIFICACION", numeroIdent)
+                cmd.Parameters.AddWithValue("@RECIBO_CAJA", reciboCaja)
                 Using dr As SqlDataReader = cmd.ExecuteReader()
                     If dr.Read() Then
-                        hfNumeroIdent.Value = numeroIdent
-                        Session("empleadoEditando") = numeroIdent
+                        hfReciboCaja.Value = reciboCaja
+                        hfNitOriginal.Value = dr("NIT").ToString()
 
-                        txtModalNumIdent.Text = dr("NUMERO_IDENTIFICACION").ToString()
-                        txtModalApellidosNombres.Text = dr("APELLIDOS_NOMBRES").ToString()
-                        txtModalTelefono.Text = dr("TELEFONO").ToString()
-                        txtModalEmail.Text = dr("EMAIL").ToString()
-                        txtModalEmailJefe.Text = dr("EMAIL_JEFE").ToString()
-                        txtModalIdentJefe.Text = If(IsDBNull(dr("IDENTIFICACION_JEFE")), "",
-                                                        dr("IDENTIFICACION_JEFE").ToString())
-                        txtModalActivo.Text = dr("ACTIVO").ToString()
+                        txtModalReciboCaja.Text = dr("RECIBO_CAJA").ToString()
+                        txtModalNit.Text = dr("NIT").ToString()
+                        txtModalFechaPago.Text = If(IsDBNull(dr("FECHA_PAGO")), "", Convert.ToDateTime(dr("FECHA_PAGO")).ToString("yyyy-MM-dd"))
+                        txtModalNombreEntidad.Text = dr("NOMBRE_ENTIDAD").ToString()
+                        txtModalValorPagado.Text = If(IsDBNull(dr("VALOR_PAGADO")), "", dr("VALOR_PAGADO").ToString())
                     Else
-                        reportarAdvertencia("No se encontró el empleado: " & numeroIdent)
+                        reportarAdvertencia("No se encontró el recibo: " & reciboCaja)
                         Return
                     End If
                 End Using
             End Using
         End Using
-        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal",
-        "var m=document.getElementById('modalEditar');" &
-        "m.classList.add('show'); m.style.display='flex';", True)
+        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalEditar",
+    "var m=document.getElementById('modalEditar');" &
+    "m.classList.add('show'); m.style.display='flex';", True)
     End Sub
     Private Sub CargarDetallePagos(ByVal nit As String, ByVal reciboCaja As String)
         Try
@@ -309,6 +309,7 @@ Public Class ListadoRecibosCaja
     End Sub
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
+            Session("modalAbierto") = Nothing
             Me.grdConfi.PageIndex = e.NewPageIndex
             ejecutarBusqueda()
         Catch ex As Exception
@@ -405,7 +406,99 @@ Public Class ListadoRecibosCaja
             End If
         Next
     End Sub
+    Protected Sub btnActualizarModal_Click(ByVal sender As Object, ByVal e As EventArgs)
+        Try
+            Dim reciboCajaOriginal As String = hfReciboCaja.Value
+            Dim nitOriginal As String = hfNitOriginal.Value
+            Dim reciboCajaNuevo As String = txtModalReciboCaja.Text.Trim()
 
+            If String.IsNullOrEmpty(reciboCajaOriginal) Then
+                reportarAdvertencia("No se ha seleccionado ningún recibo para editar.")
+                Return
+            End If
+            If String.IsNullOrEmpty(reciboCajaNuevo) Then
+                reportarAdvertencia("El Recibo Caja no puede estar vacío.")
+                Return
+            End If
+
+            Dim nit As Long
+            If Not Long.TryParse(txtModalNit.Text.Trim(), nit) Then
+                reportarAdvertencia("El NIT debe ser numérico.")
+                Return
+            End If
+
+            Dim valorPagado As Integer
+            If Not Integer.TryParse(txtModalValorPagado.Text.Trim(), valorPagado) Then
+                reportarAdvertencia("El Valor Pagado debe ser numérico.")
+                Return
+            End If
+
+            Dim fechaPago As DateTime
+            Dim tieneFecha As Boolean = DateTime.TryParse(txtModalFechaPago.Text.Trim(), fechaPago)
+
+            Using cn As New SqlConnection(connectionString)
+                cn.Open()
+
+                ' 1. Actualizar la tabla caja
+                Dim queryCaja As String =
+                "UPDATE " & database & "..caja SET
+                    RECIBO_CAJA = @RECIBO_CAJA_NUEVO,
+                    NIT = @NIT,
+                    FECHA_PAGO = @FECHA_PAGO,
+                    NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD,
+                    VALOR_PAGADO = @VALOR_PAGADO
+                 WHERE RECIBO_CAJA = @RECIBO_CAJA_ORIGINAL"
+
+                Using cmd As New SqlCommand(queryCaja, cn)
+                    cmd.Parameters.AddWithValue("@RECIBO_CAJA_NUEVO", reciboCajaNuevo)
+                    cmd.Parameters.AddWithValue("@NIT", nit)
+                    cmd.Parameters.AddWithValue("@FECHA_PAGO", If(tieneFecha, CType(fechaPago, Object), DBNull.Value))
+                    cmd.Parameters.AddWithValue("@NOMBRE_ENTIDAD", txtModalNombreEntidad.Text.Trim())
+                    cmd.Parameters.AddWithValue("@VALOR_PAGADO", valorPagado)
+                    cmd.Parameters.AddWithValue("@RECIBO_CAJA_ORIGINAL", reciboCajaOriginal)
+                    cmd.ExecuteNonQuery()
+                End Using
+
+                ' 2. Buscar si existen registros relacionados en HISPAGOS (vía RADICACIONES por NIT)
+                Dim existenPagos As Boolean = False
+                Dim querySelect As String =
+                "SELECT COUNT(*) " &
+                "FROM " & database & "..HISPAGOS H " &
+                "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+                "WHERE H.NUMCOMPAG = @NUMCOMPAG AND R.NIT = @NIT"
+
+                Using cmdSelect As New SqlCommand(querySelect, cn)
+                    cmdSelect.Parameters.AddWithValue("@NUMCOMPAG", reciboCajaOriginal)
+                    cmdSelect.Parameters.AddWithValue("@NIT", nitOriginal)
+                    Dim count As Integer = Convert.ToInt32(cmdSelect.ExecuteScalar())
+                    existenPagos = (count > 0)
+                End Using
+
+                If existenPagos Then
+                    Dim queryUpdateHis As String =
+                    "UPDATE H SET " &
+                    "    H.NUMCOMPAG = @RECIBO_CAJA_NUEVO " &
+                    "FROM " & database & "..HISPAGOS H " &
+                    "INNER JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+                    "WHERE H.NUMCOMPAG = @NUMCOMPAG AND R.NIT = @NIT"
+
+                    Using cmdUpdateHis As New SqlCommand(queryUpdateHis, cn)
+                        cmdUpdateHis.Parameters.AddWithValue("@RECIBO_CAJA_NUEVO", reciboCajaNuevo)
+                        cmdUpdateHis.Parameters.AddWithValue("@NUMCOMPAG", reciboCajaOriginal)
+                        cmdUpdateHis.Parameters.AddWithValue("@NIT", nitOriginal)
+                        cmdUpdateHis.ExecuteNonQuery()
+                    End Using
+                End If
+            End Using
+
+            reportarExito("Recibo de caja actualizado correctamente.")
+            Session("modalAbierto") = Nothing
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "cerrarModalEditar", "cerrarModalEditar();", True)
+            cargarListado()
+        Catch ex As Exception
+            reportarError("Error al actualizar recibo: " & ex.Message)
+        End Try
+    End Sub
 #End Region
 #Region "Control Error - Advertencia"
 

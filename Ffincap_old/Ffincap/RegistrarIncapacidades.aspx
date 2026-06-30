@@ -952,4 +952,79 @@
         }
     }
 </script>
+        <!-- Modal de confirmación para trámite "devuelta" -->
+<div id="modalConfirmDevolucion" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+        <h3>Confirmar actualización</h3>
+        <p>¿Está seguro que desea actualizar la devolucion de esta incapacidad?</p>
+        <div class="modal-botones">
+            <button type="button" id="btnModalConfirmar" class="BotonModerno">Sí, confirmar</button>
+            <button type="button" id="btnModalCancelar" class="BotonModernoSecundario">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .modal-overlay {
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+    }
+    .modal-box {
+        background: #fff;
+        padding: 25px 30px;
+        border-radius: 8px;
+        max-width: 400px;
+        width: 90%;
+        text-align: center;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .modal-botones {
+        margin-top: 20px;
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+    }
+</style>
+
+<script type="text/javascript">
+    var confirmacionDevolucionAceptada = false;
+
+    function mostrarModalConfirmacionDevolucion() {
+        if (confirmacionDevolucionAceptada) {
+            // Ya se confirmó, dejamos pasar el postback
+            confirmacionDevolucionAceptada = false;
+            return true;
+        }
+        document.getElementById('modalConfirmDevolucion').style.display = 'flex';
+        return false; // detiene el postback hasta que se confirme
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var btnConfirmar = document.getElementById('btnModalConfirmar');
+        var btnCancelar = document.getElementById('btnModalCancelar');
+        var modal = document.getElementById('modalConfirmDevolucion');
+        var btnRegistrar = document.getElementById("<%= btnRegistrar.ClientID %>");
+
+        if (btnConfirmar) {
+            btnConfirmar.addEventListener('click', function () {
+                confirmacionDevolucionAceptada = true;
+                modal.style.display = 'none';
+                if (btnRegistrar) {
+                    btnRegistrar.click();
+                }
+            });
+        }
+
+        if (btnCancelar) {
+            btnCancelar.addEventListener('click', function () {
+                modal.style.display = 'none';
+            });
+        }
+    });
+</script>
 </asp:Content>
