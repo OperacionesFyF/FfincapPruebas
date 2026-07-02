@@ -137,8 +137,9 @@ Public Class ProcesoDriveFundacion
                                   "'901521912','901489480','900950187'"
             Dim fechaFormateada As String = fechaIniSelec.ToString("yyyy-MM-dd")
             Dim sqlCheck As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
-                                 "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
-                                 "AND NIT IN (" & listaNITs & ")"
+                                           "WHERE CONVERT(DATE, FECHA_RECEPCION) BETWEEN @FechaIni AND @FechaFin " &
+                                 "AND NIT IN (" & listaNITs & ")" &
+"ORDER BY NO_RADICACION ASC"
             ds = cls.CrearDS(sqlCheck)
             Dim existeRegistro As Boolean =
             (ds.Tables(0).Rows.Count > 0 AndAlso CInt(ds.Tables(0).Rows(0)(0)) > 0)
