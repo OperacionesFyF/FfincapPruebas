@@ -230,15 +230,6 @@ Partial Public Class ListadoSeguimientoCumplimiento
     Protected WithEvents textoContenModal As Global.System.Web.UI.HtmlControls.HtmlGenericControl
 
     '''<summary>
-    '''Control btnAceptarModal.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents btnAceptarModal As Global.System.Web.UI.WebControls.Button
-
-    '''<summary>
     '''Control btnCerrarModal.
     '''</summary>
     '''<remarks>

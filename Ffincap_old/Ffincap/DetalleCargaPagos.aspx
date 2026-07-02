@@ -409,6 +409,12 @@
      <td>
          <asp:TextBox ID="txtObservaciones" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
      </td>
+                 <td class="primeraColumna">
+     <asp:Label ID="lblValorAprobado" runat="server" Text="Valor Autorizado:" CssClass="SeguFijoLabel" />
+ </td>
+ <td>
+     <asp:TextBox ID="txtValorAprobado" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
+ </td>
    
  </tr>
     <tr>

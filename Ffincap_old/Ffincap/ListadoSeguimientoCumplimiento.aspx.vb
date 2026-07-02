@@ -58,22 +58,180 @@ Public Class ListadoSeguimientoCumplimiento
         fila = CType(celda.Parent, GridViewRow)
         Return True
     End Function
+    Protected Sub imgbttSegundorCorreo_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim fila As GridViewRow
+            Dim estado As String
+            If obtenerFilaEstado(sender, fila) Then
+
+                Session("numRadicado") = fila.Cells(2).Text
+                Dim noRadicacion As String = Session("numRadicado").ToString()
+
+                Me.hdfNumRadicado.Value = noRadicacion
+                Session("tipoCorreoModal") = "segundo"
+
+                sql = $"SELECT
+c.FechaSegundoC, 
+c.No_radicacion,
+e.EMAIL_JEFE,
+e.EMAIL,
+rf.DOC_INCAP_MEDICA,
+rf.DOC_RESUMEN_ATENCION,
+rf.DOC_FOTO_CEDULA,
+rf.DOC_REG_CIV_NACIMIENTO,
+rf.DOC_FURIPS,
+rf.DOC_INCAP_MEDICA_MADRE,
+rf.OBSERVACIONES_DOCS,
+rf.TIPO_CONTINGENCIA,
+rf.FEC_RADICACION_SIST
+            FROM {database}..SeguimientoCumplimiento  c
+left join radicaciones_formularios rf
+on c.no_radicacion=rf.NUM_RADICACION_WEB
+left join empleados_form e
+on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
+            WHERE No_radicacion = '{noRadicacion}'"
+                ds = cls.CrearDS(sql)
+
+                If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                    Dim reg As DataRow = ds.Tables(0).Rows(0)
+
+                    Dim docIncMed As String = reg("DOC_INCAP_MEDICA").ToString().Trim()
+                    Dim email As String = reg("EMAIL").ToString().Trim()
+                    Dim emailJefe As String = reg("EMAIL_JEFE").ToString().Trim()
+                    Dim docResAte As String = reg("DOC_RESUMEN_ATENCION").ToString().Trim()
+                    Dim docFotCed As String = reg("DOC_FOTO_CEDULA").ToString().Trim()
+                    Dim docRegCiv As String = reg("DOC_REG_CIV_NACIMIENTO").ToString().Trim()
+                    Dim docFurips As String = reg("DOC_FURIPS").ToString().Trim()
+                    Dim docIncMedMad As String = reg("DOC_INCAP_MEDICA_MADRE").ToString().Trim()
+                    Dim observDocs As String = If(IsDBNull(reg("OBSERVACIONES_DOCS")), "", reg("OBSERVACIONES_DOCS").ToString().Trim())
+                    Dim tipoConti As Integer = Convert.ToInt32(reg("TIPO_CONTINGENCIA"))
+                    Dim tipo As String = convertirConting(tipoConti)
+                    Dim fecRadicSis As String = If(IsDBNull(reg("FEC_RADICACION_SIST")), "", Convert.ToDateTime(reg("FEC_RADICACION_SIST")).ToString("yyyy-MM-dd"))
+
+                    Dim docsFaltan As New List(Of String)
+                    Select Case tipo
+                        Case "GENERAL", "ACCITRABAJO", "ENFERPROF"
+                            If docIncMed = "N" Then docsFaltan.Add("Incapacidad médica")
+                            If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
+                            If docResAte = "N" Then docsFaltan.Add("Resumen de atención")
+                        Case "MATERNIDAD"
+                            If docIncMed = "N" Then docsFaltan.Add("Incapacidad médica")
+                            If docResAte = "N" Then docsFaltan.Add("Resumen de atención")
+                            If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
+                            If docRegCiv = "N" Then docsFaltan.Add("Registro civil de nacimiento")
+                        Case "PATERNIDAD"
+                            If docRegCiv = "N" Then docsFaltan.Add("Registro civil de nacimiento")
+                            If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
+                            If docIncMedMad = "N" Then docsFaltan.Add("Incapacidad médica de la madre")
+                            If docResAte = "N" Then docsFaltan.Add("Resumen de atención")
+                        Case "TRANSITO"
+                            If docIncMed = "N" Then docsFaltan.Add("Incapacidad médica")
+                            If docResAte = "N" Then docsFaltan.Add("Resumen de atención")
+                            If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
+                            If docFurips = "N" Then docsFaltan.Add("Furips (Accidente de tránsito)")
+                    End Select
+
+                    Dim fechaPrimerC As String = ""
+
+                    If Not IsDBNull(ds.Tables(0).Rows(0)("FechaSegundoC")) Then
+                        fechaPrimerC = Convert.ToDateTime(ds.Tables(0).Rows(0)("FechaSegundoC")).ToString("dd/MM/yyyy")
+                    End If
+
+                    Dim textoDocsFaltan As String = If(docsFaltan.Count > 0, String.Join(", ", docsFaltan), "Ninguno")
+
+                    Dim contenidoModal As String =
+    $"El correo de incumplimiento se envió el día {fechaPrimerC} al correo del colaborador {email} y del jefe inmediato {emailJefe}" &
+    $" solicitando  los documentos faltantes: {textoDocsFaltan}. " &
+    $"La incapacidad fue enviada por el colaborador el día {fecRadicSis}."
+
+                    mostrarModal("El Correo de incumplimiento Enviado de Cumplimiento", contenidoModal)
+                Else
+                    mostrarModal(
+                "Información",
+                "No se encontró información del  Correo de incumplimiento enviado."
+            )
+                End If
+            End If
+        Catch ex As Exception
+            Throw New Exception("Error al generar el PDF: " & ex.ToString())
+        End Try
+    End Sub
+
+
+
+
     Protected Sub imgbttPrimerC_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim fila As GridViewRow
             Dim estado As String
             If obtenerFilaEstado(sender, fila) Then
 
-                Session("numRadicado") = fila.Cells(1).Text
+                Session("numRadicado") = fila.Cells(2).Text
                 Dim noRadicacion As String = Session("numRadicado").ToString()
 
-                sql = $"SELECT FechaPrimerC, No_radicacion 
-                FROM {database}..SeguimientoCumplimiento 
-                WHERE No_radicacion = '{noRadicacion}'"
+                Me.hdfNumRadicado.Value = noRadicacion
+                Session("tipoCorreoModal") = "segundo"
 
+                sql = $"SELECT
+c.FechaPrimerC, 
+c.No_radicacion,
+e.EMAIL_JEFE,
+e.EMAIL,
+rf.DOC_INCAP_MEDICA,
+rf.DOC_RESUMEN_ATENCION,
+rf.DOC_FOTO_CEDULA,
+rf.DOC_REG_CIV_NACIMIENTO,
+rf.DOC_FURIPS,
+rf.DOC_INCAP_MEDICA_MADRE,
+rf.OBSERVACIONES_DOCS,
+rf.TIPO_CONTINGENCIA,
+rf.FEC_RADICACION_SIST
+            FROM {database}..SeguimientoCumplimiento  c
+left join radicaciones_formularios rf
+on c.no_radicacion=rf.NUM_RADICACION_WEB
+left join empleados_form e
+on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
+            WHERE No_radicacion = '{noRadicacion}'"
                 ds = cls.CrearDS(sql)
 
                 If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                    Dim reg As DataRow = ds.Tables(0).Rows(0)
+
+                    Dim docIncMed As String = reg("DOC_INCAP_MEDICA").ToString().Trim()
+                    Dim email As String = reg("EMAIL").ToString().Trim()
+                    Dim emailJefe As String = reg("EMAIL_JEFE").ToString().Trim()
+                    Dim docResAte As String = reg("DOC_RESUMEN_ATENCION").ToString().Trim()
+                    Dim docFotCed As String = reg("DOC_FOTO_CEDULA").ToString().Trim()
+                    Dim docRegCiv As String = reg("DOC_REG_CIV_NACIMIENTO").ToString().Trim()
+                    Dim docFurips As String = reg("DOC_FURIPS").ToString().Trim()
+                    Dim docIncMedMad As String = reg("DOC_INCAP_MEDICA_MADRE").ToString().Trim()
+                    Dim observDocs As String = If(IsDBNull(reg("OBSERVACIONES_DOCS")), "", reg("OBSERVACIONES_DOCS").ToString().Trim())
+                    Dim tipoConti As Integer = Convert.ToInt32(reg("TIPO_CONTINGENCIA"))
+                    Dim tipo As String = convertirConting(tipoConti)
+                    Dim fecRadicSis As String = If(IsDBNull(reg("FEC_RADICACION_SIST")), "", Convert.ToDateTime(reg("FEC_RADICACION_SIST")).ToString("yyyy-MM-dd"))
+
+                    Dim docsFaltan As New List(Of String)
+                    Select Case tipo
+                        Case "GENERAL", "ACCITRABAJO", "ENFERPROF"
+                            If docIncMed = "N" Then docsFaltan.Add("Incapacidad médica")
+                            If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
+                            If docResAte = "N" Then docsFaltan.Add("Resumen de atención")
+                        Case "MATERNIDAD"
+                            If docIncMed = "N" Then docsFaltan.Add("Incapacidad médica")
+                            If docResAte = "N" Then docsFaltan.Add("Resumen de atención")
+                            If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
+                            If docRegCiv = "N" Then docsFaltan.Add("Registro civil de nacimiento")
+                        Case "PATERNIDAD"
+                            If docRegCiv = "N" Then docsFaltan.Add("Registro civil de nacimiento")
+                            If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
+                            If docIncMedMad = "N" Then docsFaltan.Add("Incapacidad médica de la madre")
+                            If docResAte = "N" Then docsFaltan.Add("Resumen de atención")
+                        Case "TRANSITO"
+                            If docIncMed = "N" Then docsFaltan.Add("Incapacidad médica")
+                            If docResAte = "N" Then docsFaltan.Add("Resumen de atención")
+                            If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
+                            If docFurips = "N" Then docsFaltan.Add("Furips (Accidente de tránsito)")
+                    End Select
 
                     Dim fechaPrimerC As String = ""
 
@@ -81,19 +239,23 @@ Public Class ListadoSeguimientoCumplimiento
                         fechaPrimerC = Convert.ToDateTime(ds.Tables(0).Rows(0)("FechaPrimerC")).ToString("dd/MM/yyyy")
                     End If
 
-                    mostrarModal(
-                    "Primer Correo Enviado de Cumplimiento",
-                    $"El primer correo se envió el día {fechaPrimerC}"
-                )
+                    Dim textoDocsFaltan As String = If(docsFaltan.Count > 0, String.Join(", ", docsFaltan), "Ninguno")
+
+                    Dim contenidoModal As String =
+    $"El primer correo se envió el día {fechaPrimerC} al correo del colaborador {email}" &
+    $" solicitando  los documentos faltantes: {textoDocsFaltan}. " &
+    $"La incapacidad fue enviada por el colaborador el día {fecRadicSis}."
+
+                    mostrarModal("primer Correo Enviado de Cumplimiento", contenidoModal)
                 Else
                     mostrarModal(
-                    "Información",
-                    "No se encontró información del primer correo enviado."
-                )
+                "Información",
+                "No se encontró información del primer correo enviado."
+            )
                 End If
             End If
         Catch ex As Exception
-            reportarError(ex.Message)
+            Throw New Exception("Error al generar el PDF: " & ex.ToString())
         End Try
     End Sub
     Private Function convertirConting(tipo As Integer) As String
@@ -123,7 +285,6 @@ Public Class ListadoSeguimientoCumplimiento
             Dim nit As String = fila.Cells(3).Text.Trim()
             Dim numeroIdent As String = fila.Cells(4).Text.Trim()
 
-            ' Obtener datos de seguimiento
             sql = $"SELECT Id, FechaPrimerC, FechaSegundoC FROM {database}..SeguimientoCumplimiento 
                 WHERE No_radicacion = '{noRadicacion}' AND nit = '{nit}'"
             ds = cls.CrearDS(sql)
@@ -141,7 +302,6 @@ Public Class ListadoSeguimientoCumplimiento
                 Return
             End If
 
-            ' Obtener documentos faltantes de la radicación
             sql = $"SELECT * FROM {database}..RADICACIONES_FORMULARIOS 
                 WHERE NUM_RADICACION_WEB = '{noRadicacion}' AND NIT = '{nit}'"
             Dim dsRad As DataSet = cls.CrearDS(sql)
@@ -186,7 +346,6 @@ Public Class ListadoSeguimientoCumplimiento
                     If docFurips = "N" Then docsFaltan.Add("Furips (Accidente de tránsito)")
             End Select
 
-            ' Obtener correo del colaborador
             Dim correoColaborador As String = ""
             sql = $"SELECT TOP 1 EMAIL FROM {database}..EMPLEADOS_FORM 
                 WHERE NUMERO_IDENTIFICACION = '{numeroIdent}' AND NIT_EMPRESA = '{nit}'"
@@ -202,13 +361,19 @@ Public Class ListadoSeguimientoCumplimiento
 
             Dim notaObservDocs As String = If(String.IsNullOrWhiteSpace(observDocs), "", "Nota: " & observDocs)
 
-            ' Enviar correo de segundo contacto
             Dim correoSvc As New Correo()
 
+            Dim correoJefeColaborador As String = ""
+            sql = $"SELECT TOP 1 EMAIL_JEFE FROM {database}..EMPLEADOS_FORM 
+              WHERE NUMERO_IDENTIFICACION = '{numeroIdent}' AND NIT_EMPRESA = '{nit}'"
+            Dim dsJefe As DataSet = cls.CrearDS(sql)
+            If dsJefe.Tables(0).Rows.Count > 0 Then
+                correoJefeColaborador = dsJefe.Tables(0).Rows(0)("EMAIL_JEFE").ToString().Trim()
+            End If
+
             Await correoSvc.enviarCorreoHusiOutlook(
-            correoColaborador, "", "", "", "", "segundoContactoAnalista",
-            noRadicacion, fecRadicSis, "", "", String.Join(", ", docsFaltan), notaObservDocs)
-            ' Actualizar FechaSegundoC
+            correoColaborador, correoJefeColaborador, "", "", "", "segundoContactoAnalista",
+             noRadicacion, fecRadicSis, "", "", String.Join(", ", docsFaltan), notaObservDocs)
             sql = $"UPDATE {database}..SeguimientoCumplimiento 
                 SET FechaSegundoC = @Fecha WHERE Id = @Id"
             Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
@@ -220,11 +385,11 @@ Public Class ListadoSeguimientoCumplimiento
                 End Using
             End Using
 
-            reportarExito("Segundo correo de cumplimiento enviado correctamente.")
+            reportarExito("El correo de incumplimiento enviado correctamente.")
             cargarBusqueda()
 
         Catch ex As Exception
-            reportarError("Error al enviar segundo correo de cumplimiento: " & ex.Message)
+            reportarError("Error al enviar el correo de incumplimiento: " & ex.Message)
         End Try
     End Sub
 
@@ -232,16 +397,6 @@ Public Class ListadoSeguimientoCumplimiento
         myModal.Style("display") = "block"
         tituloModal.InnerText = titulo
         textoContenModal.InnerText = contenido
-    End Sub
-    Protected Async Sub btnAceptarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAceptarModal.Click
-        Try
-            Dim noRadicacion As String = hdfNumRadicado.Value
-
-            Await BuscarYMostrarCorreoPDF(noRadicacion)
-
-        Catch ex As Exception
-            reportarError("Error al buscar el correo: " & ex.Message)
-        End Try
     End Sub
 
     Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
@@ -273,124 +428,9 @@ Public Class ListadoSeguimientoCumplimiento
         End Try
     End Function
 
-    Private Async Function BuscarYMostrarCorreoPDF(noRadicacion As String) As Task
-        Try
-            sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo WHERE METODO=@metodo"
-            Dim parametros As New List(Of SqlParameter)()
-            parametros.Add(New SqlParameter("@metodo", "Husi"))
-            Dim dsConfig As DataSet = cls.CrearDSParametros(sql, parametros)
 
-            Dim correoRemitente As String = ""
-            If dsConfig IsNot Nothing AndAlso dsConfig.Tables.Count > 0 AndAlso dsConfig.Tables(0).Rows.Count > 0 Then
-                correoRemitente = dsConfig.Tables(0).Rows(0)("correo").ToString().Trim()
-            End If
 
-            If String.IsNullOrEmpty(correoRemitente) Then
-                Throw New Exception("No se encontró el correo remitente en la configuración.")
-            End If
 
-            Dim graphClient = Await GetGraphClient()
-
-            ' *** CORRECCIÓN: encadenar en una sola expresión sin saltos de línea con punto inicial ***
-            Dim filtro As String = $"contains(subject,'Los siguientes soportes presentan inconsistencias') and contains(subject,'{noRadicacion}')"
-
-            Dim mensajes = Await graphClient.Users(correoRemitente).MailFolders("SentItems").Messages.GetAsync(Sub(config)
-                                                                                                                   config.QueryParameters.Filter = filtro
-                                                                                                                   config.QueryParameters.Top = 1
-                                                                                                                   config.QueryParameters.Select = New String() {"id", "subject", "body", "sentDateTime"}
-                                                                                                               End Sub)
-
-            If mensajes Is Nothing OrElse mensajes.Value Is Nothing OrElse mensajes.Value.Count = 0 Then
-                filtro = $"contains(subject,'{noRadicacion}')"
-                mensajes = Await graphClient.Users(correoRemitente).MailFolders("SentItems").Messages.GetAsync(Sub(config)
-                                                                                                                   config.QueryParameters.Filter = filtro
-                                                                                                                   config.QueryParameters.Top = 10
-                                                                                                                   config.QueryParameters.Select = New String() {"id", "subject", "body", "sentDateTime"}
-                                                                                                               End Sub)
-            End If
-
-            If mensajes Is Nothing OrElse mensajes.Value Is Nothing OrElse mensajes.Value.Count = 0 Then
-                reportarAdvertencia("No se encontró ningún correo relacionado con la radicación " & noRadicacion & " en la carpeta de enviados.")
-                Return
-            End If
-
-            Dim mensajeEncontrado As Microsoft.Graph.Models.Message = Nothing
-            For Each msg In mensajes.Value
-                Dim cuerpo As String = If(msg.Body IsNot Nothing, msg.Body.Content, "")
-                If cuerpo.ToLower().Contains("no fue recepcionado exitosamente") Then
-                    mensajeEncontrado = msg
-                    Exit For
-                End If
-            Next
-
-            If mensajeEncontrado Is Nothing Then
-                mensajeEncontrado = mensajes.Value(0)
-            End If
-
-            Dim htmlCorreo As String = If(mensajeEncontrado.Body IsNot Nothing, mensajeEncontrado.Body.Content, "")
-            Dim asunto As String = If(mensajeEncontrado.Subject, "Correo")
-            Dim fechaEnvio As String = ""
-            If mensajeEncontrado.SentDateTime.HasValue Then
-                fechaEnvio = mensajeEncontrado.SentDateTime.Value.ToString("dd/MM/yyyy HH:mm")
-            End If
-
-            Dim htmlCompleto As String = "<html><head><meta charset='utf-8'/></head><body>" &
-                                     "<h3>Asunto: " & asunto & "</h3>" &
-                                     "<p><strong>Fecha de envío:</strong> " & fechaEnvio & "</p>" &
-                                     "<hr/>" & htmlCorreo & "</body></html>"
-
-            GenerarYMostrarPDF(htmlCompleto, noRadicacion)
-
-        Catch ex As Exception
-            Throw New Exception("Error al buscar el correo en enviados: " & ex.Message)
-        End Try
-    End Function
-
-    Private Sub GenerarYMostrarPDF(htmlContenido As String, noRadicacion As String)
-        Try
-            Using ms As New System.IO.MemoryStream()
-                Dim writer As New iText.Kernel.Pdf.PdfWriter(ms)
-                Dim pdfDoc As New iText.Kernel.Pdf.PdfDocument(writer)
-                Dim document As New iText.Layout.Document(pdfDoc, iText.Kernel.Geom.PageSize.A4)
-
-                ' Fuente estándar
-                Dim font As iText.Kernel.Font.PdfFont = iText.Kernel.Font.PdfFontFactory.CreateFont(iText.IO.Font.Constants.StandardFonts.HELVETICA)
-                Dim fontBold As iText.Kernel.Font.PdfFont = iText.Kernel.Font.PdfFontFactory.CreateFont(iText.IO.Font.Constants.StandardFonts.HELVETICA_BOLD)
-
-                ' Extraer asunto y fecha del HTML para mostrarlos
-                Dim textoLimpio As String = System.Text.RegularExpressions.Regex.Replace(htmlContenido, "<[^>]*>", " ")
-                textoLimpio = System.Net.WebUtility.HtmlDecode(textoLimpio)
-                textoLimpio = System.Text.RegularExpressions.Regex.Replace(textoLimpio, "\s{2,}", " ").Trim()
-
-                ' Título
-                Dim titulo As New iText.Layout.Element.Paragraph("Correo de Cumplimiento - Radicación: " & noRadicacion)
-                titulo.SetFont(fontBold).SetFontSize(14)
-                document.Add(titulo)
-
-                document.Add(New iText.Layout.Element.LineSeparator(New iText.Kernel.Pdf.Canvas.Draw.SolidLine()))
-
-                ' Contenido
-                Dim contenido As New iText.Layout.Element.Paragraph(textoLimpio)
-                contenido.SetFont(font).SetFontSize(10)
-                document.Add(contenido)
-
-                document.Close()
-
-                Dim pdfBytes As Byte() = ms.ToArray()
-
-                Response.Clear()
-                Response.ContentType = "application/pdf"
-                Response.AddHeader("Content-Disposition", $"inline; filename=Correo_{noRadicacion}.pdf")
-                Response.AddHeader("Content-Length", pdfBytes.Length.ToString())
-                Response.BinaryWrite(pdfBytes)
-                Response.Flush()
-                HttpContext.Current.ApplicationInstance.CompleteRequest()
-            End Using
-
-        Catch ex As Exception
-            Throw New Exception("Error al generar el PDF: " & ex.Message)
-        End Try
-    End Sub
     Protected Sub btnCerrarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCerrarModal.Click
         myModal.Style("display") = "none"
     End Sub

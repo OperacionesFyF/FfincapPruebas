@@ -109,7 +109,7 @@
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
                         
-                        <asp:TemplateField HeaderText="PrimerCorreo">
+                        <asp:TemplateField HeaderText="Primer Correo">
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttPrimerC" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
     ImageUrl="~/Imagenes/CorreoP.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttPrimerC_Click"  />
@@ -117,7 +117,17 @@
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField> 
-                        <asp:TemplateField HeaderText="SegundoCorreo">
+                         
+                        <asp:TemplateField HeaderText="Segundo Correo">
+                            <ItemTemplate>
+                                <asp:ImageButton ID="imgbttSegundorCorreo" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+    ImageUrl="~/Imagenes/emp/segundoCorreo.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttSegundorCorreo_Click"  />
+                                </ItemTemplate>
+                            <HeaderStyle HorizontalAlign="Center"/>
+                            <ItemStyle HorizontalAlign="Center" />
+                        </asp:TemplateField> 
+
+                        <asp:TemplateField HeaderText="Envio segundo Correo">
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttSegundoC" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
                                     ImageUrl="~/Imagenes/SegundoCor.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttSegundoC_Click"  />
@@ -125,6 +135,7 @@
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField> 
+
  
                                                 <asp:TemplateField HeaderText="pdf">
     <ItemTemplate>
@@ -195,7 +206,6 @@
             &nbsp;
             <hr class="hrModal"/>
             <br />
-            <asp:Button ID="btnAceptarModal" runat="server" Text="Correo" CssClass="miBoton btnRegistrar" />
             <asp:Button ID="btnCerrarModal" runat="server" Text="Cerrar" CssClass="miBoton btnEliminar" />
         </div>
     </div> 

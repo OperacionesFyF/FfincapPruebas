@@ -6517,6 +6517,24 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.DetalleCargaPagos._lblValorAprobado">
+<summary>
+Control lblValorAprobado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.DetalleCargaPagos._txtValorAprobado">
+<summary>
+Control txtValorAprobado.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.DetalleCargaPagos._Button1">
 <summary>
 Control Button1.
@@ -17098,15 +17116,6 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.ListadoSeguimientoCumplimiento._textoContenModal">
 <summary>
 Control textoContenModal.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoSeguimientoCumplimiento._btnAceptarModal">
-<summary>
-Control btnAceptarModal.
 </summary>
 <remarks>
 Campo generado automáticamente.

@@ -206,10 +206,16 @@ Public Class DetalleCargaPagos
             End If
             Dim diagnostico As String = Me.hdfDias.Value.ToString().Trim()
             Dim no_radicacion As String
-            Dim sql As String = $"SELECT NO_RADICACION FROM {database}..RADICACIONES WHERE NUMRAD = '{NUMRAD}'"
+            Dim valapr As String = ""
+            sql = $"SELECT R.NO_RADICACION, T.VALAPR " &
+                  $"FROM {database}..RADICACIONES R " &
+                  $"INNER JOIN {database}..RTAEPS T ON T.NUMRAD = R.NUMRAD " &
+                  $"WHERE R.NUMRAD = '{NUMRAD}'"
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count > 0 Then
                 no_radicacion = ds.Tables(0).Rows(0)("NO_RADICACION").ToString()
+                valapr = ds.Tables(0).Rows(0)("VALAPR").ToString()
+                Me.txtValorAprobado.Text = If(String.IsNullOrWhiteSpace(valapr), "0", valapr)
             End If
             sql = $"SELECT TOP 1 * FROM {database}..PAGOS_RESULTADO_CARGA WHERE ID = '{Id}' "
             ds = cls.CrearDS(sql)

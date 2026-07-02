@@ -1053,3 +1053,5 @@ C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\obj\Debug\Ffincap.vbproj.Up2D
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\obj\Debug\Ffincap.dll
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\obj\Debug\Ffincap.xml
 C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\obj\Debug\Ffincap.pdb
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\itext.bouncy-castle-adapter.dll
+C:\Users\Public\SistemaCentral\Ffincap_old\Ffincap\bin\itext.bouncy-castle-adapter.xml
