@@ -52,7 +52,7 @@
         Try
             sql = " UPDATE " & database & "..RADICACIONES_RESULTADO_CARGA SET " &
             " ESTADO_CARGA = 'Ok' " &
-            " WHERE ID = '" & Me.hdfId.Value.ToString().Trim() & "' AND " &
+            " WHERE NO_RADICACION = '" & Me.hdfId.Value.ToString().Trim() & "' AND " &
             " NUMERO_IDENTIFICACION = '" & Me.hdfNumeroIdenti.Value.ToString().Trim() & "' AND " &
             " FECHA_INICIO_INCAPACIDAD = '" & CDate(Me.hdfFecIni.Value).ToString("yyyy-MM-dd") & "' AND " &
             " ESTADO_CARGA = 'Posible existe'"
@@ -73,7 +73,7 @@
         Try
             sql = " UPDATE " & database & "..RADICACIONES_RESULTADO_CARGA SET " &
             " ESTADO_CARGA = 'Ya fue ingresada' " &
-            " WHERE ID = '" & Me.hdfId.Value.ToString().Trim() & "' AND " &
+            " WHERE NO_RADICACION = '" & Me.hdfId.Value.ToString().Trim() & "' AND " &
             " NUMERO_IDENTIFICACION = '" & Me.hdfNumeroIdenti.Value.ToString().Trim() & "' AND " &
             " FECHA_INICIO_INCAPACIDAD = '" & CDate(Me.hdfFecIni.Value).ToString("yyyy-MM-dd") & "' AND " &
             " ESTADO_CARGA = 'Posible existe'"
@@ -137,7 +137,7 @@
 
             sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES_RESULTADO_CARGA " &
               $"WHERE NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' " &
-              $"AND FECHA_INICIO_INCAPACIDAD = '{fechaInicioSql}' AND ID = '{idRegistro}'"
+              $"AND FECHA_INICIO_INCAPACIDAD = '{fechaInicioSql}' AND no_radicacion = '{idRegistro}'"
             ds = cls.CrearDS(sql)
 
             If ds.Tables(0).Rows.Count > 0 Then

@@ -161,7 +161,7 @@
             Dim filaSeleccionar As GridViewRow = celda.Parent
             Dim estadoCarga As String = filaSeleccionar.Cells(8).Text
             If estadoCarga = "Posible existe" Then
-                Session("id") = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0)
+                Session("id") = filaSeleccionar.Cells(1).Text
                 Session("cc") = filaSeleccionar.Cells(3).Text
                 Session("fecIni") = filaSeleccionar.Cells(5).Text
                 Session("diasInc") = filaSeleccionar.Cells(7).Text
