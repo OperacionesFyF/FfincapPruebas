@@ -741,6 +741,7 @@
     <Content Include="RegistrarUsuarios.aspx" />
     <Content Include="RegistrarValPosibleExiste.aspx" />
     <Content Include="ReporteFacturacion.aspx" />
+    <Content Include="ReporteGestion.aspx" />
     <Content Include="ReporteIncapacidades.aspx" />
     <Content Include="ReporteIncapacidadesEstados.aspx" />
     <Content Include="ReporteIncapacidadesPagos.aspx" />
@@ -1750,6 +1751,13 @@
     <Compile Include="ReporteFacturacion.aspx.vb">
       <DependentUpon>ReporteFacturacion.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ReporteGestion.aspx.designer.vb">
+      <DependentUpon>ReporteGestion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ReporteGestion.aspx.vb">
+      <DependentUpon>ReporteGestion.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ReporteIncapacidades.aspx.designer.vb">
       <DependentUpon>ReporteIncapacidades.aspx</DependentUpon>
