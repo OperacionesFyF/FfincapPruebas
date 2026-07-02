@@ -136,8 +136,8 @@ Public Class ProcesoDriveFundacion
                                   "'900716160','900780571','901040215','901196014'," &
                                   "'901521912','901489480','900950187'"
             Dim fechaFormateada As String = fechaIniSelec.ToString("yyyy-MM-dd")
-            Dim sqlCheck As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
-                                           "WHERE CONVERT(DATE, FECHA_RECEPCION) BETWEEN @FechaIni AND @FechaFin " &
+            Dim sqlCheck As String = "SELECT * FROM RADICACIONES_RESULTADO_CARGA " &
+                                           "WHERE CONVERT(DATE, FECHA_RECEPCION) BETWEEN '" & fechaFormateada & "' AND '" & fechaFormateada & " '" &
                                  "AND NIT IN (" & listaNITs & ")" &
 "ORDER BY NO_RADICACION ASC"
             ds = cls.CrearDS(sqlCheck)

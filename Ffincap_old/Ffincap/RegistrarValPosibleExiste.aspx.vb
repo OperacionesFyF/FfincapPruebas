@@ -50,17 +50,21 @@
 #Region "Acciones objetos"
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
+            Dim fechaIniParsed As DateTime
+            If Not DateTime.TryParseExact(Me.hdfFecIni.Value.Trim(), "dd/MM/yyyy",
+                                           Globalization.CultureInfo.InvariantCulture,
+                                           Globalization.DateTimeStyles.None, fechaIniParsed) Then
+                reportarError("Formato de fecha inválido: " & Me.hdfFecIni.Value)
+                Exit Sub
+            End If
+
             sql = " UPDATE " & database & "..RADICACIONES_RESULTADO_CARGA SET " &
             " ESTADO_CARGA = 'Ok' " &
             " WHERE NO_RADICACION = '" & Me.hdfId.Value.ToString().Trim() & "' AND " &
             " NUMERO_IDENTIFICACION = '" & Me.hdfNumeroIdenti.Value.ToString().Trim() & "' AND " &
-            " FECHA_INICIO_INCAPACIDAD = '" & CDate(Me.hdfFecIni.Value).ToString("yyyy-MM-dd") & "' AND " &
+            " FECHA_INICIO_INCAPACIDAD = '" & fechaIniParsed.ToString("yyyy-MM-dd") & "' AND " &
             " ESTADO_CARGA = 'Posible existe'"
             cls.Ejecutar(sql)
-            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                               "VALUES ('Actualización a Ok en RADICACIONES_RESULTADO_CARGA para ID: " & Me.hdfId.Value & "', " &
-                               "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarEstadoCarga')"
-            cls.Ejecutar(logSql)
             ocultarProcesamientoOk()
             ocultarMensajes()
             reportarExito("Se actualizó correctamente")
@@ -71,16 +75,25 @@
     End Sub
     Protected Sub btnRepetida_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRepetida.Click
         Try
+            Dim fechaIniParsed As DateTime
+            If Not DateTime.TryParseExact(Me.hdfFecIni.Value.Trim(), "dd/MM/yyyy",
+                                       Globalization.CultureInfo.InvariantCulture,
+                                       Globalization.DateTimeStyles.None, fechaIniParsed) Then
+                reportarError("Formato de fecha inválido: " & Me.hdfFecIni.Value)
+                Exit Sub
+            End If
+
             sql = " UPDATE " & database & "..RADICACIONES_RESULTADO_CARGA SET " &
-            " ESTADO_CARGA = 'Ya fue ingresada' " &
-            " WHERE NO_RADICACION = '" & Me.hdfId.Value.ToString().Trim() & "' AND " &
-            " NUMERO_IDENTIFICACION = '" & Me.hdfNumeroIdenti.Value.ToString().Trim() & "' AND " &
-            " FECHA_INICIO_INCAPACIDAD = '" & CDate(Me.hdfFecIni.Value).ToString("yyyy-MM-dd") & "' AND " &
-            " ESTADO_CARGA = 'Posible existe'"
+        " ESTADO_CARGA = 'Ya fue ingresada' " &
+        " WHERE NO_RADICACION = '" & Me.hdfId.Value.ToString().Trim() & "' AND " &
+        " NUMERO_IDENTIFICACION = '" & Me.hdfNumeroIdenti.Value.ToString().Trim() & "' AND " &
+        " FECHA_INICIO_INCAPACIDAD = '" & fechaIniParsed.ToString("yyyy-MM-dd") & "' AND " &
+        " ESTADO_CARGA = 'Posible existe'"
             cls.Ejecutar(sql)
+
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                               "VALUES ('Actualización a Ya fue ingresada en RADICACIONES_RESULTADO_CARGA para ID: " & Me.hdfId.Value & "', " &
-                               "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarEstadoCarga')"
+                           "VALUES ('Actualización a Ya fue ingresada en RADICACIONES_RESULTADO_CARGA para ID: " & Me.hdfId.Value & "', " &
+                           "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarEstadoCarga')"
             cls.Ejecutar(logSql)
             ocultarProcesamientoOk()
             ocultarMensajes()
