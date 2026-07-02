@@ -103,6 +103,7 @@ Public Class ProcesoDriveFundacion
                 End If
                 Dim fechaIni As Date
                 Dim fechaFin As Date
+                '' btnDescargarBD_Click()
                 If Date.TryParse(txtFecDesde.Text, fechaIni) Then
                     If Not Date.TryParse(txtFecHasta.Text, fechaFin) Then
                         fechaFin = fechaIni
