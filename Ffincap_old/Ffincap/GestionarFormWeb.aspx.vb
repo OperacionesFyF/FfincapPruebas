@@ -1204,9 +1204,9 @@ Public Class GestionarFormWeb
                 Dim numeroIdent As String = GridView1.DataKeys(row.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
                 Dim nit As String = GridView1.DataKeys(row.RowIndex).Values("NIT").ToString().Trim()
                 Dim sql As String = "SELECT * FROM RADICACIONES_FORMULARIOS 
-                             WHERE NUM_RADICACION_WEB = @NumRad 
-                             AND NUMERO_IDENTIFICACION = @Identificacion 
-                             AND NIT = @Nit"
+                         WHERE NUM_RADICACION_WEB = @NumRad 
+                         AND NUMERO_IDENTIFICACION = @Identificacion 
+                         AND NIT = @Nit"
                 Dim registro As DataRow = Nothing
                 Using conn As New SqlConnection(ObtenerConnectionStringConBase(databaseo))
                     Using cmd As New SqlCommand(sql, conn)
@@ -1254,7 +1254,7 @@ Public Class GestionarFormWeb
                 End Select
                 Dim correoColaborador As String = ""
                 sql = "SELECT TOP 1 EMAIL FROM EMPLEADOS_FORM 
-               WHERE NUMERO_IDENTIFICACION = @identificacion AND NIT_EMPRESA = @nit"
+           WHERE NUMERO_IDENTIFICACION = @identificacion AND NIT_EMPRESA = @nit"
                 Using conn As New SqlConnection(ObtenerConnectionStringConBase(databaseo))
                     Using cmd As New SqlCommand(sql, conn)
                         cmd.Parameters.AddWithValue("@identificacion", numeroIdent)
@@ -1268,9 +1268,11 @@ Public Class GestionarFormWeb
                 If validDocs Then
 
                     RegistrarLog($"Enviando correo - Rad: {numRadicacion}, Tipo: {(If(validDocs, "completoAnalista", "incompletoAnalista"))}, Destino: {correoColaborador}",
-         "INFO", Session("usuario").ToString(), "EnviarCorreos", numRadicacion)
+     "INFO", Session("usuario").ToString(), "EnviarCorreos", numRadicacion)
                     Await correo.enviarCorreoHusiOutlook(correoColaborador, "", "", "", "", "completoAnalista",
-                                       numRadicacion, fecRadicSis.ToString(), "", "", "", "")
+                                   numRadicacion, fecRadicSis.ToString(), "", "", "", "")
+
+                    ActualizarSeguimientoCumplimiento(nit, numRadicacion, validDocs)
 
                 Else
                     Dim docsFaltan As New List(Of String)
@@ -1301,9 +1303,9 @@ Public Class GestionarFormWeb
                     End Select
                     Dim notaObservDocs As String = If(String.IsNullOrWhiteSpace(observDocs), "", "Nota: " & observDocs)
                     RegistrarLog($"Enviando correo - Rad: {numRadicacion}, Tipo: {(If(validDocs, "completoAnalista", "incompletoAnalista"))}, Destino: {correoColaborador}",
-         "INFO", Session("usuario").ToString(), "EnviarCorreos", numRadicacion)
+     "INFO", Session("usuario").ToString(), "EnviarCorreos", numRadicacion)
                     Await correo.enviarCorreoHusiOutlook(correoColaborador, "", "", "", "", "incompletoAnalista",
-                       numRadicacion, fecRadicSis.ToString(), "", "", String.Join(", ", docsFaltan), notaObservDocs)
+                   numRadicacion, fecRadicSis.ToString(), "", "", String.Join(", ", docsFaltan), notaObservDocs)
 
                     ActualizarSeguimientoCumplimiento(nit, numRadicacion, validDocs)
                 End If
@@ -1360,15 +1362,13 @@ Public Class GestionarFormWeb
 
                 Else
                     If esCompleto AndAlso Not tieneSegundoC Then
-                        Dim sqlUpdate As String = "UPDATE SeguimientoCumplimiento 
-                                               SET FechaSegundoC = @Fecha 
+                        Dim sqlUpdate As String = "DELETE FROM SeguimientoCumplimiento 
                                                WHERE Id = @Id"
                         Using cmd As New SqlCommand(sqlUpdate, conn)
-                            cmd.Parameters.AddWithValue("@Fecha", DateTime.Today)
                             cmd.Parameters.AddWithValue("@Id", idExistente.Value)
                             cmd.ExecuteNonQuery()
                         End Using
-                        RegistrarLog($"Seguimiento actualizado (FechaSegundoC) - Nit: {nit}, Rad: {numRadicacion}",
+                        RegistrarLog($"Seguimiento Eliminado (FechaSegundoC) - Nit: {nit}, Rad: {numRadicacion}",
                              "INFO", Session("usuario").ToString(), "ActualizarSeguimientoCumplimiento", numRadicacion)
                     Else
                         RegistrarLog($"Seguimiento sin cambios - Nit: {nit}, Rad: {numRadicacion}",

@@ -514,7 +514,6 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
                 perfil = Convert.ToInt32(Session("perfilUsuario"))
             End If
 
-            ' Obtener todos los registros de SeguimientoCumplimiento de una sola vez
             sql = $"SELECT No_radicacion, FechaPrimerC, FechaSegundoC FROM {database}..SeguimientoCumplimiento"
             Dim dsSeg As DataSet = cls.CrearDS(sql)
             Dim seguimientos As New Dictionary(Of String, DataRow)()
@@ -529,11 +528,24 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
                 Dim btnPdf As ImageButton = CType(fila.FindControl("UnirYDescargarPdfs"), ImageButton)
                 If btnPdf IsNot Nothing Then btnPdf.Visible = True
 
+                Dim noRad As String = fila.Cells(2).Text.Trim()
+
+                Dim btnSegundoCorreo As ImageButton = CType(fila.FindControl("imgbttSegundorCorreo"), ImageButton)
+                If btnSegundoCorreo IsNot Nothing Then
+                    btnSegundoCorreo.Visible = False
+
+                    If seguimientos.ContainsKey(noRad) Then
+                        Dim segRowCorreo As DataRow = seguimientos(noRad)
+                        If Not IsDBNull(segRowCorreo("FechaSegundoC")) Then
+                            btnSegundoCorreo.Visible = True
+                        End If
+                    End If
+                End If
+
                 Dim btnSegundo As ImageButton = CType(fila.FindControl("imgbttSegundoC"), ImageButton)
                 If btnSegundo IsNot Nothing Then
-                    btnSegundo.Visible = False  ' oculto por defecto
+                    btnSegundo.Visible = False
 
-                    Dim noRad As String = fila.Cells(2).Text.Trim()
                     If seguimientos.ContainsKey(noRad) Then
                         Dim segRow As DataRow = seguimientos(noRad)
                         Dim yaEnvioSegundo As Boolean = Not IsDBNull(segRow("FechaSegundoC"))
@@ -551,8 +563,8 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
                 If perfil = 4 Then
                     For Each col As DataControlField In grdConfi.Columns
                         If col.HeaderText = "Rechazada" OrElse
-                       col.HeaderText = "Autoriza pago" OrElse
-                       col.HeaderText = "Autoriza sin pago" Then
+           col.HeaderText = "Autoriza pago" OrElse
+           col.HeaderText = "Autoriza sin pago" Then
                             col.Visible = True
                         End If
                     Next

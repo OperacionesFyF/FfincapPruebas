@@ -587,10 +587,7 @@ Public Class ProcesoDriveSai
 
         Dim sinExtension As String = Path.GetFileNameWithoutExtension(nombrePdf)
         Dim tokens As String() = NormalizarTokens(sinExtension).ToArray()
-
         If tokens.Length = 0 Then Return Nothing
-
-        '' Contar hits por índice de registro usando el índice invertido
         Dim puntajes As New Dictionary(Of Integer, Integer)()
         For Each token In tokens
             Dim lista As List(Of Integer) = Nothing
@@ -604,11 +601,8 @@ Public Class ProcesoDriveSai
         Next
 
         If puntajes.Count = 0 Then Return Nothing
-
-        '' Umbral: al menos 1 token largo (≥6) o 2 tokens cortos
         Dim tieneLargo As Boolean = tokens.Any(Function(t) t.Length >= 6)
         Dim umbral As Integer = If(tieneLargo, 1, 2)
-
         Dim mejorIdx As Integer = -1
         Dim mejorPuntaje As Integer = 0
         For Each kvp In puntajes
@@ -617,7 +611,6 @@ Public Class ProcesoDriveSai
                 mejorIdx = kvp.Key
             End If
         Next
-
         If mejorIdx < 0 Then Return Nothing
         Return registrosExcel(mejorIdx)
     End Function
