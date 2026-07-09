@@ -133,6 +133,15 @@
             reportarError(ex.Message)
         End Try
     End Sub
+
+
+    Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
+        Try
+            Response.Redirect("~/ListadoCargaAutSinPago.aspx", False)
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()

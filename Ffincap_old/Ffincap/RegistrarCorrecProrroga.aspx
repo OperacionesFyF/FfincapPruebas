@@ -303,6 +303,7 @@
             </tr>
             <tr>
                 <td colspan="2">
+                  <asp:Button ID="btnRegresar" runat="server" Text="Regresar" CssClass="miBoton btnRegistrar"  />
                     <asp:Button ID="btnRegistrar" runat="server" Text="Registrar" CssClass="miBoton btnRegistrar" />
                 </td>
             </tr>

@@ -71,7 +71,6 @@ Public Class ListadoCargaAutSinPago
                     Exit Sub
                 End If
 
-                ' ===== CONSULTA CON PARÁMETROS PARA EVITAR ERRORES DE SINTÁXIS =====
                 Dim parametrosSelect As New List(Of SqlParameter)()
                 parametrosSelect.Add(New SqlParameter("@numRadicacion", numRadicacion))
                 parametrosSelect.Add(New SqlParameter("@nit", nit))
@@ -91,7 +90,6 @@ Public Class ListadoCargaAutSinPago
                     Exit Sub
                 End If
 
-                ' ===== UPDATE CON PARÁMETROS =====
                 Dim parametrosUpdate As New List(Of SqlParameter)()
                 parametrosUpdate.Add(New SqlParameter("@numRadicacion", numRadicacion))
                 parametrosUpdate.Add(New SqlParameter("@nit", nit))
@@ -109,7 +107,6 @@ Public Class ListadoCargaAutSinPago
 
                 cls.EjecutarConParametros(sqlUpdate, parametrosUpdate)
 
-                ' ===== INSERT EN LOGS CON PARÁMETROS =====
                 Dim logMessage As String = $"Se actualizó la incapacidad a estado 9 para el número de radicación: '{numRadicacion}', " &
                                    $"empresa con NIT: '{nit}', empleado con identificación: '{identificacion}', " &
                                    $"para la incapacidad con fechas desde '{fechaInicio:yyyy-MM-dd}' hasta '{fechaFin:yyyy-MM-dd}'"
@@ -125,12 +122,10 @@ Public Class ListadoCargaAutSinPago
 
                 cls.EjecutarConParametros(sqlLog, parametrosLog)
 
-                ' ===== PROCESAR RTAEPS Y AUT_SIN_PAGO_RES_CARGA =====
                 With ds.Tables(0).Rows(0)
                     Dim observacion As String = .Item("OBSERV").ToString().Trim()
                     Dim numrad As String = .Item("NUMRAD").ToString()
 
-                    ' UPDATE RTAEPS CON PARÁMETROS
                     Dim parametrosRtaeps As New List(Of SqlParameter)()
                     parametrosRtaeps.Add(New SqlParameter("@observacion", observacion))
                     parametrosRtaeps.Add(New SqlParameter("@numrad", numrad))
@@ -145,15 +140,12 @@ Public Class ListadoCargaAutSinPago
                     OBSERV = @observacion 
                WHERE NUMRAD = @numrad"
 
-                    ' Agregar parámetro de fecha
                     parametrosRtaeps.Add(New SqlParameter("@fechaCob", DateTime.Now))
 
                     cls.EjecutarConParametros(sqlRtaeps, parametrosRtaeps)
 
-                    ' Actualizar FecRtaeps
                     mdIncap.ActualizarFecRtaeps(numrad)
 
-                    ' DELETE DE AUT_SIN_PAGO_RES_CARGA CON PARÁMETROS
                     Dim parametrosDelete As New List(Of SqlParameter)()
                     parametrosDelete.Add(New SqlParameter("@numRadicacion", numRadicacion))
                     parametrosDelete.Add(New SqlParameter("@numrad", numrad))
@@ -172,7 +164,6 @@ Public Class ListadoCargaAutSinPago
                     cls.EjecutarConParametros(sqlDelete, parametrosDelete)
                 End With
 
-                ' ===== RECARGAR GRID =====
                 Dim sqlGrid As String = $"SELECT * FROM {database}..AUT_SIN_PAGO_RES_CARGA"
                 ds = cls.CrearDS(sqlGrid)
                 grdConfi.DataSource = If(ds.Tables(0).Rows.Count > 0, ds, Nothing)
@@ -336,18 +327,15 @@ Public Class ListadoCargaAutSinPago
             sql = "SELECT * FROM " & database & "..AUT_SIN_PAGO_RES_CARGA " &
               "WHERE  ESTADO_CARGA IN ('Ok','ok', 'OK','oK')"
             ds = cls.CrearDS(sql)
-
             Dim filas As New List(Of DataRow)
             For Each row As DataRow In ds.Tables(0).Rows
                 filas.Add(row)
             Next
-
             For Each reg As DataRow In filas
                 Dim numRadicacion As String = reg("NO_RADICACION").ToString()
                 Dim nit As String = reg("NIT").ToString()
                 Dim cedula As String = reg("NUMERO_IDENTIFICACION").ToString()
                 Dim numRad As String = reg("NUMRAD").ToString()
-
                 Dim fechaInicio As DateTime, fechaFin As DateTime
                 If Not DateTime.TryParse(reg("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicio) Then
                     reportarError("Fecha inicio inválida: " & reg("FECHA_INICIO_INCAPACIDAD").ToString())
@@ -358,7 +346,6 @@ Public Class ListadoCargaAutSinPago
                     Continue For
                 End If
 
-                ' Actualizar RADICACIONES
                 sql = "UPDATE " & database & "..RADICACIONES SET ESTADO_INCAPACIDAD = '9' " &
                   "WHERE NO_RADICACION = '" & numRadicacion & "' AND NIT = '" & nit & "' AND " &
                   "NUMERO_IDENTIFICACION = '" & cedula & "' AND " &
@@ -373,7 +360,7 @@ Public Class ListadoCargaAutSinPago
                   $"'INFO', '{Session("usuario")}', 'CARGA AUT SIN PAGO', '{numRadicacion}')"
                 cls.Ejecutar(sql)
 
-                ' Actualizar RTAEPS — escapar OBSERV
+
                 Dim observacion As String = reg("OBSERV").ToString().Trim().Replace("'", "''")
                 sql = "UPDATE " & database & "..RTAEPS SET " &
                   "NUMDIAREC = '0', ULTNUMDIAREC = '0', VALAPR = '0', ULTVALAPR = '0', NUMAUTPAG = '0', " &
@@ -382,7 +369,6 @@ Public Class ListadoCargaAutSinPago
                 cls.Ejecutar(sql)
                 mdIncap.ActualizarFecRtaeps(numRad)
 
-                ' Eliminar de AUT_SIN_PAGO_RES_CARGA
                 sql = "DELETE FROM " & database & "..AUT_SIN_PAGO_RES_CARGA " &
                   "WHERE NO_RADICACION = '" & numRadicacion & "' AND NUMRAD = '" & numRad & "' AND " &
                   "NUMERO_IDENTIFICACION = '" & cedula & "' AND " &

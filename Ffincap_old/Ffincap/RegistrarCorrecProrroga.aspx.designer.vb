@@ -185,6 +185,15 @@ Partial Public Class RegistrarCorrecProrroga
     Protected WithEvents errorProrroga As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
+    '''Control btnRegresar.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnRegresar As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
     '''Control btnRegistrar.
     '''</summary>
     '''<remarks>
