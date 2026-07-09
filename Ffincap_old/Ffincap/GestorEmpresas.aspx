@@ -41,7 +41,7 @@
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <div class="cajaOpaca">
         <div class="fila-completa" id="titulo-caja">
-            <h2 class="titulo-form">CARGA DE PAGOS DESDE AZURE STORAGE</h2>
+            <h2 class="titulo-form">SELECCIONE EMPRESA PARA GESTOR</h2>
         </div>
         <table class="bloque-form" width="100%">
              <tr>

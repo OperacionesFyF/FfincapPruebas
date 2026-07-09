@@ -11,6 +11,8 @@
             <td align="center">
                 <asp:Label ID="lblBusNumIdent" runat="server" Text="Núm identificación: " CssClass="SeguFijoLabel" />
                 <asp:TextBox ID="txtBusNumIdent" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
+                 <asp:Label ID="lblNombre" runat="server" Text="Nombre: " CssClass="SeguFijoLabel" />
+  <asp:TextBox ID="txtNombre" runat="server" CssClass="textBoxDatosIngreso" Width="8%" />
                 <asp:Label ID="lblBusFecNac" runat="server" Text="Fecha nacimiento: " CssClass="SeguFijoLabel" />
                 <asp:TextBox ID="txtBusFecNac" runat="server" type="date" Format="yyyy-MM-dd" CssClass="textBoxDatosIngreso" Width="7%" />
                 <asp:Label ID="lblBusEps" runat="server" Text="Eps: " CssClass="SeguFijoLabel" />

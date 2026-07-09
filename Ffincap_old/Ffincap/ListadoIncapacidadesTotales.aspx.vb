@@ -239,6 +239,11 @@ Public Class ListadoIncapacidadesTotales
                     Else
                         cmd.Parameters.AddWithValue("@NumeroRadicacion", DBNull.Value)
                     End If
+                    If Me.txtNEps.Text.Trim() <> "" Then
+                        cmd.Parameters.AddWithValue("@RadicadoEPS", Me.txtNEps.Text.Trim())
+                    Else
+                        cmd.Parameters.AddWithValue("@RadicadoEPS", DBNull.Value)
+                    End If
                     If Me.txtBusNumIdent.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@NumeroIdentificacion", Me.txtBusNumIdent.Text.Trim())
                     Else

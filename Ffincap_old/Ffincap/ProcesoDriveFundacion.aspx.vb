@@ -962,7 +962,7 @@ Public Class ProcesoDriveFundacion
                 If nuevos.Count > 0 Then
                     DateTime.TryParse(nuevos(0)("FECHA_RECEPCION"), fechaRec)
                 End If
-                ActualizarEstadosCarga(nuevos, conn, fechaRec)
+                ActualizarEstadosCarga(nuevos, conn, fechaRec, fechaRec)
             End Using
         Catch ex As Exception
             RegistrarLog($"Error en bulk insert: {ex.Message}", "ERROR", Session("usuario"), "InsertarBD", "")
@@ -1182,15 +1182,9 @@ Public Class ProcesoDriveFundacion
             reportarError(ex.Message)
         End Try
     End Sub
-    Private Sub ActualizarEstadosCarga(registros As List(Of Dictionary(Of String, String)), conn As SqlConnection, fechaRecepcion As Date)
+    Private Sub ActualizarEstadosCarga(registros As List(Of Dictionary(Of String, String)), conn As SqlConnection, fechaIni As Date, fechaFin As Date)
         If registros.Count = 0 Then Return
-        Dim dt As New DataTable()
-        dt.Columns.Add("NO_RADICACION")
-        dt.Columns.Add("NIT")
-        dt.Columns.Add("NUMERO_IDENTIFICACION")
-        For Each r In registros
-            dt.Rows.Add(r("NO_RADICACION"), r("NIT"), r("NUMERO_IDENTIFICACION"))
-        Next
+
         Dim sql As String = "
   SELECT 
       r.NO_RADICACION, r.NIT, r.NUMERO_IDENTIFICACION,
@@ -1209,44 +1203,46 @@ Public Class ProcesoDriveFundacion
       AND rx.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD
   LEFT JOIN RADICACIONES rp ON rp.NIT = r.NIT AND rp.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
       AND (rp.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD OR rp.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD)
-  WHERE CONVERT(DATE, r.FECHA_RECEPCION) = @fechaRec
-    AND r.NIT IN (SELECT NIT FROM @registros)
+  WHERE CONVERT(DATE, r.FECHA_RECEPCION) BETWEEN @fechaIni AND @fechaFin
   "
+
         Dim estadosParaUpdate As New Dictionary(Of String, String)()
+
         Using cmd As New SqlCommand(sql, conn)
-            cmd.Parameters.AddWithValue("@fechaRec", fechaRecepcion.ToString("yyyy-MM-dd"))
             Dim rads = String.Join(",", registros.Select(Function(r) "'" & r("NO_RADICACION") & "'"))
-            cmd.CommandText = sql.Replace("AND r.NIT IN (SELECT NIT FROM @registros)",
-          $"AND r.NO_RADICACION IN ({rads})")
-            cmd.Parameters.Remove(cmd.Parameters("@fechaRec"))
-            cmd.Parameters.AddWithValue("@fechaRec", fechaRecepcion.ToString("yyyy-MM-dd"))
+            cmd.CommandText = sql.Replace(
+            "WHERE CONVERT(DATE, r.FECHA_RECEPCION) BETWEEN @fechaIni AND @fechaFin",
+            $"WHERE CONVERT(DATE, r.FECHA_RECEPCION) BETWEEN @fechaIni AND @fechaFin AND r.NO_RADICACION IN ({rads})")
+            cmd.Parameters.AddWithValue("@fechaIni", fechaIni.ToString("yyyy-MM-dd"))
+            cmd.Parameters.AddWithValue("@fechaFin", fechaFin.ToString("yyyy-MM-dd"))
+
             Using rdr = cmd.ExecuteReader()
                 While rdr.Read()
                     Dim noRad = rdr("NO_RADICACION").ToString()
                     Dim estado = "Ok"
-                    Dim fechaIni As DateTime = DateTime.MinValue
-                    Dim fechaFin As DateTime = DateTime.MinValue
+                    Dim fechaIniInc As DateTime = DateTime.MinValue
+                    Dim fechaFinInc As DateTime = DateTime.MinValue
                     Dim dias As Integer = 0
-                    DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fechaIni)
-                    DateTime.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin)
+                    DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fechaIniInc)
+                    DateTime.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), fechaFinInc)
                     Integer.TryParse(rdr("DIAS_INCAPACIDAD").ToString(), dias)
 
-                    If Not CBool(rdr("EMP_EXISTE")) Then
+                    If CBool(rdr("RAD_EXACTA")) Then
+                        estado = "DUPLICADA"
+                    ElseIf Not CBool(rdr("EMP_EXISTE")) Then
                         estado = "Empleado no existe"
                     ElseIf Not CBool(rdr("DIAG_EXISTE")) Then
                         estado = "Diagnostico no existe"
-                    ElseIf CBool(rdr("RAD_EXACTA")) Then
-                        estado = "DUPLICADA"
                     Else
                         Dim res = DeterminarTipoTramite(
-                      rdr("ORIGEN_ENFERMEDAD").ToString(),
-                      rdr("TIPO_CONTINGENCIA").ToString(),
-                      rdr("TIPO_ATENCION").ToString(),
-                      rdr("TRAMITE").ToString())
+                        rdr("ORIGEN_ENFERMEDAD").ToString(),
+                        rdr("TIPO_CONTINGENCIA").ToString(),
+                        rdr("TIPO_ATENCION").ToString(),
+                        rdr("TRAMITE").ToString())
                         If res <> "ok" Then
                             estado = res
-                        ElseIf fechaIni <> DateTime.MinValue AndAlso fechaFin <> DateTime.MinValue Then
-                            If (fechaFin - fechaIni).Days + 1 <> dias Then
+                        ElseIf fechaIniInc <> DateTime.MinValue AndAlso fechaFinInc <> DateTime.MinValue Then
+                            If (fechaFinInc - fechaIniInc).Days + 1 <> dias Then
                                 estado = "Dias incorrectos"
                             ElseIf CBool(rdr("RAD_PARCIAL")) Then
                                 estado = "Posible existe"
@@ -1257,7 +1253,9 @@ Public Class ProcesoDriveFundacion
                 End While
             End Using
         End Using
+
         If estadosParaUpdate.Count = 0 Then Return
+
         Dim sb As New System.Text.StringBuilder()
         sb.Append("UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = CASE NO_RADICACION ")
         For Each kv In estadosParaUpdate
@@ -1265,7 +1263,7 @@ Public Class ProcesoDriveFundacion
         Next
         sb.Append(" END WHERE NO_RADICACION IN (")
         sb.Append(String.Join(",", estadosParaUpdate.Keys.Select(Function(k) "'" & k & "'")))
-        sb.Append($") AND CONVERT(DATE, FECHA_RECEPCION) = '{fechaRecepcion:yyyy-MM-dd}'")
+        sb.Append($") AND CONVERT(DATE, FECHA_RECEPCION) BETWEEN '{fechaIni:yyyy-MM-dd}' AND '{fechaFin:yyyy-MM-dd}'")
         Using cmdUpd As New SqlCommand(sb.ToString(), conn)
             cmdUpd.ExecuteNonQuery()
         End Using
@@ -1766,7 +1764,7 @@ Public Class ProcesoDriveFundacion
             LEFT JOIN TRAMITES I ON R.TRAMITE = I.TRAMITE
             WHERE CONVERT(DATE, R.FECHA_RECEPCION) = '{fechaIniSelec:yyyy-MM-dd}'
               AND R.NIT IN ({listaNITs})
-              AND R.ESTADO_CARGA IN ('DUPLICADA', 'Ya fue ingresada')"
+              AND R.ESTADO_CARGA IN ('DUPLICADA', 'Ya fue ingresada' ,'Posible existe')"
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros para exportar.")
@@ -2184,110 +2182,88 @@ Public Class ProcesoDriveFundacion
     End Sub
     Protected Sub btnActualizar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles imgbttActualizar_Click.Click
         Try
-            Dim numRadicacion As String = ""
-            Dim numeroIdentificacion As String = ""
-            Dim nitEmpresa As String = ""
+            Dim fechaIniSelec As Date
+            Dim fechaFinSelec As Date
+            If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
+                reportarAdvertencia("Debe ingresar una fecha Desde válida.")
+                Exit Sub
+            End If
+            If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then
+                fechaFinSelec = fechaIniSelec
+            End If
+
+            ' 1) Tomar TODOS los registros actualmente cargados en el grid (no solo el marcado)
+            Dim registrosAValidar As New List(Of Dictionary(Of String, String))()
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType = DataControlRowType.DataRow Then
-                    Dim chk As CheckBox = TryCast(row.FindControl("chkSeleccionar"), CheckBox)
-                    If chk IsNot Nothing AndAlso chk.Checked Then
-                        numRadicacion = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
-                        numeroIdentificacion = GridView1.DataKeys(row.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
-                        nitEmpresa = GridView1.DataKeys(row.RowIndex).Values("NIT").ToString().Trim()
-                        Exit For
-                    End If
+                    Dim reg As New Dictionary(Of String, String)()
+                    reg("NO_RADICACION") = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
+                    reg("NUMERO_IDENTIFICACION") = GridView1.DataKeys(row.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
+                    reg("NIT") = GridView1.DataKeys(row.RowIndex).Values("NIT").ToString().Trim()
+                    registrosAValidar.Add(reg)
                 End If
             Next
-            If String.IsNullOrEmpty(numRadicacion) Then
-                reportarAdvertencia("Debe seleccionar un registro para actualizar.")
+
+            If registrosAValidar.Count = 0 Then
+                reportarAdvertencia("No hay registros en la grilla para revisar.")
                 Exit Sub
             End If
-            sql = $"SELECT ESTADO_CARGA, DIAGNOSTICO, FECHA_INICIO_INCAPACIDAD, " &
-              $"FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD " &
-              $"FROM {database}..RADICACIONES_RESULTADO_CARGA " &
-              $"WHERE NO_RADICACION = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
-            ds = cls.CrearDS(sql)
-            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
-                reportarError("No se encontró la radicación.")
-                Exit Sub
+
+            ' 2) Capturar el estado ANTES, para poder comparar y armar el resumen
+            Dim estadosAntes As New Dictionary(Of String, String)()
+            For Each row As GridViewRow In GridView1.Rows
+                If row.RowType = DataControlRowType.DataRow Then
+                    Dim noRad = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
+                    Dim estadoActual = GridView1.DataKeys(row.RowIndex).Values("ESTADO_CARGA").ToString().Trim()
+                    If Not estadosAntes.ContainsKey(noRad) Then estadosAntes(noRad) = estadoActual
+                End If
+            Next
+
+            ' 3) Revalidar TODO en un solo lote (empleado, diagnóstico, duplicada, posible existe, tramite, días)
+            Using conn As New SqlConnection(databaseO)
+                conn.Open()
+                ActualizarEstadosCarga(registrosAValidar, conn, fechaIniSelec, fechaFinSelec)
+            End Using
+
+            ' 4) Volver a cargar el grid para leer los estados resultantes
+            CargarGridFormularios(fechaIniSelec, fechaFinSelec)
+            MostrarBotones()
+
+            ' 5) Construir resumen de cambios
+            Dim dtGrid As DataTable = TryCast(Session("DatosGrid"), DataTable)
+            Dim resumenPorEstado As New Dictionary(Of String, Integer)()
+            Dim cambiaron As Integer = 0
+
+            If dtGrid IsNot Nothing Then
+                For Each fila As DataRow In dtGrid.Rows
+                    Dim noRad = fila("NO_RADICACION").ToString().Trim()
+                    Dim estadoNuevo = fila("ESTADO_CARGA").ToString().Trim()
+
+                    If Not resumenPorEstado.ContainsKey(estadoNuevo) Then resumenPorEstado(estadoNuevo) = 0
+                    resumenPorEstado(estadoNuevo) += 1
+
+                    Dim estadoPrevio As String = Nothing
+                    If estadosAntes.TryGetValue(noRad, estadoPrevio) AndAlso estadoPrevio <> estadoNuevo Then
+                        cambiaron += 1
+                    End If
+                Next
             End If
-            Dim dataRow As DataRow = ds.Tables(0).Rows(0)
-            Dim estado As String = dataRow("ESTADO_CARGA").ToString()
-            Dim diagnostico As String = dataRow("DIAGNOSTICO").ToString()
-            Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
-            Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
-            If estado = "Empleado no existe" Then
-                sql = $"SELECT * FROM EMPLEADO " &
-                  $"WHERE NUMERO_IDENTIFICACION = '{numeroIdentificacion}' AND NIT_EMPRESA = '{nitEmpresa}'"
-                dsDos = cls.CrearDS(sql)
-                If dsDos IsNot Nothing AndAlso dsDos.Tables(0).Rows.Count > 0 Then
-                    sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = 'Ok' " &
-                      $"WHERE NO_RADICACION = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
-                    cls.Ejecutar(sql)
-                    reportarExito($"Empleado encontrado. Estado actualizado a Ok para radicación {numRadicacion}")
-                    CargarGridFormularios(fechaIniSelec, fechaFinSelec)
-                    MostrarBotones()
-                    RegistrarLog($"Estado actualizado de 'Empleado no existe' a 'Ok' para radicación {numRadicacion}",
-                             "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
-                Else
-                    reportarAdvertencia($"El empleado con identificación {numeroIdentificacion} aún no existe en el sistema")
-                    RegistrarLog($"Empleado {numeroIdentificacion} no encontrado para radicación {numRadicacion}",
-                             "WARNING", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
-                End If
-            ElseIf estado = "Diagnostico no existe" Then
-                sql = $"SELECT * FROM DIAGNOSTICOS WHERE DIAGNOSTICO = '{diagnostico}'"
-                dsDos = cls.CrearDS(sql)
-                If dsDos IsNot Nothing AndAlso dsDos.Tables(0).Rows.Count > 0 Then
-                    sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = 'Ok' " &
-                      $"WHERE NO_RADICACION = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
-                    cls.Ejecutar(sql)
-                    reportarExito($"Diagnóstico {diagnostico} encontrado. Estado actualizado para radicación {numRadicacion}")
-                    CargarGridFormularios(fechaIniSelec, fechaFinSelec)
-                    MostrarBotones()
-                    RegistrarLog($"Diagnóstico {diagnostico} validado para radicación {numRadicacion}",
-                             "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
-                Else
-                    reportarAdvertencia($"El diagnóstico {diagnostico} aún no existe en el sistema")
-                    RegistrarLog($"Diagnóstico {diagnostico} no encontrado para radicación {numRadicacion}",
-                             "WARNING", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
-                End If
-            ElseIf estado = "Dias incorrectos" Then
-                Dim fechaInicioValid As Date
-                Dim fechaFinalValid As Date
-                If Not Date.TryParse(dataRow("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicioValid) OrElse
-               Not Date.TryParse(dataRow("FECHA_FIN_INCAPACIDAD").ToString(), fechaFinalValid) Then
-                    reportarError("No se pudieron leer las fechas del registro.")
-                    Exit Sub
-                End If
-                Dim diasRegistrados As Integer = 0
-                Integer.TryParse(dataRow("DIAS_INCAPACIDAD").ToString(), diasRegistrados)
-                Dim diferenciaEnDias As Integer = (fechaFinalValid - fechaInicioValid).Days + 1
-                If diferenciaEnDias = diasRegistrados Then
-                    Using conn As New SqlConnection(databaseO)
-                        conn.Open()
-                        Dim fechaSelec As Date = CDate(txtFecDesde.Text)
-                        ActualizarEstadoCarga(numRadicacion, numeroIdentificacion, nitEmpresa, conn, fechaSelec)
-                    End Using
-                    sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = 'Ok' " &
-                      $"WHERE NO_RADICACION = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
-                    cls.Ejecutar(sql)
-                    reportarExito($"Días correctos ({diferenciaEnDias} días). Estado re-validado para radicación {numRadicacion}")
-                    CargarGridFormularios(fechaIniSelec, fechaFinSelec)
-                    MostrarBotones()
-                    RegistrarLog($"Re-validación por días corregidos para radicación {numRadicacion}",
-                             "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
-                Else
-                    reportarAdvertencia($"Los días registrados ({diasRegistrados}) aún no coinciden con las fechas " &
-                                    $"({fechaInicioValid:dd/MM/yyyy} → {fechaFinalValid:dd/MM/yyyy} = {diferenciaEnDias} días). " &
-                                    $"Corrija desde 'Registrar Corrección de Fechas'.")
-                End If
-            Else
-                reportarAdvertencia($"El registro tiene estado '{estado}' y no requiere actualización.")
-            End If
+
+            Dim msg As New System.Text.StringBuilder()
+            msg.AppendLine($"Revisión completada sobre {registrosAValidar.Count} registro(s). {cambiaron} cambiaron de estado.")
+            For Each kv In resumenPorEstado
+                msg.AppendLine($" - {kv.Key}: {kv.Value}")
+            Next
+
+            reportarExito(msg.ToString())
+            RegistrarLog($"Revalidación masiva ejecutada. Total: {registrosAValidar.Count}, cambiaron: {cambiaron}. Resumen: " &
+                     String.Join(", ", resumenPorEstado.Select(Function(kv) $"{kv.Key}={kv.Value}")),
+                     "INFO", Session("usuario").ToString(), "ActualizarEstadoMasivo", "")
+
         Catch ex As Exception
-            reportarError("Error al actualizar estado: " & ex.Message)
+            reportarError("Error al actualizar estados: " & ex.Message)
             RegistrarLog($"Error en btnActualizar_Click: {ex.Message} | StackTrace: {ex.StackTrace}",
-                     "ERROR", Session("usuario").ToString(), "ActualizarEstado", "")
+                 "ERROR", Session("usuario").ToString(), "ActualizarEstado", "")
         End Try
     End Sub
     Private Sub ActualizarEstadoCarga(noRadicacion As String, cedula As String, nit As String, conn As SqlConnection, fechaRecepcion As Date)
@@ -2297,7 +2273,7 @@ Public Class ProcesoDriveFundacion
         reg("NUMERO_IDENTIFICACION") = cedula
         reg("NIT") = nit
         lista.Add(reg)
-        ActualizarEstadosCarga(lista, conn, fechaRecepcion)
+        ActualizarEstadosCarga(lista, conn, fechaRecepcion, fechaRecepcion)
     End Sub
     Private Sub MostrarBotones()
         btnCargar.Visible = True

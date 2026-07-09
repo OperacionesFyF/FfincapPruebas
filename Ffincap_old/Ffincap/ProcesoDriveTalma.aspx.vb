@@ -18,6 +18,8 @@ Imports PdfSharp.Pdf
 Imports Tesseract
 Imports UglyToad.PdfPig
 Imports UglyToad.PdfPig.Content
+Imports WebDriverManager
+Imports WebDriverManager.DriverConfigs.Impl
 Public Class ProcesoDriveTalma
     Inherits System.Web.UI.Page
     Dim cls As New clsDatos
@@ -89,19 +91,15 @@ Public Class ProcesoDriveTalma
 
     Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         Try
-            ' 1. Validar fechas PRIMERO, antes de cualquier consulta
             Dim fechaIniSelec As Date
             Dim fechaFinSelec As Date
-
             If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
                 MostrarAdvertencia("Debe ingresar una fecha válida para consultar.")
                 Return
             End If
-
             If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then
                 fechaFinSelec = fechaIniSelec
             End If
-            ' 2. Consultar con fecha correctamente formateada entre comillas simples
             Dim fechaFormateada As String = fechaIniSelec.ToString("yyyy-MM-dd")
             Dim sql As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
                             "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
@@ -219,10 +217,8 @@ Public Class ProcesoDriveTalma
             lblMensaje.ForeColor = System.Drawing.Color.Red
             Exit Sub
         End If
-        ' ── Buscar el PDF directamente por nombre ──
         Dim nombreArchivoPdf As String = $"{numRadicacion}.pdf"
         Dim fileClient = dirClient.GetFileClient(nombreArchivoPdf)
-        ' ── Si no existe con ese nombre, tomar el primer PDF de la carpeta ──
         If Not fileClient.Exists().Value Then
             Dim primerPdf As String = Nothing
             For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
@@ -307,15 +303,12 @@ Public Class ProcesoDriveTalma
             If Not Date.TryParse(txtFECHA_RECEPCION.Text, fechaRecepcion) Then
                 fechaRecepcion = Date.Today
             End If
-
-            ' ========== RENOMBRAR PDF EN AZURE (SOLO SI EL NOMBRE CAMBIÓ) ==========
             Try
                 If noRadActual.Trim().ToLower() <> nuevoNoRadicacion.Trim().ToLower() Then
                     Dim fechaCarpeta As String = fechaRecepcion.ToString("yyyyMMdd")
                     Dim rutaAzure As String = $"PROCESOS_RADICACION/{nit}/{fechaCarpeta}/{cedulaCompleta}"
                     Dim share As New ShareClient(connectionStringAzure, shareName)
                     Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(rutaAzure)
-
                     If dirClient.Exists().Value Then
                         Dim nuevoNombrePDF As String = $"{nuevoNoRadicacion}.pdf"
                         Dim nombreActualPDF As String = $"{noRadActual}.pdf"
@@ -4288,39 +4281,90 @@ VALUES
     End Sub
     Private Function HacerLoginYCapturarCookies() As Boolean
         Try
-            ' Configuración básica del ChromeDriver
+            ' Configuración básica del ChromeOptions
             Dim opciones As New ChromeOptions()
             opciones.AddArgument("--start-maximized")
-            ' IMPORTANTE: Descomenta esta línea para ver qué está pasando
             opciones.AddArgument("--disable-gpu")
+            opciones.AddArgument("--no-sandbox")
+            opciones.AddArgument("--disable-dev-shm-usage")
+            opciones.AddArgument("--disable-blink-features=AutomationControlled")
+            opciones.AddExcludedArgument("enable-automation")
 
-            ' Ruta donde está el ChromeDriver.exe
-            ' Verifica que esta ruta sea correcta
-            Dim rutaChromeDriver As String = Server.MapPath("~/WebDrivers/")
+            ' ========== USAR CARPETA CON PERMISOS DE ESCRITURA ==========
+            Try
+                ' Usar una carpeta dentro del proyecto o en AppData
+                ' OPCIÓN 1: Carpeta del proyecto (RECOMENDADA)
+                Dim rutaBase As String = Server.MapPath("~/WebDrivers/")
 
-            ' Verificar si el directorio existe
-            If Not System.IO.Directory.Exists(rutaChromeDriver) Then
-                _errores.Add($"El directorio WebDrivers no existe: {rutaChromeDriver}")
-                Return False
-            End If
+                ' OPCIÓN 2: Usar Temp de Windows si la anterior falla
+                ' Dim rutaBase As String = Path.Combine(Path.GetTempPath(), "ChromeDrivers")
 
-            ' Verificar si el chromedriver.exe existe
-            Dim driverPath As String = System.IO.Path.Combine(rutaChromeDriver, "chromedriver.exe")
-            If Not System.IO.File.Exists(driverPath) Then
-                _errores.Add($"No se encuentra chromedriver.exe en: {driverPath}")
-                Return False
-            End If
+                ' Crear carpeta si no existe
+                If Not System.IO.Directory.Exists(rutaBase) Then
+                    System.IO.Directory.CreateDirectory(rutaBase)
+                    System.Diagnostics.Debug.WriteLine($"Carpeta creada: {rutaBase}")
+                End If
 
-            System.Diagnostics.Debug.WriteLine($"Usando ChromeDriver desde: {driverPath}")
+                ' ========== CONFIGURAR WEBDRIVERMANAGER CON CARPETA PERSONALIZADA ==========
+                ' Crear configuración manual para especificar la carpeta de descarga
+                Dim driverManager As New WebDriverManager.DriverManager()
 
-            Dim servicio As ChromeDriverService = ChromeDriverService.CreateDefaultService(rutaChromeDriver)
-            servicio.HideCommandPromptWindow = False  ' Cambiar a False para ver la ventana de comandos
-            servicio.SuppressInitialDiagnosticInformation = False
+                ' OBTENER LA VERSIÓN DE CHROME PARA EVITAR ERRORES
+                Dim chromeVersion As String = ObtenerVersionChrome()
+                If String.IsNullOrEmpty(chromeVersion) Then
+                    ' Si no se puede obtener la versión, usar versión por defecto
+                    chromeVersion = "150.0.7871.115"
+                End If
 
-            _driver = New ChromeDriver(servicio, opciones)
+                System.Diagnostics.Debug.WriteLine($"Versión de Chrome: {chromeVersion}")
+
+                ' ========== SOLUCIÓN: DESCARGAR MANUALMENTE EL DRIVER ==========
+                ' Esto evita que WebDriverManager intente escribir en Program Files
+                Dim driverPath As String = DescargarChromeDriverManual(rutaBase, chromeVersion)
+
+                If String.IsNullOrEmpty(driverPath) OrElse Not System.IO.File.Exists(driverPath) Then
+                    _errores.Add("No se pudo descargar/instalar ChromeDriver")
+                    Return False
+                End If
+
+                System.Diagnostics.Debug.WriteLine($"ChromeDriver en: {driverPath}")
+
+                ' Crear el servicio usando la ruta del driver descargado
+                Dim servicio As ChromeDriverService = ChromeDriverService.CreateDefaultService(rutaBase)
+                servicio.HideCommandPromptWindow = False
+                servicio.SuppressInitialDiagnosticInformation = False
+
+                ' Inicializar el driver
+                _driver = New ChromeDriver(servicio, opciones)
+                _driver.Manage().Timeouts().PageLoad = TimeSpan.FromSeconds(60)
+
+                System.Diagnostics.Debug.WriteLine("ChromeDriver cargado correctamente")
+
+            Catch exDriver As Exception
+                System.Diagnostics.Debug.WriteLine($"Error configurando ChromeDriver: {exDriver.Message}")
+                _errores.Add($"Error configurando ChromeDriver: {exDriver.Message}")
+
+                ' Último intento: usar el driver existente en la carpeta del proyecto
+                Try
+                    Dim rutaBase As String = Server.MapPath("~/WebDrivers/")
+                    If Not System.IO.Directory.Exists(rutaBase) Then
+                        System.IO.Directory.CreateDirectory(rutaBase)
+                    End If
+
+                    Dim servicio As ChromeDriverService = ChromeDriverService.CreateDefaultService(rutaBase)
+                    servicio.HideCommandPromptWindow = False
+                    servicio.SuppressInitialDiagnosticInformation = False
+                    _driver = New ChromeDriver(servicio, opciones)
+                    System.Diagnostics.Debug.WriteLine("Usando ChromeDriver existente como fallback")
+                Catch exFallback As Exception
+                    _errores.Add($"Error en fallback: {exFallback.Message}")
+                    Return False
+                End Try
+            End Try
 
             ' Navegar a SharePoint
             _driver.Navigate().GoToUrl(SHAREPOINT_URLS(0))
+            System.Threading.Thread.Sleep(2000)
 
             ' Esperar a que el usuario haga login manualmente
             Dim loginOk As Boolean = EsperarLoginManualMejorado(TIMEOUT_LOGIN_SEGUNDOS)
@@ -4330,21 +4374,26 @@ VALUES
             End If
 
             ' Capturar cookies
-            _cookieHeader = String.Join("; ",
-            _driver.Manage().Cookies.AllCookies.Select(
-                Function(c) c.Name & "=" & c.Value))
+            Dim cookies = _driver.Manage().Cookies.AllCookies
+            If cookies Is Nothing OrElse cookies.Count = 0 Then
+                _errores.Add("No se capturaron cookies después del login")
+                Return False
+            End If
 
+            _cookieHeader = String.Join("; ", cookies.Select(Function(c) c.Name & "=" & c.Value))
+
+            ' Configurar HttpClient con las cookies
             Dim handler As New Net.Http.HttpClientHandler()
             handler.UseCookies = False
             handler.AllowAutoRedirect = True
 
             _httpClient = New Net.Http.HttpClient(handler)
-            _httpClient.Timeout = TimeSpan.FromSeconds(30)
+            _httpClient.Timeout = TimeSpan.FromSeconds(60)
             _httpClient.DefaultRequestHeaders.Add("Cookie", _cookieHeader)
             _httpClient.DefaultRequestHeaders.Add("Accept", "application/json;odata=verbose")
-            _httpClient.DefaultRequestHeaders.Add("User-Agent",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+            _httpClient.DefaultRequestHeaders.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
 
+            System.Diagnostics.Debug.WriteLine("Login exitoso. Cookies capturadas: " & cookies.Count)
             Return True
 
         Catch ex As Exception
@@ -4354,10 +4403,131 @@ VALUES
         End Try
     End Function
 
+    ' ========== FUNCIÓN PARA DESCARGAR CHROMEDRIVER MANUALMENTE ==========
+    Private Function DescargarChromeDriverManual(rutaDestino As String, chromeVersion As String) As String
+        Try
+            ' Extraer la versión mayor (ej: 150.0.7871.115 -> 150)
+            Dim versionMayor As String = chromeVersion.Split("."c)(0)
+
+            ' Construir la URL de descarga
+            Dim urlDescarga As String = $"https://edgedl.me.gvt1.com/edgedl/chrome/chrome-for-testing/{chromeVersion}/win64/chromedriver-win64.zip"
+
+            System.Diagnostics.Debug.WriteLine($"Descargando ChromeDriver desde: {urlDescarga}")
+
+            Dim nombreZip As String = "chromedriver-win64.zip"
+            Dim rutaZip As String = Path.Combine(rutaDestino, nombreZip)
+            Dim rutaDriver As String = Path.Combine(rutaDestino, "chromedriver.exe")
+
+            ' Si ya existe el driver, verificar si es la versión correcta
+            If System.IO.File.Exists(rutaDriver) Then
+                System.Diagnostics.Debug.WriteLine("ChromeDriver ya existe, verificando...")
+                ' Intentar obtener la versión del driver existente
+                Try
+                    Dim servicio = ChromeDriverService.CreateDefaultService(rutaDestino)
+                    Using driver As New ChromeDriver(servicio)
+                        Dim driverVersion = driver.Capabilities.GetCapability("browserVersion")?.ToString()
+                        If Not String.IsNullOrEmpty(driverVersion) AndAlso driverVersion.StartsWith(versionMayor) Then
+                            System.Diagnostics.Debug.WriteLine("ChromeDriver existente es compatible")
+                            Return rutaDriver
+                        End If
+                    End Using
+                Catch
+                    ' Si falla, eliminar y descargar nuevo
+                    System.Diagnostics.Debug.WriteLine("ChromeDriver existente no es compatible o está corrupto")
+                    Try
+                        System.IO.File.Delete(rutaDriver)
+                    Catch
+                    End Try
+                End Try
+            End If
+
+            ' Descargar el ZIP
+            Using client As New Net.WebClient()
+                client.DownloadFile(urlDescarga, rutaZip)
+            End Using
+
+            System.Diagnostics.Debug.WriteLine("Descarga completada, extrayendo...")
+
+            ' Extraer el ZIP
+            Using archive As System.IO.Compression.ZipArchive = System.IO.Compression.ZipFile.OpenRead(rutaZip)
+                For Each entry As System.IO.Compression.ZipArchiveEntry In archive.Entries
+                    If entry.Name = "chromedriver.exe" Then
+                        ' Extraer a la carpeta de destino
+                        Dim rutaExtraida As String = Path.Combine(rutaDestino, entry.Name)
+                        entry.ExtractToFile(rutaExtraida, True)
+                        System.Diagnostics.Debug.WriteLine($"Driver extraído: {rutaExtraida}")
+                        Exit For
+                    End If
+                Next
+            End Using
+
+            ' Limpiar archivo ZIP
+            Try
+                System.IO.File.Delete(rutaZip)
+            Catch
+            End Try
+
+            ' Verificar que se creó el driver
+            If System.IO.File.Exists(rutaDriver) Then
+                System.Diagnostics.Debug.WriteLine("ChromeDriver instalado correctamente")
+                Return rutaDriver
+            Else
+                System.Diagnostics.Debug.WriteLine("No se encontró chromedriver.exe en el ZIP")
+                Return ""
+            End If
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"Error descargando ChromeDriver: {ex.Message}")
+            Return ""
+        End Try
+    End Function
+
+    ' ========== OBTENER VERSIÓN DE CHROME INSTALADO ==========
+    Private Function ObtenerVersionChrome() As String
+        Try
+            ' Intentar obtener del registro
+            Dim key As Microsoft.Win32.RegistryKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
+            "SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe")
+
+            If key IsNot Nothing Then
+                Dim chromePath As String = key.GetValue("").ToString()
+                If Not String.IsNullOrEmpty(chromePath) AndAlso System.IO.File.Exists(chromePath) Then
+                    Dim fileVersion = System.Diagnostics.FileVersionInfo.GetVersionInfo(chromePath)
+                    If fileVersion IsNot Nothing AndAlso Not String.IsNullOrEmpty(fileVersion.FileVersion) Then
+                        System.Diagnostics.Debug.WriteLine($"Chrome version from registry: {fileVersion.FileVersion}")
+                        Return fileVersion.FileVersion
+                    End If
+                End If
+            End If
+
+            ' Fallback: buscar en Program Files
+            Dim rutasPosibles As String() = {
+            "C:\Program Files\Google\Chrome\Application\chrome.exe",
+            "C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
+        }
+
+            For Each ruta In rutasPosibles
+                If System.IO.File.Exists(ruta) Then
+                    Dim fileVersion = System.Diagnostics.FileVersionInfo.GetVersionInfo(ruta)
+                    If fileVersion IsNot Nothing AndAlso Not String.IsNullOrEmpty(fileVersion.FileVersion) Then
+                        System.Diagnostics.Debug.WriteLine($"Chrome version from path: {fileVersion.FileVersion}")
+                        Return fileVersion.FileVersion
+                    End If
+                End If
+            Next
+
+            ' Si no se encuentra, devolver versión por defecto
+            System.Diagnostics.Debug.WriteLine("No se pudo detectar versión de Chrome, usando versión por defecto")
+            Return "150.0.7871.115"
+
+        Catch ex As Exception
+            System.Diagnostics.Debug.WriteLine($"Error obteniendo versión de Chrome: {ex.Message}")
+            Return "150.0.7871.115"
+        End Try
+    End Function
 
     Private Function ExtraerNumeroIdentificacionDelPDF(pdfBytes As Byte(), Optional nombreArchivo As String = "") As String
         Try
-
             If Not String.IsNullOrEmpty(nombreArchivo) Then
                 Dim numeroDesdeNombre As String = ExtraerNumeroDesdeNombreArchivo(nombreArchivo)
                 If Not String.IsNullOrEmpty(numeroDesdeNombre) Then
@@ -4365,11 +4535,8 @@ VALUES
                     Return numeroDesdeNombre
                 End If
             End If
-
-
             Dim textoCompleto As New System.Text.StringBuilder()
             Dim pdfTieneTexto As Boolean = False
-
             Using ms As New MemoryStream(pdfBytes)
                 Try
                     Using pdfDoc As UglyToad.PdfPig.PdfDocument = UglyToad.PdfPig.PdfDocument.Open(ms)

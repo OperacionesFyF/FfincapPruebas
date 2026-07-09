@@ -1756,7 +1756,6 @@ Public Class ProcesoDriveSai
                     End Using
                 End Using
             End Using
-            ' ========== DESCARGAR TAMBIÉN LA CARPETA PENDIENTES ==========
             Try
                 Dim remoteDirPendientes As String = $"PROCESOS_RADICACION/892400643/{fechaCarpeta}/PENDIENTES"
                 Dim sharePendientes As New ShareClient(connectionStringAzure, shareName)
@@ -1828,8 +1827,6 @@ Public Class ProcesoDriveSai
             RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "DescargarPdfs", "")
         End Try
     End Sub
-
-
     Private Function EscapeCsvField(campo As String) As String
         If String.IsNullOrEmpty(campo) Then Return ""
 
@@ -1841,7 +1838,6 @@ Public Class ProcesoDriveSai
 
         Return escapado
     End Function
-
     Private Function DesbloquearPdfParaFusion(pdfBytes As Byte(), password As String, nombreArchivo As String) As Byte()
         Try
             Using msTest As New MemoryStream(pdfBytes)
@@ -1933,7 +1929,6 @@ Public Class ProcesoDriveSai
 
         Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible")
     End Function
-
     Private Sub RegistrarLog(mensaje As String, nivel As String, usuario As String, proceso As String, identificador As String)
         Try
             Dim sqlLog As String = "INSERT INTO logs (log_message, Nivel, USUARIO, PROCESO, IDENTIFICADOR, Fecha) VALUES (@mensaje, @nivel, @usuario, @proceso, @identificador, GETDATE())"
@@ -1948,7 +1943,6 @@ Public Class ProcesoDriveSai
         Catch
         End Try
     End Sub
-
     Protected Sub btnActualizar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles imgbttActualizar_Click.Click
         Try
             Dim numRadicacion As String = ""
@@ -2009,7 +2003,6 @@ Public Class ProcesoDriveSai
                 Else
                     reportarAdvertencia($"El diagnóstico {diagnostico} aún no existe en el sistema")
                 End If
-
             ElseIf estado = "Dias incorrectos" Then
                 Dim fechaInicioValid As Date
                 Dim fechaFinalValid As Date
@@ -2038,7 +2031,6 @@ Public Class ProcesoDriveSai
             RegistrarLog($"Error en btnActualizar_Click: {ex.Message}", "ERROR", Session("usuario").ToString(), "ActualizarEstado", "")
         End Try
     End Sub
-
     Protected Sub chkSelectAll_CheckedChanged(sender As Object, e As EventArgs)
         Dim chkAll As CheckBox = CType(sender, CheckBox)
         For Each row As GridViewRow In GridView1.Rows
@@ -2048,7 +2040,6 @@ Public Class ProcesoDriveSai
             End If
         Next
     End Sub
-
     Protected Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
         Try
             Dim registrosEliminados As Integer = 0
@@ -2123,7 +2114,6 @@ Public Class ProcesoDriveSai
             reportarError("Error al eliminar registros: " & ex.Message)
         End Try
     End Sub
-
     Protected Sub imgbttCrearUsuario_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
@@ -2148,7 +2138,6 @@ Public Class ProcesoDriveSai
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub imgbttCrearAusencia_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
@@ -2173,7 +2162,6 @@ Public Class ProcesoDriveSai
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub imgbttValidaPosibleExiste_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)

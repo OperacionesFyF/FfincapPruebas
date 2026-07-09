@@ -123,6 +123,9 @@
             If Me.txtBusFecNac.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " FECHA_NACIMIENTO = '" & Me.txtBusFecNac.Text.Trim() & "' "
             End If
+            If Me.txtNombre.Text.Trim() <> "" Then
+                queryInicio = queryInicio & palabraAnd & " EMP.APELLIDOS_NOMBRES LIKE '%" & Me.txtNombre.Text.Trim() & "%' "
+            End If
             If Me.txtBusEps.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " EMP.CODEPS = (SELECT EPS FROM " & database & "..EPSS WHERE NOMBRE_EPS LIKE '%" & Me.txtBusEps.Text.Trim() & "%') "
             End If

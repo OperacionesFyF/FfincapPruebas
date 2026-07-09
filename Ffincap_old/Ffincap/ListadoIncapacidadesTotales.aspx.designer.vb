@@ -32,6 +32,24 @@ Partial Public Class ListadoIncapacidadesTotales
     Protected WithEvents txtBusNumRad As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblNEps.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblNEps As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtNEps.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtNEps As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
     '''Control lblBusNumIdent.
     '''</summary>
     '''<remarks>
