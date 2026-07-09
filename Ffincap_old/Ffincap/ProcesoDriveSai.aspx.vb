@@ -457,12 +457,14 @@ Public Class ProcesoDriveSai
                 Sub(kvPdf)
                     Try
                         Dim nombreArchivo As String = Path.GetFileName(kvPdf.Key)
+                        Dim nombreArchivoSeguro As String = SanearNombreAzure(nombreArchivo)
                         Dim pdfStream As MemoryStream = kvPdf.Value
 
                         Dim registroEncontrado = BuscarRegistroPorNombrePdfRapido(
                             nombreArchivo, registrosExcel, indiceTokens)
 
                         Dim rutaBlob As String
+                        Dim esPendiente As Boolean = False
                         If registroEncontrado.cedula IsNot Nothing Then
                             Dim fechaInicioStr As String = Nothing
                             If Not fechasInicio.TryGetValue(registroEncontrado.fila, fechaInicioStr) Then
@@ -473,13 +475,12 @@ Public Class ProcesoDriveSai
                                 registroEncontrado.cedula).TrimStart("0"c)
                             If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
                             Dim nuevoNombre As String = $"{ultimos4}{fechaInicioStr}.pdf"
-                            '' Crear carpeta del empleado si no existe
                             Dim rutaCarpetaEmp As String = AZURE_RUTA_BASE & fechaCarpeta & "/" & registroEncontrado.cedula
                             CrearDirectorioAzureSeguro(shareClient, rutaCarpetaEmp, dirCreados)
                             rutaBlob = rutaCarpetaEmp & "/" & nuevoNombre
                         Else
-                            '' Sin coincidencia → va a PENDIENTES/fechaCarpeta/
-                            rutaBlob = rutaPendientes & "/" & nombreArchivo
+                            esPendiente = True
+                            rutaBlob = rutaPendientes & "/" & nombreArchivoSeguro
                             advertencias.Add($"Sin coincidencia: '{nombreArchivo}' → guardado en PENDIENTES/{fechaCarpeta}/")
                         End If
 
@@ -489,16 +490,63 @@ Public Class ProcesoDriveSai
                             bytes = pdfStream.ToArray()
                         End SyncLock
 
-                        SubirArchivoAzureConDirLocal(shareClient, bytes, rutaBlob, dirCreados)
+                        Dim subidoOk As Boolean = SubirArchivoAzureConDirLocal(shareClient, bytes, rutaBlob, dirCreados)
+
+
+                        If Not subidoOk Then
+                            advertencias.Add($"Fallo al subir '{nombreArchivo}' a '{rutaBlob}'. Reintentando en PENDIENTES...")
+
+                            If Not esPendiente Then
+                                Dim rutaFallback As String = rutaPendientes & "/" & nombreArchivoSeguro
+                                Dim reintentoOk As Boolean = SubirArchivoAzureConDirLocal(shareClient, bytes, rutaFallback, dirCreados)
+                                If reintentoOk Then
+                                    advertencias.Add($"'{nombreArchivo}' guardado en PENDIENTES/{fechaCarpeta}/ tras fallo inicial.")
+                                Else
+                                    advertencias.Add($"FALLO TOTAL: '{nombreArchivo}' no se pudo subir ni a su carpeta ni a PENDIENTES.")
+                                    RegistrarLog($"FALLO TOTAL subiendo '{nombreArchivo}' (ruta original: {rutaBlob}, ruta fallback: {rutaFallback})",
+                                             "ERROR", Session("usuario"), "MoverArchivosPdfSaiAzure", nombreArchivo)
+                                End If
+                            Else
+                                advertencias.Add($"FALLO TOTAL: '{nombreArchivo}' no se pudo subir ni siquiera a PENDIENTES (nombre saneado: '{nombreArchivoSeguro}').")
+                                RegistrarLog($"FALLO TOTAL subiendo '{nombreArchivo}' a PENDIENTES (ruta: {rutaBlob})",
+                                         "ERROR", Session("usuario"), "MoverArchivosPdfSaiAzure", nombreArchivo)
+                            End If
+                        End If
 
                     Catch ex As Exception
-                        advertencias.Add($"Error procesando '{Path.GetFileName(kvPdf.Key)}': {ex.Message}")
+                        Dim nombreArchivo As String = Path.GetFileName(kvPdf.Key)
+                        advertencias.Add($"Error procesando '{nombreArchivo}': {ex.Message}")
+                        RegistrarLog($"Excepción procesando PDF '{nombreArchivo}': {ex.Message} | {ex.StackTrace}",
+                                 "ERROR", Session("usuario"), "MoverArchivosPdfSaiAzure", nombreArchivo)
+
+                        '' Último intento: aunque haya reventado la lógica de matching,
+                        '' intenta al menos preservar el archivo en PENDIENTES
+                        Try
+                            Dim nombreSeguroFallback As String = SanearNombreAzure(nombreArchivo)
+                            Dim bytesFallback As Byte()
+                            SyncLock kvPdf.Value
+                                kvPdf.Value.Position = 0
+                                bytesFallback = kvPdf.Value.ToArray()
+                            End SyncLock
+                            Dim okFallback As Boolean = SubirArchivoAzureConDirLocal(
+                                shareClient, bytesFallback, rutaPendientes & "/" & nombreSeguroFallback, dirCreados)
+                            If okFallback Then
+                                advertencias.Add($"'{nombreArchivo}' recuperado y guardado en PENDIENTES/{fechaCarpeta}/ tras excepción.")
+                            Else
+                                advertencias.Add($"No se pudo recuperar '{nombreArchivo}' ni siquiera en PENDIENTES.")
+                            End If
+                        Catch ex2 As Exception
+                            advertencias.Add($"FALLO TOTAL con '{nombreArchivo}': {ex2.Message}")
+                            RegistrarLog($"Fallback también falló para '{nombreArchivo}': {ex2.Message}",
+                                     "ERROR", Session("usuario"), "MoverArchivosPdfSaiAzure_Fallback", nombreArchivo)
+                        End Try
                     End Try
                 End Sub)
 
-                For Each adv In advertencias
-                    MostrarAdvertencia(adv)
-                Next
+                '' ── Mostrar TODAS las advertencias juntas, no una sobrescribiendo a otra ──
+                If advertencias.Count > 0 Then
+                    MostrarAdvertencia(String.Join("<br/>", advertencias))
+                End If
 
                 excelStream.Position = 0
                 GenerarExcelIncapacidadAzure(excelStream, fechaSeleccionada, fechaCarpeta)
@@ -510,10 +558,23 @@ Public Class ProcesoDriveSai
     End Sub
 
 
-    '' ── Crear directorio en Azure de forma segura (thread-safe, sin duplicados) ───
-    Private Sub CrearDirectorioAzureSeguro(shareClient As ShareClient,
-                                        rutaDir As String,
-                                        dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean))
+    Private Function SanearNombreAzure(nombre As String) As String
+        If String.IsNullOrEmpty(nombre) Then Return "archivo_sin_nombre.pdf"
+        Dim invalidos As Char() = {""""c, "\"c, "/"c, ":"c, "|"c, "<"c, ">"c, "*"c, "?"c}
+        Dim resultado As New System.Text.StringBuilder(nombre)
+        For Each c In invalidos
+            resultado.Replace(c, "_"c)
+        Next
+        Dim limpio As String = resultado.ToString()
+        limpio = New String(limpio.Where(Function(ch) Not Char.IsControl(ch)).ToArray())
+        limpio = limpio.TrimEnd("."c, " "c)
+        If String.IsNullOrEmpty(limpio) Then limpio = "archivo_sin_nombre.pdf"
+        Return limpio
+    End Function
+
+    Private Function CrearDirectorioAzureSeguro(shareClient As ShareClient,
+                                    rutaDir As String,
+                                    dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)) As Boolean
         Try
             Dim partes = rutaDir.TrimStart("/"c).Split("/"c)
             Dim dirActual = shareClient.GetRootDirectoryClient()
@@ -526,22 +587,21 @@ Public Class ProcesoDriveSai
                     dirActual.CreateIfNotExists()
                 End If
             Next
+            Return True
         Catch ex As Exception
             RegistrarLog($"Error creando directorio '{rutaDir}': {ex.Message}",
-                     "ERROR", Session("usuario"), "CrearDirectorio", rutaDir)
+                 "ERROR", Session("usuario"), "CrearDirectorio", rutaDir)
+            Return False
         End Try
-    End Sub
+    End Function
 
-
-    '' ── Subir archivo usando el diccionario local de directorios ─────────────────
-    Private Sub SubirArchivoAzureConDirLocal(shareClient As ShareClient,
-                                          contenido As Byte(),
-                                          rutaBlob As String,
-                                          dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean))
+    Private Function SubirArchivoAzureConDirLocal(shareClient As ShareClient,
+                                  contenido As Byte(),
+                                  rutaBlob As String,
+                                  dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)) As Boolean
         Try
             Dim partes = rutaBlob.Split("/"c)
             Dim dirActual = shareClient.GetRootDirectoryClient()
-
             For i = 0 To partes.Length - 2
                 dirActual = dirActual.GetSubdirectoryClient(partes(i))
                 Dim rutaActual = String.Join("/", partes.Take(i + 1))
@@ -549,17 +609,25 @@ Public Class ProcesoDriveSai
                     dirActual.CreateIfNotExists()
                 End If
             Next
-
             Dim fileClient = dirActual.GetFileClient(partes(partes.Length - 1))
             fileClient.Create(contenido.Length)
-            Using ms As New MemoryStream(contenido)
-                fileClient.UploadRange(New HttpRange(0, contenido.Length), ms)
-            End Using
+            Const blockSize As Integer = 4 * 1024 * 1024
+            Dim offset As Long = 0
+            Do While offset < contenido.Length
+                Dim tamanoBloque As Integer = CInt(Math.Min(blockSize, contenido.Length - offset))
+                Using chunkStream As New MemoryStream(contenido, CInt(offset), tamanoBloque)
+                    fileClient.UploadRange(New HttpRange(offset, tamanoBloque), chunkStream)
+                End Using
+                offset += tamanoBloque
+            Loop
+            Return True
         Catch ex As Exception
             RegistrarLog($"Error subiendo '{rutaBlob}': {ex.Message}",
-                     "ERROR", Session("usuario"), "SubirAzure", rutaBlob)
+             "ERROR", Session("usuario"), "SubirAzure", rutaBlob)
+            Return False
         End Try
-    End Sub
+    End Function
+
     Private Function NormalizarTokens(texto As String) As IEnumerable(Of String)
         Static stopWords As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
         "INC", "LIC", "PATER", "MATER", "INCAPACIDAD", "SOPORTE", "DEL", "AL", "DE",
@@ -571,11 +639,25 @@ Public Class ProcesoDriveSai
         "25", "26", "27", "28", "29", "30", "31",
         "2024", "2025", "2026"
     }
-        Dim limpio As String = Regex.Replace(texto.ToUpper(), "[-_().]+", " ")
+
+        Dim sinTildes As String = QuitarTildes(texto.ToUpper())
+        Dim limpio As String = Regex.Replace(sinTildes, "[-_().]+", " ")
         Return limpio.Split(" "c) _
-                 .Select(Function(t) t.Trim()) _
-                 .Where(Function(t) t.Length >= 3 AndAlso Not stopWords.Contains(t)) _
-                 .Distinct()
+             .Select(Function(t) t.Trim()) _
+             .Where(Function(t) t.Length >= 3 AndAlso Not stopWords.Contains(t)) _
+             .Distinct()
+    End Function
+
+    Private Function QuitarTildes(texto As String) As String
+        Dim normalizado As String = texto.Normalize(System.Text.NormalizationForm.FormD)
+        Dim sb As New System.Text.StringBuilder()
+        For Each c As Char In normalizado
+            Dim cat = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c)
+            If cat <> System.Globalization.UnicodeCategory.NonSpacingMark Then
+                sb.Append(c)
+            End If
+        Next
+        Return sb.ToString().Normalize(System.Text.NormalizationForm.FormC)
     End Function
 
 
@@ -588,6 +670,7 @@ Public Class ProcesoDriveSai
         Dim sinExtension As String = Path.GetFileNameWithoutExtension(nombrePdf)
         Dim tokens As String() = NormalizarTokens(sinExtension).ToArray()
         If tokens.Length = 0 Then Return Nothing
+
         Dim puntajes As New Dictionary(Of Integer, Integer)()
         For Each token In tokens
             Dim lista As List(Of Integer) = Nothing
@@ -601,17 +684,22 @@ Public Class ProcesoDriveSai
         Next
 
         If puntajes.Count = 0 Then Return Nothing
-        Dim tieneLargo As Boolean = tokens.Any(Function(t) t.Length >= 6)
-        Dim umbral As Integer = If(tieneLargo, 1, 2)
-        Dim mejorIdx As Integer = -1
-        Dim mejorPuntaje As Integer = 0
-        For Each kvp In puntajes
-            If kvp.Value >= umbral AndAlso kvp.Value > mejorPuntaje Then
-                mejorPuntaje = kvp.Value
-                mejorIdx = kvp.Key
+
+        Dim ordenados = puntajes.OrderByDescending(Function(kv) kv.Value).ToList()
+        Dim mejorIdx As Integer = ordenados(0).Key
+        Dim mejorPuntaje As Integer = ordenados(0).Value
+
+        Dim ratioCobertura As Double = mejorPuntaje / CDbl(tokens.Length)
+        If ratioCobertura < 0.5 Then Return Nothing
+
+
+        If ordenados.Count > 1 Then
+            Dim segundoPuntaje As Integer = ordenados(1).Value
+            If mejorPuntaje - segundoPuntaje < 1 Then
+                Return Nothing
             End If
-        Next
-        If mejorIdx < 0 Then Return Nothing
+        End If
+
         Return registrosExcel(mejorIdx)
     End Function
 
@@ -1268,7 +1356,7 @@ Public Class ProcesoDriveSai
             cls.Ejecutar(sql)
             Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
             Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
-            CargarGridFormularios(fechaIniSelec, fechaFinSelec, nit)
+            CargarGridFormularios(fechaIniSelec, fechaFinSelec, NIT)
 
 
             MostrarExito("Registro actualizado correctamente.")
@@ -1586,7 +1674,6 @@ Public Class ProcesoDriveSai
                             Dim lineaCSV As String = String.Join(delimitador, campos)
                             registrosCSV.Add(lineaCSV)
 
-                            ' ========== PROCESAMIENTO DE PDFs (código existente) ==========
                             Dim remoteDir As String = $"PROCESOS_RADICACION/{nit}/{fechaCarpeta}/{numeroIdent}"
                             Dim share As New ShareClient(connectionStringAzure, shareName)
                             Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
@@ -1642,7 +1729,6 @@ Public Class ProcesoDriveSai
                                 errores.Add($"No hay PDFs válidos en {remoteDir}")
                                 Continue While
                             End If
-
                             Try
                                 Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
                                 For Each msStream In pdfStreams
@@ -1656,7 +1742,6 @@ Public Class ProcesoDriveSai
                                         errores.Add($"Error procesando PDF en {numRadicacion}: {ex.Message}")
                                     End Try
                                 Next
-
                                 If outputDoc.PageCount > 0 Then
                                     Dim rutaIdent As String = Path.Combine(rutaBaseLocal, numeroIdent)
                                     If Not Directory.Exists(rutaIdent) Then Directory.CreateDirectory(rutaIdent)
@@ -1671,13 +1756,43 @@ Public Class ProcesoDriveSai
                     End Using
                 End Using
             End Using
+            ' ========== DESCARGAR TAMBIÉN LA CARPETA PENDIENTES ==========
+            Try
+                Dim remoteDirPendientes As String = $"PROCESOS_RADICACION/892400643/{fechaCarpeta}/PENDIENTES"
+                Dim sharePendientes As New ShareClient(connectionStringAzure, shareName)
+                Dim dirPendientes As ShareDirectoryClient = sharePendientes.GetDirectoryClient(remoteDirPendientes)
 
+                If dirPendientes.Exists().Value Then
+                    Dim rutaPendientesLocal As String = Path.Combine(rutaBaseLocal, "PENDIENTES")
+                    If Not Directory.Exists(rutaPendientesLocal) Then Directory.CreateDirectory(rutaPendientesLocal)
+
+                    For Each item As ShareFileItem In dirPendientes.GetFilesAndDirectories()
+                        If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+                            Try
+                                Dim fileClientPend = dirPendientes.GetFileClient(item.Name)
+                                Using tmp As New MemoryStream()
+                                    Dim download = fileClientPend.Download()
+                                    Using stream As Stream = download.Value.Content
+                                        stream.CopyTo(tmp)
+                                    End Using
+                                    tmp.Position = 0
+                                    Dim rutaDestino As String = Path.Combine(rutaPendientesLocal, item.Name)
+                                    File.WriteAllBytes(rutaDestino, tmp.ToArray())
+                                    totalUnidos += 1
+                                End Using
+                            Catch ex As Exception
+                                errores.Add($"Error descargando pendiente {item.Name}: {ex.Message}")
+                            End Try
+                        End If
+                    Next
+                End If
+            Catch ex As Exception
+                errores.Add($"Error al procesar carpeta PENDIENTES: {ex.Message}")
+            End Try
             If registrosCSV.Count > 1 Then
                 Try
                     Dim rutaCSV As String = Path.Combine(rutaBaseLocal, $"Incapacidades_{fechaCarpeta}.csv")
-
                     Dim sb As New System.Text.StringBuilder()
-
                     Dim utf8WithBom As New System.Text.UTF8Encoding(True)
                     Using writer As New StreamWriter(rutaCSV, False, utf8WithBom)
                         For Each linea As String In registrosCSV
@@ -1688,32 +1803,26 @@ Public Class ProcesoDriveSai
                     errores.Add($"Error al generar CSV: {ex.Message}")
                 End Try
             End If
-
             If totalUnidos = 0 Then
                 Dim msgError As String = "No se pudo procesar ningún PDF."
                 If errores.Count > 0 Then msgError &= "<br/>" & String.Join("<br/>", errores)
                 reportarError(msgError)
                 Return
             End If
-
-            ' Crear ZIP con todas las carpetas (incluyendo el CSV)
             Dim zipPath As String = rutaBaseLocal & ".zip"
             If File.Exists(zipPath) Then File.Delete(zipPath)
             ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath)
-
             Response.Clear()
             Response.ContentType = "application/zip"
             Response.AddHeader("Content-Disposition", $"attachment; filename={fechaCarpeta}.zip")
             Response.WriteFile(zipPath)
             Response.Flush()
             Response.End()
-
             Try
                 Directory.Delete(rutaBaseLocal, True)
                 File.Delete(zipPath)
             Catch
             End Try
-
         Catch ex As Exception
             reportarError($"Error general: {ex.Message}")
             RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "DescargarPdfs", "")
@@ -1741,7 +1850,9 @@ Public Class ProcesoDriveSai
                     If Not testDoc.GetReader().IsEncrypted() Then Return pdfBytes
                 End Using
             End Using
-        Catch
+        Catch ex As Exception
+            RegistrarLog($"Método 1 (test apertura normal) falló para {nombreArchivo}: {ex.Message} | StackTrace: {ex.StackTrace}",
+                     "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
         Try
             Using msInput As New MemoryStream(pdfBytes)
@@ -1762,7 +1873,8 @@ Public Class ProcesoDriveSai
                 End Using
             End Using
         Catch ex As Exception
-            RegistrarLog($"Método 2 falló para {nombreArchivo}: {ex.Message}", "WARNING", Session("usuario"), "DesbloquearPDF", password)
+            RegistrarLog($"Método 2 (password={password}) falló para {nombreArchivo}: {ex.Message}",
+                     "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
         Try
             Using msInput As New MemoryStream(pdfBytes)
@@ -1777,7 +1889,8 @@ Public Class ProcesoDriveSai
                 End Using
             End Using
         Catch ex As Exception
-            RegistrarLog($"Método 3 (PdfSharp) falló para {nombreArchivo}: {ex.Message}", "WARNING", Session("usuario"), "DesbloquearPDF", password)
+            RegistrarLog($"Método 3 (PdfSharp, password={password}) falló para {nombreArchivo}: {ex.Message}",
+                     "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
         Try
             Using msInput As New MemoryStream(pdfBytes)
@@ -1795,8 +1908,29 @@ Public Class ProcesoDriveSai
                 End Using
             End Using
         Catch ex As Exception
-            RegistrarLog($"Método 4 falló para {nombreArchivo}: {ex.Message}", "WARNING", Session("usuario"), "DesbloquearPDF", password)
+            RegistrarLog($"Método 4 (password vacío) falló para {nombreArchivo}: {ex.Message}",
+                     "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
+
+        Try
+            Using msInput As New MemoryStream(pdfBytes)
+                Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
+                Dim pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
+                pdfReader.SetUnethicalReading(True)
+                Using msOutput As New MemoryStream()
+                    Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
+                        pdfWriter.SetCloseStream(False)
+                        Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
+                        End Using
+                    End Using
+                    Return msOutput.ToArray()
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistrarLog($"Método 5 (lectura tolerante) falló para {nombreArchivo}: {ex.Message}",
+                     "WARNING", Session("usuario"), "DesbloquearPDF", password)
+        End Try
+
         Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible")
     End Function
 

@@ -1623,6 +1623,22 @@ Public Class ProcesoDriveFundacion
                     If Not DateTime.TryParse(row("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin) Then Continue For
                     If Not DateTime.TryParse(row("FECRECEMP").ToString(), fechaEmpresa) Then Continue For
                     If Not DateTime.TryParse(row("FECCAU").ToString(), fechaCausacion) Then Continue For
+
+                    ' === VALIDACIÓN: ¿ya existe EXACTAMENTE el mismo registro en RADICACIONES? ===
+                    sql = $"SELECT COUNT(*) FROM RADICACIONES 
+                    WHERE NO_RADICACION='{row("NO_RADICACION")}' 
+                    AND NIT='{row("NIT")}' 
+                    AND NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}' 
+                    AND FECHA_INICIO_INCAPACIDAD='{fechaInicio:yyyy/MM/dd}' 
+                    AND FECHA_FIN_INCAPACIDAD='{fechaFin:yyyy/MM/dd}' 
+                    AND DIAGNOSTICO='{row("DIAGNOSTICO")}'"
+                    dsDos = cls.CrearDS(sql)
+                    If dsDos.Tables(0).Rows.Count > 0 AndAlso CInt(dsDos.Tables(0).Rows(0)(0)) > 0 Then
+                        resultadoFallidos.Add(numRadicacion & " (" & numIdenti & ") → Ya existe el mismo registro en RADICACIONES, no se volvió a insertar")
+                        Continue For
+                    End If
+                    ' === FIN VALIDACIÓN ===
+
                     Dim prorroga As String = "N"
                     sql = $"SELECT TOP 1 FECHA_FIN_INCAPACIDAD 
                     FROM RADICACIONES 
