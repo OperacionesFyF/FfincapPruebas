@@ -55,9 +55,6 @@
             reportarError(ex.Message)
         End Try
     End Sub
-
-
-
     Private Sub CargarContabilidad()
         Try
             Dim numeroIdentificacion As String = If(Session("identificacion") IsNot Nothing,
@@ -109,7 +106,6 @@
             Dim identificacion As String = Session("identificacion")
             Dim fecInicio As Date = CDate(Session("fecInicio"))
             Dim fecFinal As Date = CDate(Session("fecFinal"))
-
             sql = "SELECT C.*, R.ESTADO_INCAPACIDAD " &
               "FROM " & database & "..AUT_SIN_PAGO_RES_CARGA C " &
               "INNER JOIN " & database & "..RADICACIONES R ON C.NO_RADICACION = R.NO_RADICACION " &
@@ -118,23 +114,18 @@
               "C.NUMERO_IDENTIFICACION = '" & identificacion.ToString().Trim() & "' AND " &
               "C.FECHA_INICIO_INCAPACIDAD = '" & fecInicio.ToString("yyyy-MM-dd") & "' AND " &
               "C.FECHA_FIN_INCAPACIDAD = '" & fecFinal.ToString("yyyy-MM-dd") & "'"
-
             ds = cls.CrearDS(sql)
             Me.txtNumRadicacion.Text = ds.Tables(0).Rows(0).Item("NO_RADICACION")
             Me.txtNit.Text = ds.Tables(0).Rows(0).Item("NIT")
             Me.txtIdentificacion.Text = ds.Tables(0).Rows(0).Item("NUMERO_IDENTIFICACION")
             Me.txtFecInicio.Text = ds.Tables(0).Rows(0).Item("FECHA_INICIO_INCAPACIDAD")
             Me.txtFecFinal.Text = ds.Tables(0).Rows(0).Item("FECHA_FIN_INCAPACIDAD")
-
             Me.hdfEstado.Value = ds.Tables(0).Rows(0).Item("ESTADO_INCAPACIDAD").ToString().Trim()
-
             Me.btnRegistrar.Text = "Actualizar"
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
-
     Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
         Try
             Response.Redirect("~/ListadoCargaAutSinPago.aspx", False)

@@ -50,15 +50,11 @@ Public Class CargarManualRecursosHumanos
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
             Dim observacion As String = Me.ObservacionHidden.Value.Trim().Replace("'", "''")
-
-
             If String.IsNullOrWhiteSpace(observacion) Then
                 reportarError("Debe seleccionar una observación válida.")
                 Exit Sub
             End If
-
             Dim valorErrorCarga As String = If(observacion.ToUpper().Contains("REPETIDA"), observacion, "Ok")
-
             sql = "UPDATE " & database & "..Recursos_Humanos SET " &
               " ERROR_CARGA = '" & valorErrorCarga & "', " &
               " OBSERVACIONES = '" & observacion & "'" &
@@ -66,13 +62,10 @@ Public Class CargarManualRecursosHumanos
               " NUMERO_IDENTIFICACION = '" & Me.hdfNumeroIdenti.Value & "' AND " &
               " FECHA_INICIO = '" & CDate(Me.hdfFecIni.Value).ToString("yyyy-MM-dd") & "'"
             cls.Ejecutar(sql)
-
-
             If Me.hdfSecuancial.Value.Trim() <> Me.txtNumRadicadoPosExi.Text.Trim() Then
                 Dim nuevoSecuencial As String = Me.hdfSecuancial.Value.Trim()
                 Dim numRadicado As String = Me.txtNumRadicado.Text.Trim()
                 Dim numeroIdentificacion As String = Me.hdfNumeroIdenti.Value.Trim()
-
                 Dim sqlUpdate As String = $"UPDATE {database}..RADICACIONES " &
                                       $"SET TXTMEDTELCTO = '{nuevoSecuencial}' " &
                                       $"WHERE NO_RADICACION = '{numRadicado}' AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
@@ -82,17 +75,14 @@ Public Class CargarManualRecursosHumanos
                                "VALUES ('Actualización en Recursos Humanos - SECUENCIAL_INCAPACIDAD: " & Me.hdfSecuancial.Value & "', " &
                                "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'Actualizar Recursos H')"
             cls.Ejecutar(logSql)
-
             ocultarProcesamientoOk()
             ocultarMensajes()
             reportarExito("Se actualizó correctamente")
             Me.btnRegresar.Visible = True
-
         Catch ex As Exception
             reportarError("Error al actualizar: " & ex.Message)
         End Try
     End Sub
-
     Protected Sub btnRepetida_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRepetida.Click
         Try
             sql = " UPDATE " & database & "..Recursos_Humanos SET " &

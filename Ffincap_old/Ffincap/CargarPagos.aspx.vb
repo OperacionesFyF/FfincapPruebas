@@ -368,7 +368,6 @@ Public Class CargarPagos
                             datos.Add(registro)
                         End If
                     Catch exFila As InvalidOperationException
-
                         Throw
                     Catch exFila As Exception
                         InsertarLog("WARNING", $"Error en fila {filaActual}: {exFila.Message}", Session("usuario"), "ProcesarExcel")
@@ -377,7 +376,6 @@ Public Class CargarPagos
                 End While
             End Using
         Catch ex As InvalidOperationException
-
             Throw
         Catch ex As Exception
             InsertarLog("ERROR", $"Error al procesar Excel {rutaArchivo}: {ex.Message}", Session("usuario"), "ProcesarExcel")
@@ -500,7 +498,6 @@ Public Class CargarPagos
 
             Dim valorPagado As Decimal = LeerValorNUEVAEPS(celdaValor)
 
-            ' Validación adicional: valor irrazonablemente bajo (< 1000 pesos)
             If valorPagado > 0 AndAlso valorPagado < 1000 Then
                 Throw New InvalidOperationException(
                 $"NUEVA EPS fila {fila}: el valor pagado '{valorPagado}' parece recortado " &

@@ -239,9 +239,30 @@ Public Class DetalleCargaPagos
                 Me.txtTipoAtePosExi.Text = row("OBSERVACION_EPS_ARL").ToString()
                 Me.txtValor.Text = row("VALOR_PAGADO").ToString()
             End If
-            sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE NUMRAD = '{NUMRAD}'"
-            ds = cls.CrearDS(sql)
-            Dim dt As DataTable = ds.Tables(0)
+
+            Dim noRadicacionCarga As String = ""
+            Dim nitCarga As String = ""
+            Dim numIdCarga As String = ""
+            Dim sqlPago As String = $"SELECT No_Radicacion, NIT, NUMERO_IDENTIFICACION FROM {database}..PAGOS_RESULTADO_CARGA WHERE ID = '{Id}'"
+            Dim dsPago As DataSet = cls.CrearDS(sqlPago)
+            If dsPago.Tables(0).Rows.Count > 0 Then
+                noRadicacionCarga = dsPago.Tables(0).Rows(0)("No_Radicacion").ToString().Trim()
+                nitCarga = dsPago.Tables(0).Rows(0)("NIT").ToString().Trim()
+                numIdCarga = dsPago.Tables(0).Rows(0)("NUMERO_IDENTIFICACION").ToString().Trim()
+            End If
+
+            Dim dt As DataTable
+            If noRadicacionCarga <> "" AndAlso nitCarga <> "" AndAlso numIdCarga <> "" Then
+                sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE " &
+          $"NO_RADICACION = '{noRadicacionCarga}' AND NIT = '{nitCarga}' AND NUMERO_IDENTIFICACION = '{numIdCarga}'"
+                ds = cls.CrearDS(sql)
+                dt = ds.Tables(0)
+            Else
+                sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE NUMRAD = '{NUMRAD}'"
+                ds = cls.CrearDS(sql)
+                dt = ds.Tables(0)
+            End If
+
             If dt.Rows.Count = 0 Then
                 sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE " &
               $"NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' AND (" &
