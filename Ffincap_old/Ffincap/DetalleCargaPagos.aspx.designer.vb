@@ -554,15 +554,6 @@ Partial Public Class DetalleCargaPagos
     Protected WithEvents txtValorAprobado As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control Button1.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents Button1 As Global.System.Web.UI.WebControls.LinkButton
-
-    '''<summary>
     '''Control btnGuardarCambios.
     '''</summary>
     '''<remarks>
@@ -651,6 +642,24 @@ Partial Public Class DetalleCargaPagos
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents hdfSecuancial As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hdfNumRadicado.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfNumRadicado As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hdfNitSesion.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfNitSesion As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
     '''Control imgError.
@@ -768,6 +777,60 @@ Partial Public Class DetalleCargaPagos
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents lblExitoDos As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control Button1.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents Button1 As Global.System.Web.UI.WebControls.LinkButton
+
+    '''<summary>
+    '''Control btnSubirPDF.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnSubirPDF As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control divUploadControls.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents divUploadControls As Global.System.Web.UI.HtmlControls.HtmlGenericControl
+
+    '''<summary>
+    '''Control fuPDF.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents fuPDF As Global.System.Web.UI.WebControls.FileUpload
+
+    '''<summary>
+    '''Control rblPosicion.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents rblPosicion As Global.System.Web.UI.WebControls.RadioButtonList
+
+    '''<summary>
+    '''Control btnConfirmarSubida.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnConfirmarSubida As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
     '''Control gvContabilidad.

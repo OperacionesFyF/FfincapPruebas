@@ -402,29 +402,25 @@
             <asp:TextBox ID="txtProrroga" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
         </td>
     </tr>
-            <tr>
-     <td class="primeraColumna">
-         <asp:Label ID="lblObservaciones" runat="server" Text="Observaciones:" CssClass="SeguFijoLabel" />
-     </td>
-     <td>
-         <asp:TextBox ID="txtObservaciones" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
-     </td>
-                 <td class="primeraColumna">
-     <asp:Label ID="lblValorAprobado" runat="server" Text="Valor Autorizado:" CssClass="SeguFijoLabel" />
- </td>
- <td>
-     <asp:TextBox ID="txtValorAprobado" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
- </td>
-   
- </tr>
-    <tr>
-        <td colspan="6" style="text-align:center;">
-            <asp:LinkButton ID="Button1" runat="server" CssClass="BotonModerno" OnClick="btnDescargarPDF_Click">
-                <i class="fas fa-file-pdf"></i> Descargar PDF
-            </asp:LinkButton>
-        </td>
-    </tr>
-  <tr>
+     <tr>
+    <td class="primeraColumna">
+        <asp:Label ID="lblObservaciones" runat="server" Text="Observaciones:" CssClass="SeguFijoLabel" />
+    </td>
+    <td>
+        <asp:TextBox ID="txtObservaciones" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
+    </td>
+    <td class="primeraColumna">
+        <asp:Label ID="lblValorAprobado" runat="server" Text="Valor Autorizado:" CssClass="SeguFijoLabel" />
+    </td>
+    <td>
+        <asp:TextBox ID="txtValorAprobado" runat="server" CssClass="SeguTextBoxIngresoDatos" Enabled="true" />
+    </td>
+
+</tr>
+
+
+           
+           <tr>
     <td colspan="6">
         <asp:Button ID="btnGuardarCambios" runat="server" Text="Guardar" CssClass="miBoton btnRegistrar" OnClick="btnGuardarCambios_Click" />
         <asp:Button ID="btnRegistrar" runat="server" CssClass="miBoton btnRegistrar"
@@ -432,7 +428,10 @@
         <asp:Button ID="btnRegresar" runat="server" Text="Regresar" CssClass="miBoton btnRegistrar" Visible="false" />
     </td>
 </tr>
-    <tr>
+  
+   
+           
+           <tr>
         <td colspan="6">
             <asp:HiddenField ID="hdfNit" runat="server" />
             <asp:HiddenField ID="hdfId" runat="server" />
@@ -441,6 +440,9 @@
             <asp:HiddenField ID="hdfFecFin" runat="server" />
             <asp:HiddenField ID="hdfDias" runat="server" />
             <asp:HiddenField ID="hdfSecuancial" runat="server" />
+                                <asp:HiddenField ID="hdfNumRadicado" runat="server" Value="0" />
+
+             <asp:HiddenField ID="hdfNitSesion" runat="server" Value="0" />
         </td>
     </tr>
     <tr>
@@ -549,7 +551,44 @@
                 icon.textContent = "►";
             }
         }
+        function mostrarOpcionesPosicion(input) {
+            if (input.files && input.files.length > 0) {
+                document.getElementById('divPosicion').style.display = 'block';
+                document.getElementById('btnConfirmarSubida').style.display = 'inline-block';
+            } else {
+                document.getElementById('divPosicion').style.display = 'none';
+                document.getElementById('btnConfirmarSubida').style.display = 'none';
+            }
+        }
     </script>
+ <div style="text-align:center; padding: 20px;">
+
+         <asp:LinkButton ID="Button1" runat="server" CssClass="BotonModerno" OnClick="btnDescargarPDF_Click">
+<i class="fas fa-file-pdf"></i> Descargar PDF
+         </asp:LinkButton>
+             <asp:Button ID="btnSubirPDF" runat="server" Text="⬆️ Subir PDF" CssClass="BotonModernoSecundario" OnClick="btnSubirPDF_Click" />
+</div>
+
+ 
+<div style="text-align:center; padding: 20px;" runat="server" id="divUploadControls" visible="false" class="DivUploadElegante">
+    <asp:FileUpload ID="fuPDF" runat="server" CssClass="FileUploadElegante" 
+        onchange="mostrarOpcionesPosicion(this)" />
+    <br />
+    <div id="divPosicion" style="display:none; margin: 10px; padding: 10px; background:#f0f0f0; border-radius:5px;">
+        <strong>¿Dónde desea insertar el PDF?</strong><br />
+        <asp:RadioButtonList ID="rblPosicion" runat="server" RepeatDirection="Horizontal">
+            <asp:ListItem Value="primero" Text="⬆️ Insertar al inicio" Selected="True" />
+            <asp:ListItem Value="ultimo" Text="⬇️ Insertar al final" />
+        </asp:RadioButtonList>
+        <br />
+        <asp:Button ID="btnConfirmarSubida" runat="server" Text="✅ Confirmar Subida"
+            CssClass="BotonModerno" OnClick="btnConfirmarSubida_Click"
+            ClientIDMode="Static" style="display:none;" />
+    </div>
+</div>   
+
+
+
 
 <div class="d-flex justify-content-center w-100 flex-column align-items-center">
     <br />
@@ -620,6 +659,8 @@
 
 <script type="text/javascript" src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
 <script type="text/javascript" src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+
+
 
 </asp:Content>
 

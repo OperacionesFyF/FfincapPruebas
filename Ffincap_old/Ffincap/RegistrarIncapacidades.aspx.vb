@@ -68,10 +68,12 @@ Public Class RegistrarIncapacidades
                     Me.hdfNumRad.Value = "0"
                     Me.hdfNumRadicado.Value = "0"
                     Me.hdfEstadoIncapacidad.Value = "1"
-
                     If Session("cargaNumIdentificacion") IsNot Nothing Then
                         Me.txtNumIdentificacion.Text = Session("cargaNumIdentificacion").ToString()
                         cargarDatosEmpleado(Me.txtNumIdentificacion.Text)
+                        If Response.IsRequestBeingRedirected Then
+                            Exit Sub
+                        End If
                     End If
 
                     Dim fecInicia As String = If(Session("cargaFecInicia") IsNot Nothing, Session("cargaFecInicia").ToString(), "")
@@ -81,13 +83,11 @@ Public Class RegistrarIncapacidades
                     Dim formatos() As String = {"dd/MM/yyyy", "yyyy-MM-dd", "d/MM/yyyy", "dd/M/yyyy"}
                     Dim cultura As Globalization.CultureInfo = Globalization.CultureInfo.InvariantCulture
 
-                    ' ── Parseo de fechas (un solo bloque, sin TryParse duplicado) ──
                     Dim inicioOk As Boolean = DateTime.TryParseExact(fecInicia, formatos, cultura,
                                                   Globalization.DateTimeStyles.None, dtInicio)
                     Dim finalOk As Boolean = DateTime.TryParseExact(fecFinal, formatos, cultura,
                                                   Globalization.DateTimeStyles.None, dtFinal)
 
-                    ' Fallback con TryParse si TryParseExact no reconoció el formato
                     If Not inicioOk Then inicioOk = DateTime.TryParse(fecInicia, dtInicio)
                     If Not finalOk Then finalOk = DateTime.TryParse(fecFinal, dtFinal)
 
@@ -1492,6 +1492,42 @@ Public Class RegistrarIncapacidades
                 End If
             Else
                 reportarAdvertencia("Empleado no encontrado para el NIT " & Me.txtNit.Text)
+                Session("cc") = numeroIdentif
+                Session("noRadic") = Me.txtNumRadicado.Text
+                Session("nitSel") = Me.txtNit.Text
+                Session("nombre") = Me.txtNombre.Text
+                Session("fecFF") = Me.txtFecFF.Text
+                Session("fecRecEmp") = Me.txtFecRecEmp.Text
+                Session("fecInicia") = Me.txtFecInicia.Text
+                Session("fecFinal") = Me.txtFecFinal.Text
+                Session("diasInc") = Me.txtDiasInc.Text
+                Session("fecCausacion") = Me.txtFecCausacion.Text
+                Session("diagnostico") = Me.ddlDiagnostico.Text
+                Session("eps") = Me.txtEps.Text
+                Session("afp") = Me.txtAfp.Text
+                Session("arl") = Me.txtArl.Text
+                Session("ddlOriEnfermedad") = Me.ddlOriEnfermedad.Text
+                Session("ddlTipoContin") = Me.ddlTipoContin.Text
+                Session("ddlTipoAte") = Me.ddlTipoAte.Text
+                Session("ddlTramite") = Me.ddlTramite.Text
+                Session("ddlProrroga") = Me.ddlProrroga.Text
+                Session("numIdenMedico") = Me.txtNumIdenMedico.Text
+                Session("nomMedico") = Me.txtNomMedico.Text
+                Session("rMMedico") = Me.txtRMMedico.Text
+                Session("numTelMedico") = Me.txtNumTelMedico.Text
+                Session("numDocEnt") = Me.txtNumDocEnt.Text
+                Session("observacion") = Me.txtObservacion.Text
+                Session("valIncap") = Me.txtValIncap.Text
+                Session("numIncEps") = Me.txtNumIncEps.Text
+                Dim tramite As String = Request.QueryString.Item("tramite")
+                If tramite = "listadoCargaPagosN" Then
+                    Session("ListadoRd") = "listadoCargaPagosN"
+                    Session("NitP") = Me.txtNit.Text
+
+                    Response.Redirect("~/RegistrarEmpleados.aspx?regIncapInterac=si", False)
+                Else
+                    Response.Redirect("~/RegistrarEmpleados.aspx?regIncapInterac=si", False)
+                End If
             End If
         Catch ex As Exception
             reportarError("Error cargando datos del empleado: " & ex.Message)
@@ -2187,7 +2223,16 @@ Public Class RegistrarIncapacidades
                     Session("observacion") = Me.txtObservacion.Text
                     Session("valIncap") = Me.txtValIncap.Text
                     Session("numIncEps") = Me.txtNumIncEps.Text
-                    Response.Redirect("~/RegistrarEmpleados.aspx?regIncapInterac=si", False)
+
+                    Dim tramite As String = Request.QueryString.Item("tramite")
+
+                    If tramite = "listadoCargaPagosN" Then
+                        Session("ListadoRd") = "listadoCargaPagosN"
+                        Response.Redirect("~/RegistrarEmpleados.aspx?regIncapInterac=si", False)
+                    Else
+                        Response.Redirect("~/RegistrarEmpleados.aspx?regIncapInterac=si", False)
+                    End If
+
                 ElseIf empConsul > 0 And empNitConsul <= 0 Then
                     reportarAdvertencia("Empleado existe pero esta con otro nit.")
                 ElseIf empConsul > 0 And empNitConsul > 0 Then

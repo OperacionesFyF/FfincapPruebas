@@ -80,7 +80,7 @@
     End Sub
 
     Private Sub ActualizarTipoRechazo(codigo As String, descripcion As String, usuario As String, fechaSql As String)
-        Dim sqlUpdate As String = $"UPDATE {database}..tipospag SET DESCRIPCION_CAUPAG = '{descripcion}' WHERE CODDEV = '{codigo}'"
+        Dim sqlUpdate As String = $"UPDATE {database}..tipospag SET DESCRIPCION_CAUPAG = '{descripcion}' WHERE CAUPAG = '{codigo}'"
         cls.Ejecutar(sqlUpdate)
 
         Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
@@ -91,7 +91,7 @@
 
     Protected Sub btnEliminar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEliminar.Click
         Try
-            sql = "DELETE FROM " & database & "..tipospag WHERE CODDEV='" & Me.hdfRechazo.Value & "'"
+            sql = "DELETE FROM " & database & "..tipospag WHERE CAUPAG='" & Me.hdfRechazo.Value & "'"
             cls.Ejecutar(sql)
 
             ocultarProcesamientoOk()

@@ -1,5 +1,8 @@
 ﻿Imports System.Data.SqlClient
+Imports Azure
 Imports Azure.Storage.Files.Shares
+Imports System.Diagnostics.Eventing.Reader
+Imports IO = System.IO
 Public Class DetalleCargaPagos
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -24,8 +27,8 @@ Public Class DetalleCargaPagos
                 Me.hdfFecIni.Value = Session("fecInicio")
                 Me.hdfFecFin.Value = Session("fecFinal")
                 Me.hdfId.Value = Session("ID")
-
-                CargarEmpresas()
+                Me.hdfNitSesion.Value = Session("nit")
+                Me.hdfNumRadicado.Value = Me.txtNumRadicado.Text
                 CargarTIPOSPAG()
                 CargarTIPOSaTENCION()
                 CargarCONTINGENCIAS()
@@ -48,6 +51,104 @@ Public Class DetalleCargaPagos
         End Try
     End Sub
 #Region "Acciones objetos"
+    Private Function MergePdfs(firstPdf As Byte(), secondPdf As Byte()) As Byte()
+        Using outputMs As New IO.MemoryStream()
+            Using doc As New iTextSharp.text.Document()
+                Dim copy As New iTextSharp.text.pdf.PdfCopy(doc, outputMs)
+                doc.Open()
+                Using reader As New iTextSharp.text.pdf.PdfReader(firstPdf)
+                    For i As Integer = 1 To reader.NumberOfPages
+                        copy.AddPage(copy.GetImportedPage(reader, i))
+                    Next
+                End Using
+                Using reader As New iTextSharp.text.pdf.PdfReader(secondPdf)
+                    For i As Integer = 1 To reader.NumberOfPages
+                        copy.AddPage(copy.GetImportedPage(reader, i))
+                    Next
+                End Using
+            End Using
+            Return outputMs.ToArray()
+        End Using
+    End Function
+    Protected Sub btnSubirPDF_Click(sender As Object, e As EventArgs)
+        divUploadControls.Visible = True
+    End Sub
+    Protected Sub btnConfirmarSubida_Click(sender As Object, e As EventArgs)
+        Try
+            If fuPDF.HasFile Then
+                Dim extension As String = System.IO.Path.GetExtension(fuPDF.FileName).ToLower()
+                If extension = ".pdf" Then
+                    Dim nit As String = Me.hdfNit.Value
+                    Dim numIdentificacion As String = Me.txtNumIdentificacion.Text
+                    Dim numRadicado As String = Me.txtNumRadicado.Text & ".pdf"
+                    Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+                    Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
+                    directoryClient.CreateIfNotExists()
+                    Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
+
+                    Dim newPdfBytes As Byte()
+                    Using ms As New IO.MemoryStream()
+                        fuPDF.PostedFile.InputStream.CopyTo(ms)
+                        newPdfBytes = ms.ToArray()
+                    End Using
+                    Dim finalPdfBytes As Byte()
+                    Dim fileExists As Boolean = False
+                    Try
+                        Dim props = fileClient.GetProperties()
+                        fileExists = props.Value.ContentLength > 0
+                    Catch
+                        fileExists = False
+                    End Try
+
+                    If fileExists Then
+                        Dim existingPdfBytes As Byte()
+                        Using ms As New IO.MemoryStream()
+                            fileClient.Download().Value.Content.CopyTo(ms)
+                            existingPdfBytes = ms.ToArray()
+                        End Using
+                        If rblPosicion.SelectedValue = "primero" Then
+                            finalPdfBytes = MergePdfs(newPdfBytes, existingPdfBytes)
+                        Else
+                            finalPdfBytes = MergePdfs(existingPdfBytes, newPdfBytes)
+                        End If
+                    Else
+                        finalPdfBytes = newPdfBytes
+                    End If
+                    fileClient.Create(finalPdfBytes.Length)
+                    Dim bufferSize As Integer = 4 * 1024 * 1024
+                    Dim position As Long = 0
+                    Using inputStream As New IO.MemoryStream(finalPdfBytes)
+                        Dim buffer(bufferSize - 1) As Byte
+                        Dim bytesRead As Integer
+                        Do
+                            bytesRead = inputStream.Read(buffer, 0, bufferSize)
+                            If bytesRead > 0 Then
+                                Using chunk As New IO.MemoryStream(buffer, 0, bytesRead)
+                                    fileClient.UploadRange(New HttpRange(position, bytesRead), chunk)
+                                End Using
+                                position += bytesRead
+                            End If
+                        Loop While bytesRead > 0
+                    End Using
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                    "alert('El archivo PDF se ha combinado y subido correctamente a Azure Files.');", True)
+                    fuPDF.Visible = False
+                    btnConfirmarSubida.Visible = False
+                    btnSubirPDF.Visible = False
+                    rblPosicion.Visible = False
+                Else
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                    "alert('Por favor seleccione un archivo PDF.');", True)
+                End If
+            Else
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                "alert('Por favor seleccione un archivo para subir.');", True)
+            End If
+        Catch ex As Exception
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+            "alert('Error al subir el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
+        End Try
+    End Sub
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
             Dim Id As String = Session("ID")
@@ -250,7 +351,6 @@ Public Class DetalleCargaPagos
                 nitCarga = dsPago.Tables(0).Rows(0)("NIT").ToString().Trim()
                 numIdCarga = dsPago.Tables(0).Rows(0)("NUMERO_IDENTIFICACION").ToString().Trim()
             End If
-
             Dim dt As DataTable
             If noRadicacionCarga <> "" AndAlso nitCarga <> "" AndAlso numIdCarga <> "" Then
                 sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE " &
@@ -262,7 +362,6 @@ Public Class DetalleCargaPagos
                 ds = cls.CrearDS(sql)
                 dt = ds.Tables(0)
             End If
-
             If dt.Rows.Count = 0 Then
                 sql = $"SELECT TOP 1 * FROM {database}..RADICACIONES WHERE " &
               $"NIT = '{nit}' AND NUMERO_IDENTIFICACION = '{numeroId}' AND (" &

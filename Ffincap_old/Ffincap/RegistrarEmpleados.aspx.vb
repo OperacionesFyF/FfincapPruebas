@@ -14,6 +14,7 @@ Public Class RegistrarEmpleados
             Dim regIncapInterac As String = Request.QueryString("regIncapInterac")
             Dim cargaIncap As String = Request.QueryString("cargaIncap")
             Dim tramiteE As String = Session("Tramite")
+
             Dim cc As String = Session("cc")?.ToString()
             If regIncapInterac = "si" Then
                 btnRegresar.Visible = True
@@ -78,13 +79,21 @@ Public Class RegistrarEmpleados
                 ddlArl.DataBind()
                 If cargaIncap = "si" Or cargaIncap = "DesdeCarga" Or cargaIncap = "DesdeGestor" Then
                     txtNumIdentificacion.Text = cc
-                    sql = "SELECT EMPRESA FROM " & database & "..EMPRESAS WHERE NIT = '" & Session("nit") & "'"
+                    If Session("ListadoRd") = "listadoCargaPagosN" Then
+                        sql = "SELECT EMPRESA FROM " & database & "..EMPRESAS WHERE NIT = '" & Session("NitP") & "'"
+                    Else
+                        sql = "SELECT EMPRESA FROM " & database & "..EMPRESAS WHERE NIT = '" & Session("nit") & "'"
+                    End If
                 Else
                     If regIncapInterac = "si" Then
                         hdfEmpleado.Value = cc
                     End If
                     txtNumIdentificacion.Text = cc
-                    sql = "SELECT EMPRESA FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+                    If Session("ListadoRd") = "listadoCargaPagosN" Then
+                        sql = "SELECT EMPRESA FROM " & database & "..EMPRESAS WHERE NIT = '" & Session("NitP") & "'"
+                    Else
+                        sql = "SELECT EMPRESA FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
+                    End If
                 End If
                 ds = cls.CrearDS(sql)
                 ddlNit.DataSource = ds
@@ -283,9 +292,13 @@ Public Class RegistrarEmpleados
     End Function
     Protected Sub btnRegresar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegresar.Click
         Try
-            If Request.QueryString.Item("regIncapInterac") = "si" Then
+            If Request.QueryString.Item("regIncapInterac") = "si" And Session("ListadoRd") <> "listadoCargaPagosN" Then
                 Session("cc") = txtNumIdentificacion.Text
                 Response.Redirect("~/RegistrarIncapacidades.aspx?regIncapInterac=si", False)
+            ElseIf Session("ListadoRd") = "listadoCargaPagosN" Then
+                Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=listadoCargaPagosN", False)
+            Else
+                Response.Redirect("~/ListadoEmpleados.aspx", False)
             End If
         Catch ex As Exception
             reportarError(ex.Message)
