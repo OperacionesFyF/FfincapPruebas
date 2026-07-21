@@ -68,24 +68,27 @@ Public Class ListadoCargaPagos
 #Region "Funciones usuario"
     Private Sub cargarListado()
         Try
-            sql = "SELECT 
-                    P.ID,
-                    P.NIT,
-                    P.NO_RADICACION,
-                    P.NUMERO_IDENTIFICACION,
-                    P.FECHA_INICIO,
-                    P.FECHA_FIN,
-                    P.DIAS_RECONOCIDOS,
-                    P.NO_AUTORIZADOR,
-                    P.VALOR_PAGADO,
-                    P.FECHA_PAGO,
-                    P.OBSERVACION_EPS_ARL,
-                    P.RC_NO_COMPROBANTE_PAGO,
-                    P.ESTADO_CARGA,
-                    R.ORIGEN_ENFERMEDAD,
-                    R.ESTADO_INCAPACIDAD " &
-                " FROM " & database & "..PAGOS_RESULTADO_CARGA   P " &
-                " LEFT JOIN RADICACIONES R  ON  P.NO_RADICACION= R.NO_RADICACION "
+            sql = "SELECT " &
+        "P.ID, " &
+        "P.NIT, " &
+        "P.NO_RADICACION, " &
+        "P.NUMERO_IDENTIFICACION, " &
+        "P.FECHA_INICIO, " &
+        "P.FECHA_FIN, " &
+        "P.DIAS_RECONOCIDOS, " &
+        "P.NO_AUTORIZADOR, " &
+        "P.VALOR_PAGADO, " &
+        "P.FECHA_PAGO, " &
+        "P.OBSERVACION_EPS_ARL, " &
+        "P.RC_NO_COMPROBANTE_PAGO, " &
+        "P.ESTADO_CARGA, " &
+        "R.ORIGEN_ENFERMEDAD, " &
+        "R.ESTADO_INCAPACIDAD " &
+      "FROM " & database & "..PAGOS_RESULTADO_CARGA P " &
+      "INNER JOIN " & database & "..RADICACIONES R " &
+        "ON R.NO_RADICACION = P.NO_RADICACION " &
+        "AND R.FECHA_INICIO_INCAPACIDAD = CAST(P.FECHA_INICIO AS DATE) " &
+        "AND R.FECHA_FIN_INCAPACIDAD = CAST(P.FECHA_FIN AS DATE) "
             ds = cls.CrearDS(sql)
             grdConfi.DataSource = ds
             grdConfi.DataBind()
@@ -143,29 +146,21 @@ Public Class ListadoCargaPagos
                     nitEmpresa = dsNit.Tables(0).Rows(0)("NIT").ToString().Trim()
                 End If
             End If
-            queryInicio = "SELECT 
-                    P.ID,
-                    P.NIT,
-                    P.NO_RADICACION,
-                    P.NUMERO_IDENTIFICACION,
-                    P.FECHA_INICIO,
-                    P.FECHA_FIN,
-                    P.DIAS_RECONOCIDOS,
-                    P.NO_AUTORIZADOR,
-                    P.VALOR_PAGADO,
-                    P.FECHA_PAGO,
-                    P.OBSERVACION_EPS_ARL,
-                    P.RC_NO_COMPROBANTE_PAGO,
-                    P.ESTADO_CARGA,
-                    R.ORIGEN_ENFERMEDAD,
-                    R.ESTADO_INCAPACIDAD 
-                FROM " & database & "..PAGOS_RESULTADO_CARGA P 
-                LEFT JOIN " & database & "..RADICACIONES R 
-                    ON P.NO_RADICACION = R.NO_RADICACION 
-                    AND P.NIT = R.NIT
-                    AND P.NUMERO_IDENTIFICACION = R.NUMERO_IDENTIFICACION
-                WHERE 1=1 
-                AND (R.ESTADO_INCAPACIDAD NOT IN (8,6) OR R.ESTADO_INCAPACIDAD IS NULL) "
+            queryInicio = "SELECT " &
+    "P.ID, P.NIT, P.NO_RADICACION, P.NUMERO_IDENTIFICACION, " &
+    "P.FECHA_INICIO, P.FECHA_FIN, P.DIAS_RECONOCIDOS, P.NO_AUTORIZADOR, " &
+    "P.VALOR_PAGADO, P.FECHA_PAGO, P.OBSERVACION_EPS_ARL, " &
+    "P.RC_NO_COMPROBANTE_PAGO, P.ESTADO_CARGA, " &
+    "R.ORIGEN_ENFERMEDAD, R.ESTADO_INCAPACIDAD " &
+    "FROM " & database & "..PAGOS_RESULTADO_CARGA P " &
+    "INNER JOIN " & database & "..RADICACIONES R " &
+    "ON R.NO_RADICACION = P.NO_RADICACION " &
+    "AND R.FECHA_INICIO_INCAPACIDAD = TRY_CAST(P.FECHA_INICIO AS DATE) " &
+    "AND R.FECHA_FIN_INCAPACIDAD = TRY_CAST(P.FECHA_FIN AS DATE) " &
+    "AND P.NIT = R.NIT " &
+    "AND P.NUMERO_IDENTIFICACION = R.NUMERO_IDENTIFICACION " &
+    "WHERE 1=1 " &
+    "AND (R.ESTADO_INCAPACIDAD NOT IN (8,6) OR R.ESTADO_INCAPACIDAD IS NULL) "
             queryInicioBase = queryInicio
             If nitEmpresa <> "" Then
                 queryInicio = queryInicio & palabraAnd & " P.NIT = '" & nitEmpresa & "' "
@@ -962,13 +957,18 @@ Public Class ListadoCargaPagos
     Private Sub descargarExcelPAGOS_RESULTADO_CARGA()
         Try
             Dim sql As String = $"SELECT P.NO_RADICACION, P.NIT, E.EMPRESA, P.NUMERO_IDENTIFICACION, 
-                P.FECHA_INICIO, P.FECHA_FIN, R.DIAS_INCAPACIDAD, R.TIPO_CONTINGENCIA, 
-                P.OBSERVACION_EPS_ARL, P.DIAS_RECONOCIDOS, P.NO_AUTORIZADOR, P.VALOR_PAGADO, 
-                P.RC_NO_COMPROBANTE_PAGO, P.FECHA_PAGO, P.ESTADO_CARGA 
-                FROM {database}..PAGOS_RESULTADO_CARGA P 
-                LEFT JOIN RADICACIONES R ON P.NO_RADICACION = R.NO_RADICACION AND P.NIT = R.NIT
-                LEFT JOIN EMPRESAS E ON P.NIT = E.NIT  
-                ORDER BY P.NO_RADICACION DESC"
+       P.FECHA_INICIO, P.FECHA_FIN, R.DIAS_INCAPACIDAD, R.TIPO_CONTINGENCIA, 
+       P.OBSERVACION_EPS_ARL, P.DIAS_RECONOCIDOS, P.NO_AUTORIZADOR, P.VALOR_PAGADO, 
+       P.RC_NO_COMPROBANTE_PAGO, P.FECHA_PAGO, P.ESTADO_CARGA 
+       FROM {database}..PAGOS_RESULTADO_CARGA P 
+       LEFT JOIN {database}..RADICACIONES R 
+           ON R.NO_RADICACION = P.NO_RADICACION 
+           AND R.NIT = P.NIT
+           AND R.NUMERO_IDENTIFICACION = P.NUMERO_IDENTIFICACION
+           AND R.FECHA_INICIO_INCAPACIDAD = TRY_CAST(P.FECHA_INICIO AS DATE) 
+           AND R.FECHA_FIN_INCAPACIDAD = TRY_CAST(P.FECHA_FIN AS DATE) 
+       LEFT JOIN {database}..EMPRESAS E ON P.NIT = E.NIT  
+       ORDER BY P.NO_RADICACION DESC"
             Dim ds As DataSet = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros en PAGOS_RESULTADO_CARGA para exportar.")

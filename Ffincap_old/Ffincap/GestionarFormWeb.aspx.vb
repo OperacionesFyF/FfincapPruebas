@@ -835,7 +835,16 @@ Public Class GestionarFormWeb
             Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
             Response.TransmitFile(filePath)
-            Response.End()
+            Response.Flush()
+
+            Try
+                File.Delete(filePath)
+            Catch exClean As Exception
+                RegistrarLog($"Error limpiando temporal Excel: {exClean.Message}", "WARNING", Session("usuario"), "DescargarExcel", "")
+            End Try
+
+            Response.SuppressContent = True
+            HttpContext.Current.ApplicationInstance.CompleteRequest()
         Catch ex As Exception
             reportarError("Error al generar Excel: " & ex.Message)
         End Try
@@ -1134,12 +1143,17 @@ Public Class GestionarFormWeb
             Response.AddHeader("Content-Disposition", $"attachment; filename={fechaStr}.zip")
             Response.WriteFile(zipPath)
             Response.Flush()
-            Response.End()
+
             Try
                 Directory.Delete(rutaBaseLocal, True)
                 File.Delete(zipPath)
-            Catch
+            Catch exClean As Exception
+                RegistrarLog($"Error limpiando temporales: {exClean.Message}", "WARNING", Session("usuario"), "DescargarPdfs", "")
             End Try
+
+            Response.SuppressContent = True
+            HttpContext.Current.ApplicationInstance.CompleteRequest()
+
             If errores.Count > 0 Then
                 RegistrarLog($"Procesados: {totalUnidos}. Errores: {String.Join("; ", errores)}",
                     "WARNING", Session("usuario"), "DescargarPdfs", "")
@@ -1482,9 +1496,16 @@ Public Class GestionarFormWeb
             Response.AppendHeader("Content-Disposition", $"attachment; filename=Radicaciones_{fechaIniSelec.Replace("-", "")}.zip")
             Response.TransmitFile(zipPath)
             Response.Flush()
-            Response.End()
-            Directory.Delete(rutaBaseLocal, True)
-            If File.Exists(zipPath) Then File.Delete(zipPath)
+
+            Try
+                Directory.Delete(rutaBaseLocal, True)
+                If File.Exists(zipPath) Then File.Delete(zipPath)
+            Catch exClean As Exception
+                RegistrarLog($"Error limpiando temporales: {exClean.Message}", "WARNING", Session("usuario"), "ExcelVpn", "")
+            End Try
+
+            Response.SuppressContent = True
+            HttpContext.Current.ApplicationInstance.CompleteRequest()
         Catch ex As Exception
             reportarError("Error en la operación: " & ex.Message)
         End Try

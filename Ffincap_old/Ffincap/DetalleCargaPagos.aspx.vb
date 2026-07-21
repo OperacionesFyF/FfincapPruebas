@@ -33,7 +33,7 @@ Public Class DetalleCargaPagos
                 CargarTIPOSaTENCION()
                 CargarCONTINGENCIAS()
                 CargarTIPOSORIGEN()
-
+                CargarEmpresas()
                 Dim numRadicado As String = Session("numRadicado")
                 Dim nit As String = Session("nit")
                 Dim identificacion As String = Session("identificacion")

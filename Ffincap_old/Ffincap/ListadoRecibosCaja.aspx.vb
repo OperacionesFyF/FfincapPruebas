@@ -96,30 +96,36 @@ Public Class ListadoRecibosCaja
     Protected Sub grdConfi_RowCommand(ByVal sender As Object, ByVal e As GridViewCommandEventArgs) Handles grdConfi.RowCommand
         If e.CommandName = "SeleccionarFila" Then
             Try
-                Dim reciboCaja As String = e.CommandArgument.ToString()
-                cargarDatosEnModal(reciboCaja)
+                Dim partes As String() = e.CommandArgument.ToString().Split("|"c)
+                Dim reciboCaja As String = partes(0)
+                Dim nit As String = partes(1)
+                Dim nombreEntidad As String = partes(2)
+                cargarDatosEnModal(reciboCaja, nit, nombreEntidad)
             Catch ex As Exception
                 reportarError(ex.Message)
             End Try
         End If
     End Sub
 
-    Private Sub cargarDatosEnModal(reciboCaja As String)
-        Session("modalAbierto") = Nothing  ' <-- evita que se reabra el modal de detalle
+  Private Sub cargarDatosEnModal(reciboCaja As String, nit As String, nombreEntidad As String)
+    Session("modalAbierto") = Nothing
 
         Using cn As New SqlConnection(connectionString)
             cn.Open()
             Dim query As String =
         "SELECT RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO
-         FROM " & database & "..caja
-         WHERE RECIBO_CAJA = @RECIBO_CAJA"
+     FROM " & database & "..caja
+     WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
 
             Using cmd As New SqlCommand(query, cn)
                 cmd.Parameters.AddWithValue("@RECIBO_CAJA", reciboCaja)
+                cmd.Parameters.AddWithValue("@NIT", nit)
+                cmd.Parameters.AddWithValue("@NOMBRE_ENTIDAD", nombreEntidad)
                 Using dr As SqlDataReader = cmd.ExecuteReader()
                     If dr.Read() Then
                         hfReciboCaja.Value = reciboCaja
                         hfNitOriginal.Value = dr("NIT").ToString()
+                        hfNombreEntidadOriginal.Value = dr("NOMBRE_ENTIDAD").ToString()  ' nuevo hidden field
 
                         txtModalReciboCaja.Text = dr("RECIBO_CAJA").ToString()
                         txtModalNit.Text = dr("NIT").ToString()
@@ -439,15 +445,18 @@ Public Class ListadoRecibosCaja
             Using cn As New SqlConnection(connectionString)
                 cn.Open()
 
-                ' 1. Actualizar la tabla caja
+                Dim nombreEntidadOriginal As String = hfNombreEntidadOriginal.Value
+
                 Dim queryCaja As String =
-                "UPDATE " & database & "..caja SET
-                    RECIBO_CAJA = @RECIBO_CAJA_NUEVO,
-                    NIT = @NIT,
-                    FECHA_PAGO = @FECHA_PAGO,
-                    NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD,
-                    VALOR_PAGADO = @VALOR_PAGADO
-                 WHERE RECIBO_CAJA = @RECIBO_CAJA_ORIGINAL"
+"UPDATE " & database & "..caja SET
+    RECIBO_CAJA = @RECIBO_CAJA_NUEVO,
+    NIT = @NIT,
+    FECHA_PAGO = @FECHA_PAGO,
+    NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD,
+    VALOR_PAGADO = @VALOR_PAGADO
+ WHERE RECIBO_CAJA = @RECIBO_CAJA_ORIGINAL
+   AND NIT = @NIT_ORIGINAL
+   AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD_ORIGINAL"
 
                 Using cmd As New SqlCommand(queryCaja, cn)
                     cmd.Parameters.AddWithValue("@RECIBO_CAJA_NUEVO", reciboCajaNuevo)
@@ -456,10 +465,11 @@ Public Class ListadoRecibosCaja
                     cmd.Parameters.AddWithValue("@NOMBRE_ENTIDAD", txtModalNombreEntidad.Text.Trim())
                     cmd.Parameters.AddWithValue("@VALOR_PAGADO", valorPagado)
                     cmd.Parameters.AddWithValue("@RECIBO_CAJA_ORIGINAL", reciboCajaOriginal)
+                    cmd.Parameters.AddWithValue("@NIT_ORIGINAL", nitOriginal)
+                    cmd.Parameters.AddWithValue("@NOMBRE_ENTIDAD_ORIGINAL", nombreEntidadOriginal)
                     cmd.ExecuteNonQuery()
                 End Using
 
-                ' 2. Buscar si existen registros relacionados en HISPAGOS (vía RADICACIONES por NIT)
                 Dim existenPagos As Boolean = False
                 Dim querySelect As String =
                 "SELECT COUNT(*) " &

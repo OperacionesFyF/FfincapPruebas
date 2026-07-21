@@ -1182,92 +1182,34 @@ Public Class ProcesoDriveFundacion
             reportarError(ex.Message)
         End Try
     End Sub
+
+
     Private Sub ActualizarEstadosCarga(registros As List(Of Dictionary(Of String, String)), conn As SqlConnection, fechaIni As Date, fechaFin As Date)
         If registros.Count = 0 Then Return
 
-        Dim sql As String = "
-  SELECT 
-      r.NO_RADICACION, r.NIT, r.NUMERO_IDENTIFICACION,
-      r.FECHA_INICIO_INCAPACIDAD, r.FECHA_FIN_INCAPACIDAD, r.DIAS_INCAPACIDAD,
-      r.ORIGEN_ENFERMEDAD, r.TIPO_CONTINGENCIA, r.TIPO_ATENCION, r.TRAMITE,
-      r.DIAGNOSTICO,
-      CAST(CASE WHEN e.NUMERO_IDENTIFICACION IS NULL THEN 0 ELSE 1 END AS BIT) AS EMP_EXISTE,
-      CAST(CASE WHEN d.DIAGNOSTICO IS NULL THEN 0 ELSE 1 END AS BIT) AS DIAG_EXISTE,
-      CAST(CASE WHEN rx.NUMRAD IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_EXACTA,
-      CAST(CASE WHEN rp.NUMRAD IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_PARCIAL
-  FROM RADICACIONES_RESULTADO_CARGA r
-  LEFT JOIN EMPLEADO e ON e.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION AND e.NIT_EMPRESA = r.NIT
-  LEFT JOIN DIAGNOSTICOS d ON d.DIAGNOSTICO = r.DIAGNOSTICO
-  LEFT JOIN RADICACIONES rx ON rx.NIT = r.NIT AND rx.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
-      AND rx.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD
-      AND rx.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD
-  LEFT JOIN RADICACIONES rp ON rp.NIT = r.NIT AND rp.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
-      AND (rp.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD OR rp.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD)
-  WHERE CONVERT(DATE, r.FECHA_RECEPCION) BETWEEN @fechaIni AND @fechaFin
-  "
+        Dim dtRadicados As New DataTable()
+        dtRadicados.Columns.Add("NO_RADICACION", GetType(String))
 
-        Dim estadosParaUpdate As New Dictionary(Of String, String)()
-
-        Using cmd As New SqlCommand(sql, conn)
-            Dim rads = String.Join(",", registros.Select(Function(r) "'" & r("NO_RADICACION") & "'"))
-            cmd.CommandText = sql.Replace(
-            "WHERE CONVERT(DATE, r.FECHA_RECEPCION) BETWEEN @fechaIni AND @fechaFin",
-            $"WHERE CONVERT(DATE, r.FECHA_RECEPCION) BETWEEN @fechaIni AND @fechaFin AND r.NO_RADICACION IN ({rads})")
-            cmd.Parameters.AddWithValue("@fechaIni", fechaIni.ToString("yyyy-MM-dd"))
-            cmd.Parameters.AddWithValue("@fechaFin", fechaFin.ToString("yyyy-MM-dd"))
-
-            Using rdr = cmd.ExecuteReader()
-                While rdr.Read()
-                    Dim noRad = rdr("NO_RADICACION").ToString()
-                    Dim estado = "Ok"
-                    Dim fechaIniInc As DateTime = DateTime.MinValue
-                    Dim fechaFinInc As DateTime = DateTime.MinValue
-                    Dim dias As Integer = 0
-                    DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fechaIniInc)
-                    DateTime.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), fechaFinInc)
-                    Integer.TryParse(rdr("DIAS_INCAPACIDAD").ToString(), dias)
-
-                    If CBool(rdr("RAD_EXACTA")) Then
-                        estado = "DUPLICADA"
-                    ElseIf Not CBool(rdr("EMP_EXISTE")) Then
-                        estado = "Empleado no existe"
-                    ElseIf Not CBool(rdr("DIAG_EXISTE")) Then
-                        estado = "Diagnostico no existe"
-                    Else
-                        Dim res = DeterminarTipoTramite(
-                        rdr("ORIGEN_ENFERMEDAD").ToString(),
-                        rdr("TIPO_CONTINGENCIA").ToString(),
-                        rdr("TIPO_ATENCION").ToString(),
-                        rdr("TRAMITE").ToString())
-                        If res <> "ok" Then
-                            estado = res
-                        ElseIf fechaIniInc <> DateTime.MinValue AndAlso fechaFinInc <> DateTime.MinValue Then
-                            If (fechaFinInc - fechaIniInc).Days + 1 <> dias Then
-                                estado = "Dias incorrectos"
-                            ElseIf CBool(rdr("RAD_PARCIAL")) Then
-                                estado = "Posible existe"
-                            End If
-                        End If
-                    End If
-                    estadosParaUpdate(noRad) = estado
-                End While
-            End Using
-        End Using
-
-        If estadosParaUpdate.Count = 0 Then Return
-
-        Dim sb As New System.Text.StringBuilder()
-        sb.Append("UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = CASE NO_RADICACION ")
-        For Each kv In estadosParaUpdate
-            sb.Append($" WHEN '{kv.Key}' THEN '{kv.Value}'")
+        Dim radicadosUnicos As New HashSet(Of String)()
+        For Each reg In registros
+            Dim noRad = reg("NO_RADICACION")
+            If Not String.IsNullOrEmpty(noRad) AndAlso radicadosUnicos.Add(noRad) Then
+                dtRadicados.Rows.Add(noRad)
+            End If
         Next
-        sb.Append(" END WHERE NO_RADICACION IN (")
-        sb.Append(String.Join(",", estadosParaUpdate.Keys.Select(Function(k) "'" & k & "'")))
-        sb.Append($") AND CONVERT(DATE, FECHA_RECEPCION) BETWEEN '{fechaIni:yyyy-MM-dd}' AND '{fechaFin:yyyy-MM-dd}'")
-        Using cmdUpd As New SqlCommand(sb.ToString(), conn)
-            cmdUpd.ExecuteNonQuery()
+        If dtRadicados.Rows.Count = 0 Then Return
+        Using cmd As New SqlCommand("dbo.SP_ActualizarEstadosCarga", conn)
+            cmd.CommandType = CommandType.StoredProcedure
+            cmd.Parameters.AddWithValue("@FechaIni", fechaIni.Date)
+            cmd.Parameters.AddWithValue("@FechaFin", fechaFin.Date)
+            Dim paramRadicados As SqlParameter = cmd.Parameters.AddWithValue("@Radicados", dtRadicados)
+            paramRadicados.SqlDbType = SqlDbType.Structured
+            paramRadicados.TypeName = "dbo.TipoRadicados"
+
+            cmd.ExecuteNonQuery()
         End Using
     End Sub
+
     Private Sub SubirArchivoAzure(contenido As Stream, rutaBlob As String)
         Try
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)

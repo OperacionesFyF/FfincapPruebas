@@ -83,7 +83,7 @@
    <asp:HiddenField ID="hfNumeroIdent" runat="server" />
     <asp:HiddenField ID="hfReciboCaja" runat="server" />
 <asp:HiddenField ID="hfNitOriginal" runat="server" />
-
+    <asp:HiddenField ID="hfNombreEntidadOriginal" runat="server" />
    <%-- ===== MODAL EDITAR EMPLEADO ===== --%>
  <div id="modalEditar" class="modal-overlay">
     <div class="modal-box">
@@ -221,7 +221,7 @@
             ImageUrl="~/Imagenes/editar.png" ToolTip="Editar registro"
             Height="15px"
             CommandName="SeleccionarFila"
-            CommandArgument='<%# DataBinder.Eval(Container.DataItem, "RECIBO_CAJA") %>' />
+            CommandArgument='<%# Eval("RECIBO_CAJA") & "|" & Eval("NIT") & "|" & Eval("NOMBRE_ENTIDAD") %>' />
     </ItemTemplate>
     <HeaderStyle HorizontalAlign="Center"/>
     <ItemStyle HorizontalAlign="Center" />

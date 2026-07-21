@@ -41,6 +41,15 @@ Partial Public Class ListadoRecibosCaja
     Protected WithEvents hfNitOriginal As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
+    '''Control hfNombreEntidadOriginal.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfNombreEntidadOriginal As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
     '''Control txtModalReciboCaja.
     '''</summary>
     '''<remarks>

@@ -865,87 +865,92 @@ Public Class ListadoTesoria
             reportarError("Error al actualizar estados filtradas: " & ex.Message)
         End Try
     End Sub
-    Private Sub ActualizarNumCompagParaNit860015536(con As SqlConnection, nit As Object, entidad As String, reciboCaja As String, fechaPago As DateTime, valorPagado As Decimal)
+    Private Sub ActualizarNumCompagParaNit860015536(con As SqlConnection, nit As Object, entidad As String,
+                                                 reciboCaja As String, fechaPago As DateTime, valorPagado As Decimal)
         Try
 
-            Dim sqlBuscarFechaConSuma As String =
-            "SELECT FECPAG " &
+            Dim sqlCandidatos As String =
+            "SELECT RT.NUMRAD, R.NO_RADICACION, CAST(RT.VALAPR AS DECIMAL(18,2)) AS VALAPR, RT.FECPAG " &
             "FROM HISPAGOS RT " &
             "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
             "WHERE R.NIT = @Nit " &
             "AND UPPER(RT.OBSERV) = UPPER(@Entidad) " &
-            "AND RT.FECPAG BETWEEN DATEADD(DAY, -10, @FechaPago) AND DATEADD(DAY, 10, @FechaPago) " &
-            "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
             "AND R.ESTADO_INCAPACIDAD = '14' " &
-            "GROUP BY FECPAG " &
-            "HAVING SUM(CAST(RT.VALAPR AS DECIMAL(18,2))) = @ValorPagado"
-            Dim cmdBuscarFecha As New SqlCommand(sqlBuscarFechaConSuma, con)
-            cmdBuscarFecha.Parameters.AddWithValue("@Nit", nit)
-            cmdBuscarFecha.Parameters.AddWithValue("@Entidad", entidad)
-            cmdBuscarFecha.Parameters.AddWithValue("@FechaPago", fechaPago)
-            cmdBuscarFecha.Parameters.AddWithValue("@ValorPagado", valorPagado)
-            Dim fechaEncontrada As Object = cmdBuscarFecha.ExecuteScalar()
-            If fechaEncontrada Is Nothing Then
-                Dim sqlBuscarIndividual As String =
-                "SELECT TOP 1 RT.NUMRAD, RT.FECPAG " &
-                "FROM HISPAGOS RT " &
-                "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-                "WHERE R.NIT = @Nit " &
-                "AND UPPER(RT.OBSERV) = UPPER(@Entidad) " &
-                "AND RT.FECPAG BETWEEN DATEADD(DAY, -3, @FechaPago) AND DATEADD(DAY, 3, @FechaPago) " &
-                "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
-                "AND R.ESTADO_INCAPACIDAD = '14' " &
-                "AND CAST(RT.VALAPR AS DECIMAL(18,2)) = @ValorPagado " &
-                "ORDER BY ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) ASC"
-                Dim cmdIndividual As New SqlCommand(sqlBuscarIndividual, con)
-                cmdIndividual.Parameters.AddWithValue("@Nit", nit)
-                cmdIndividual.Parameters.AddWithValue("@Entidad", entidad)
-                cmdIndividual.Parameters.AddWithValue("@FechaPago", fechaPago)
-                cmdIndividual.Parameters.AddWithValue("@ValorPagado", valorPagado)
-                Dim readerInd As SqlDataReader = cmdIndividual.ExecuteReader()
-                Dim numradIndividual As String = Nothing
-                If readerInd.Read() Then
-                    numradIndividual = readerInd("NUMRAD").ToString()
-                    fechaEncontrada = readerInd("FECPAG")
-                End If
-                readerInd.Close()
-                If numradIndividual Is Nothing Then
-                    reportarAdvertencia($"No se encontró ningún registro con valor exacto ${valorPagado:N2} (rango ±3 días desde {fechaPago:dd/MM/yyyy})")
-                    Return
-                End If
-                AsignarReciboCajaANumrad(con, reciboCaja, numradIndividual, valorPagado, nit, entidad, fechaEncontrada)
-                Return
-            End If
-            Dim sqlBuscarIncapacidades As String =
-            "SELECT RT.NUMRAD " &
-            "FROM HISPAGOS RT " &
-            "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-            "WHERE R.NIT = @Nit " &
-            "AND UPPER(RT.OBSERV) = UPPER(@Entidad) " &
-            "AND RT.FECPAG = @FechaEncontrada " &
             "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
-            "AND R.ESTADO_INCAPACIDAD = '14'"
-            Dim cmdBuscar As New SqlCommand(sqlBuscarIncapacidades, con)
-            cmdBuscar.Parameters.AddWithValue("@Nit", nit)
-            cmdBuscar.Parameters.AddWithValue("@Entidad", entidad)
-            cmdBuscar.Parameters.AddWithValue("@FechaEncontrada", fechaEncontrada)
-            Dim numradsCoincidentes As New List(Of String)
-            Dim readerFecha As SqlDataReader = cmdBuscar.ExecuteReader()
-            While readerFecha.Read()
-                numradsCoincidentes.Add(readerFecha("NUMRAD").ToString())
-            End While
-            readerFecha.Close()
-            If numradsCoincidentes.Count = 0 Then
-                reportarAdvertencia($"No se encontraron registros para actualizar en la fecha {CDate(fechaEncontrada):dd/MM/yyyy}")
+            "AND RT.FECPAG BETWEEN DATEADD(DAY, -10, @FechaPago) AND DATEADD(DAY, 10, @FechaPago) " &
+            "ORDER BY ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) ASC, RT.FECPAG ASC"
+
+            Dim cmdCand As New SqlCommand(sqlCandidatos, con)
+            cmdCand.Parameters.AddWithValue("@Nit", nit)
+            cmdCand.Parameters.AddWithValue("@Entidad", entidad)
+            cmdCand.Parameters.AddWithValue("@FechaPago", fechaPago)
+
+            Dim candidatos As New List(Of DetalleCandidatoHispago)
+            Using reader As SqlDataReader = cmdCand.ExecuteReader()
+                While reader.Read()
+                    candidatos.Add(New DetalleCandidatoHispago With {
+                    .NumRad = reader("NUMRAD").ToString(),
+                    .NoRad = If(IsDBNull(reader("NO_RADICACION")), "", reader("NO_RADICACION").ToString()),
+                    .Valapr = Convert.ToDecimal(reader("VALAPR")),
+                    .Fecpag = Convert.ToDateTime(reader("FECPAG"))
+                })
+                End While
+            End Using
+
+            If candidatos.Count = 0 Then
+                reportarAdvertencia($"No se encontraron registros pendientes en HISPAGOS para {entidad} (NIT {nit}) en el rango ±10 días de {fechaPago:dd/MM/yyyy}")
                 Return
             End If
-            For Each numrad As String In numradsCoincidentes
-                AsignarReciboCajaANumrad(con, reciboCaja, numrad, valorPagado, nit, entidad, fechaEncontrada)
+
+            Dim indices As New HashSet(Of Integer)
+            Dim encontrado As Boolean = BuscarSubsetSumExactoNit860015536(candidatos, valorPagado, indices)
+
+            If Not encontrado Then
+                reportarAdvertencia($"No se encontró ninguna combinación de registros en HISPAGOS que sume exactamente ${valorPagado:N2} para {entidad} (NIT {nit}) en el rango ±10 días de {fechaPago:dd/MM/yyyy}")
+                Return
+            End If
+
+
+            For Each i As Integer In indices
+                AsignarReciboCajaANumrad(con, reciboCaja, candidatos(i).NumRad, candidatos(i).Valapr,
+                                      nit, entidad, candidatos(i).Fecpag)
             Next
+
+            Dim cantidadAsignada As Integer = indices.Count
+            InsertarLog("INFO",
+            $"[NIT-860015536] Recibo {reciboCaja} asignado a {cantidadAsignada} registro(s) de HISPAGOS " &
+            $"que suman exactamente ${valorPagado:N2} ({entidad}, fecha base {fechaPago:dd/MM/yyyy})",
+            Session("usuario").ToString(), "ActualizarNumCompagParaNit860015536", Nothing)
+
         Catch ex As Exception
             reportarError("Error al actualizar NUMCOMPAG para NIT 860015536: " & ex.Message)
         End Try
     End Sub
+
+    Private Class DetalleCandidatoHispago
+        Public Property NumRad As String
+        Public Property NoRad As String
+        Public Property Valapr As Decimal
+        Public Property Fecpag As DateTime
+    End Class
+    Private Function BuscarSubsetSumExactoNit860015536(lista As List(Of DetalleCandidatoHispago),
+                                                     target As Decimal,
+                                                     ByRef indices As HashSet(Of Integer)) As Boolean
+        indices = New HashSet(Of Integer)
+
+        Dim listaOrdenada As List(Of Tuple(Of Integer, Decimal)) =
+        lista.Select(Function(x, i) New Tuple(Of Integer, Decimal)(i, x.Valapr)) _
+             .OrderBy(Function(x) x.Item2) _
+             .Take(100) _
+             .ToList()
+
+        Dim resultado As New HashSet(Of Integer)
+        If BacktrackSubset(listaOrdenada, target, 0, 0D, resultado) Then
+            indices = resultado
+            Return True
+        End If
+        Return False
+    End Function
 
     Private Sub AsignarReciboCajaANumrad(con As SqlConnection, reciboCaja As String, numrad As String,
                                      valorPagado As Decimal, nit As Object, entidad As String, fecha As Object)
