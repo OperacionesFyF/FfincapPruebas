@@ -573,7 +573,7 @@ Public Class DetalleCargaPagos
                 Dim diasReconocidos As Integer = 0
                 Integer.TryParse(dtEstado.Rows(0)("DIAS_RECONOCIDOS").ToString(), diasReconocidos)
 
-                If estadoCarga = "Mayores dias pagados" Then
+                If estadoCarga = "Mayores dias pagados" Or estadoCarga = "Cambio de origen" Then
                     Dim diasIncInt As Integer = 0
                     Integer.TryParse(diasIncapacidad, diasIncInt)
 
@@ -597,6 +597,8 @@ Public Class DetalleCargaPagos
                       "RC_NO_COMPROBANTE_PAGO = '" & NoComprobante & "' " &
                       "WHERE ID = '" & Id & "'"
                 End If
+
+
             Else
                 sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
                   "DIAS_RECONOCIDOS = " & diasIncapacidadp & ", " &

@@ -1540,7 +1540,6 @@ Public Class RegistrarIncapacidades
                 If tramite = "listadoCargaPagosN" Then
                     Session("ListadoRd") = "listadoCargaPagosN"
                     Session("NitP") = Me.txtNit.Text
-
                     Response.Redirect("~/RegistrarEmpleados.aspx?regIncapInterac=si", False)
                 Else
                     Response.Redirect("~/RegistrarEmpleados.aspx?regIncapInterac=si", False)
@@ -1591,8 +1590,7 @@ Public Class RegistrarIncapacidades
         Dim tipoContingencia = ObtenerDato($"SELECT TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE DESCRIPCION_TIPO_CONTINGENCIA = '{ddlTipoContin.SelectedValue}'", "TIPO_CONTINGENCIA")
         Dim tipoAtencion = ObtenerDato($"SELECT TIPO_ATENCION FROM {database}..TIPOS_ATENCION WHERE DESCRIPCION_TIPO_ATENCION = '{ddlTipoAte.SelectedValue}'", "TIPO_ATENCION")
         Dim tramite = ObtenerDato($"SELECT TRAMITE FROM {database}..TRAMITES WHERE DESCRIPCION_TRAMITE = '{ddlTramite.SelectedValue}'", "TRAMITE")
-        sql = $"
-                INSERT INTO {database}..RADICACIONES 
+        sql = $"INSERT INTO {database}..RADICACIONES 
                 (NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECHA_RECEPCION, FECRECEMP, FECHA_INICIO_INCAPACIDAD, 
                  FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, FECCAU, DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, 
                  TIPO_ATENCION, TRAMITE, PRORGA, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, 
