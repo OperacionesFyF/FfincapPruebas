@@ -117,7 +117,17 @@
                             </ItemTemplate>
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />
-                        </asp:TemplateField> 
+                        </asp:TemplateField>
+                        <asp:TemplateField HeaderText="Corregir radicado">
+                        <ItemTemplate>
+                            <asp:TextBox ID="txtNuevoRadicado" runat="server" CssClass="textBoxDatosIngreso" Width="80px" Visible="false" />
+                            <asp:ImageButton ID="imgbttGuardarRadicado" runat="server" AlternateText="Guardar" ImageAlign="Middle" CssClass="imagenGrilla" 
+                                ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Guardar nuevo radicado" Height="15px" 
+                                OnClick="imgbttGuardarRadicado_Click" Visible="false" />
+                        </ItemTemplate>
+                        <HeaderStyle HorizontalAlign="Center"/>
+                        <ItemStyle HorizontalAlign="Center" />
+                    </asp:TemplateField>
                         <asp:TemplateField HeaderText="Cargar">
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttCargar" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 

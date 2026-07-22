@@ -79,7 +79,6 @@ Public Class CargarIncapacidad
                 Dim leeCsvEncabezado As Boolean = False
                 While Not parser.EndOfData
                     Dim dataParts As String() = parser.ReadFields()
-                    ' Saltar encabezado
                     If Not leeCsvEncabezado Then
                         leeCsvEncabezado = True
                         Continue While
@@ -115,10 +114,18 @@ Public Class CargarIncapacidad
                           "' AND NUMERO_IDENTIFICACION='" & dataParts(2).Trim() & "' AND FECHA_INICIO_INCAPACIDAD='" &
                           fechaInicio.ToString("yyyy-MM-dd") & "'"
                         cantiRadiConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
+                        ' ── NUEVA VALIDACIÓN: mismo NUMERO_IDENTIFICACION + NO_RADICACION, sin importar fechas ──
+                        Dim sqlRadicadoMismaPersona As String =
+                            "SELECT COUNT(*) CANTIDAD FROM " & database & "..RADICACIONES WHERE NO_RADICACION = '" &
+                            dataParts(0).Trim() & "' AND NUMERO_IDENTIFICACION = '" & dataParts(2).Trim() & "'"
+                        Dim cantiRadicadoMismaPersona As Integer =
+                            Integer.Parse(cls.CrearDS(sqlRadicadoMismaPersona).Tables(0).Rows(0)("CANTIDAD").ToString())
                         Dim diferenciaEnDias As Integer = (fechaFinal - fechaInicio).Days + 1
                         Dim tipoTramite As String = DeterminarTipoTramite(dataParts)
                         If cantiRadiConsul > 0 Then
                             estadoIncapacidad = "Existe en tabla"
+                        ElseIf cantiRadicadoMismaPersona > 0 Then
+                            estadoIncapacidad = "Radicado ya existe para esta persona con fechas diferentes"
                         ElseIf cantiDiagConsul < 1 Then
                             estadoIncapacidad = "Diagnostico no existe"
                         ElseIf cantiEmpleConsul <= 0 Then

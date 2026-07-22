@@ -606,275 +606,292 @@ Public Class RegistrarIncapacidades
                     If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                         reportarAdvertencia("La incapacidad con número de radicado: " & Me.txtNumRadicado.Text & ", ya existe.")
                     Else
-                        Dim fecRecEmpValid As DateTime
-                        Dim fecCausalValid As DateTime
-                        Dim resFecCausalValid As String = ""
-                        If DateTime.TryParse(Me.txtFecRecEmp.Text, fecRecEmpValid) Then
-                            If DateTime.TryParse(Me.txtFecCausacion.Text, fecCausalValid) Then
-                                If fecRecEmpValid <= fecCausalValid Then
-                                    resFecCausalValid = "Ok"
+                        ' ── NUEVA VALIDACIÓN: mismo NUMERO_IDENTIFICACION + NO_RADICACION, sin importar fechas ──
+                        Dim sqlRadicadoMismaPersona As String =
+                            "SELECT TOP 1 NUMRAD, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD " &
+                            "FROM " & database & "..RADICACIONES " &
+                            "WHERE NO_RADICACION = '" & Me.txtNumRadicado.Text.ToString().Trim() & "' " &
+                            "AND NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text.Trim() & "' "
+                        Dim dsRadicadoMismaPersona As DataSet = cls.CrearDS(sqlRadicadoMismaPersona)
+
+                        If dsRadicadoMismaPersona IsNot Nothing AndAlso
+                           dsRadicadoMismaPersona.Tables.Count > 0 AndAlso
+                           dsRadicadoMismaPersona.Tables(0).Rows.Count > 0 Then
+
+                            reportarAdvertencia("El número de radicación " & Me.txtNumRadicado.Text.Trim() &
+                                                 " ya existe para esta persona con fechas diferentes. Digite otro número de radicación.")
+                        Else
+                            Dim fecRecEmpValid As DateTime
+                            Dim fecCausalValid As DateTime
+                            Dim resFecCausalValid As String = ""
+                            If DateTime.TryParse(Me.txtFecRecEmp.Text, fecRecEmpValid) Then
+                                If DateTime.TryParse(Me.txtFecCausacion.Text, fecCausalValid) Then
+                                    If fecRecEmpValid <= fecCausalValid Then
+                                        resFecCausalValid = "Ok"
+                                    Else
+                                        reportarAdvertencia("Error, la fecha de empresa debe ser menor o igual a la fecha de causación.")
+                                    End If
                                 Else
-                                    reportarAdvertencia("Error, la fecha de empresa debe ser menor o igual a la fecha de causación.")
+                                    reportarAdvertencia("No se logro convertir la fecha de causación.")
                                 End If
                             Else
-                                reportarAdvertencia("No se logro convertir la fecha de causación.")
+                                reportarAdvertencia("No se logro convertir la fecha de recepción empresa.")
                             End If
-                        Else
-                            reportarAdvertencia("No se logro convertir la fecha de recepción empresa.")
-                        End If
-                        If resFecCausalValid <> "Ok" Then
-                        ElseIf resFecCausalValid = "Ok" Then
-                            sql = "SELECT COUNT(*) AS CANTIDAD FROM " & database & "..EMPLEADO" &
-                                " WHERE NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "'"
-                            ds = cls.CrearDS(sql)
-                            empConsul = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
-                            sql = " SELECT COUNT(*) AS CANTIDAD FROM " & database & "..EMPLEADO" &
-                                " WHERE NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
-                                " NIT_EMPRESA = '" & Me.txtNit.Text & "'"
-                            dsDos = cls.CrearDS(sql)
-                            empNitConsul = Integer.Parse(dsDos.Tables(0).Rows(0)("CANTIDAD").ToString())
-                            If empConsul <= 0 Then
-                                reportarAdvertencia("Empleado no existe.")
-                            ElseIf empConsul > 0 And empNitConsul <= 0 Then
-                                reportarAdvertencia("Empleado existe pero esta con otro nit.")
-                            ElseIf empConsul > 0 And empNitConsul > 0 Then
-                                If Me.checkIncapacidad.Checked Then
-                                    finalDocumentos.Add("1")
-                                    numDocumentos = numDocumentos + 1
-                                End If
-                                If Me.checkHisClinica.Checked Then
-                                    finalDocumentos.Add("2")
-                                    numDocumentos = numDocumentos + 1
-                                End If
-                                If Me.checkFotocCedula.Checked Then
-                                    finalDocumentos.Add("3")
-                                    numDocumentos = numDocumentos + 1
-                                End If
-                                If Me.checkCerRecNacido.Checked Then
-                                    finalDocumentos.Add("4")
-                                    numDocumentos = numDocumentos + 1
-                                End If
-                                If Me.checkRegCivNacido.Checked Then
-                                    finalDocumentos.Add("5")
-                                    numDocumentos = numDocumentos + 1
-                                End If
-                                If Me.checkOtros.Checked Then
-                                    finalDocumentos.Add("7")
-                                    numDocumentos = numDocumentos + 1
-                                End If
-                                documentos = String.Join(",", finalDocumentos)
-                                sql = "SELECT ORIGEN_ENFERMEDAD FROM " & database & "..ORIGEN_ENFERMEDADES " &
-                                    " WHERE DESCRIPCION_ORIGEN_ENFERMEDAD = '" & Me.ddlOriEnfermedad.SelectedValue & "'"
+                            If resFecCausalValid <> "Ok" Then
+                            ElseIf resFecCausalValid = "Ok" Then
+                                sql = "SELECT COUNT(*) AS CANTIDAD FROM " & database & "..EMPLEADO" &
+                                    " WHERE NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "'"
                                 ds = cls.CrearDS(sql)
-                                origenEnfermedad = ds.Tables(0).Rows(0)("ORIGEN_ENFERMEDAD").ToString()
-                                sql = "SELECT TIPO_CONTINGENCIA FROM " & database & "..TIPOS_CONTINGENCIAS " &
-                                    " WHERE DESCRIPCION_TIPO_CONTINGENCIA = '" & Me.ddlTipoContin.SelectedValue & "'"
-                                ds = cls.CrearDS(sql)
-                                tipoContingencia = ds.Tables(0).Rows(0)("TIPO_CONTINGENCIA").ToString()
-                                sql = "SELECT TIPO_ATENCION FROM " & database & "..TIPOS_ATENCION" &
-                                    " WHERE DESCRIPCION_TIPO_ATENCION = '" & Me.ddlTipoAte.SelectedValue & "'"
-                                ds = cls.CrearDS(sql)
-                                tipoAtencion = ds.Tables(0).Rows(0)("TIPO_ATENCION").ToString()
-                                sql = "SELECT TRAMITE FROM " & database & "..TRAMITES" &
-                                    " WHERE DESCRIPCION_TRAMITE = '" & Me.ddlTramite.SelectedValue & "'"
-                                ds = cls.CrearDS(sql)
-                                tramite = ds.Tables(0).Rows(0)("TRAMITE").ToString()
-                                Dim tipoTramite As String = ""
-                                If origenEnfermedad = "1" Then
-                                    If tipoContingencia = "1" Then
-                                        If tipoAtencion = "1" Or tipoAtencion = "2" Then
-                                            If tramite = "1" Then
-                                                tipoTramite = "ok"
-                                            Else
-                                                tipoTramite = "tramiteIncon"
-                                            End If
-                                        Else
-                                            tipoTramite = "atencionIncon"
-                                        End If
-                                    ElseIf tipoContingencia = "4" Then
-                                        If tipoAtencion = "1" Or tipoAtencion = "2" Then
-                                            If tramite = "1" Then
-                                                tipoTramite = "ok"
-                                            Else
-                                                tipoTramite = "tramiteIncon"
-                                            End If
-                                        Else
-                                            tipoTramite = "atencionIncon"
-                                        End If
-                                    ElseIf tipoContingencia = "5" Then
-                                        If tipoAtencion = "1" Or tipoAtencion = "2" Then
-                                            If tramite = "2" Then
-                                                tipoTramite = "ok"
-                                            Else
-                                                tipoTramite = "tramiteIncon"
-                                            End If
-                                        Else
-                                            tipoTramite = "atencionIncon"
-                                        End If
-                                    ElseIf tipoContingencia = "6" Then
-                                        If tipoAtencion = "1" Then
-                                            If tramite = "3" Then
-                                                tipoTramite = "ok"
-                                            Else
-                                                tipoTramite = "tramiteIncon"
-                                            End If
-                                        Else
-                                            tipoTramite = "atencionIncon"
-                                        End If
-                                    Else
-                                        tipoTramite = "contingenciaIncon"
+                                empConsul = Integer.Parse(ds.Tables(0).Rows(0)("CANTIDAD").ToString())
+                                sql = " SELECT COUNT(*) AS CANTIDAD FROM " & database & "..EMPLEADO" &
+                                    " WHERE NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
+                                    " NIT_EMPRESA = '" & Me.txtNit.Text & "'"
+                                dsDos = cls.CrearDS(sql)
+                                empNitConsul = Integer.Parse(dsDos.Tables(0).Rows(0)("CANTIDAD").ToString())
+                                If empConsul <= 0 Then
+                                    reportarAdvertencia("Empleado no existe.")
+                                ElseIf empConsul > 0 And empNitConsul <= 0 Then
+                                    reportarAdvertencia("Empleado existe pero esta con otro nit.")
+                                ElseIf empConsul > 0 And empNitConsul > 0 Then
+                                    If Me.checkIncapacidad.Checked Then
+                                        finalDocumentos.Add("1")
+                                        numDocumentos = numDocumentos + 1
                                     End If
-                                ElseIf origenEnfermedad = "2" Then
-                                    If tipoContingencia = "3" Then
-                                        If tipoAtencion = "1" Or tipoAtencion = "2" Then
-                                            If tramite = "1" Then
-                                                tipoTramite = "ok"
-                                            Else
-                                                tipoTramite = "tramiteIncon"
-                                            End If
-                                        Else
-                                            tipoTramite = "atencionIncon"
-                                        End If
-                                    ElseIf tipoContingencia = "2" Then
-                                        If tipoAtencion = "1" Or tipoAtencion = "2" Then
-                                            If tramite = "1" Then
-                                                tipoTramite = "ok"
-                                            Else
-                                                tipoTramite = "tramiteIncon"
-                                            End If
-                                        Else
-                                            tipoTramite = "atencionIncon"
-                                        End If
-                                    Else
-                                        tipoTramite = "contingenciaIncon"
+                                    If Me.checkHisClinica.Checked Then
+                                        finalDocumentos.Add("2")
+                                        numDocumentos = numDocumentos + 1
                                     End If
-                                Else
-                                    tipoTramite = "origenIncon"
-                                End If
-                                If tipoTramite = "origenIncon" Or tipoTramite = "contingenciaIncon" Or tipoTramite = "atencionIncon" Or tipoTramite = "tramiteIncon" Then
-                                    If tipoTramite = "origenIncon" Then
-                                        reportarAdvertencia("El origen de enfermedad no es coherente con los otros tipos.")
-                                    ElseIf tipoTramite = "contingenciaIncon" Then
-                                        reportarAdvertencia("El tipo de contingencia no es coherente con los otros tipos.")
-                                    ElseIf tipoTramite = "atencionIncon" Then
-                                        reportarAdvertencia("El tipo de atención no es coherente con los otros tipos.")
-                                    ElseIf tipoTramite = "tramiteIncon" Then
-                                        reportarAdvertencia("El trámite no es coherente con los otros tipos.")
+                                    If Me.checkFotocCedula.Checked Then
+                                        finalDocumentos.Add("3")
+                                        numDocumentos = numDocumentos + 1
                                     End If
-                                ElseIf tipoTramite = "ok" Then
-                                    sql = "SELECT DIAGNOSTICO FROM " & database & "..DIAGNOSTICOS" &
-                                    " WHERE DIADES = '" & Me.ddlDiagnostico.SelectedValue & "'"
+                                    If Me.checkCerRecNacido.Checked Then
+                                        finalDocumentos.Add("4")
+                                        numDocumentos = numDocumentos + 1
+                                    End If
+                                    If Me.checkRegCivNacido.Checked Then
+                                        finalDocumentos.Add("5")
+                                        numDocumentos = numDocumentos + 1
+                                    End If
+                                    If Me.checkOtros.Checked Then
+                                        finalDocumentos.Add("7")
+                                        numDocumentos = numDocumentos + 1
+                                    End If
+                                    documentos = String.Join(",", finalDocumentos)
+                                    sql = "SELECT ORIGEN_ENFERMEDAD FROM " & database & "..ORIGEN_ENFERMEDADES " &
+                                        " WHERE DESCRIPCION_ORIGEN_ENFERMEDAD = '" & Me.ddlOriEnfermedad.SelectedValue & "'"
                                     ds = cls.CrearDS(sql)
-                                    diagnostico = ds.Tables(0).Rows(0)("DIAGNOSTICO").ToString()
-                                    Dim diferenciaDias As Integer = 0
-                                    sql = " SELECT TOP 1 FECHA_FIN_INCAPACIDAD FROM " & database & "..RADICACIONES " &
-                                        " WHERE NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text.ToString().Trim() & "' AND " &
-                                        " NIT = '" & nitEmpresa & "' AND " &
-                                        " DIAGNOSTICO = '" & diagnostico &
-                                        "' ORDER BY FECHA_FIN_INCAPACIDAD DESC "
-                                    dsDos = cls.CrearDS(sql)
-                                    If dsDos.Tables(0).Rows.Count > 0 Then
-                                        If DateTime.TryParse(Me.txtFecInicia.Text, fechaInicio) Then
+                                    origenEnfermedad = ds.Tables(0).Rows(0)("ORIGEN_ENFERMEDAD").ToString()
+                                    sql = "SELECT TIPO_CONTINGENCIA FROM " & database & "..TIPOS_CONTINGENCIAS " &
+                                        " WHERE DESCRIPCION_TIPO_CONTINGENCIA = '" & Me.ddlTipoContin.SelectedValue & "'"
+                                    ds = cls.CrearDS(sql)
+                                    tipoContingencia = ds.Tables(0).Rows(0)("TIPO_CONTINGENCIA").ToString()
+                                    sql = "SELECT TIPO_ATENCION FROM " & database & "..TIPOS_ATENCION" &
+                                        " WHERE DESCRIPCION_TIPO_ATENCION = '" & Me.ddlTipoAte.SelectedValue & "'"
+                                    ds = cls.CrearDS(sql)
+                                    tipoAtencion = ds.Tables(0).Rows(0)("TIPO_ATENCION").ToString()
+                                    sql = "SELECT TRAMITE FROM " & database & "..TRAMITES" &
+                                        " WHERE DESCRIPCION_TRAMITE = '" & Me.ddlTramite.SelectedValue & "'"
+                                    ds = cls.CrearDS(sql)
+                                    tramite = ds.Tables(0).Rows(0)("TRAMITE").ToString()
+                                    Dim tipoTramite As String = ""
+                                    If origenEnfermedad = "1" Then
+                                        If tipoContingencia = "1" Then
+                                            If tipoAtencion = "1" Or tipoAtencion = "2" Then
+                                                If tramite = "1" Then
+                                                    tipoTramite = "ok"
+                                                Else
+                                                    tipoTramite = "tramiteIncon"
+                                                End If
+                                            Else
+                                                tipoTramite = "atencionIncon"
+                                            End If
+                                        ElseIf tipoContingencia = "4" Then
+                                            If tipoAtencion = "1" Or tipoAtencion = "2" Then
+                                                If tramite = "1" Then
+                                                    tipoTramite = "ok"
+                                                Else
+                                                    tipoTramite = "tramiteIncon"
+                                                End If
+                                            Else
+                                                tipoTramite = "atencionIncon"
+                                            End If
+                                        ElseIf tipoContingencia = "5" Then
+                                            If tipoAtencion = "1" Or tipoAtencion = "2" Then
+                                                If tramite = "2" Then
+                                                    tipoTramite = "ok"
+                                                Else
+                                                    tipoTramite = "tramiteIncon"
+                                                End If
+                                            Else
+                                                tipoTramite = "atencionIncon"
+                                            End If
+                                        ElseIf tipoContingencia = "6" Then
+                                            If tipoAtencion = "1" Then
+                                                If tramite = "3" Then
+                                                    tipoTramite = "ok"
+                                                Else
+                                                    tipoTramite = "tramiteIncon"
+                                                End If
+                                            Else
+                                                tipoTramite = "atencionIncon"
+                                            End If
                                         Else
-                                            reportarError("No se logro convertir la fecha inicio: " & Me.txtFecInicia.Text)
+                                            tipoTramite = "contingenciaIncon"
                                         End If
-                                        If DateTime.TryParse(dsDos.Tables(0).Rows(0).Item("FECHA_FIN_INCAPACIDAD"), fechaFinProrroga) Then
+                                    ElseIf origenEnfermedad = "2" Then
+                                        If tipoContingencia = "3" Then
+                                            If tipoAtencion = "1" Or tipoAtencion = "2" Then
+                                                If tramite = "1" Then
+                                                    tipoTramite = "ok"
+                                                Else
+                                                    tipoTramite = "tramiteIncon"
+                                                End If
+                                            Else
+                                                tipoTramite = "atencionIncon"
+                                            End If
+                                        ElseIf tipoContingencia = "2" Then
+                                            If tipoAtencion = "1" Or tipoAtencion = "2" Then
+                                                If tramite = "1" Then
+                                                    tipoTramite = "ok"
+                                                Else
+                                                    tipoTramite = "tramiteIncon"
+                                                End If
+                                            Else
+                                                tipoTramite = "atencionIncon"
+                                            End If
                                         Else
-                                            reportarError("No se logro convertir la fecha final de la prorroga: " & dsDos.Tables(0).Rows(0).Item("FECHA_FIN_INCAPACIDAD"))
+                                            tipoTramite = "contingenciaIncon"
                                         End If
-                                        If fechaInicio >= fechaFinProrroga Then
-                                            diferenciaDias = (fechaInicio - fechaFinProrroga).Days
-                                            If diferenciaDias >= 0 And (diferenciaDias + 1) <= 31 Then
-                                                prorroga = "S"
+                                    Else
+                                        tipoTramite = "origenIncon"
+                                    End If
+                                    If tipoTramite = "origenIncon" Or tipoTramite = "contingenciaIncon" Or tipoTramite = "atencionIncon" Or tipoTramite = "tramiteIncon" Then
+                                        If tipoTramite = "origenIncon" Then
+                                            reportarAdvertencia("El origen de enfermedad no es coherente con los otros tipos.")
+                                        ElseIf tipoTramite = "contingenciaIncon" Then
+                                            reportarAdvertencia("El tipo de contingencia no es coherente con los otros tipos.")
+                                        ElseIf tipoTramite = "atencionIncon" Then
+                                            reportarAdvertencia("El tipo de atención no es coherente con los otros tipos.")
+                                        ElseIf tipoTramite = "tramiteIncon" Then
+                                            reportarAdvertencia("El trámite no es coherente con los otros tipos.")
+                                        End If
+                                    ElseIf tipoTramite = "ok" Then
+                                        sql = "SELECT DIAGNOSTICO FROM " & database & "..DIAGNOSTICOS" &
+                                        " WHERE DIADES = '" & Me.ddlDiagnostico.SelectedValue & "'"
+                                        ds = cls.CrearDS(sql)
+                                        diagnostico = ds.Tables(0).Rows(0)("DIAGNOSTICO").ToString()
+                                        Dim diferenciaDias As Integer = 0
+                                        sql = " SELECT TOP 1 FECHA_FIN_INCAPACIDAD FROM " & database & "..RADICACIONES " &
+                                            " WHERE NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text.ToString().Trim() & "' AND " &
+                                            " NIT = '" & nitEmpresa & "' AND " &
+                                            " DIAGNOSTICO = '" & diagnostico &
+                                            "' ORDER BY FECHA_FIN_INCAPACIDAD DESC "
+                                        dsDos = cls.CrearDS(sql)
+                                        If dsDos.Tables(0).Rows.Count > 0 Then
+                                            If DateTime.TryParse(Me.txtFecInicia.Text, fechaInicio) Then
+                                            Else
+                                                reportarError("No se logro convertir la fecha inicio: " & Me.txtFecInicia.Text)
+                                            End If
+                                            If DateTime.TryParse(dsDos.Tables(0).Rows(0).Item("FECHA_FIN_INCAPACIDAD"), fechaFinProrroga) Then
+                                            Else
+                                                reportarError("No se logro convertir la fecha final de la prorroga: " & dsDos.Tables(0).Rows(0).Item("FECHA_FIN_INCAPACIDAD"))
+                                            End If
+                                            If fechaInicio >= fechaFinProrroga Then
+                                                diferenciaDias = (fechaInicio - fechaFinProrroga).Days
+                                                If diferenciaDias >= 0 And (diferenciaDias + 1) <= 31 Then
+                                                    prorroga = "S"
+                                                Else
+                                                    prorroga = "N"
+                                                End If
                                             Else
                                                 prorroga = "N"
                                             End If
                                         Else
                                             prorroga = "N"
                                         End If
-                                    Else
-                                        prorroga = "N"
-                                    End If
-                                    sql = "INSERT INTO " & database & "..RADICACIONES (" &
-                                          "NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECHA_RECEPCION, FECRECEMP, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, FECCAU, " &
-                                          "DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE, PRORGA, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, " &
-                                          "TXTNUMINCEPS, TOTAL_DOCUMENTOS_ENTREGADOS, ESTADO_INCAPACIDAD, VALINC, TIPLOT, CAUDEV, FLGREL) VALUES (" &
-                                          $"'{Me.txtNumRadicado.Text}', '{nitEmpresa}', '{Me.txtNumIdentificacion.Text}', '{Me.txtFecFF.Text}', '{Me.txtFecRecEmp.Text}', " &
-                                          $"'{Me.txtFecInicia.Text}', '{Me.txtFecFinal.Text}', '{Me.txtDiasInc.Text}', '{Me.txtFecCausacion.Text}', '{diagnostico}', " &
-                                          $"'{origenEnfermedad}', '{tipoContingencia}', '{tipoAtencion}', '{tramite}', '{prorroga}', '{Me.txtObservacion.Text.ToUpper}', " &
-                                          $"'{Me.txtNumIdenMedico.Text}', '{Me.txtNomMedico.Text.ToUpper}', '{Me.txtRMMedico.Text}', '{Me.txtNumTelMedico.Text}', '', " &
-                                          $"'{numDocumentos}', '1', '{Me.txtValIncap.Text}', '0', '0', 'S')"
-                                    cls.Ejecutar(sql)
-                                    RegistrarLog(
-                                    $"Se ingresó la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()} , para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text} . Fecha de inicio de la incapacidad: {Me.txtFecInicia.Text} , fecha de fin:  { Me.txtFecFinal.Text} con un diagnostico {diagnostico} para un orgigen enfermedad tipo {origenEnfermedad} ",
-                                    "INFO",
-                                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
-                                    "INGRESO MANUAL INCAPACIDAD ",
-                                    Me.hdfNumRadicado.Value)
-                                    mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
-                                    sql = " SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
-                                        " WHERE NO_RADICACION = '" & Me.txtNumRadicado.Text.ToString().Trim() & "' AND " &
-                                        " NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
-                                        " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
-                                        " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "' ORDER BY FECHA_FIN_INCAPACIDAD DESC "
-                                    ds = cls.CrearDS(sql)
-                                    Me.hdfNumRad.Value = ds.Tables(0).Rows(0)("NUMRAD").ToString()
-                                    sql = "INSERT INTO " & database & "..RADICACIONES_DOCUMENTOS_ANEXOS (NO_RADICACION,DOCUMENTO_ANEXO) " &
-                                    " VALUES " &
-                                    " ('" & Me.hdfNumRad.Value & "', '" & documentos & "')"
-                                    cls.Ejecutar(sql)
-                                    sql = "INSERT INTO " & database & "..RTAEPS (NUMLOTE,NUMRAD,NUMDIAREC,ULTNUMDIAREC,FECCOB,FECPAG) " &
+                                        sql = "INSERT INTO " & database & "..RADICACIONES (" &
+                                              "NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECHA_RECEPCION, FECRECEMP, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, FECCAU, " &
+                                              "DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE, PRORGA, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, " &
+                                              "TXTNUMINCEPS, TOTAL_DOCUMENTOS_ENTREGADOS, ESTADO_INCAPACIDAD, VALINC, TIPLOT, CAUDEV, FLGREL) VALUES (" &
+                                              $"'{Me.txtNumRadicado.Text}', '{nitEmpresa}', '{Me.txtNumIdentificacion.Text}', '{Me.txtFecFF.Text}', '{Me.txtFecRecEmp.Text}', " &
+                                              $"'{Me.txtFecInicia.Text}', '{Me.txtFecFinal.Text}', '{Me.txtDiasInc.Text}', '{Me.txtFecCausacion.Text}', '{diagnostico}', " &
+                                              $"'{origenEnfermedad}', '{tipoContingencia}', '{tipoAtencion}', '{tramite}', '{prorroga}', '{Me.txtObservacion.Text.ToUpper}', " &
+                                              $"'{Me.txtNumIdenMedico.Text}', '{Me.txtNomMedico.Text.ToUpper}', '{Me.txtRMMedico.Text}', '{Me.txtNumTelMedico.Text}', '', " &
+                                              $"'{numDocumentos}', '1', '{Me.txtValIncap.Text}', '0', '0', 'S')"
+                                        cls.Ejecutar(sql)
+                                        RegistrarLog(
+                                        $"Se ingresó la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()} , para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text} . Fecha de inicio de la incapacidad: {Me.txtFecInicia.Text} , fecha de fin:  { Me.txtFecFinal.Text} con un diagnostico {diagnostico} para un orgigen enfermedad tipo {origenEnfermedad} ",
+                                        "INFO",
+                                        If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
+                                        "INGRESO MANUAL INCAPACIDAD ",
+                                        Me.hdfNumRadicado.Value)
+                                        mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
+                                        sql = " SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
+                                            " WHERE NO_RADICACION = '" & Me.txtNumRadicado.Text.ToString().Trim() & "' AND " &
+                                            " NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
+                                            " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
+                                            " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "' ORDER BY FECHA_FIN_INCAPACIDAD DESC "
+                                        ds = cls.CrearDS(sql)
+                                        Me.hdfNumRad.Value = ds.Tables(0).Rows(0)("NUMRAD").ToString()
+                                        sql = "INSERT INTO " & database & "..RADICACIONES_DOCUMENTOS_ANEXOS (NO_RADICACION,DOCUMENTO_ANEXO) " &
                                         " VALUES " &
-                                        " ('" & Me.hdfNumRad.Value & "', '" & Me.hdfNumRad.Value & "', '0', '0', NULL, NULL)"
-                                    cls.Ejecutar(sql)
-                                    ocultarProcesamientoOk()
-                                    reportarExito("Se registró correctamente")
-                                    sql = $"SELECT TOP 1 * FROM {database}..RECURSOS_HUMANOS WHERE " &
-                                      $"NIT = '{nitEmpresa}' AND NUMERO_IDENTIFICACION = '{Me.txtNumIdentificacion.Text}' AND (" &
-                                      $"FECHA_INICIO = '{Me.txtFecInicia.Text}' OR " &
-                                      $"DATEADD(DAY, 1, FECHA_INICIO) = '{Me.txtFecInicia.Text}' OR " &
-                                      $"DATEADD(DAY, -1, FECHA_INICIO) = '{Me.txtFecInicia.Text}' OR " &
-                                      $"DATEADD(DAY, NUMERO_DIAS, FECHA_INICIO) = '{Me.txtFecInicia.Text}' OR " &
-                                      $"FECHA_FIN = '{Me.txtFecFinal.Text}' OR " &
-                                      $"DATEADD(DAY, 1, FECHA_FIN) = '{Me.txtFecFinal.Text}' OR " &
-                                      $"DATEADD(DAY, -1, FECHA_FIN) = '{Me.txtFecFinal.Text}') " &
-                                      "ORDER BY CASE " &
-                                      $"WHEN FECHA_INICIO = '{Me.txtFecInicia.Text}' THEN 0 " &
-                                      $"WHEN DATEADD(DAY, NUMERO_DIAS, FECHA_INICIO) = '{Me.txtFecInicia.Text}' THEN 1 ELSE 2 END"
-                                    Dim dsRH = cls.CrearDS(sql)
-                                    If dsRH.Tables(0).Rows.Count > 0 Then
-                                        Dim rowRH As DataRow = dsRH.Tables(0).Rows(0)
-                                        Dim noRad As String = Me.txtNumRadicado.Text
-                                        Dim numRadicacion As String = rowRH("SECUENCIAL_INCAPACIDAD").ToString()
-                                        Dim cedula As String = rowRH("NUMERO_IDENTIFICACION").ToString()
-                                        Dim valorDouble As Double = Convert.ToDouble(rowRH("VALOR_INCAP"))
-                                        Dim nombres As String = rowRH("APELLIDOS_NOMBRES").ToString()
-                                        Dim entidad As String = rowRH("NOMBRE_ENTIDAD").ToString()
-                                        Dim observaciones As String = rowRH("OBSERVACIONES").ToString()
-                                        Dim numIncap As String = rowRH("NUMERO_INCAPACIDAD").ToString()
-                                        Dim nombreConcepto As String = rowRH("NOMBRE_CONCEPTO").ToString()
-                                        Dim rango As String = rowRH("RANGO").ToString()
-                                        Dim ano As String = ""
-                                        If DateTime.TryParse(Me.txtFecInicia.Text, fechaInicio) Then
-                                            ano = fechaInicio.Year.ToString()
-                                        Else
-                                            reportarError("Fecha de inicio inválida: " & Me.txtFecInicia.Text)
-                                            Exit Sub
-                                        End If
-                                        Dim descripcionContingencia As String = ""
-                                        If tipoContingencia <> "" Then
-                                            Dim dsCont = cls.CrearDS($"SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA = '{tipoContingencia}'")
-                                            If dsCont.Tables(0).Rows.Count > 0 Then
-                                                descripcionContingencia = dsCont.Tables(0).Rows(0)("DESCRIPCION_TIPO_CONTINGENCIA").ToString()
+                                        " ('" & Me.hdfNumRad.Value & "', '" & documentos & "')"
+                                        cls.Ejecutar(sql)
+                                        sql = "INSERT INTO " & database & "..RTAEPS (NUMLOTE,NUMRAD,NUMDIAREC,ULTNUMDIAREC,FECCOB,FECPAG) " &
+                                            " VALUES " &
+                                            " ('" & Me.hdfNumRad.Value & "', '" & Me.hdfNumRad.Value & "', '0', '0', NULL, NULL)"
+                                        cls.Ejecutar(sql)
+                                        ocultarProcesamientoOk()
+                                        reportarExito("Se registró correctamente")
+                                        sql = $"SELECT TOP 1 * FROM {database}..RECURSOS_HUMANOS WHERE " &
+                                          $"NIT = '{nitEmpresa}' AND NUMERO_IDENTIFICACION = '{Me.txtNumIdentificacion.Text}' AND (" &
+                                          $"FECHA_INICIO = '{Me.txtFecInicia.Text}' OR " &
+                                          $"DATEADD(DAY, 1, FECHA_INICIO) = '{Me.txtFecInicia.Text}' OR " &
+                                          $"DATEADD(DAY, -1, FECHA_INICIO) = '{Me.txtFecInicia.Text}' OR " &
+                                          $"DATEADD(DAY, NUMERO_DIAS, FECHA_INICIO) = '{Me.txtFecInicia.Text}' OR " &
+                                          $"FECHA_FIN = '{Me.txtFecFinal.Text}' OR " &
+                                          $"DATEADD(DAY, 1, FECHA_FIN) = '{Me.txtFecFinal.Text}' OR " &
+                                          $"DATEADD(DAY, -1, FECHA_FIN) = '{Me.txtFecFinal.Text}') " &
+                                          "ORDER BY CASE " &
+                                          $"WHEN FECHA_INICIO = '{Me.txtFecInicia.Text}' THEN 0 " &
+                                          $"WHEN DATEADD(DAY, NUMERO_DIAS, FECHA_INICIO) = '{Me.txtFecInicia.Text}' THEN 1 ELSE 2 END"
+                                        Dim dsRH = cls.CrearDS(sql)
+                                        If dsRH.Tables(0).Rows.Count > 0 Then
+                                            Dim rowRH As DataRow = dsRH.Tables(0).Rows(0)
+                                            Dim noRad As String = Me.txtNumRadicado.Text
+                                            Dim numRadicacion As String = rowRH("SECUENCIAL_INCAPACIDAD").ToString()
+                                            Dim cedula As String = rowRH("NUMERO_IDENTIFICACION").ToString()
+                                            Dim valorDouble As Double = Convert.ToDouble(rowRH("VALOR_INCAP"))
+                                            Dim nombres As String = rowRH("APELLIDOS_NOMBRES").ToString()
+                                            Dim entidad As String = rowRH("NOMBRE_ENTIDAD").ToString()
+                                            Dim observaciones As String = rowRH("OBSERVACIONES").ToString()
+                                            Dim numIncap As String = rowRH("NUMERO_INCAPACIDAD").ToString()
+                                            Dim nombreConcepto As String = rowRH("NOMBRE_CONCEPTO").ToString()
+                                            Dim rango As String = rowRH("RANGO").ToString()
+                                            Dim ano As String = ""
+                                            If DateTime.TryParse(Me.txtFecInicia.Text, fechaInicio) Then
+                                                ano = fechaInicio.Year.ToString()
+                                            Else
+                                                reportarError("Fecha de inicio inválida: " & Me.txtFecInicia.Text)
+                                                Exit Sub
+                                            End If
+                                            Dim descripcionContingencia As String = ""
+                                            If tipoContingencia <> "" Then
+                                                Dim dsCont = cls.CrearDS($"SELECT DESCRIPCION_TIPO_CONTINGENCIA FROM {database}..TIPOS_CONTINGENCIAS WHERE TIPO_CONTINGENCIA = '{tipoContingencia}'")
+                                                If dsCont.Tables(0).Rows.Count > 0 Then
+                                                    descripcionContingencia = dsCont.Tables(0).Rows(0)("DESCRIPCION_TIPO_CONTINGENCIA").ToString()
+                                                End If
                                             End If
                                         End If
+                                        Me.btnRegisNuevo.Visible = True
                                     End If
-                                    Me.btnRegisNuevo.Visible = True
                                 End If
                             End If
                         End If
                     End If
                 End If
+
             ElseIf Request.QueryString.Item("tramite") = "listadoRepetidas" Then
                 RegistrarRadicacion()
             ElseIf Request.QueryString.Item("tramite") = "listadoCargaPagosN" Then

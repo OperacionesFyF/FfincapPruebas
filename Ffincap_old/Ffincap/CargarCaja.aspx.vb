@@ -134,20 +134,10 @@ Public Class CargarCaja
                             Select Case resultado
                                 Case 1
                                     exitosos += 1
-                                Case 0
-                                    exitosos += 1  ' En CAJA pero sin estado 14 en HISPAGOS
                                 Case -1
                                     omitidos += 1
                                     registrosOmitidos.Add(
             $"Recibo: {reciboCaja}  NIT: {nit}  Entidad: {nombreEntidad} - Duplicado en CAJA|")
-                                Case -2
-                                    omitidos += 1
-                                    registrosOmitidos.Add(
-            $"Recibo: {reciboCaja}  NIT: {nit}  Entidad: {nombreEntidad} - No existe en CAJA|")
-                                Case -3
-                                    omitidos += 1
-                                    registrosOmitidos.Add(
-            $"Recibo: {reciboCaja}  NIT: {nit}  Valor: {valorPagado} - No existe combinación exacta en HISPAGOS|")
                             End Select
                         End Using
                     End Using

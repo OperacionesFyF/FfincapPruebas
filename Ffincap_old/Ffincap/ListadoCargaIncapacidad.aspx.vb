@@ -564,6 +564,64 @@
             reportarError(ex.Message)
         End Try
     End Sub
+
+    Protected Sub grdConfi_RowDataBound(ByVal sender As Object, ByVal e As GridViewRowEventArgs)
+        Try
+            If e.Row.RowType = DataControlRowType.DataRow Then
+                Dim estadoCarga As String = e.Row.Cells(8).Text
+                If estadoCarga = "Radicado ya existe para esta persona con fechas diferentes" Then
+                    Dim txtNuevoRadicado As TextBox = CType(e.Row.FindControl("txtNuevoRadicado"), TextBox)
+                    Dim imgbttGuardarRadicado As ImageButton = CType(e.Row.FindControl("imgbttGuardarRadicado"), ImageButton)
+                    If txtNuevoRadicado IsNot Nothing Then
+                        txtNuevoRadicado.Text = e.Row.Cells(1).Text
+                        txtNuevoRadicado.Visible = True
+                    End If
+                    If imgbttGuardarRadicado IsNot Nothing Then
+                        imgbttGuardarRadicado.Visible = True
+                    End If
+                End If
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+    Protected Sub imgbttGuardarRadicado_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim lbttGuardar As ImageButton = CType(sender, ImageButton)
+            Dim filaSeleccionar As GridViewRow = CType(lbttGuardar.NamingContainer, GridViewRow)
+            Dim txtNuevoRadicado As TextBox = CType(filaSeleccionar.FindControl("txtNuevoRadicado"), TextBox)
+            Dim estadoCarga As String = filaSeleccionar.Cells(8).Text
+
+            If estadoCarga <> "Radicado ya existe para esta persona con fechas diferentes" Then Exit Sub
+
+            If txtNuevoRadicado Is Nothing OrElse String.IsNullOrWhiteSpace(txtNuevoRadicado.Text) Then
+                reportarError("Debe ingresar un número de radicación válido.")
+                Exit Sub
+            End If
+
+            Dim idRegistro As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0).ToString()
+            Dim numIdentificacion As String = filaSeleccionar.Cells(3).Text.Trim()
+            Dim nuevoNoRadicacion As String = txtNuevoRadicado.Text.Trim()
+
+            sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..RADICACIONES WHERE NO_RADICACION = '" &
+              nuevoNoRadicacion & "' AND NUMERO_IDENTIFICACION = '" & numIdentificacion & "'"
+            Dim cantidad As Integer = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
+
+            If cantidad > 0 Then
+                reportarAdvertencia("El nuevo número de radicación ya existe para esta persona. Ingrese uno diferente.")
+                Exit Sub
+            End If
+
+            sql = "UPDATE " & database & "..RADICACIONES_RESULTADO_CARGA SET NO_RADICACION = '" & nuevoNoRadicacion &
+              "', ESTADO_CARGA = 'Ok' WHERE ID = " & idRegistro
+            cls.Ejecutar(sql)
+
+            reportarExito("Número de radicación actualizado correctamente. El registro quedó en estado Ok.")
+            cargarListado()
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
     Private Function vertificarCorreccionesTotales(ByVal numRadicacion As String, ByVal numIdentificacion As String,
                                                    ByVal nitSelec As String, ByVal diagnostico As String,
                                                    ByVal fechaInicio As String, ByVal fechaFinal As String,
