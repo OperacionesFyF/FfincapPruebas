@@ -1050,6 +1050,12 @@ Public Class ListadoCargaPagos
             Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
             Response.TransmitFile(filePath)
             Response.End()
+
+            Try
+                File.Delete(filePath)
+            Catch exClean As Exception
+            End Try
+
         Catch ex As Exception
             reportarError("Error al generar Excel: " & ex.Message)
         End Try

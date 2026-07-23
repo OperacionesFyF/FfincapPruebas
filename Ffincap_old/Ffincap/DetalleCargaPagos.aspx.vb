@@ -562,28 +562,21 @@ Public Class DetalleCargaPagos
               "WHERE NUMRAD = '" & numrad & "'"
             cls.Ejecutar(sql)
 
-
             Dim sqlEstado As String = "SELECT ESTADO_CARGA, DIAS_RECONOCIDOS FROM " & database &
                                   "..PAGOS_RESULTADO_CARGA WHERE ID = '" & Id & "'"
             Dim dtEstado As DataTable = cls.CargarDT(sqlEstado)
-
-
             If dtEstado IsNot Nothing AndAlso dtEstado.Rows.Count > 0 Then
                 Dim estadoCarga As String = dtEstado.Rows(0)("ESTADO_CARGA").ToString().Trim()
                 Dim diasReconocidos As Integer = 0
                 Integer.TryParse(dtEstado.Rows(0)("DIAS_RECONOCIDOS").ToString(), diasReconocidos)
-
                 If estadoCarga = "Mayores dias pagados" Or estadoCarga = "Cambio de origen" Then
                     Dim diasIncInt As Integer = 0
                     Integer.TryParse(diasIncapacidad, diasIncInt)
-
                     Dim diasIncapacidadpInt As Integer = 0
                     Integer.TryParse(diasIncapacidadp, diasIncapacidadpInt)
-
                     Dim nuevoEstado As String = If(diasIncapacidadpInt > diasIncInt,
                                "Mayores dias pagados",
                                "Ok")
-
                     sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
                       "DIAS_RECONOCIDOS = " & diasIncapacidadp & ", " &
                       "VALOR_PAGADO = " & ValorPagado & ", " &
@@ -597,8 +590,6 @@ Public Class DetalleCargaPagos
                       "RC_NO_COMPROBANTE_PAGO = '" & NoComprobante & "' " &
                       "WHERE ID = '" & Id & "'"
                 End If
-
-
             Else
                 sql = "UPDATE " & database & "..PAGOS_RESULTADO_CARGA SET " &
                   "DIAS_RECONOCIDOS = " & diasIncapacidadp & ", " &
@@ -606,15 +597,12 @@ Public Class DetalleCargaPagos
                   "RC_NO_COMPROBANTE_PAGO = '" & NoComprobante & "' " &
                   "WHERE ID = '" & Id & "'"
             End If
-
             cls.Ejecutar(sql)
-
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
                    "VALUES ('Actualización de radicación - NUMRAD: " & numrad & "', " &
                    "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
                    "'INFO', '" & Session("usuario") & "', 'Modificar Radicación')"
             cls.Ejecutar(logSql)
-
             cargardetalle()
             ocultarMensajes()
             reportarExito("Los cambios se guardaron correctamente.")
