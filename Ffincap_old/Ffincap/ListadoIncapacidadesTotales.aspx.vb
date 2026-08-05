@@ -128,21 +128,15 @@ Public Class ListadoIncapacidadesTotales
             If fila.RowIndex < 0 OrElse grdConfi.DataKeys Is Nothing OrElse grdConfi.DataKeys.Count <= fila.RowIndex Then
                 Throw New Exception("No se pudo obtener la fila seleccionada o los DataKeys.")
             End If
-            sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
-            ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count = 0 Then
-                reportarAdvertencia("No se encontró la empresa.")
-                Exit Sub
-            End If
-            Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
-            Dim numeroRadicacion As String = fila.Cells(2).Text.Trim()
-            Dim numeroIdent As String = fila.Cells(3).Text.Trim()
+            Dim dataKey As DataKey = grdConfi.DataKeys(fila.RowIndex)
+            Dim nit As String = Convert.ToString(dataKey("NIT"))
+            Dim numeroIdent As String = Convert.ToString(dataKey("NUMERO_IDENTIFICACION"))
+            Dim numeroRadicacion As String = Convert.ToString(dataKey("NO_RADICACION"))
             If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroRadicacion) OrElse String.IsNullOrEmpty(numeroIdent) Then
                 Throw New Exception("Los valores NIT, NUM_RADICACION o NUMERO_IDENTIFICACION están vacíos o nulos.")
             End If
-            Dim url As String = $"{Request.Url.AbsolutePath}?vistaPDF=true&nit={nit}&numeroIdent={numeroIdent}&radicacion={numeroRadicacion}"
+            Dim url As String = $"{Request.Url.AbsolutePath}?vistaPDF=true&nit={Server.UrlEncode(nit)}&numeroIdent={Server.UrlEncode(numeroIdent)}&radicacion={Server.UrlEncode(numeroRadicacion)}"
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirPDF", $"window.open('{url}', '_blank');", True)
-
         Catch ex As Exception
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", $"alert('Error al abrir el PDF: {ex.Message.Replace("'", "\'")}');", True)
         End Try
@@ -166,18 +160,14 @@ Public Class ListadoIncapacidadesTotales
     Protected Sub grdConfi_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
             Try
-                sql = "SELECT NIT FROM " & database & "..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"
-                ds = cls.CrearDS(sql)
-                If ds.Tables(0).Rows.Count = 0 Then
-                    reportarAdvertencia("No se encontró la empresa.")
-                    Exit Sub
-                End If
-                Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
-                Dim numeroIdent = DataBinder.Eval(e.Row.DataItem, "NUMERO_IDENTIFICACION").ToString()
-                Dim numeroRadicacion = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
+                Dim nit As String = DataBinder.Eval(e.Row.DataItem, "NIT").ToString()
+                Dim numeroIdent As String = DataBinder.Eval(e.Row.DataItem, "NUMERO_IDENTIFICACION").ToString()
+                Dim numeroRadicacion As String = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
+
                 Dim shareClient As New ShareClient(connectionStringAzure, shareName)
                 Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
                 Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
+
                 Dim btnUnirYDescargarPdfs As ImageButton = CType(e.Row.FindControl("UnirYDescargarPdfs"), ImageButton)
                 If btnUnirYDescargarPdfs IsNot Nothing Then
                     Try
@@ -190,6 +180,7 @@ Public Class ListadoIncapacidadesTotales
             End Try
         End If
     End Sub
+
     Private Sub ConfigurarColumnaCondicional(ByRef query As String, ByVal nit As String)
         If nit = "860015536" Then
             query = query.Replace("R.NIT,", "R.TXTMEDTELCTO AS VALOR_DINAMICO,")

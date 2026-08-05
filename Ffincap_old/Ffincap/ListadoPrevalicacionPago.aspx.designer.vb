@@ -122,6 +122,24 @@ Partial Public Class ListadoPrevalicacionPago
     Protected WithEvents ddlEPS As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
+    '''Control lblArls.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblArls As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control ddlARL.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlARL As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control lblOrigen.
     '''</summary>
     '''<remarks>

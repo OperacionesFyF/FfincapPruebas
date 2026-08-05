@@ -18,6 +18,7 @@ Public Class ListadoPrevalicacionPago
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As EventArgs) Handles Me.Load
         If Not IsPostBack Then
             CargarEPS()
+            CargarARLS()
             CargarOrigen()
             cargarListado()
         End If
@@ -52,6 +53,20 @@ Public Class ListadoPrevalicacionPago
             ddlEPS.DataBind()
         End Using
         ddlEPS.Items.Insert(0, New ListItem("EPS", ""))
+    End Sub
+
+    Private Sub CargarARLS()
+        Using con As New SqlConnection(connectionString)
+            Dim sql As String = "SELECT NOMBRE_ARL FROM ARLS"
+            Dim cmd As New SqlCommand(sql, con)
+            con.Open()
+            Dim reader As SqlDataReader = cmd.ExecuteReader()
+            ddlARL.DataSource = reader
+            ddlARL.DataTextField = "NOMBRE_ARL"
+            ddlARL.DataValueField = "NOMBRE_ARL"
+            ddlARL.DataBind()
+        End Using
+        ddlARL.Items.Insert(0, New ListItem("ARL", ""))
     End Sub
     Private Sub CargarOrigen()
         Using con As New SqlConnection(connectionString)
@@ -139,6 +154,11 @@ Public Class ListadoPrevalicacionPago
                 parametros.Add(New SqlParameter("@NombreEPS", ddlEPS.SelectedValue))
             Else
                 parametros.Add(New SqlParameter("@NombreEPS", DBNull.Value))
+            End If
+            If ddlARL.SelectedValue <> "" Then
+                parametros.Add(New SqlParameter("@NombreARL", ddlARL.SelectedValue))
+            Else
+                parametros.Add(New SqlParameter("@NombreARL", DBNull.Value))
             End If
             If ddlOrigen.SelectedValue <> "" Then
                 parametros.Add(New SqlParameter("@OrigenEnfermedad", Convert.ToInt32(ddlOrigen.SelectedValue)))
@@ -251,6 +271,11 @@ Public Class ListadoPrevalicacionPago
                 parametros.Add(New SqlParameter("@NombreEPS", ddlEPS.SelectedValue))
             Else
                 parametros.Add(New SqlParameter("@NombreEPS", DBNull.Value))
+            End If
+            If ddlARL.SelectedValue <> "" Then
+                parametros.Add(New SqlParameter("@NombreARL", ddlARL.SelectedValue))
+            Else
+                parametros.Add(New SqlParameter("@NombreARL", DBNull.Value))
             End If
             If ddlOrigen.SelectedValue <> "" Then
                 parametros.Add(New SqlParameter("@OrigenEnfermedad", Convert.ToInt32(ddlOrigen.SelectedValue)))

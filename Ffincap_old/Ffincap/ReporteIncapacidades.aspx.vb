@@ -62,9 +62,9 @@ Public Class ReporteIncapacidades
 
             Session("ReportePath") = "/FFincap/InformeIncap"
             Session("ParametrosReporte") = parametros
-
-            Response.Redirect("~/frmReporte.aspx", False)
-
+            pnlReporte.Visible = True
+            ifrmReporte.Attributes("src") = ResolveUrl("~/frmReporte.aspx") & "?t=" & DateTime.Now.Ticks
+            ifrmReporte.Attributes("onload") = "aislarReporte(this)"
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

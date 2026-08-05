@@ -50,15 +50,6 @@ Partial Public Class ReporteIncapacidades
     Protected WithEvents txtFechaInicial As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control calFechaInicial.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents calFechaInicial As Global.AjaxControlToolkit.CalendarExtender
-
-    '''<summary>
     '''Control lblTAFechas.
     '''</summary>
     '''<remarks>
@@ -75,15 +66,6 @@ Partial Public Class ReporteIncapacidades
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents txtFechaFinal As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
-    '''Control calFechaFinal.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents calFechaFinal As Global.AjaxControlToolkit.CalendarExtender
 
     '''<summary>
     '''Control lblNumeroIdentificacion.
@@ -111,6 +93,33 @@ Partial Public Class ReporteIncapacidades
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents btnBuscar As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control upReporte.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents upReporte As Global.System.Web.UI.UpdatePanel
+
+    '''<summary>
+    '''Control pnlReporte.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents pnlReporte As Global.System.Web.UI.WebControls.Panel
+
+    '''<summary>
+    '''Control ifrmReporte.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ifrmReporte As Global.System.Web.UI.HtmlControls.HtmlIframe
 
     '''<summary>
     '''Control imgError.

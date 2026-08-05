@@ -446,6 +446,7 @@
             <h3>Editar Registro</h3>
             <asp:HiddenField ID="hfNoRadicacion" runat="server" />
             <asp:HiddenField ID="hfNumeroIdent" runat="server" />
+            <asp:HiddenField ID="hfID" runat="server" />
             <table class="modal-table">
                 <tr>
                     <td><label>No radicacion:</label></td>

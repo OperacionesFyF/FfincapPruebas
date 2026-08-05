@@ -14,6 +14,7 @@ Imports MailKit.Search
 Imports Microsoft.Graph
 Imports Microsoft.Graph.Models
 Imports MimeKit
+Imports iText.Kernel.Utils
 Public Class ProcesoDriveFundacion
     Inherits System.Web.UI.Page
     Dim cls As New clsDatos
@@ -1729,6 +1730,26 @@ Public Class ProcesoDriveFundacion
             reportarError("Error al generar Excel: " & ex.Message)
         End Try
     End Sub
+    Private Function FusionarPdfs(pdfExistente As Byte(), pdfNuevo As Byte()) As Byte()
+        Using msSalida As New MemoryStream()
+            Using pdfDocSalida As New PdfDocument(New PdfWriter(msSalida))
+                Dim merger As New PdfMerger(pdfDocSalida)
+
+                Using msExistente As New MemoryStream(pdfExistente)
+                    Using pdfDocExistente As New PdfDocument(New PdfReader(msExistente))
+                        merger.Merge(pdfDocExistente, 1, pdfDocExistente.GetNumberOfPages())
+                    End Using
+                End Using
+
+                Using msNuevo As New MemoryStream(pdfNuevo)
+                    Using pdfDocNuevo As New PdfDocument(New PdfReader(msNuevo))
+                        merger.Merge(pdfDocNuevo, 1, pdfDocNuevo.GetNumberOfPages())
+                    End Using
+                End Using
+            End Using
+            Return msSalida.ToArray()
+        End Using
+    End Function
     Protected Sub btnAzure_Click(sender As Object, e As EventArgs) Handles btnAzure.Click
         Dim share As New ShareClient(connectionStringAzure, shareName)
         Dim archivosProcesados As Integer = 0
@@ -1816,9 +1837,35 @@ Public Class ProcesoDriveFundacion
                                 End Try
 
                                 Dim fileClientDestino = dirDestino.GetFileClient(item.Name)
-                                fileClientDestino.Create(pdfBytes.Length)
-                                Using uploadStream As New MemoryStream(pdfBytes)
-                                    Dim httpRange As New HttpRange(0, pdfBytes.Length)
+                                Dim bytesAEscribir As Byte() = pdfBytes
+
+                                If fileClientDestino.Exists() Then
+                                    Try
+                                        Using tmpStreamDestino As New MemoryStream()
+                                            Dim downloadDestino = fileClientDestino.Download()
+                                            Using streamDestino As Stream = downloadDestino.Value.Content
+                                                streamDestino.CopyTo(tmpStreamDestino)
+                                            End Using
+                                            tmpStreamDestino.Position = 0
+                                            Dim pdfBytesExistente As Byte() = tmpStreamDestino.ToArray()
+
+                                            bytesAEscribir = FusionarPdfs(pdfBytesExistente, pdfBytes)
+                                            LogInfo($"PDF existente encontrado en destino, se fusionó con el nuevo: {remoteDirDestino}/{item.Name}")
+                                        End Using
+                                    Catch ex As Exception
+                                        LogWarning($"No se pudo fusionar PDF existente {item.Name}, se sobrescribirá con el nuevo: {ex.Message}")
+                                        bytesAEscribir = pdfBytes
+                                    End Try
+
+                                    ' Azure Files requiere tamaño fijo al crear; como cambió el tamaño, se elimina y recrea
+                                    fileClientDestino.Delete()
+                                    fileClientDestino.Create(bytesAEscribir.Length)
+                                Else
+                                    fileClientDestino.Create(bytesAEscribir.Length)
+                                End If
+
+                                Using uploadStream As New MemoryStream(bytesAEscribir)
+                                    Dim httpRange As New HttpRange(0, bytesAEscribir.Length)
                                     fileClientDestino.UploadRange(httpRange, uploadStream)
                                 End Using
 
@@ -2356,6 +2403,7 @@ Public Class ProcesoDriveFundacion
             Dim args As String() = e.CommandArgument.ToString().Split("|")
             Dim noRadicacion As String = args(0).Trim()
             Dim numIdent As String = If(args.Length > 1, args(1).Trim(), "")
+
             hfNoRadicacion.Value = noRadicacion
             hfNumeroIdent.Value = numIdent
             sql = $"SELECT TOP 1 * FROM RADICACIONES_RESULTADO_CARGA 
@@ -2365,6 +2413,8 @@ Public Class ProcesoDriveFundacion
             If ds.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = ds.Tables(0).Rows(0)
                 txtNO_RADICACION.Text = row("NO_RADICACION").ToString()
+                hfID.Value = row("ID").ToString()
+
                 txtIDENTIFICACION.Text = row("NUMERO_IDENTIFICACION").ToString()
                 txtModalNIT.Text = row("NIT").ToString()
                 txtModalOBSERV.Text = row("OBSERV").ToString()
@@ -2540,21 +2590,97 @@ Public Class ProcesoDriveFundacion
         Try
             Dim noRad As String = hfNoRadicacion.Value
             Dim numIdent As String = hfNumeroIdent.Value
-            If String.IsNullOrEmpty(noRad) Then
+            Dim ID As String = hfID.Value
+            Dim nit As String = txtModalNIT.Text.Trim()
+            Dim noRadNuevo As String = txtNO_RADICACION.Text.Trim()
+
+            If String.IsNullOrEmpty(ID) Then
                 MostrarError("No se encontró el registro a actualizar.")
                 Return
             End If
+
             sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET " &
-              $"FECHA_INICIO_INCAPACIDAD = '{txtModalFechaIni.Text}', " &
-              $"FECHA_FIN_INCAPACIDAD = '{txtModalFechaFin.Text}', " &
-              $"DIAS_INCAPACIDAD = '{txtModalDias.Text}', " &
-              $"DIAGNOSTICO = '{txtModalDiagnostico.Text}', " &
-              $"OBSERV = '{txtModalOBSERV.Text}' " &
-              $"WHERE NO_RADICACION = '{noRad}' AND NUMERO_IDENTIFICACION = '{numIdent}'"
+                     $"NO_RADICACION = '{noRadNuevo}', " &
+                      $"FECHA_INICIO_INCAPACIDAD = '{txtModalFechaIni.Text}', " &
+                      $"FECHA_FIN_INCAPACIDAD = '{txtModalFechaFin.Text}', " &
+                      $"DIAS_INCAPACIDAD = '{txtModalDias.Text}', " &
+                      $"DIAGNOSTICO = '{txtModalDiagnostico.Text}', " &
+                      $"OBSERV = '{txtModalOBSERV.Text}' " &
+                      $"WHERE ID = '{ID}' AND NUMERO_IDENTIFICACION = '{numIdent}'"
             cls.Ejecutar(sql)
+
+            If noRad <> noRadNuevo Then
+                RenombrarPdfEnAzure(nit, numIdent, noRad, noRadNuevo)
+            End If
+
             MostrarExito("Registro actualizado correctamente.")
+
+            Dim fechaIniSelec As Date
+            Dim fechaFinSelec As Date
+            If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
+                MostrarAdvertencia("Debe ingresar una fecha válida para consultar.")
+                Return
+            End If
+            If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then
+                fechaFinSelec = fechaIniSelec
+            End If
+
+            CargarGridFormularios(fechaIniSelec, fechaFinSelec)
+
         Catch ex As Exception
             MostrarError("Error al actualizar: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Sub RenombrarPdfEnAzure(nit As String, numIdent As String, radicacionAnterior As String, radicacionNueva As String)
+        Try
+            If String.IsNullOrEmpty(radicacionAnterior) OrElse String.IsNullOrEmpty(radicacionNueva) Then Return
+            If radicacionAnterior = radicacionNueva Then Return
+            Dim remoteDir As String = $"{RUTA_AZURE_BASE}{nit}/{numIdent}"
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+            Dim dirClient As ShareDirectoryClient = shareClient.GetDirectoryClient(remoteDir)
+
+            If Not dirClient.Exists().Value Then
+                LogWarning($"No existe la carpeta {remoteDir} para renombrar PDF de {radicacionAnterior} a {radicacionNueva}")
+                Return
+            End If
+
+            Dim nombreAnterior As String = $"{radicacionAnterior}.pdf"
+            Dim nombreNuevo As String = $"{radicacionNueva}.pdf"
+            Dim fileClientAnterior = dirClient.GetFileClient(nombreAnterior)
+
+            If Not fileClientAnterior.Exists().Value Then
+                LogWarning($"No existe el PDF {nombreAnterior} en {remoteDir} para renombrar")
+                Return
+            End If
+
+            Dim pdfBytes As Byte()
+            Using tmp As New MemoryStream()
+                Dim download = fileClientAnterior.Download()
+                Using stream As Stream = download.Value.Content
+                    stream.CopyTo(tmp)
+                End Using
+                pdfBytes = tmp.ToArray()
+            End Using
+
+            Dim fileClientNuevo = dirClient.GetFileClient(nombreNuevo)
+            If fileClientNuevo.Exists().Value Then
+                fileClientNuevo.Delete()
+            End If
+            fileClientNuevo.Create(pdfBytes.Length)
+            Using ms As New MemoryStream(pdfBytes)
+                fileClientNuevo.UploadRange(New HttpRange(0, pdfBytes.Length), ms)
+            End Using
+
+            fileClientAnterior.Delete()
+
+            LogInfo($"PDF renombrado en Azure: {remoteDir}/{nombreAnterior} -> {remoteDir}/{nombreNuevo}")
+            RegistrarLog($"PDF renombrado de {nombreAnterior} a {nombreNuevo} en {remoteDir}",
+        "INFO", Session("usuario"), "RenombrarPdfEnAzure", radicacionNueva)
+
+        Catch ex As Exception
+            LogError($"Error renombrando PDF en Azure de {radicacionAnterior} a {radicacionNueva}", ex)
+            RegistrarLog($"Error renombrando PDF en Azure: {ex.Message}", "ERROR", Session("usuario"), "RenombrarPdfEnAzure", radicacionNueva)
         End Try
     End Sub
     Private Function CargarIbcDesdeAzure() As Dictionary(Of String, Integer)

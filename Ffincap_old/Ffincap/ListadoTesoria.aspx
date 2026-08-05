@@ -369,7 +369,7 @@
             totalValapr += d.valapr;
             var color = d.pasa ? '#e8f5e9' : '#ffebee';
             var colorTexto = d.pasa ? '#2e7d32' : '#c62828';
-            var estadoTexto = d.pasa ? ('→ ' + d.nuevoEstado) : '⏳ Permanece en 14';
+            var estadoTexto = d.pasa ? ('→ ' + d.nuevoEstado) : 'Permanece en 14';
             var tr = '<tr style="background:' + color + ';">' +
                 '<td style="padding:7px 10px; border:1px solid #ddd; color:' + colorTexto + '; font-weight:bold;">' + d.noRad + '</td>' +
                 '<td style="padding:7px 10px; border:1px solid #ddd; text-align:right;">' + formatNum(d.valapr) + '</td>' +

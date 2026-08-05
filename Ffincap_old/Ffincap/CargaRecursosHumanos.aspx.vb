@@ -74,7 +74,6 @@ Public Class CargaRecursosHumanos
             dt.Columns.Add("NombreConcepto", GetType(String))
             dt.Columns.Add("NumeroIncapacidad", GetType(String))
             dt.Columns.Add("FechaRadicacion", GetType(Date))
-            ' **VARIABLES PARA CONTROL DE REGISTROS**
             Dim totalLineas As Integer = 0
             Dim registrosOmitidos As Integer = 0
             Dim registrosInvalidos As New List(Of String)()

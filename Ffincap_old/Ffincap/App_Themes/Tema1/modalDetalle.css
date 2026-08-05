@@ -1,0 +1,223 @@
+
+
+.modal-overlay-detalle {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    inset: 0;
+    background-color: rgba(17, 24, 39, 0.55);
+    justify-content: center;
+    align-items: center;
+}
+
+    .modal-overlay-detalle.active {
+        display: flex;
+    }
+
+.modal-box-detalle {
+    background: var(--surface);
+    width: 780px;
+    max-width: 92%;
+    max-height: 88vh;
+    overflow-y: auto;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    animation: fadeInDetalle .2s ease-out;
+}
+
+.modal-header-detalle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 20px;
+    background: linear-gradient(180deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: #fff;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    position: sticky;
+    top: 0;
+}
+
+    .modal-header-detalle h3 {
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        margin: 0;
+    }
+
+.modal-close-detalle {
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+    background: transparent;
+    border: none;
+    color: #fff;
+    opacity: 0.85;
+    transition: opacity 0.15s ease;
+}
+
+    .modal-close-detalle:hover {
+        opacity: 1;
+    }
+
+.modal-body-detalle {
+    padding: 18px 22px;
+    background: var(--surface);
+}
+
+.grid-detalle {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 24px;
+}
+
+.campo-detalle {
+    border-bottom: 1px solid var(--border-light);
+    padding-bottom: 6px;
+}
+
+.campo-detalle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border-light);
+    padding-bottom: 6px;
+    flex-wrap: wrap;
+}
+
+    .campo-detalle .etiqueta {
+        display: inline;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: var(--secondary);
+        margin: 0;
+        white-space: nowrap;
+    }
+
+    .campo-detalle .valor {
+        display: inline;
+        font-size: 12px;
+        color: var(--ink);
+        font-weight: 500;
+        min-height: auto;
+        flex: 1;
+    }
+    .campo-detalle .etiqueta::after {
+        content: ":";
+        margin-right: 4px;
+    }
+
+.campo-detalle-full {
+    grid-column: 1 / -1;
+}
+
+.modal-footer-detalle {
+    padding: 12px 22px 18px;
+    text-align: right;
+    border-top: 1px solid var(--border-light);
+    margin-top: 8px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+    .modal-footer-detalle .myButton {
+        height: auto;
+        padding: 6px 16px;
+
+    }
+
+@keyframes fadeInDetalle {
+    from {
+        opacity: 0;
+        transform: translateY(-12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Loading spinner del UpdatePanel del modal */
+.modal-loading-detalle {
+    display: none;
+    text-align: center;
+    padding: 30px 0;
+    font-size: 11px;
+    color: var(--secondary);
+}
+
+@media (max-width: 768px) {
+    .grid-detalle {
+        grid-template-columns: 1fr;
+    }
+
+    .modal-box-detalle {
+        width: 95%;
+    }
+}
+
+
+
+/* ==========================================================================
+   DESGLOSE DE PAGOS (solo visible si HISPAGOS tiene más de 1 registro)
+   ========================================================================== */
+
+.tabla-pagos-modal {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+    font-size: 11px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+    .tabla-pagos-modal thead th {
+        background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+        color: var(--ink-secondary);
+        font-weight: 700;
+        font-size: 9px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 6px 8px;
+        border-bottom: 2px solid var(--border);
+        text-align: center;
+    }
+
+    .tabla-pagos-modal tbody td {
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--border-light);
+        text-align: center;
+        color: var(--ink);
+    }
+
+    .tabla-pagos-modal tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .tabla-pagos-modal tbody tr:hover td {
+        background: var(--primary-bg);
+    }
+
+    .tabla-pagos-modal tbody tr:nth-child(even) td {
+        background: #fafbfc;
+    }
+
+.desglose-pagos-modal {
+    margin-top: 14px;
+    grid-column: 1 / -1;
+}
+
+    .desglose-pagos-modal .etiqueta {
+        display: block;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--secondary);
+        margin-bottom: 4px;
+    }

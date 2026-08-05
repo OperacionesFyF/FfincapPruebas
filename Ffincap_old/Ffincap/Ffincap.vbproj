@@ -521,10 +521,13 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="App_Themes\Tema1\estilos.css" />
+    <Content Include="App_Themes\Tema1\estilosE.css" />
+    <Content Include="App_Themes\Tema1\estilosRe.css" />
     <Content Include="App_Themes\Tema1\formExterno.css" />
     <Content Include="App_Themes\Tema1\forms.css" />
     <Content Include="App_Themes\Tema1\formsDos.css" />
     <Content Include="App_Themes\Tema1\Listado.css" />
+    <Content Include="App_Themes\Tema1\modalDetalle.css" />
     <Content Include="App_Themes\Tema1\NuevoEstilos.css" />
     <Content Include="App_Themes\Tema1\reporte.css" />
     <Content Include="Azure.aspx" />

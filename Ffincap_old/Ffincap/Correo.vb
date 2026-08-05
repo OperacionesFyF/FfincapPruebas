@@ -57,12 +57,36 @@ Public Class Correo
             Dim FechaFinI As String = ""
             Dim FechaFF As String = ""
             Dim incapaci As String = ""
+            Dim NOMBRESa As String = ""
             If tipoMensaje = "correoPrimeroIncompl" Then
-                sql = "SELECT MAX(NUM_RADICACION_WEB) AS NUM_RADICACION_WEB, FECHA_INICIA_INCAP, FECHA_FF, FECHA_FINAL_INCAP, DIAS_INCAPACIDAD, TIPO_CONTINGENCIA, DOC_INCAP_MEDICA, DOC_RESUMEN_ATENCION, DOC_FOTO_CEDULA, DOC_REG_CIV_NACIMIENTO, DOC_FURIPS, OBSERVACIONES_DOCS FROM " & database & "..RADICACIONES_FORMULARIOS" &
-                    " WHERE NUMERO_IDENTIFICACION = '" & numIdenti & "'" &
-                    " AND FECHA_INICIA_INCAP = '" & fechaIni & "'" &
-                    " AND FECHA_FINAL_INCAP = '" & fechaFin & "' GROUP BY NUM_RADICACION_WEB, FECHA_FF, FECHA_INICIA_INCAP, FECHA_FINAL_INCAP, DIAS_INCAPACIDAD, TIPO_CONTINGENCIA, DOC_INCAP_MEDICA, DOC_RESUMEN_ATENCION, DOC_FOTO_CEDULA, DOC_REG_CIV_NACIMIENTO, DOC_FURIPS, OBSERVACIONES_DOCS"
-                ds = cls.CrearDS(sql)
+                sql = "SELECT TOP 1 R.NUM_RADICACION_WEB, R.FECHA_INICIA_INCAP, R.FECHA_FF, " &
+          "R.FECHA_FINAL_INCAP, R.DIAS_INCAPACIDAD, R.TIPO_CONTINGENCIA, " &
+          "R.DOC_INCAP_MEDICA, R.DOC_RESUMEN_ATENCION, R.DOC_FOTO_CEDULA, " &
+          "R.DOC_REG_CIV_NACIMIENTO, R.DOC_FURIPS, R.OBSERVACIONES_DOCS, " &
+          "E.APELLIDOS_NOMBRES AS NOMBRES " &
+          "FROM " & database & "..RADICACIONES_FORMULARIOS R " &
+          "LEFT JOIN " & database & "..EMPLEADOS_FORM E ON R.NUMERO_IDENTIFICACION = E.NUMERO_IDENTIFICACION " &
+          "WHERE R.NUMERO_IDENTIFICACION = @numIdenti " &
+          "AND R.FECHA_INICIA_INCAP = @fechaIni " &
+          "AND R.FECHA_FINAL_INCAP = @fechaFin " &
+          "ORDER BY R.NUM_RADICACION_WEB DESC"
+
+                Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
+                    Using cmd As New SqlCommand(sql, conn)
+                        cmd.Parameters.AddWithValue("@numIdenti", numIdenti)
+                        cmd.Parameters.AddWithValue("@fechaIni", fechaIni)
+                        cmd.Parameters.AddWithValue("@fechaFin", fechaFin)
+                        Dim da As New SqlDataAdapter(cmd)
+                        ds = New DataSet()
+                        da.Fill(ds)
+                    End Using
+                End Using
+
+                If ds.Tables(0).Rows.Count = 0 Then
+                    Return
+                End If
+
+                Dim NOMBRES As String = ds.Tables(0).Rows(0)("NOMBRES").ToString().Trim()
                 Dim tipoConting As String = ds.Tables(0).Rows(0)("TIPO_CONTINGENCIA").ToString().Trim()
                 Dim docIncap As String = ds.Tables(0).Rows(0)("DOC_INCAP_MEDICA").ToString().Trim()
                 Dim docResumAten As String = ds.Tables(0).Rows(0)("DOC_RESUMEN_ATENCION").ToString().Trim()
@@ -111,8 +135,9 @@ Public Class Correo
                 End If
                 notaObservDocs = If(observDocs <> "", "Nota: " & observDocs, "")
             End If
-            sql = "SELECT FECHA_INICIA_INCAP, FECHA_FF, FECHA_FINAL_INCAP " &
-      "FROM " & database & "..RADICACIONES_FORMULARIOS " &
+            sql = "SELECT FECHA_INICIA_INCAP,FECHA_FF,FECHA_FINAL_INCAP,E.APELLIDOS_NOMBRES AS NOMBRES " &
+      "FROM " & database & "..RADICACIONES_FORMULARIOS R " &
+      "LEFT JOIN " & database & "..EMPLEADOS_FORM E ON R.NUMERO_IDENTIFICACION=E.NUMERO_IDENTIFICACION " &
       "WHERE NUM_RADICACION_WEB = @numRadWeb"
             Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
                 Using cmd As New SqlCommand(sql, conn)
@@ -122,6 +147,7 @@ Public Class Correo
                     da.Fill(ds)
 
                     If ds.Tables(0).Rows.Count > 0 Then
+                        NOMBRESa = ds.Tables(0).Rows(0)("NOMBRES").ToString().Trim()
                         FechaInicioI = Convert.ToDateTime(ds.Tables(0).Rows(0)("FECHA_INICIA_INCAP")).ToString("yyyy-MM-dd")
                         FechaFinI = Convert.ToDateTime(ds.Tables(0).Rows(0)("FECHA_FINAL_INCAP")).ToString("yyyy-MM-dd")
                         FechaFF = Convert.ToDateTime(ds.Tables(0).Rows(0)("FECHA_FF")).ToString("yyyy-MM-dd")
@@ -131,7 +157,7 @@ Public Class Correo
             ' ── 5. Cuerpos de correo ──────────────────────────────────────────────
             Dim mensajeComplPrimeroEmpl As String = $"
             <html><body style='font-family:Arial,sans-serif;line-height:1.6;color:#333;'>
-            <p>Buen día,</p>
+            <p>Buen día {NOMBRESa}</p>
             <p>Usted ha iniciado el proceso de radicación de una incapacidad o licencia de maternidad o paternidad bajo el número de formulario web <strong>{numRadWeb}</strong> diligenciado el día <strong>{fecRecepcion}</strong>. Su incapacidad o licencia inicia el <strong>{fechaIni}</strong> hasta el <strong>{fechaFin}</strong>, con <strong>{diasIncapacidad}</strong> días de incapacidad.</p>
             <p>Durante los próximos días, recibirá a su correo electrónico institucional, la confirmación de que los documentos por usted aportados corresponden a los requeridos por las Entidades del Sistema General de Seguridad Social en Salud.</p>
             <p>Le agradecemos guardar el documento original de la incapacidad o licencia y sus anexos por si son requeridos por la entidad del Sistema General de Seguridad Social en Salud.</p>
@@ -160,7 +186,7 @@ Public Class Correo
                 <div class='container'>
                     <div class='header'><h1>Confirmación de Validación de Solicitud</h1></div>
                     <div class='content'>
-                        <p>Buen día,</p>
+                        <p>Buen día,{NOMBRESa}</p>
                         <p>Le confirmamos que su solicitud bajo el número de formulario web <strong>{numRadWeb}</strong> diligenciado el día <strong>{fecRecepcion}</strong> con fecha inicio <strong>{FechaInicioI}</strong> y fin <strong>{FechaFinI}</strong> fue validado exitosamente y enviado a la entidad del Sistema General de Seguridad Social en Salud a la cual usted se encuentra afiliado.</p>
                         <p>Cordialmente,<br><strong>Área de Compensación y Beneficios</strong><br>Oficina de Gestión Humana</p>
                         <p><strong>{notaObservDocs}</strong></p>
@@ -181,7 +207,7 @@ Public Class Correo
             <body>
             <div class='container'>
                 <h2>Notificación de Incapacidad o Licencia</h2>
-                <p>Buen día,</p>
+                <p>Buen día {NOMBRESa}</p>
                 <p>Usted inició el proceso de radicación de una incapacidad o licencia de maternidad o paternidad bajo el número de formulario web <strong>{numRadWeb}</strong> diligenciado el día <strong>{fecRecepcion}</strong>.</p>
                 <p>Su incapacidad o licencia inicia el <strong>{fechaIni}</strong> hasta el <strong>{fechaFin}</strong>, con <strong>{diasIncapacidad}</strong> días de incapacidad.</p>
                 <p class='important'>Para seguir adelante con su solicitud, es necesario aportar toda la documentación necesaria conforme a la normatividad vigente.</p>
@@ -218,7 +244,7 @@ Public Class Correo
                 <div class='container'>
                     <div class='header'><h1>Notificación de Inconsistencia en Documentación</h1></div>
                     <div class='content'>
-                        <p>Buen día,</p>
+                        <p>Buen día {NOMBRESa}</p>
                         <p>Le informamos que su solicitud bajo el número de formulario web <strong>{numRadWeb}</strong> diligenciado el día <strong>{FechaFF}</strong> con fecha inicio <strong>{FechaInicioI}</strong> y fin <strong>{FechaFinI}</strong> no fue recepcionado exitosamente.</p>
                         <p>Los siguientes soportes presentan inconsistencias:</p>
                         <p><strong>{docsFaltan}</strong></p>
@@ -244,7 +270,7 @@ Public Class Correo
 
             Dim mensajeAdjuntosAdici As String = $"
             <html><body style='font-family:Arial,sans-serif;line-height:1.6;color:#333;'>
-            <p>Buen día,</p>
+            <p>Buen día {NOMBRESa}</p>
             <p>La presente es para notificarle que ha registrado los documentos faltantes de una incapacidad o licencia de maternidad o paternidad del número de formulario web <strong>{numRadWeb}</strong> diligenciado el día <strong>{fechaHoraActual.ToString("yyyy-MM-dd")}</strong>. Su incapacidad o licencia inicia el <strong>{fechaIni}</strong> hasta el <strong>{fechaFin}</strong>, con <strong>{diasIncapacidad}</strong> días de incapacidad.</p>
             <p>Durante los próximos días, recibirá a su correo electrónico institucional, la confirmación de que los documentos por usted aportados corresponden a los requeridos por las Entidades del Sistema General de Seguridad Social en Salud.</p>
             <p>Le agradecemos guardar el documento original de la incapacidad o licencia y sus anexos por si son requeridos por la entidad del Sistema General de Seguridad Social en Salud.</p>
@@ -267,7 +293,7 @@ Public Class Correo
     <div class='container'>
         <div class='header'><h1>Segundo aviso: Documentación pendiente</h1></div>
         <div class='content'>
-            <p>Buen día,</p>
+            <p>Buen día {NOMBRESa}</p>
             <p>Le recordamos que su solicitud bajo el número de formulario web <strong>{numRadWeb}</strong> radicado el día <strong>{FechaFF}</strong> con fecha inicio <strong>{FechaInicioI}</strong> y fin <strong>{FechaFinI}</strong> <span class='important'>aún presenta documentación incompleta</span> y no ha podido ser tramitada.</p>
             <p>Los siguientes soportes continúan pendientes:</p>
             <p><strong>{docsFaltan}</strong></p>
@@ -289,52 +315,66 @@ Public Class Correo
 </body></html>"
 
             Dim BuildMessage As Func(Of String, String, String, String, Microsoft.Graph.Models.Message) =
-                Function(destinatario As String, asunto As String, cuerpoHtml As String, remitente As String)
-                    Return New Microsoft.Graph.Models.Message With {
-                        .Subject = asunto,
-                        .Body = New Microsoft.Graph.Models.ItemBody With {
-                            .ContentType = Microsoft.Graph.Models.BodyType.Html,
-                            .Content = cuerpoHtml
-                        },
-                        .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
-                            New Microsoft.Graph.Models.Recipient With {
-                                .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {
-                                    .Address = destinatario
-                                }
-                            }
-                        }
+    Function(destinatario As String, asunto As String, cuerpoHtml As String, cc As String) As Microsoft.Graph.Models.Message
+        Dim msg As New Microsoft.Graph.Models.Message With {
+            .Subject = asunto,
+            .Body = New Microsoft.Graph.Models.ItemBody With {
+                .ContentType = Microsoft.Graph.Models.BodyType.Html,
+                .Content = cuerpoHtml
+            },
+            .ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
+                New Microsoft.Graph.Models.Recipient With {
+                    .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {
+                        .Address = destinatario
                     }
-                End Function
+                }
+            }
+        }
+
+        If Not String.IsNullOrWhiteSpace(cc) Then
+            Dim ccList As New List(Of Microsoft.Graph.Models.Recipient)
+            For Each correoCc In cc.Split(";"c)
+                If Not String.IsNullOrWhiteSpace(correoCc) Then
+                    ccList.Add(New Microsoft.Graph.Models.Recipient With {
+                        .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {
+                            .Address = correoCc.Trim()
+                        }
+                    })
+                End If
+            Next
+            msg.CcRecipients = ccList
+        End If
+
+        Return msg
+    End Function
 
             ' ── 7. Función auxiliar para enviar con Graph ────────────────────────
-            Dim EnviarConGraph As Func(Of String, String, String, Task) =
-                Async Function(destinatario As String, asunto As String, cuerpoHtml As String) As Task
-                    Dim msg = BuildMessage(destinatario, asunto, cuerpoHtml, correoHusi)
-                    Dim sendRequest = New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
-                        .Message = msg,
-                        .SaveToSentItems = True
-                    }
-                    Await graphClient.Users(correoHusi).SendMail.PostAsync(sendRequest)
-                End Function
+            Dim EnviarConGraph As Func(Of String, String, String, String, Task) =
+    Async Function(destinatario As String, asunto As String, cuerpoHtml As String, cc As String) As Task
+        Dim msg = BuildMessage(destinatario, asunto, cuerpoHtml, cc)
+        Dim sendRequest = New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
+            .Message = msg,
+            .SaveToSentItems = True
+        }
+        Await graphClient.Users(correoHusi).SendMail.PostAsync(sendRequest)
+    End Function
 
             ' ── 8. Envío según tipoMensaje ───────────────────────────────────────
             Select Case tipoMensaje
                 Case "correoPrimeroCompl"
-                    Await EnviarConGraph(correoJefe, asuntoJefe, mensajePrimeroJefe)
-                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeComplPrimeroEmpl)
+                    Await EnviarConGraph(correoJefe, asuntoJefe, mensajePrimeroJefe, "")
+                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeComplPrimeroEmpl, "")
                 Case "correoPrimeroIncompl"
-                    Await EnviarConGraph(correoJefe, asuntoJefe, mensajePrimeroJefe)
-                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeIncomplPrimeroEmpl)
+                    Await EnviarConGraph(correoJefe, asuntoJefe, mensajePrimeroJefe, "")
+                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeIncomplPrimeroEmpl, "")
                 Case "adjuntosAdicionales"
-                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeAdjuntosAdici)
+                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeAdjuntosAdici, "")
                 Case "completoAnalista"
-                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeRadCompEmpl)
+                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeRadCompEmpl, "")
                 Case "incompletoAnalista"
-                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeAnalista)
+                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeAnalista, "")
                 Case "segundoContactoAnalista"
-                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeSegundoContacto)
-                    Await EnviarConGraph(correoJefe, asuntoJefe, mensajeSegundoContacto)
-                    Await EnviarConGraph("Operaciones@foreroconsultores.com", asuntoEmpleado, mensajeSegundoContacto)
+                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeSegundoContacto, $"{correoJefe};mquintana@husi.org.co")
             End Select
         Catch ex As Exception
             Debug.WriteLine("Error al enviar el correo: " & ex.Message)

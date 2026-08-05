@@ -1829,13 +1829,10 @@ Public Class ProcesoDriveSai
     End Sub
     Private Function EscapeCsvField(campo As String) As String
         If String.IsNullOrEmpty(campo) Then Return ""
-
         Dim escapado As String = campo.Replace("""", """""")
-
         If escapado.Contains(";") OrElse escapado.Contains("""") OrElse escapado.Contains(vbCrLf) OrElse escapado.Contains(vbLf) Then
             escapado = """" & escapado & """"
         End If
-
         Return escapado
     End Function
     Private Function DesbloquearPdfParaFusion(pdfBytes As Byte(), password As String, nombreArchivo As String) As Byte()

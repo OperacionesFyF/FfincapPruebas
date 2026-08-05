@@ -103,7 +103,7 @@
         </tr>
         <tr>
             <td align="center">
-                <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="NUMRAD" 
+                <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="NUMRAD,NIT,NUMERO_IDENTIFICACION,NO_RADICACION" 
                     ForeColor="#333333" GridLines="None" ShowFooter="True" PageSize="17" Width="80%" AllowPaging="True" 
                     OnPageIndexChanging="grdConfi_PageIndexChanging">
                     <AlternatingRowStyle CssClass="alt" />

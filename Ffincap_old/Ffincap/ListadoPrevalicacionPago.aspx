@@ -38,6 +38,10 @@
                     <asp:Label ID="lblEPS" runat="server" Text="EPS:" CssClass="SeguFijoLabel" />
                     <asp:DropDownList ID="ddlEPS" runat="server" CssClass="textBoxDatosIngreso" Width="90px"></asp:DropDownList>
                 </td>
+                   <td>
+       <asp:Label ID="lblArls" runat="server" Text="ARL:" CssClass="SeguFijoLabel" />
+       <asp:DropDownList ID="ddlARL" runat="server" CssClass="textBoxDatosIngreso" Width="90px"></asp:DropDownList>
+   </td>
                 <td>
                     <asp:Label ID="lblOrigen" runat="server" Text="Origen:" CssClass="SeguFijoLabel" />
                     <asp:DropDownList ID="ddlOrigen" runat="server" CssClass="textBoxDatosIngreso" Width="90px"></asp:DropDownList>
