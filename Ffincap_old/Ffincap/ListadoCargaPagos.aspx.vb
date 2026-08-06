@@ -821,7 +821,7 @@ Public Class ListadoCargaPagos
                    ds.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString() = "12" Then
                         estadoCarga = "Ok"
                     End If
-                ElseIf estadoCargaInicial = "Fechas diferentes" OrElse estadoCargaInicial = "Nit diferente" Then
+                ElseIf estadoCargaInicial = "Fechas diferentes" OrElse estadoCargaInicial = "Nit diferente" OrElse estadoCargaInicial = "Cambio de origen" Then
                     sql = "SELECT ESTADO_INCAPACIDAD " &
                       "FROM " & database & "..RADICACIONES " &
                       "WHERE NUMERO_IDENTIFICACION = '" & numIdentificacion & "' " &
