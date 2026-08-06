@@ -1158,28 +1158,38 @@ Public Class ListadoTesoria
 
         Return True
     End Function
+
     Private Function TieneOtrosPagosPendientes(con As SqlConnection,
-                                            numrad As String,
-                                            reciboCajaActual As String,
-                                            nit As Object) As Boolean
+                                        numrad As String,
+                                        reciboCajaActual As String,
+                                        nit As Object) As Boolean
         Dim sql As String =
-    "SELECT COUNT(1) " &
-    "FROM HISPAGOS H " &
-    "INNER JOIN RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
-    "WHERE H.NUMRAD = @Numrad " &
-    "AND R.NIT = @Nit " &
-    "AND H.NUMCOMPAG <> @ReciboCajaActual " &
-    "AND H.NUMCOMPAG IS NOT NULL " &
-    "AND H.NUMCOMPAG <> '' " &
-    "AND NOT EXISTS ( " &
-    "    SELECT 1 FROM TESORERIA T " &
-    "    WHERE T.RECIBO_CAJA = H.NUMCOMPAG " &
-    ")"
+                "SELECT H.NUMCOMPAG, H.FECPAG " &
+                "FROM HISPAGOS H " &
+                "INNER JOIN RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+                "WHERE H.NUMRAD = @Numrad " &
+                "AND R.NIT = @Nit " &
+                "AND H.NUMCOMPAG <> @ReciboCajaActual " &
+                "AND H.NUMCOMPAG IS NOT NULL AND H.NUMCOMPAG <> '' " &
+                "AND NOT EXISTS (
+                    SELECT 1 FROM TESORERIA T WHERE T.RECIBO_CAJA = H.NUMCOMPAG
+                )"
         Dim cmd As New SqlCommand(sql, con)
         cmd.Parameters.AddWithValue("@Numrad", numrad)
         cmd.Parameters.AddWithValue("@Nit", nit)
         cmd.Parameters.AddWithValue("@ReciboCajaActual", reciboCajaActual)
-        Return Convert.ToInt32(cmd.ExecuteScalar()) > 0
+
+        Dim reader = cmd.ExecuteReader()
+        Dim hayPendienteReal As Boolean = False
+        While reader.Read()
+            Dim fecPag As DateTime = Convert.ToDateTime(reader("FECPAG"))
+            If fecPag.Year >= 2026 Then
+                hayPendienteReal = True
+                Exit While
+            End If
+        End While
+        reader.Close()
+        Return hayPendienteReal
     End Function
 
 
