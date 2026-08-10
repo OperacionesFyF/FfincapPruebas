@@ -1822,19 +1822,27 @@ Public Class RegistrarIncapacidades
 
 
                 If (idPerfilReg = 1 OrElse idPerfilReg = 9) AndAlso
-   (estadoBd = 1 OrElse estadoBd = 2) AndAlso
-   Not String.IsNullOrWhiteSpace(nitIngresado) Then
-
+                       (estadoBd = 1 OrElse estadoBd = 2) AndAlso
+                       Not String.IsNullOrWhiteSpace(nitIngresado) Then
+                    ' Solo evaluamos permisos/estado si el usuario realmente intenta cambiar el NIT
                     Dim dsNitBD As DataSet = cls.CrearDS(
-        $"SELECT NIT FROM {database}..RADICACIONES WHERE NUMRAD = '{Me.hdfNumRad.Value.Trim()}'")
-
-                    If dsNitBD.Tables(0).Rows.Count = 0 Then
-                        reportarAdvertencia("No se encontró la radicación para validar el NIT.")
-                        Exit Sub
+    $"SELECT NIT FROM {database}..RADICACIONES WHERE NUMRAD = '{Me.hdfNumRad.Value.Trim()}'")
+                    Dim nitEnBD As String = ""
+                    If dsNitBD.Tables(0).Rows.Count > 0 Then
+                        nitEnBD = dsNitBD.Tables(0).Rows(0)("NIT").ToString().Trim()
                     End If
 
-                    Dim nitEnBD As String = dsNitBD.Tables(0).Rows(0)("NIT").ToString().Trim()
-
+                    If Not String.IsNullOrWhiteSpace(nitIngresado) AndAlso nitIngresado <> nitEnBD Then
+                        ' Aquí sí hay una intención real de cambio de NIT
+                        If (idPerfilReg = 1 OrElse idPerfilReg = 9) AndAlso (estadoBd = 1 OrElse estadoBd = 2) Then
+                            Dim nitOk As Boolean = ValidarYCambiarNit(
+            nitIngresado,
+            Me.txtNumIdentificacion.Text.Trim(),
+            Me.hdfNumRad.Value.Trim())
+                        Else
+                            reportarAdvertencia("Solo se puede cambiar el NIT si el perfil es autorizado y el estado de la incapacidad es 1 o 2.")
+                        End If
+                    End If
                     If nitIngresado <> nitEnBD Then
                         Dim nitOk As Boolean = ValidarYCambiarNit(
             nitIngresado,
@@ -2025,56 +2033,60 @@ Public Class RegistrarIncapacidades
                             End If
                         End If
                     Else
-                        If Me.txtFecRadEps.Text.ToString().Trim() = "" Or Me.txtNumIncEps.Text.ToString().Trim() = "" Then
-                            reportarAdvertencia("El número radicación EPS y la fecha de radicación EPS deben estar completos.")
+                        Dim fecIncepsFinal As String
+                        Dim numIncEpsFinal As String
+
+                        If Me.txtFecRadEps.Text.ToString().Trim() <> "" Then
+                            fecIncepsFinal = CDate(Me.txtFecRadEps.Text).ToString("yyyy-MM-dd")
                         Else
-                            sql = "UPDATE " & database & "..RADICACIONES SET " &
-                            " FECHA_RECEPCION = '" & Me.txtFecFF.Text & "'," &
-                            " FECRECEMP = '" & Me.txtFecRecEmp.Text & "'," &
-                            " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "'," &
-                            " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'," &
-                            " DIAS_INCAPACIDAD = '" & diasIncapacidad & "'," &
-                            " FECCAU = '" & Me.txtFecCausacion.Text & " '," &
-                            " DIAGNOSTICO = '" & diagnostico & "'," &
-                            " ORIGEN_ENFERMEDAD = '" & origenEnfermedad & "'," &
-                            " TIPO_CONTINGENCIA = '" & tipoContingencia & "'," &
-                            " TIPO_ATENCION = '" & tipoAtencion & "'," &
-                            " TRAMITE = '" & tramite & "'," &
-                            " PRORGA = '" & Me.ddlProrroga.SelectedValue & "'," &
-                            " OBSERV = '" & Me.txtObservacion.Text.ToUpper & "'," &
-                            " TXTMEDNUMIDE = '" & Me.txtNumIdenMedico.Text & "'," &
-                            " TXTMEDNOM = '" & Me.txtNomMedico.Text.ToUpper & "'," &
-                            " TXTMEDRM = '" & Me.txtRMMedico.Text & "'," &
-                            " TXTMEDTELCTO = '" & Me.txtNumTelMedico.Text & "'," &
-                            " TXTNUMINCEPS = '" & Me.txtNumIncEps.Text.ToUpper & "'," &
-                            " TOTAL_DOCUMENTOS_ENTREGADOS = '" & numDocumentos.ToString() & "'," &
-                            " ESTADO_INCAPACIDAD = '" & estadoIncapacidad & "'," &
-                            " VALINC = '" & Me.txtValIncap.Text & "'," &
-                            " FECINCEPS = '" & CDate(fecRadEps.ToString()).ToString("yyyy-MM-dd") & "'" &
-                            " WHERE NUMRAD = '" & Me.hdfNumRad.Value.ToString().Trim() & "' AND " &
-                            " NO_RADICACION = '" & Me.hdfNumRadicado.Value.ToString().Trim() & "'"
-                            cls.Ejecutar(sql)
-                            Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                                "('Se actualizó la radicación - NO_RADICACION: " & Me.txtNumRadicado.Text.ToString().Trim() & " para los datos FECHA_RECEPCION: " & Me.txtFecFF.Text & ", FECRECEMP: " & Me.txtFecRecEmp.Text & " , FECHA_INICIO_INCAPACIDAD: " & Me.txtFecInicia.Text & " OBSERV " & Me.txtObservacion.Text.ToUpper & " FECINCEPS " & CDate(fecRadEps.ToString()).ToString("yyyy-MM-dd") &
-                                ", NUMRAD: " & Me.txtNumRadicado.Text.ToString().Trim() &
-                                ", NIT: " & nitEmpresa.Trim() &
-                                "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
-                                "', 'ActualizarRadicacion', '" & Me.hdfNumRad.Value.ToString().Trim() & "')"
-                            cls.Ejecutar(logSql)
-                            sql = "UPDATE " & database & "..RADICACIONES_DOCUMENTOS_ANEXOS SET " &
-                            " DOCUMENTO_ANEXO = '" & documentos & "'" &
-                            " WHERE NO_RADICACION = '" & numRadicado & "'"
-                            cls.Ejecutar(sql)
-                            Dim logSqlAnexos As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
-                                "('Se actualizaron documentos anexos - NO_RADICACION: " & numRadicado &
-                                "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") &
-                                "', 'ActualizarDocumentosAnexos', '" & numRadicado & "')"
-                            cls.Ejecutar(logSqlAnexos)
-                            Me.hdfNombreGestion.Value = "ActualizadoListadoTotal"
-                            ocultarProcesamientoOk()
-                            reportarExito("Se actualizó correctamente")
-                            Me.btnRegresar.Visible = True
+                            fecIncepsFinal = If(fecRadEps <> "", CDate(fecRadEps.ToString()).ToString("yyyy-MM-dd"), "1999-01-01")
                         End If
+
+                        numIncEpsFinal = If(Me.txtNumIncEps.Text.ToString().Trim() <> "", Me.txtNumIncEps.Text.ToUpper, numRadEps)
+
+                        sql = "UPDATE " & database & "..RADICACIONES SET " &
+        " FECHA_RECEPCION = '" & Me.txtFecFF.Text & "'," &
+        " FECRECEMP = '" & Me.txtFecRecEmp.Text & "'," &
+        " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "'," &
+        " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'," &
+        " DIAS_INCAPACIDAD = '" & diasIncapacidad & "'," &
+        " FECCAU = '" & Me.txtFecCausacion.Text & " '," &
+        " DIAGNOSTICO = '" & diagnostico & "'," &
+        " ORIGEN_ENFERMEDAD = '" & origenEnfermedad & "'," &
+        " TIPO_CONTINGENCIA = '" & tipoContingencia & "'," &
+        " TIPO_ATENCION = '" & tipoAtencion & "'," &
+        " TRAMITE = '" & tramite & "'," &
+        " PRORGA = '" & Me.ddlProrroga.SelectedValue & "'," &
+        " OBSERV = '" & Me.txtObservacion.Text.ToUpper & "'," &
+        " TXTMEDNUMIDE = '" & Me.txtNumIdenMedico.Text & "'," &
+        " TXTMEDNOM = '" & Me.txtNomMedico.Text.ToUpper & "'," &
+        " TXTMEDRM = '" & Me.txtRMMedico.Text & "'," &
+        " TXTMEDTELCTO = '" & Me.txtNumTelMedico.Text & "'," &
+        " TXTNUMINCEPS = '" & numIncEpsFinal & "'," &
+        " TOTAL_DOCUMENTOS_ENTREGADOS = '" & numDocumentos.ToString() & "'," &
+        " VALINC = '" & Me.txtValIncap.Text & "'," &
+        " FECINCEPS = '" & fecIncepsFinal & "'" &
+        " WHERE NUMRAD = '" & Me.hdfNumRad.Value.ToString().Trim() & "' AND " &
+        " NO_RADICACION = '" & Me.hdfNumRadicado.Value.ToString().Trim() & "'"
+                        cls.Ejecutar(sql)
+
+                        Dim log = $"
+    INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR)
+    VALUES (
+    'Se realizo una actualizacion para la incapacidad con no.radicacion: {Me.txtNumRadicado.Text.ToString().Trim()}, empresa: {nitEmpresa}, empleado: {txtNumIdentificacion.Text} con los datos FECHA_RECEPCION {txtFecFF.Text} ,FECRECEMP {txtFecRecEmp.Text} ,FECHA_INICIO_INCAPACIDAD {txtFecInicia.Text} ,FECHA_FIN_INCAPACIDAD {txtFecFinal.Text} ,DIAS_INCAPACIDAD: {txtDiasInc.Text}, DIAGNOSTICO:{diagnostico}  ,OBSERV:{txtObservacion.Text} con un valor de {Me.txtValIncap.Text}',
+    SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time',
+    'INFO', '{Session("usuario")}', 'ACTUALIZAR', '{txtNumRadicado.Text}')"
+                        cls.Ejecutar(log)
+
+                        sql = "UPDATE " & database & "..RADICACIONES_DOCUMENTOS_ANEXOS SET " &
+    " DOCUMENTO_ANEXO = '" & documentos & "'" &
+    " WHERE NO_RADICACION = '" & numRadicado & "'"
+                        cls.Ejecutar(sql)
+
+                        Me.hdfNombreGestion.Value = "ActualizadoListadoTotal"
+                        ocultarProcesamientoOk()
+                        reportarExito("Se actualizó correctamente")
+                        Me.btnRegresar.Visible = True
                     End If
                 End If
             End If

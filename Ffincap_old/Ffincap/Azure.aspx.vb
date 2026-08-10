@@ -326,6 +326,8 @@ Partial Class Azure
                 Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\FUNDACION PARA EL DESARROLLO I\{fechaSeleccionada.Day}", "900716160")
             Case "INVERSORA FUNDACION SOCIAL"
                 Return ($"\\FILE-SERVER\Operaciones\PDF_AZURE\4_FUNDACION\INVERSORA FUNDACION SOCIAL\{fechaSeleccionada.Day}", "901196014")
+            Case "OMNITEMPUS"
+                Return ($"\\FILE-SERVER\Empresas_on_Drive\OMNITEMPUS\PDS_MES_INCAPACIDADES\{fechaSeleccionada.Day}", "800106962")
             Case Else
                 Throw New ArgumentException("Seleccione una opción válida.")
         End Select

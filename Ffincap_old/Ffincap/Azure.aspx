@@ -105,6 +105,7 @@
                  <asp:ListItem Value="COLMENA SEGUROS GENERALES">COLMENA SEGUROS GENERALES</asp:ListItem>
                  <asp:ListItem Value="CORPORACION EMPRENDER PAZ">CORPORACION EMPRENDER PAZ</asp:ListItem>
                  <asp:ListItem Value="DECO">DECO</asp:ListItem>
+                 <asp:ListItem Value="OMNITEMPUS">OMNITEMPUS</asp:ListItem>
                  <asp:ListItem Value="ENTRE AMIGOS">ENTRE AMIGOS</asp:ListItem>
                  <asp:ListItem Value="FDILCARIBE">FDILCARIBE</asp:ListItem>
                  <asp:ListItem Value="FIDUCIARIA COLMENA FIDEICOMISOS">FIDUCIARIA COLMENA FIDEICOMISOS</asp:ListItem>

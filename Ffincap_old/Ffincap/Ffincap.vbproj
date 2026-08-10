@@ -556,6 +556,7 @@
     </Content>
     <Content Include="CierreContable.aspx" />
     <Content Include="CierrePagos.aspx" />
+    <Content Include="ConsolaAdministracion.aspx" />
     <Content Include="ContabilidadSinAplicar.aspx" />
     <Content Include="Credenciales.aspx" />
     <Content Include="css\main.css" />
@@ -927,6 +928,13 @@
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="clsDatos.vb" />
+    <Compile Include="ConsolaAdministracion.aspx.designer.vb">
+      <DependentUpon>ConsolaAdministracion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ConsolaAdministracion.aspx.vb">
+      <DependentUpon>ConsolaAdministracion.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
     <Compile Include="ContabilidadSinAplicar.aspx.designer.vb">
       <DependentUpon>ContabilidadSinAplicar.aspx</DependentUpon>
     </Compile>
