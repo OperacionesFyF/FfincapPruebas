@@ -872,19 +872,18 @@ Public Class ListadoTesoria
         End Try
     End Sub
     Private Sub ActualizarNumCompagParaNit860015536(con As SqlConnection, nit As Object, entidad As String,
-                                                 reciboCaja As String, fechaPago As DateTime, valorPagado As Decimal)
+                                             reciboCaja As String, fechaPago As DateTime, valorPagado As Decimal)
         Try
-
             Dim sqlCandidatos As String =
-            "SELECT RT.NUMRAD, R.NO_RADICACION, CAST(RT.VALAPR AS DECIMAL(18,2)) AS VALAPR, RT.FECPAG " &
-            "FROM HISPAGOS RT " &
-            "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
-            "WHERE R.NIT = @Nit " &
-            "AND UPPER(RT.OBSERV) = UPPER(@Entidad) " &
-            "AND R.ESTADO_INCAPACIDAD = '14' " &
-            "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
-            "AND RT.FECPAG BETWEEN DATEADD(DAY, -10, @FechaPago) AND DATEADD(DAY, 10, @FechaPago) " &
-            "ORDER BY ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) ASC, RT.FECPAG ASC"
+        "SELECT RT.NUMRAD, R.NO_RADICACION, CAST(RT.VALAPR AS DECIMAL(18,2)) AS VALAPR, RT.FECPAG " &
+        "FROM HISPAGOS RT " &
+        "INNER JOIN RADICACIONES R ON RT.NUMRAD = R.NUMRAD " &
+        "WHERE R.NIT = @Nit " &
+        "AND UPPER(RT.OBSERV) = UPPER(@Entidad) " &
+        "AND R.ESTADO_INCAPACIDAD in ('14','7','11') " &
+        "AND (RT.NUMCOMPAG IS NULL OR RT.NUMCOMPAG = '') " &
+        "AND RT.FECPAG BETWEEN DATEADD(DAY, -10, @FechaPago) AND DATEADD(DAY, 10, @FechaPago) " &
+        "ORDER BY ABS(DATEDIFF(DAY, RT.FECPAG, @FechaPago)) ASC, RT.FECPAG ASC"
 
             Dim cmdCand As New SqlCommand(sqlCandidatos, con)
             cmdCand.Parameters.AddWithValue("@Nit", nit)
@@ -895,11 +894,11 @@ Public Class ListadoTesoria
             Using reader As SqlDataReader = cmdCand.ExecuteReader()
                 While reader.Read()
                     candidatos.Add(New DetalleCandidatoHispago With {
-                    .NumRad = reader("NUMRAD").ToString(),
-                    .NoRad = If(IsDBNull(reader("NO_RADICACION")), "", reader("NO_RADICACION").ToString()),
-                    .Valapr = Convert.ToDecimal(reader("VALAPR")),
-                    .Fecpag = Convert.ToDateTime(reader("FECPAG"))
-                })
+                .NumRad = reader("NUMRAD").ToString(),
+                .NoRad = If(IsDBNull(reader("NO_RADICACION")), "", reader("NO_RADICACION").ToString()),
+                .Valapr = Convert.ToDecimal(reader("VALAPR")),
+                .Fecpag = Convert.ToDateTime(reader("FECPAG"))
+            })
                 End While
             End Using
 
@@ -908,31 +907,46 @@ Public Class ListadoTesoria
                 Return
             End If
 
-            Dim indices As New HashSet(Of Integer)
-            Dim encontrado As Boolean = BuscarSubsetSumExactoNit860015536(candidatos, valorPagado, indices)
+            Dim gruposPorFecha = candidatos.
+            Select(Function(c, i) New With {.Cand = c, .IndiceOriginal = i}).
+            GroupBy(Function(x) x.Cand.Fecpag.Date).
+            OrderBy(Function(g) Math.Abs((g.Key - fechaPago.Date).Days))
 
-            If Not encontrado Then
-                reportarAdvertencia($"No se encontró ninguna combinación de registros en HISPAGOS que sume exactamente ${valorPagado:N2} para {entidad} (NIT {nit}) en el rango ±10 días de {fechaPago:dd/MM/yyyy}")
+            Dim indicesEncontrados As HashSet(Of Integer) = Nothing
+            Dim listaGrupoUsado As List(Of DetalleCandidatoHispago) = Nothing
+            Dim fechaGrupoUsado As DateTime? = Nothing
+
+            For Each grupo In gruposPorFecha
+                Dim listaGrupo As List(Of DetalleCandidatoHispago) = grupo.Select(Function(x) x.Cand).ToList()
+                Dim indicesGrupo As New HashSet(Of Integer)
+                If BuscarSubsetSumExactoNit860015536(listaGrupo, valorPagado, indicesGrupo) Then
+                    indicesEncontrados = indicesGrupo
+                    listaGrupoUsado = listaGrupo
+                    fechaGrupoUsado = grupo.Key
+                    Exit For
+                End If
+            Next
+
+            If indicesEncontrados Is Nothing Then
+                reportarAdvertencia($"No se encontró ninguna combinación de registros en HISPAGOS con la misma FECPAG que sume exactamente ${valorPagado:N2} para {entidad} (NIT {nit}) en el rango ±10 días de {fechaPago:dd/MM/yyyy}")
                 Return
             End If
 
-
-            For Each i As Integer In indices
-                AsignarReciboCajaANumrad(con, reciboCaja, candidatos(i).NumRad, candidatos(i).Valapr,
-                                      nit, entidad, candidatos(i).Fecpag)
+            For Each i As Integer In indicesEncontrados
+                AsignarReciboCajaANumrad(con, reciboCaja, listaGrupoUsado(i).NumRad, listaGrupoUsado(i).Valapr,
+                                  nit, entidad, listaGrupoUsado(i).Fecpag)
             Next
 
-            Dim cantidadAsignada As Integer = indices.Count
+            Dim cantidadAsignada As Integer = indicesEncontrados.Count
             InsertarLog("INFO",
-            $"[NIT-860015536] Recibo {reciboCaja} asignado a {cantidadAsignada} registro(s) de HISPAGOS " &
-            $"que suman exactamente ${valorPagado:N2} ({entidad}, fecha base {fechaPago:dd/MM/yyyy})",
-            Session("usuario").ToString(), "ActualizarNumCompagParaNit860015536", Nothing)
+        $"[NIT-860015536] Recibo {reciboCaja} asignado a {cantidadAsignada} registro(s) de HISPAGOS " &
+        $"con FECPAG {fechaGrupoUsado.Value:dd/MM/yyyy} que suman exactamente ${valorPagado:N2} ({entidad}, fecha base {fechaPago:dd/MM/yyyy})",
+        Session("usuario").ToString(), "ActualizarNumCompagParaNit860015536", Nothing)
 
         Catch ex As Exception
             reportarError("Error al actualizar NUMCOMPAG para NIT 860015536: " & ex.Message)
         End Try
     End Sub
-
     Private Class DetalleCandidatoHispago
         Public Property NumRad As String
         Public Property NoRad As String

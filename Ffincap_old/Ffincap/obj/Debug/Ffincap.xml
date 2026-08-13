@@ -16276,6 +16276,33 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ListadoRecibosCaja._hfDevReciboCaja">
+<summary>
+Control hfDevReciboCaja.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoRecibosCaja._hfDevNit">
+<summary>
+Control hfDevNit.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoRecibosCaja._hfDevNombreEntidad">
+<summary>
+Control hfDevNombreEntidad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ListadoRecibosCaja._txtModalReciboCaja">
 <summary>
 Control txtModalReciboCaja.
@@ -16324,6 +16351,24 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.ListadoRecibosCaja._btnActualizarModal">
 <summary>
 Control btnActualizarModal.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoRecibosCaja._grdDetalleDevolver">
+<summary>
+Control grdDetalleDevolver.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ListadoRecibosCaja._btnAceptarDevolver">
+<summary>
+Control btnAceptarDevolver.
 </summary>
 <remarks>
 Campo generado automáticamente.

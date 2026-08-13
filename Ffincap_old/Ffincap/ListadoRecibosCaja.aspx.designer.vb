@@ -50,6 +50,33 @@ Partial Public Class ListadoRecibosCaja
     Protected WithEvents hfNombreEntidadOriginal As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
+    '''Control hfDevReciboCaja.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfDevReciboCaja As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hfDevNit.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfDevNit As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hfDevNombreEntidad.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfDevNombreEntidad As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
     '''Control txtModalReciboCaja.
     '''</summary>
     '''<remarks>
@@ -102,6 +129,24 @@ Partial Public Class ListadoRecibosCaja
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents btnActualizarModal As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control grdDetalleDevolver.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents grdDetalleDevolver As Global.System.Web.UI.WebControls.GridView
+
+    '''<summary>
+    '''Control btnAceptarDevolver.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnAceptarDevolver As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
     '''Control lblRecibo.

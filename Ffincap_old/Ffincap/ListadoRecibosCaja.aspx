@@ -84,6 +84,9 @@
     <asp:HiddenField ID="hfReciboCaja" runat="server" />
 <asp:HiddenField ID="hfNitOriginal" runat="server" />
     <asp:HiddenField ID="hfNombreEntidadOriginal" runat="server" />
+    <asp:HiddenField ID="hfDevReciboCaja" runat="server" />
+<asp:HiddenField ID="hfDevNit" runat="server" />
+<asp:HiddenField ID="hfDevNombreEntidad" runat="server" />
    <%-- ===== MODAL EDITAR EMPLEADO ===== --%>
  <div id="modalEditar" class="modal-overlay">
     <div class="modal-box">
@@ -117,7 +120,70 @@
         </div>
     </div>
 </div>
-     <script type="text/javascript">
+    
+    <div id="modalDevolver" class="modal-overlay">
+    <div class="modal-box" style="width:650px;">
+        <div class="modal-title">Confirmar Devolución de Recibo</div>
+        <p style="font-size:13px; color:#555;">
+            Se encontraron los siguientes registros asociados a este recibo de caja.
+            Al aceptar, todos pasarán a estado <strong>14 (Devuelto)</strong>.
+        </p>
+
+        <asp:GridView ID="grdDetalleDevolver" runat="server" AutoGenerateColumns="False"
+            CssClass="Grilla" ForeColor="#333333" GridLines="None" Width="100%"
+            AllowPaging="True" PageSize="10"
+            OnPageIndexChanging="grdDetalleDevolver_PageIndexChanging">
+            <AlternatingRowStyle CssClass="alt" />
+            <HeaderStyle HorizontalAlign="Center" />
+            <RowStyle HorizontalAlign="Left" />
+            <PagerStyle CssClass="pgr" />
+            <Columns>
+                <asp:BoundField DataField="NUMRAD" HeaderText="No. Rad">
+                    <HeaderStyle HorizontalAlign="Center" />
+                    <ItemStyle HorizontalAlign="Center" />
+                </asp:BoundField>
+                <asp:BoundField DataField="NO_RADICACION" HeaderText="No. Radicación">
+                    <HeaderStyle HorizontalAlign="Center" />
+                    <ItemStyle HorizontalAlign="Center" />
+                </asp:BoundField>
+                <asp:BoundField DataField="ESTADO_INCAPACIDAD" HeaderText="Estado Actual">
+                    <HeaderStyle HorizontalAlign="Center" />
+                    <ItemStyle HorizontalAlign="Center" />
+                </asp:BoundField>
+                <asp:BoundField DataField="OBSERV" HeaderText="Observación">
+                    <HeaderStyle HorizontalAlign="Center" />
+                    <ItemStyle HorizontalAlign="Left" />
+                </asp:BoundField>
+                <asp:BoundField DataField="VALAPR" HeaderText="Valor Aprobado" DataFormatString="{0:N0}">
+                    <HeaderStyle HorizontalAlign="Center" />
+                    <ItemStyle HorizontalAlign="Right" />
+                </asp:BoundField>
+                <asp:BoundField DataField="FECPAG" HeaderText="Fecha Pago" DataFormatString="{0:dd/MM/yyyy}">
+                    <HeaderStyle HorizontalAlign="Center" />
+                    <ItemStyle HorizontalAlign="Center" />
+                </asp:BoundField>
+            </Columns>
+        </asp:GridView>
+
+        <div class="modal-footer">
+            <button type="button" class="btn-modal-cerrar" onclick="cerrarModalDevolver()">Cancelar</button>
+            <asp:Button ID="btnAceptarDevolver" runat="server" Text="Aceptar"
+                CssClass="myButton" OnClick="btnAceptarDevolver_Click"
+                OnClientClick="return confirm('¿Confirma que desea devolver este recibo? Esta acción no se puede deshacer.');" />
+        </div>
+    </div>
+</div>
+<script type="text/javascript">
+    function abrirModalDevolver() {
+        var m = document.getElementById('modalDevolver');
+        if (m) { m.classList.add('show'); m.style.display = 'flex'; }
+    }
+    function cerrarModalDevolver() {
+        var m = document.getElementById('modalDevolver');
+        if (m) { m.classList.remove('show'); m.style.display = ''; }
+    }
+</script>
+    <script type="text/javascript">
          function cerrarModalEditar() {
              var m = document.getElementById('modalEditar');
              if (m) {
@@ -226,6 +292,18 @@
     <HeaderStyle HorizontalAlign="Center"/>
     <ItemStyle HorizontalAlign="Center" />
 </asp:TemplateField>
+                           <asp:TemplateField HeaderText="Devolver">
+    <ItemTemplate>
+        <asp:ImageButton ID="imgbttCargar" runat="server"
+            AlternateText="Devolver" ImageAlign="Middle" CssClass="imagenGrilla"
+            ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Devolver recibo"
+            Height="15px"
+            CommandName="DevolverFila"
+            CommandArgument='<%# Eval("RECIBO_CAJA") & "|" & Eval("NIT") & "|" & Eval("NOMBRE_ENTIDAD") %>' />
+    </ItemTemplate>
+    <HeaderStyle HorizontalAlign="Center"/>
+    <ItemStyle HorizontalAlign="Center" />
+</asp:TemplateField>
                     </Columns>
                    <FooterStyle CssClass="footer" />
                     <HeaderStyle HorizontalAlign="Center" />
@@ -323,11 +401,14 @@
         document.getElementById('modalDetallePagos').style.display = 'none';
     }
 
-    // Reabrir modal si hay sesión activa (paginación)
     window.onload = function () {
         var mantener = '<%= If(Session("modalAbierto") IsNot Nothing AndAlso Session("modalAbierto").ToString() = "1", "1", "0") %>';
         if (mantener === '1') {
             abrirModal();
+        }
+        var mantenerDev = '<%= If(Session("modalDevolverAbierto") IsNot Nothing AndAlso Session("modalDevolverAbierto").ToString() = "1", "1", "0") %>';
+        if (mantenerDev === '1') {
+            abrirModalDevolver();
         }
     };
 </script>

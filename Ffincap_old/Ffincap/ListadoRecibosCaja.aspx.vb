@@ -104,11 +104,195 @@ Public Class ListadoRecibosCaja
             Catch ex As Exception
                 reportarError(ex.Message)
             End Try
+        ElseIf e.CommandName = "DevolverFila" Then
+            Try
+                Dim partes As String() = e.CommandArgument.ToString().Split("|"c)
+                Dim reciboCaja As String = partes(0)
+                Dim nit As String = partes(1)
+                Dim nombreEntidad As String = partes(2)
+                cargarDatosParaDevolver(reciboCaja, nit, nombreEntidad)
+            Catch ex As Exception
+                reportarError("Error al preparar devolución: " & ex.Message)
+            End Try
         End If
     End Sub
+    Private Sub cargarDatosParaDevolver(ByVal reciboCaja As String, ByVal nit As String, ByVal nombreEntidad As String)
+        Session("modalDevolverAbierto") = Nothing
 
-  Private Sub cargarDatosEnModal(reciboCaja As String, nit As String, nombreEntidad As String)
-    Session("modalAbierto") = Nothing
+        Dim nitLong As Long
+        If Not Long.TryParse(nit, nitLong) Then
+            reportarAdvertencia("NIT inválido.")
+            Return
+        End If
+
+        Using cn As New SqlConnection(connectionString)
+            cn.Open()
+
+            ' Validar que el recibo pertenezca realmente a CAJA
+            Dim existeEnCaja As Boolean = False
+            Dim queryValidar As String =
+            "SELECT COUNT(*) FROM " & database & "..caja " &
+            "WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
+            Using cmdValidar As New SqlCommand(queryValidar, cn)
+                cmdValidar.Parameters.AddWithValue("@RECIBO_CAJA", reciboCaja)
+                cmdValidar.Parameters.AddWithValue("@NIT", nitLong)
+                cmdValidar.Parameters.AddWithValue("@NOMBRE_ENTIDAD", nombreEntidad)
+                existeEnCaja = (Convert.ToInt32(cmdValidar.ExecuteScalar()) > 0)
+            End Using
+
+            If Not existeEnCaja Then
+                reportarAdvertencia("El registro no corresponde a un recibo de caja válido.")
+                Return
+            End If
+
+            ' Buscar en HISPAGOS por NUMCOMPAG y OBSERV, asociados al NIT vía RADICACIONES
+            Dim queryDetalle As String =
+            "SELECT H.IDPAGO, H.NUMCOMPAG, H.NUMRAD, H.OBSERV, H.VALAPR, H.FECPAG, " &
+            "       R.NO_RADICACION, R.ESTADO_INCAPACIDAD " &
+            "FROM " & database & "..HISPAGOS H " &
+            "INNER JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+            "WHERE H.NUMCOMPAG = @NUMCOMPAG AND H.OBSERV = @OBSERV AND R.NIT = @NIT " &
+            "ORDER BY H.IDPAGO ASC"
+
+            Dim dt As New DataTable()
+            Using cmdDetalle As New SqlCommand(queryDetalle, cn)
+                cmdDetalle.Parameters.AddWithValue("@NUMCOMPAG", reciboCaja)
+                cmdDetalle.Parameters.AddWithValue("@OBSERV", nombreEntidad)
+                cmdDetalle.Parameters.AddWithValue("@NIT", nit)
+                Using da As New SqlDataAdapter(cmdDetalle)
+                    da.Fill(dt)
+                End Using
+            End Using
+
+            If dt.Rows.Count = 0 Then
+                reportarAdvertencia("No se encontraron registros de HISPAGOS asociados a este recibo.")
+                Return
+            End If
+
+            Session("detalleDevolver") = dt
+            grdDetalleDevolver.DataSource = dt
+            grdDetalleDevolver.DataBind()
+        End Using
+
+        hfDevReciboCaja.Value = reciboCaja
+        hfDevNit.Value = nit
+        hfDevNombreEntidad.Value = nombreEntidad
+
+        Session("modalDevolverAbierto") = "1"
+        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalDevolver", "abrirModalDevolver();", True)
+    End Sub
+    Protected Sub grdDetalleDevolver_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
+        Try
+            grdDetalleDevolver.PageIndex = e.NewPageIndex
+            Dim dt As DataTable = TryCast(Session("detalleDevolver"), DataTable)
+            If dt IsNot Nothing Then
+                grdDetalleDevolver.DataSource = dt
+                grdDetalleDevolver.DataBind()
+            End If
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalDevolver", "abrirModalDevolver();", True)
+        Catch ex As Exception
+            reportarError("Error al paginar detalle de devolución: " & ex.Message)
+        End Try
+    End Sub
+    Protected Sub btnAceptarDevolver_Click(ByVal sender As Object, ByVal e As EventArgs)
+        Try
+            Dim reciboCaja As String = hfDevReciboCaja.Value
+            Dim nit As String = hfDevNit.Value
+            Dim nombreEntidad As String = hfDevNombreEntidad.Value
+
+            If String.IsNullOrEmpty(reciboCaja) OrElse String.IsNullOrEmpty(nit) Then
+                reportarAdvertencia("No hay un recibo seleccionado para devolver.")
+                Return
+            End If
+
+            Dim nitLong As Long
+            If Not Long.TryParse(nit, nitLong) Then
+                reportarAdvertencia("NIT inválido.")
+                Return
+            End If
+
+            Using cn As New SqlConnection(connectionString)
+                cn.Open()
+                Dim tran As SqlTransaction = cn.BeginTransaction()
+
+                Try
+                    ' Revalidar existencia en CAJA dentro de la transacción
+                    Dim existeEnCaja As Boolean = False
+                    Dim queryValidar As String =
+                    "SELECT COUNT(*) FROM " & database & "..caja " &
+                    "WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
+                    Using cmdValidar As New SqlCommand(queryValidar, cn, tran)
+                        cmdValidar.Parameters.AddWithValue("@RECIBO_CAJA", reciboCaja)
+                        cmdValidar.Parameters.AddWithValue("@NIT", nitLong)
+                        cmdValidar.Parameters.AddWithValue("@NOMBRE_ENTIDAD", nombreEntidad)
+                        existeEnCaja = (Convert.ToInt32(cmdValidar.ExecuteScalar()) > 0)
+                    End Using
+
+                    If Not existeEnCaja Then
+                        tran.Rollback()
+                        reportarAdvertencia("El registro no corresponde a un recibo de caja válido.")
+                        Return
+                    End If
+
+                    ' 1) Pasar a estado 14 los HISPAGOS/RADICACIONES asociados
+                    Dim queryEstado14 As String =
+                    "UPDATE R SET R.ESTADO_INCAPACIDAD = 14 " &
+                    "FROM " & database & "..RADICACIONES R " &
+                    "INNER JOIN " & database & "..HISPAGOS H ON H.NUMRAD = R.NUMRAD " &
+                    "WHERE H.NUMCOMPAG = @NUMCOMPAG AND H.OBSERV = @OBSERV AND R.NIT = @NIT"
+                    Using cmdEstado As New SqlCommand(queryEstado14, cn, tran)
+                        cmdEstado.Parameters.AddWithValue("@NUMCOMPAG", reciboCaja)
+                        cmdEstado.Parameters.AddWithValue("@OBSERV", nombreEntidad)
+                        cmdEstado.Parameters.AddWithValue("@NIT", nit)
+                        cmdEstado.ExecuteNonQuery()
+                    End Using
+                    Dim queryBorrarTesoreria As String =
+                        "DELETE FROM " & database & "..TESORERIA " &
+                        "WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
+                    Using cmdBorrar As New SqlCommand(queryBorrarTesoreria, cn, tran)
+                        cmdBorrar.Parameters.AddWithValue("@RECIBO_CAJA", reciboCaja)
+                        cmdBorrar.Parameters.AddWithValue("@NIT", nitLong)
+                        cmdBorrar.Parameters.AddWithValue("@NOMBRE_ENTIDAD", nombreEntidad)
+                        cmdBorrar.ExecuteNonQuery()
+                    End Using
+                    ' 2) Caso especial NIT 860015536: limpiar NUMCOMPAG y borrar de TESORERIA
+                    If nit.Trim() = "860015536" Then
+                        Dim queryLimpiarHispagos As String =
+                        "UPDATE H SET H.NUMCOMPAG = NULL " &
+                        "FROM " & database & "..HISPAGOS H " &
+                        "INNER JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+                        "WHERE H.NUMCOMPAG = @NUMCOMPAG AND H.OBSERV = @OBSERV AND R.NIT = @NIT"
+                        Using cmdLimpiar As New SqlCommand(queryLimpiarHispagos, cn, tran)
+                            cmdLimpiar.Parameters.AddWithValue("@NUMCOMPAG", reciboCaja)
+                            cmdLimpiar.Parameters.AddWithValue("@OBSERV", nombreEntidad)
+                            cmdLimpiar.Parameters.AddWithValue("@NIT", nit)
+                            cmdLimpiar.ExecuteNonQuery()
+                        End Using
+
+
+                    End If
+
+                    tran.Commit()
+                Catch exTran As Exception
+                    tran.Rollback()
+                    Throw
+                End Try
+            End Using
+
+            reportarExito("El recibo de caja fue devuelto correctamente.")
+            Session("modalDevolverAbierto") = Nothing
+            Session("detalleDevolver") = Nothing
+            hfDevReciboCaja.Value = ""
+            hfDevNit.Value = ""
+            hfDevNombreEntidad.Value = ""
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "cerrarModalDevolver", "cerrarModalDevolver();", True)
+            cargarListado()
+        Catch ex As Exception
+            reportarError("Error al devolver recibo: " & ex.Message)
+        End Try
+    End Sub
+    Private Sub cargarDatosEnModal(reciboCaja As String, nit As String, nombreEntidad As String)
+        Session("modalAbierto") = Nothing
 
         Using cn As New SqlConnection(connectionString)
             cn.Open()
@@ -383,6 +567,9 @@ Public Class ListadoRecibosCaja
         End Try
     End Sub
 #End Region
+
+
+
 #Region "Procesamiento OK"
 
     Private Sub ocultarProcesamientoOk()
