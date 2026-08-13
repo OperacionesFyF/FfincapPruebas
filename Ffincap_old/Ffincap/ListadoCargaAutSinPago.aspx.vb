@@ -234,13 +234,10 @@ Public Class ListadoCargaAutSinPago
 
             Dim fechaInicioSql As String = fechaInicio.ToString("yyyy-MM-dd")
             Dim usuario As String = Session("usuario").ToString()
+            sql = $"DELETE FROM {database}..AUT_SIN_PAGO_RES_CARGA WHERE ID = '{id}'"
 
-            sql = $"DELETE FROM {database}..AUT_SIN_PAGO_RES_CARGA 
-            WHERE ID = '{id}' 
-            AND NUMERO_IDENTIFICACION = '{identificacion}' 
-            AND NO_RADICACION = '{numRadicacion}' 
-            AND NIT = '{nit}' 
-            AND FECHA_INICIO_INCAPACIDAD = '{fechaInicioSql}' "
+            cls.Ejecutar(sql)
+            cargarListado()
 
             cls.Ejecutar(sql)
             cargarListado()
