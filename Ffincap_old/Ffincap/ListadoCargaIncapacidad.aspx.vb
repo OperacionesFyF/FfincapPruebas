@@ -1,4 +1,6 @@
-﻿Public Class ListadoCargaIncapacidad
+﻿Imports System.Data.SqlClient
+
+Public Class ListadoCargaIncapacidad
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
@@ -7,6 +9,73 @@
     Dim dsDos As DataSet
     Dim mdIncap As New ModelIncapacidad
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+
+    ' ============================================================
+    ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
+    ' ============================================================
+    Private Sub RegistrarAccionUsuario(accion As String, Optional cantidad As Integer = 1)
+        Try
+            Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "ANONIMO")
+            Dim fechaHoy As Date = Date.Today
+
+            Dim columna As String = ""
+
+            Select Case accion
+                ' === CARGAS ===
+                Case "CARGA_INCAP" : columna = "CANT_CARGA_INCAP"
+
+                ' === CAMBIOS DE ESTADO ===
+                Case "ESTADO_1" : columna = "CANT_ESTADO_1"
+                Case "ESTADO_2" : columna = "CANT_ESTADO_2"
+                Case "ESTADO_3" : columna = "CANT_ESTADO_3"
+                Case "ESTADO_4" : columna = "CANT_ESTADO_4"
+                Case "ESTADO_5" : columna = "CANT_ESTADO_5"
+                Case "ESTADO_6" : columna = "CANT_ESTADO_6"
+                Case "ESTADO_7" : columna = "CANT_ESTADO_7"
+                Case "ESTADO_9" : columna = "CANT_ESTADO_9"
+                Case "ESTADO_10" : columna = "CANT_ESTADO_10"
+                Case "ESTADO_11" : columna = "CANT_ESTADO_11"
+                Case "ESTADO_12" : columna = "CANT_ESTADO_12"
+                Case "ESTADO_14" : columna = "CANT_ESTADO_14"
+
+                ' === OTRAS ===
+                Case "REGISTRO_NUEVO" : columna = "CANT_REGISTROS_NUEVOS"
+                Case "ACTUALIZACION" : columna = "CANT_ACTUALIZACIONES"
+                Case "PDF_SUBIDO" : columna = "CANT_PDF_SUBIDOS"
+                Case "PDF_DESCARGADO" : columna = "CANT_PDF_DESCARGADOS"
+
+                Case Else : Return
+            End Select
+
+            Dim sqlAud As String = $"
+                IF EXISTS (SELECT 1 FROM AUDITORIA_ACCIONES_USUARIO 
+                           WHERE USUARIO = @usuario AND FECHA = @fecha)
+                BEGIN
+                    UPDATE AUDITORIA_ACCIONES_USUARIO 
+                    SET 
+                        {columna} = {columna} + @cantidad,
+                        TOTAL_ACCIONES = TOTAL_ACCIONES + @cantidad,
+                        ULTIMA_ACTUALIZACION = SWITCHOFFSET(GETDATE(), '-05:00')
+                    WHERE USUARIO = @usuario AND FECHA = @fecha
+                END
+                ELSE
+                BEGIN
+                    INSERT INTO AUDITORIA_ACCIONES_USUARIO (
+                        USUARIO, FECHA, {columna}, TOTAL_ACCIONES, ULTIMA_ACTUALIZACION
+                    )
+                    VALUES (@usuario, @fecha, @cantidad, @cantidad, SWITCHOFFSET(GETDATE(), '-05:00'))
+                END
+            "
+
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@usuario", usuario))
+            parametros.Add(New SqlParameter("@fecha", fechaHoy))
+            parametros.Add(New SqlParameter("@cantidad", cantidad))
+            cls.EjecutarConParametros(sqlAud, parametros)
+
+        Catch ex As Exception
+        End Try
+    End Sub
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -117,6 +186,7 @@
             sql = $"INSERT INTO {database}..RADICACIONES (NO_RADICACION,NIT,NUMERO_IDENTIFICACION,FECHA_RECEPCION,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,DIAGNOSTICO,ORIGEN_ENFERMEDAD,TIPO_CONTINGENCIA,TIPO_ATENCION,TRAMITE,TOTAL_DOCUMENTOS_ENTREGADOS,ESTADO_INCAPACIDAD,FECRECEMP,PRORGA,OBSERV,TXTMEDNUMIDE,TXTMEDNOM,TXTMEDRM,TXTMEDTELCTO,TXTNUMINCEPS,TIPLOT,CAUDEV,FLGREL,FECCAU,VALINC) VALUES (" &
               $"'{row("NO_RADICACION")}', '{row("NIT")}', '{row("NUMERO_IDENTIFICACION")}', '{fechaRecepcion:yyyy/MM/dd}', '{fechaInicio:yyyy/MM/dd}', '{fechaFin:yyyy/MM/dd}', '{row("DIAS_INCAPACIDAD")}', '{row("DIAGNOSTICO")}', '{row("ORIGEN_ENFERMEDAD")}', '{row("TIPO_CONTINGENCIA")}', '{row("TIPO_ATENCION")}', '{row("TRAMITE")}', '{row("TOTAL_DOCUMENTOS_ENTREGADOS")}', '1', '{fechaEmpresa:yyyy/MM/dd}', '{prorroga}', '{row("OBSERV")}', '{row("TXTMEDNUMIDE")}', '{row("TXTMEDNOM")}', '{row("TXTMEDRM")}', '{row("TXTMEDTELCTO")}', '{row("TXTNUMINCEPS")}', '0', '0', '{row("FLGREL")}', '{fechaCausacion:yyyy/MM/dd}', '{row("VALINC")}' )"
             cls.CrearDS(sql)
+            RegistrarAccionUsuario("REGISTRO_NUEVO")
             sql = $"SELECT TOP 1 NUMRAD FROM {database}..RADICACIONES WHERE NO_RADICACION='{row("NO_RADICACION")}' AND NIT='{row("NIT")}' AND NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}' AND FECHA_INICIO_INCAPACIDAD='{fechaInicio:yyyy/MM/dd}' AND FECHA_FIN_INCAPACIDAD='{fechaFin:yyyy/MM/dd}' ORDER BY FECHA_FIN_INCAPACIDAD DESC"
             dsDos = cls.CrearDS(sql)
             Dim numRad As String = dsDos.Tables(0).Rows(0)("NUMRAD").ToString()
@@ -139,6 +209,7 @@
             reportarError("Error inesperado: " & ex.Message)
         End Try
     End Sub
+
     Protected Sub imgbttCrearFechas_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
@@ -323,6 +394,7 @@
                         '" & ds.Tables(0).Rows(0).Item("TXTNUMINCEPS") & "', '0', '0', '" & ds.Tables(0).Rows(0).Item("FLGREL").ToString & "', '" & fechaCausacion.ToString("yyyy/MM/dd") & "', 
                         '" & ds.Tables(0).Rows(0).Item("VALINC").ToString & "')"
                         cls.Ejecutar(sql)
+                        RegistrarAccionUsuario("REGISTRO_NUEVO")
                         sql = " SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
                                     " WHERE NO_RADICACION = '" & ds.Tables(0).Rows(0).Item("NO_RADICACION").ToString() & "' AND " &
                                     " NIT = '" & ds.Tables(0).Rows(0).Item("NIT").ToString() & "' AND " &

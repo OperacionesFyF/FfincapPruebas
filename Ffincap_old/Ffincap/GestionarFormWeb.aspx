@@ -477,12 +477,12 @@
                     <td><label>Historial Clinica:</label></td>
                     <td><asp:TextBox ID="txtDOC_RESUMEN_ATENCION" runat="server" CssClass="editable" /></td>
                 </tr>
-                <tr>
-                    <td><label>Fotocopia Documento:</label></td>
-                    <td><asp:TextBox ID="txtDOC_FOTO_CEDULA" runat="server" CssClass="editable" /></td>
-                    <td><label>Registro civil:</label></td>
-                    <td><asp:TextBox ID="txtDOC_REG_CIV_NACIMIENTO" runat="server" CssClass="editable" /></td>
-                </tr>
+                    <tr>
+                        <td style="display:none;"><label>Fotocopia Documento:</label></td>
+                        <td style="display:none;"><asp:TextBox ID="txtDOC_FOTO_CEDULA" runat="server" CssClass="editable" /></td>
+                        <td><label>Registro civil:</label></td>
+                        <td><asp:TextBox ID="txtDOC_REG_CIV_NACIMIENTO" runat="server" CssClass="editable" /></td>
+                    </tr>
                 <tr>
                     <td><label>Furips:</label></td>
                     <td><asp:TextBox ID="txtDOC_FURIPS" runat="server" CssClass="editable" /></td>

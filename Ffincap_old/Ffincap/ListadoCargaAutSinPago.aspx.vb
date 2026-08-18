@@ -2,6 +2,7 @@
 
 Public Class ListadoCargaAutSinPago
     Inherits System.Web.UI.Page
+
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
@@ -11,7 +12,76 @@ Public Class ListadoCargaAutSinPago
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
 
+    ' ============================================================
+    ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
+    ' ============================================================
+    Private Sub RegistrarAccionUsuario(accion As String, Optional cantidad As Integer = 1)
+        Try
+            Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "ANONIMO")
+            Dim fechaHoy As Date = Date.Today
 
+            Dim columna As String = ""
+
+            Select Case accion
+                ' === CARGAS DE ARCHIVOS ===
+                Case "AUT_SIN_PAGO_CARGADOS_TOTAL" : columna = "CANT_AUT_SIN_PAGO_CARGADOS_TOTAL"
+
+                ' === PROCESAMIENTO ===
+                Case "AUT_SIN_PAGO_PROCESADOS_OK" : columna = "CANT_AUT_SIN_PAGO_PROCESADOS_OK"
+
+                ' === CAMBIOS DE ESTADO ===
+                Case "ESTADO_1" : columna = "CANT_ESTADO_1"
+                Case "ESTADO_2" : columna = "CANT_ESTADO_2"
+                Case "ESTADO_3" : columna = "CANT_ESTADO_3"
+                Case "ESTADO_4" : columna = "CANT_ESTADO_4"
+                Case "ESTADO_5" : columna = "CANT_ESTADO_5"
+                Case "ESTADO_6" : columna = "CANT_ESTADO_6"
+                Case "ESTADO_7" : columna = "CANT_ESTADO_7"
+                Case "ESTADO_9" : columna = "CANT_ESTADO_9"
+                Case "ESTADO_10" : columna = "CANT_ESTADO_10"
+                Case "ESTADO_11" : columna = "CANT_ESTADO_11"
+                Case "ESTADO_12" : columna = "CANT_ESTADO_12"
+                Case "ESTADO_14" : columna = "CANT_ESTADO_14"
+
+                ' === OTRAS ===
+                Case "REGISTRO_NUEVO" : columna = "CANT_REGISTROS_NUEVOS"
+                Case "ACTUALIZACION" : columna = "CANT_ACTUALIZACIONES"
+                Case "PDF_SUBIDO" : columna = "CANT_PDF_SUBIDOS"
+                Case "PDF_DESCARGADO" : columna = "CANT_PDF_DESCARGADOS"
+
+                Case Else : Return
+            End Select
+
+            Dim sqlAud As String = $"
+                IF EXISTS (SELECT 1 FROM AUDITORIA_ACCIONES_USUARIO 
+                           WHERE USUARIO = @usuario AND FECHA = @fecha)
+                BEGIN
+                    UPDATE AUDITORIA_ACCIONES_USUARIO 
+                    SET 
+                        {columna} = {columna} + @cantidad,
+                        TOTAL_ACCIONES = TOTAL_ACCIONES + @cantidad,
+                        ULTIMA_ACTUALIZACION = SWITCHOFFSET(GETDATE(), '-05:00')
+                    WHERE USUARIO = @usuario AND FECHA = @fecha
+                END
+                ELSE
+                BEGIN
+                    INSERT INTO AUDITORIA_ACCIONES_USUARIO (
+                        USUARIO, FECHA, {columna}, TOTAL_ACCIONES, ULTIMA_ACTUALIZACION
+                    )
+                    VALUES (@usuario, @fecha, @cantidad, @cantidad, SWITCHOFFSET(GETDATE(), '-05:00'))
+                END
+            "
+
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@usuario", usuario))
+            parametros.Add(New SqlParameter("@fecha", fechaHoy))
+            parametros.Add(New SqlParameter("@cantidad", cantidad))
+            cls.EjecutarConParametros(sqlAud, parametros)
+
+        Catch ex As Exception
+            ' Log silencioso
+        End Try
+    End Sub
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -106,7 +176,7 @@ Public Class ListadoCargaAutSinPago
                  AND FECHA_FIN_INCAPACIDAD = @fechaFin"
 
                 cls.EjecutarConParametros(sqlUpdate, parametrosUpdate)
-
+                RegistrarAccionUsuario("AUT_SIN_PAGO_PROCESADOS_OK")
                 Dim logMessage As String = $"Se actualizó la incapacidad a estado 9 para el número de radicación: '{numRadicacion}', " &
                                    $"empresa con NIT: '{nit}', empleado con identificación: '{identificacion}', " &
                                    $"para la incapacidad con fechas desde '{fechaInicio:yyyy-MM-dd}' hasta '{fechaFin:yyyy-MM-dd}'"
@@ -218,34 +288,62 @@ Public Class ListadoCargaAutSinPago
     End Sub
     Protected Sub btnAceptarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAceptar.Click
         Try
-            Dim id As String = hdfId.Value
-            Dim nit As String = hdfNit.Value
-            Dim numRadicacion As String = hdfNumRadicado.Value
-            Dim identificacion As String = hdfNumIdentificacion.Value
-            Dim fechaInicioTexto As String = hdfFecInicio.Value
-            Dim fechaInicio As DateTime
+            If Not String.IsNullOrEmpty(hdfIdsSeleccionados.Value) Then
+                Dim ids As String() = hdfIdsSeleccionados.Value.Split(","c)
+                Dim parametros As New List(Of SqlParameter)()
+                Dim nombresParametros As New List(Of String)()
 
-            If Not DateTime.TryParseExact(fechaInicioTexto, "dd/MM/yyyy",
+                For i As Integer = 0 To ids.Length - 1
+                    Dim nombreParam As String = $"@id{i}"
+                    nombresParametros.Add(nombreParam)
+                    parametros.Add(New SqlParameter(nombreParam, ids(i)))
+                Next
+
+                Dim sqlDelete As String = $"DELETE FROM {database}..AUT_SIN_PAGO_RES_CARGA WHERE ID IN ({String.Join(",", nombresParametros)})"
+                cls.EjecutarConParametros(sqlDelete, parametros)
+
+                Dim usuario As String = Session("usuario").ToString()
+                Dim logMessage As String = $"Se eliminaron masivamente {ids.Length} registros de AUT_SIN_PAGO_RES_CARGA. IDs: {String.Join(",", ids)}"
+
+                Dim parametrosLog As New List(Of SqlParameter)()
+                parametrosLog.Add(New SqlParameter("@logMessage", logMessage))
+                parametrosLog.Add(New SqlParameter("@usuario", usuario))
+
+                Dim sqlLog As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) VALUES " &
+                "(@logMessage, SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time', 'INFO', @usuario, 'EliminacionMasivaAutSinPago')"
+                cls.EjecutarConParametros(sqlLog, parametrosLog)
+
+                cargarListado()
+                reportarExito($"Se eliminaron correctamente {ids.Length} registros.")
+                hdfIdsSeleccionados.Value = ""
+            Else
+                ' ===== Flujo de eliminación INDIVIDUAL (el que ya tenías) =====
+                Dim id As String = hdfId.Value
+                Dim nit As String = hdfNit.Value
+                Dim numRadicacion As String = hdfNumRadicado.Value
+                Dim identificacion As String = hdfNumIdentificacion.Value
+                Dim fechaInicioTexto As String = hdfFecInicio.Value
+                Dim fechaInicio As DateTime
+
+                If Not DateTime.TryParseExact(fechaInicioTexto, "dd/MM/yyyy",
                           Globalization.CultureInfo.InvariantCulture,
                           Globalization.DateTimeStyles.None, fechaInicio) Then
-                reportarError("Formato de fecha inválido: " & fechaInicioTexto)
-                Exit Sub
-            End If
+                    reportarError("Formato de fecha inválido: " & fechaInicioTexto)
+                    Exit Sub
+                End If
 
-            Dim fechaInicioSql As String = fechaInicio.ToString("yyyy-MM-dd")
-            Dim usuario As String = Session("usuario").ToString()
-            sql = $"DELETE FROM {database}..AUT_SIN_PAGO_RES_CARGA WHERE ID = '{id}'"
+                Dim fechaInicioSql As String = fechaInicio.ToString("yyyy-MM-dd")
+                Dim usuario As String = Session("usuario").ToString()
+                sql = $"DELETE FROM {database}..AUT_SIN_PAGO_RES_CARGA WHERE ID = '{id}'"
 
-            cls.Ejecutar(sql)
-            cargarListado()
+                cls.Ejecutar(sql)
+                cargarListado()
 
-            cls.Ejecutar(sql)
-            cargarListado()
-
-            Dim mensaje As String = If(identificacion.Trim() <> "",
+                Dim mensaje As String = If(identificacion.Trim() <> "",
                                $"Se borró correctamente el pago de {identificacion} con fecha inicial {fechaInicioTexto}.",
                                "Se borró correctamente el pago.")
-            reportarExito(mensaje)
+                reportarExito(mensaje)
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -349,7 +447,7 @@ Public Class ListadoCargaAutSinPago
                   "FECHA_INICIO_INCAPACIDAD = '" & fechaInicio.ToString("yyyy-MM-dd") & "' AND " &
                   "FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "'"
                 cls.Ejecutar(sql)
-
+                RegistrarAccionUsuario("AUT_SIN_PAGO_PROCESADOS_OK")
                 Dim logMsg As String = $"Se actualizó el estado de la incapacidad {numRadicacion}, NIT {nit}, " &
                                    $"identificación {cedula}, desde {fechaInicio:yyyy-MM-dd} hasta {fechaFin:yyyy-MM-dd}"
                 sql = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
@@ -439,6 +537,32 @@ Public Class ListadoCargaAutSinPago
             Me.hdfNit.Value = filaSeleccionar.Cells(2).Text
             Me.hdfNumIdentificacion.Value = filaSeleccionar.Cells(3).Text
             Me.hdfFecInicio.Value = filaSeleccionar.Cells(4).Text
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Protected Sub btnEliminarSeleccionados_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEliminarSeleccionados.Click
+        Try
+            Dim idsSeleccionados As New List(Of String)
+
+            For Each fila As GridViewRow In grdConfi.Rows
+                Dim chk As CheckBox = CType(fila.FindControl("chkSeleccionar"), CheckBox)
+                If chk IsNot Nothing AndAlso chk.Checked Then
+                    Dim id As String = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
+                    idsSeleccionados.Add(id)
+                End If
+            Next
+
+            If idsSeleccionados.Count = 0 Then
+                reportarAdvertencia("Debe seleccionar al menos un registro para eliminar.")
+                Exit Sub
+            End If
+
+            hdfIdsSeleccionados.Value = String.Join(",", idsSeleccionados)
+            Me.myModal.Style("display") = "block"
+            Me.tituloModal.InnerText = "Eliminar registros seleccionados"
+            Me.textoContenModal.InnerText = $"¿Desea eliminar los {idsSeleccionados.Count} registros seleccionados?"
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

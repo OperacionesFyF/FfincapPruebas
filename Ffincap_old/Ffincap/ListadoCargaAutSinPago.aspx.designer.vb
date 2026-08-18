@@ -131,6 +131,15 @@ Partial Public Class ListadoCargaAutSinPago
     Protected WithEvents btnCargar As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Control btnEliminarSeleccionados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnEliminarSeleccionados As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
     '''Control btnActualizar.
     '''</summary>
     '''<remarks>
@@ -201,6 +210,15 @@ Partial Public Class ListadoCargaAutSinPago
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents hdfId As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hdfIdsSeleccionados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hdfIdsSeleccionados As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
     '''Control hdfNumRadicado.

@@ -49,8 +49,8 @@
                 <div class="table-responsive">
                     <asp:UpdatePanel ID="upnlGrid" runat="server" UpdateMode="Conditional">
                         <ContentTemplate>
-                            <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla"
-                                DataKeyNames="NUMRAD" ForeColor="#333333" GridLines="None" ShowFooter="False" PageSize="15"
+                         <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla"
+                                DataKeyNames="NUMRAD,NIT,NUMERO_IDENTIFICACION,NO_RADICACION" ForeColor="#333333" GridLines="None" ShowFooter="False" PageSize="15"
                                 AllowPaging="True" OnPageIndexChanging="grdConfi_PageIndexChanging">
                                 <AlternatingRowStyle CssClass="alt" />
                                 <Columns>

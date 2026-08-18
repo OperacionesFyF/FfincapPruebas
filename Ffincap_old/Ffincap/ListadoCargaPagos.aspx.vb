@@ -2,6 +2,8 @@
 Imports System.IO
 Public Class ListadoCargaPagos
     Inherits System.Web.UI.Page
+
+
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
@@ -9,6 +11,77 @@ Public Class ListadoCargaPagos
     Dim mdIncap As New ModelIncapacidad
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+
+    ' ============================================================
+    ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
+    ' ============================================================
+    Private Sub RegistrarAccionUsuario(accion As String, Optional cantidad As Integer = 1)
+        Try
+            Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "ANONIMO")
+            Dim fechaHoy As Date = Date.Today
+
+            Dim columna As String = ""
+
+            Select Case accion
+                ' === CARGAS DE ARCHIVOS ===
+                Case "PAGOS_CARGADOS_TOTAL" : columna = "CANT_PAGOS_CARGADOS_TOTAL"
+
+                ' === PROCESAMIENTO ===
+                Case "PAGOS_PROCESADOS_OK" : columna = "CANT_PAGOS_PROCESADOS_OK"
+
+                ' === CAMBIOS DE ESTADO ===
+                Case "ESTADO_1" : columna = "CANT_ESTADO_1"
+                Case "ESTADO_2" : columna = "CANT_ESTADO_2"
+                Case "ESTADO_3" : columna = "CANT_ESTADO_3"
+                Case "ESTADO_4" : columna = "CANT_ESTADO_4"
+                Case "ESTADO_5" : columna = "CANT_ESTADO_5"
+                Case "ESTADO_6" : columna = "CANT_ESTADO_6"
+                Case "ESTADO_7" : columna = "CANT_ESTADO_7"
+                Case "ESTADO_9" : columna = "CANT_ESTADO_9"
+                Case "ESTADO_10" : columna = "CANT_ESTADO_10"
+                Case "ESTADO_11" : columna = "CANT_ESTADO_11"
+                Case "ESTADO_12" : columna = "CANT_ESTADO_12"
+                Case "ESTADO_14" : columna = "CANT_ESTADO_14"
+
+                ' === OTRAS ===
+                Case "REGISTRO_NUEVO" : columna = "CANT_REGISTROS_NUEVOS"
+                Case "ACTUALIZACION" : columna = "CANT_ACTUALIZACIONES"
+                Case "PDF_SUBIDO" : columna = "CANT_PDF_SUBIDOS"
+                Case "PDF_DESCARGADO" : columna = "CANT_PDF_DESCARGADOS"
+
+                Case Else : Return
+            End Select
+
+            Dim sqlAud As String = $"
+                IF EXISTS (SELECT 1 FROM AUDITORIA_ACCIONES_USUARIO 
+                           WHERE USUARIO = @usuario AND FECHA = @fecha)
+                BEGIN
+                    UPDATE AUDITORIA_ACCIONES_USUARIO 
+                    SET 
+                        {columna} = {columna} + @cantidad,
+                        TOTAL_ACCIONES = TOTAL_ACCIONES + @cantidad,
+                        ULTIMA_ACTUALIZACION = SWITCHOFFSET(GETDATE(), '-05:00')
+                    WHERE USUARIO = @usuario AND FECHA = @fecha
+                END
+                ELSE
+                BEGIN
+                    INSERT INTO AUDITORIA_ACCIONES_USUARIO (
+                        USUARIO, FECHA, {columna}, TOTAL_ACCIONES, ULTIMA_ACTUALIZACION
+                    )
+                    VALUES (@usuario, @fecha, @cantidad, @cantidad, SWITCHOFFSET(GETDATE(), '-05:00'))
+                END
+            "
+
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@usuario", usuario))
+            parametros.Add(New SqlParameter("@fecha", fechaHoy))
+            parametros.Add(New SqlParameter("@cantidad", cantidad))
+            cls.EjecutarConParametros(sqlAud, parametros)
+
+        Catch ex As Exception
+            ' Log silencioso
+        End Try
+    End Sub
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -658,18 +731,19 @@ Public Class ListadoCargaPagos
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
         Try
             sql = "SELECT COUNT(*) AS Cargados " &
-              "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-              "WHERE (ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria')"
+          "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
+          "WHERE (ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria')"
             ds = cls.CrearDS(sql)
             Dim cargados As Integer = ds.Tables(0).Rows(0)("Cargados")
+
             If cargados = 0 Then
                 reportarAdvertencia("No hay pagos en estado 'Ok' para cargar")
                 Exit Sub
             End If
 
             sql = "SELECT * " &
-              "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-              "WHERE (ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria')"
+          "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
+          "WHERE (ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria')"
             ds = cls.CrearDS(sql)
             Dim dataTable As DataTable = ds.Tables(0)
             Dim exitosos As Integer = 0
@@ -745,12 +819,13 @@ Public Class ListadoCargaPagos
                     cls.EjecutarSP("sp_CargarPagoIncapacidad", parametros)
 
                     Dim exito As Boolean = If(paramExito.Value IsNot DBNull.Value,
-                                      Convert.ToBoolean(paramExito.Value), False)
+                                  Convert.ToBoolean(paramExito.Value), False)
+
                     If exito Then
                         exitosos += 1
                     Else
                         Dim mensaje As String = If(paramMensaje.Value IsNot DBNull.Value,
-                                           paramMensaje.Value.ToString(), "Error desconocido")
+                                       paramMensaje.Value.ToString(), "Error desconocido")
                         mensajesError.Add("ID " & row("ID").ToString() & ": " & mensaje)
                         errores += 1
                     End If
@@ -761,6 +836,10 @@ Public Class ListadoCargaPagos
                 End Try
             Next
 
+            If exitosos > 0 Then
+                RegistrarAccionUsuario("PAGOS_PROCESADOS_OK", exitosos)
+            End If
+
             vertificarCorrecciones()
             cargarListado()
 
@@ -768,7 +847,7 @@ Public Class ListadoCargaPagos
                 reportarExito("Se cargaron exitosamente " & exitosos & " pago(s)")
             ElseIf exitosos > 0 AndAlso errores > 0 Then
                 reportarAdvertencia("Se cargaron " & exitosos & " pago(s) exitosamente. " &
-                          errores & " pago(s) con errores. Revisar log para detalles.")
+                      errores & " pago(s) con errores. Revisar log para detalles.")
                 For Each msgError As String In mensajesError
                     Debug.WriteLine(msgError)
                 Next

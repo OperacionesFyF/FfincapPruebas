@@ -113,6 +113,16 @@
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField> 
+                        <asp:TemplateField>
+                        <HeaderTemplate>
+                            <asp:CheckBox ID="chkSeleccionarTodos" runat="server" onclick="seleccionarTodos(this)" />
+                        </HeaderTemplate>
+                        <ItemTemplate>
+                            <asp:CheckBox ID="chkSeleccionar" runat="server" />
+                        </ItemTemplate>
+                        <HeaderStyle HorizontalAlign="Center" />
+                        <ItemStyle HorizontalAlign="Center" />
+                    </asp:TemplateField>
                     </Columns>
                     <FooterStyle CssClass="footer" />
                     <HeaderStyle HorizontalAlign="Center" />
@@ -124,6 +134,7 @@
         <tr>
             <td colspan="2" style="text-align: center;">
                 <asp:Button ID="btnCargar" runat="server" Text="Cargar" CssClass="miBoton btnRegistrar"/>
+                <asp:Button ID="btnEliminarSeleccionados" runat="server" Text="Eliminar seleccionados" CssClass="miBoton btnEliminar" />
                 <asp:Button ID="btnActualizar" runat="server" Text="Actualizar" CssClass="miBoton btnRegistrar" style="background: #1AAD00;" Visible="false" />
             </td>
         </tr>
@@ -154,6 +165,7 @@
         <tr>
             <td>
                 <asp:HiddenField ID="hdfId" runat="server" Value="0" />
+                <asp:HiddenField ID="hdfIdsSeleccionados" runat="server" Value="" />
                 <asp:HiddenField ID="hdfNumRadicado" runat="server" Value="0" />
                 <asp:HiddenField ID="hdfNumIdentificacion" runat="server" Value="0" />
                 <asp:HiddenField ID="hdfFecInicio" runat="server" Value="0" />
@@ -175,4 +187,15 @@
             <asp:Button ID="btnCerrarModal" runat="server" Text="Cancelar" CssClass="miBoton btnEliminar" />
         </div>
     </div> 
+    <script type="text/javascript">
+    function seleccionarTodos(chkHeader) {
+        var grid = document.getElementById('<%= grdConfi.ClientID %>');
+        var checkboxes = grid.querySelectorAll("input[type='checkbox']");
+        checkboxes.forEach(function (c) {
+            if (c.id.indexOf('chkSeleccionarTodos') === -1) {
+                c.checked = chkHeader.checked;
+            }
+        });
+    }
+    </script>
 </asp:Content>

@@ -63,9 +63,8 @@ Public Class ListadoIncapacidadesEmpresas
             Dim lbttEditar As ImageButton = sender
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
-            Dim numRadicado As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0).ToString()
-            Dim nit As String = filaSeleccionar.Cells(1).Text
-
+            Dim numRadicado As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values("NUMRAD").ToString()
+            Dim nit As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values("NIT").ToString()
             ' Se guarda en sesión por si el botón "Descargar PDF" del modal la necesita
             Session("numRadicado") = numRadicado
             Session("nit") = nit
@@ -516,9 +515,16 @@ Public Class ListadoIncapacidadesEmpresas
                 Throw New Exception("No se pudo obtener la fila seleccionada o los DataKeys.")
             End If
 
-            Dim nit As String = fila.Cells(1).Text.Trim()
-            Dim numeroRadicacion As String = fila.Cells(2).Text.Trim()
-            Dim numeroIdent As String = fila.Cells(3).Text.Trim()
+            Dim rowIndex As Integer = fila.RowIndex
+
+            If rowIndex < 0 OrElse grdConfi.DataKeys Is Nothing OrElse grdConfi.DataKeys.Count <= rowIndex Then
+                Throw New Exception("No se pudo obtener la fila seleccionada o los DataKeys.")
+            End If
+
+            Dim nit As String = grdConfi.DataKeys(rowIndex).Values("NIT").ToString().Trim()
+            Dim numeroRadicacion As String = grdConfi.DataKeys(rowIndex).Values("NO_RADICACION").ToString().Trim()
+            Dim numeroIdent As String = grdConfi.DataKeys(rowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
+
 
             If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroRadicacion) OrElse String.IsNullOrEmpty(numeroIdent) Then
                 Throw New Exception("Los valores NIT, NUM_RADICACION o NUMERO_IDENTIFICACION están vacíos o nulos.")

@@ -88,6 +88,45 @@
             font-size: x-large !important;
             font: 1.5em/0.8em Arial,sans-serif;
         }
+        /* Ajustar el contenedor del menú */
+.container {
+    position: relative;
+    z-index: 100;
+}
+
+.nav li ul {
+    display: none;
+    position: absolute;
+    min-width: 150px;
+    background-color: #F3F0FF;
+    border: 1px solid #ccc;
+    z-index: 1000;
+}
+
+.nav li ul li ul {
+    left: 100%;
+    top: 0px;
+    z-index: 1001;
+}
+
+.nav li:hover > ul {
+    display: block;
+}
+
+/* Espacio para el contenido */
+#ContentPlaceHolder2 {
+    display: block;
+    clear: both;
+    padding-top: 20px;
+    position: relative;
+    z-index: 1;
+}
+
+/* Ajuste del grid para que no se superponga */
+.datagridListado {
+    position: relative;
+    z-index: 1;
+}
     </style>
         <!-- add styles -->
         <link href="css/main.css" rel="stylesheet" type="text/css" />
@@ -289,12 +328,13 @@ body {
                    </td>
 
                </tr>
-            <tr>
-                <td  colspan="4" >
-                    <asp:ContentPlaceHolder ID="ContentPlaceHolder2" runat="server">        
-                    </asp:ContentPlaceHolder>
-                </td>
-            </tr>
+<tr>
+    <td colspan="4">
+        <div style="clear: both; height: 10px;"></div>
+        <asp:ContentPlaceHolder ID="ContentPlaceHolder2" runat="server">        
+        </asp:ContentPlaceHolder>
+    </td>
+</tr>
 
             <tr>
                 <td  colspan="5" >

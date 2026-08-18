@@ -32,6 +32,71 @@ Public Class ProcesoDriveSai
     Private Const AZURE_RUTA_BASE As String = "PROCESOS_RADICACION/892400643/"
 
     Private _directoriosCreados As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)()
+
+    ' ============================================================
+    ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
+    ' ============================================================
+    Private Sub RegistrarAccionUsuario(accion As String, Optional cantidad As Integer = 1)
+        Try
+            Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "ANONIMO")
+            Dim fechaHoy As Date = Date.Today
+
+            Dim columna As String = ""
+
+            Select Case accion
+                Case "ESTADO_1" : columna = "CANT_ESTADO_1"
+                Case "ESTADO_2" : columna = "CANT_ESTADO_2"
+                Case "ESTADO_3" : columna = "CANT_ESTADO_3"
+                Case "ESTADO_4" : columna = "CANT_ESTADO_4"
+                Case "ESTADO_5" : columna = "CANT_ESTADO_5"
+                Case "ESTADO_6" : columna = "CANT_ESTADO_6"
+                Case "ESTADO_7" : columna = "CANT_ESTADO_7"
+                Case "ESTADO_9" : columna = "CANT_ESTADO_9"
+                Case "ESTADO_10" : columna = "CANT_ESTADO_10"
+                Case "ESTADO_11" : columna = "CANT_ESTADO_11"
+                Case "ESTADO_12" : columna = "CANT_ESTADO_12"
+                Case "ESTADO_14" : columna = "CANT_ESTADO_14"
+                Case "CANT_CARGA_INCAP" : columna = "CANT_CARGA_INCAP"
+                Case "REGISTRO_NUEVO" : columna = "CANT_REGISTROS_NUEVOS"
+                Case "ACTUALIZACION" : columna = "CANT_ACTUALIZACIONES"
+                Case "PDF_SUBIDO" : columna = "CANT_PDF_SUBIDOS"
+                Case "PDF_DESCARGADO" : columna = "CANT_PDF_DESCARGADOS"
+
+                Case Else : Return
+            End Select
+
+            Dim sqlAud As String = $"
+                IF EXISTS (SELECT 1 FROM AUDITORIA_ACCIONES_USUARIO 
+                           WHERE USUARIO = @usuario AND FECHA = @fecha)
+                BEGIN
+                    UPDATE AUDITORIA_ACCIONES_USUARIO 
+                    SET 
+                        {columna} = {columna} + @cantidad,
+                        TOTAL_ACCIONES = TOTAL_ACCIONES + @cantidad,
+                        ULTIMA_ACTUALIZACION = SWITCHOFFSET(GETDATE(), '-05:00')
+                    WHERE USUARIO = @usuario AND FECHA = @fecha
+                END
+                ELSE
+                BEGIN
+                    INSERT INTO AUDITORIA_ACCIONES_USUARIO (
+                        USUARIO, FECHA, {columna}, TOTAL_ACCIONES, ULTIMA_ACTUALIZACION
+                    )
+                    VALUES (@usuario, @fecha, @cantidad, @cantidad, SWITCHOFFSET(GETDATE(), '-05:00'))
+                END
+            "
+
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@usuario", usuario))
+            parametros.Add(New SqlParameter("@fecha", fechaHoy))
+            parametros.Add(New SqlParameter("@cantidad", cantidad))
+            cls.EjecutarConParametros(sqlAud, parametros)
+
+        Catch ex As Exception
+            ' Log silencioso
+        End Try
+    End Sub
+
+
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not IsPostBack Then
             OcultarMensajes()
@@ -1328,17 +1393,21 @@ Public Class ProcesoDriveSai
         Try
             Dim noRad As String = hfNoRadicacion.Value
             Dim numIdent As String = hfNumeroIdent.Value
+
             If String.IsNullOrEmpty(noRad) Then
                 MostrarError("No se encontró el registro a actualizar.")
                 Return
             End If
+
             Dim diasCalculados As Integer = 0
             Dim fecIniCalc As Date
             Dim fecFinCalc As Date
             Dim NIT As String = "892400643"
+
+            ' Calcular días si las fechas son válidas
             If Date.TryParse(txtModalFechaIni.Text, fecIniCalc) AndAlso
-               Date.TryParse(txtModalFechaFin.Text, fecFinCalc) AndAlso
-               fecFinCalc >= fecIniCalc Then
+           Date.TryParse(txtModalFechaFin.Text, fecFinCalc) AndAlso
+           fecFinCalc >= fecIniCalc Then
                 diasCalculados = (fecFinCalc - fecIniCalc).Days + 1
                 txtModalDias.Text = diasCalculados.ToString()
             Else
@@ -1346,30 +1415,46 @@ Public Class ProcesoDriveSai
                     diasCalculados = 0
                 End If
             End If
+
             sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET " &
+              $"NO_RADICACION = '{txtNO_RADICACION.Text}', " &
+              $"NUMERO_IDENTIFICACION = '{txtIDENTIFICACION.Text}', " &
+              $"NIT = '{txtModalNIT.Text}', " &
+              $"OBSERV = '{txtModalOBSERV.Text}', " &
               $"FECHA_INICIO_INCAPACIDAD = '{txtModalFechaIni.Text}', " &
               $"FECHA_FIN_INCAPACIDAD = '{txtModalFechaFin.Text}', " &
               $"DIAS_INCAPACIDAD = '{diasCalculados}', " &
               $"DIAGNOSTICO = '{txtModalDiagnostico.Text}', " &
-              $"OBSERV = '{txtModalOBSERV.Text}' " &
+              $"FECHA_RECEPCION = '{txtFECHA_RECEPCION.Text}', " &
+              $"ORIGEN_ENFERMEDAD = '{txtORIGEN_ENFERMEDAD.Text}', " &
+              $"TIPO_CONTINGENCIA = '{txtTIPO_CONTINGENCIA.Text}', " &
+              $"TIPO_ATENCION = '{txtTIPO_ATENCION.Text}', " &
+              $"TRAMITE = '{txtTRAMITE.Text}', " &
+              $"FECCAU = '{txtFECCAU.Text}' " &
               $"WHERE NO_RADICACION = '{noRad}' AND NUMERO_IDENTIFICACION = '{numIdent}'"
+
             cls.Ejecutar(sql)
+
             Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
             Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
             CargarGridFormularios(fechaIniSelec, fechaFinSelec, NIT)
 
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "cerrarModal",
+            "document.getElementById('modalEditar').classList.remove('show');", True)
 
-            MostrarExito("Registro actualizado correctamente.")
+            MostrarExito("Registro actualizado correctamente con todos los campos.")
+
         Catch ex As Exception
             MostrarError("Error al actualizar: " & ex.Message)
         End Try
     End Sub
-
     Protected Sub btnCargar_Click(sender As Object, e As EventArgs)
         Try
             Dim resultadoCargados As New List(Of String)
             Dim resultadoFallidos As New List(Of String)
             Dim nit As String = ""
+            Dim contadorCargados As Integer = 0
+
             For Each fila As GridViewRow In GridView1.Rows
                 Dim chk As CheckBox = CType(fila.FindControl("chkSeleccionar"), CheckBox)
                 If chk IsNot Nothing AndAlso chk.Checked Then
@@ -1377,88 +1462,109 @@ Public Class ProcesoDriveSai
                     Dim numRadicacion As String = GridView1.DataKeys(fila.RowIndex).Values("NO_RADICACION").ToString()
                     nit = GridView1.DataKeys(fila.RowIndex).Values("NIT").ToString()
                     Dim numIdenti As String = GridView1.DataKeys(fila.RowIndex).Values("NUMERO_IDENTIFICACION").ToString()
+
                     If estadoCarga <> "OK" Then Continue For
+
                     sql = $"SELECT * FROM RADICACIONES_RESULTADO_CARGA
-                        WHERE NO_RADICACION='{numRadicacion}'
-                        AND NIT='{nit}'
-                        AND NUMERO_IDENTIFICACION='{numIdenti}'
-                        ORDER BY NO_RADICACION ASC"
+                    WHERE NO_RADICACION='{numRadicacion}'
+                    AND NIT='{nit}'
+                    AND NUMERO_IDENTIFICACION='{numIdenti}'
+                    ORDER BY NO_RADICACION ASC"
                     ds = cls.CrearDS(sql)
+
                     If ds.Tables(0).Rows.Count = 0 Then
                         resultadoFallidos.Add(numRadicacion & " (" & numIdenti & ") → No existe en ResultadoCarga")
                         Continue For
                     End If
+
                     Dim row As DataRow = ds.Tables(0).Rows(0)
                     Dim fechaRecepcion, fechaInicio, fechaFin, fechaEmpresa, fechaCausacion, fechaFinProrroga As DateTime
+
                     If Not DateTime.TryParse(row("FECHA_RECEPCION").ToString(), fechaRecepcion) Then Continue For
                     If Not DateTime.TryParse(row("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicio) Then Continue For
                     If Not DateTime.TryParse(row("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin) Then Continue For
                     If Not DateTime.TryParse(row("FECRECEMP").ToString(), fechaEmpresa) Then Continue For
                     If Not DateTime.TryParse(row("FECCAU").ToString(), fechaCausacion) Then Continue For
+
                     Dim prorroga As String = "N"
                     sql = $"SELECT TOP 1 FECHA_FIN_INCAPACIDAD
-                        FROM RADICACIONES
-                        WHERE NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}'
-                        AND NIT='{row("NIT")}'
-                        AND DIAGNOSTICO='{row("DIAGNOSTICO")}'
-                        ORDER BY NO_RADICACION DESC"
+                    FROM RADICACIONES
+                    WHERE NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}'
+                    AND NIT='{row("NIT")}'
+                    AND DIAGNOSTICO='{row("DIAGNOSTICO")}'
+                    ORDER BY NO_RADICACION DESC"
                     dsDos = cls.CrearDS(sql)
+
                     If dsDos.Tables(0).Rows.Count > 0 AndAlso DateTime.TryParse(dsDos.Tables(0).Rows(0)("FECHA_FIN_INCAPACIDAD").ToString(), fechaFinProrroga) Then
                         Dim diferenciaDias = (fechaInicio - fechaFinProrroga).Days
                         If diferenciaDias > 0 AndAlso diferenciaDias + 1 <= 30 Then prorroga = "S"
                     End If
+
                     sql = $"INSERT INTO RADICACIONES
-                        (NO_RADICACION,NIT,NUMERO_IDENTIFICACION,FECHA_RECEPCION,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,
-                        DIAS_INCAPACIDAD,DIAGNOSTICO,ORIGEN_ENFERMEDAD,TIPO_CONTINGENCIA,TIPO_ATENCION,TRAMITE,
-                        TOTAL_DOCUMENTOS_ENTREGADOS,ESTADO_INCAPACIDAD,FECRECEMP,PRORGA,OBSERV,
-                        TXTMEDNUMIDE,TXTMEDNOM,TXTMEDRM,TXTMEDTELCTO,TXTNUMINCEPS,TIPLOT,CAUDEV,FLGREL,FECCAU,VALINC)
-                        VALUES (
-                        '{row("NO_RADICACION")}','{row("NIT")}','{row("NUMERO_IDENTIFICACION")}','{fechaRecepcion:yyyy/MM/dd}',
-                        '{fechaInicio:yyyy/MM/dd}','{fechaFin:yyyy/MM/dd}','{row("DIAS_INCAPACIDAD")}','{row("DIAGNOSTICO")}',
-                        '{row("ORIGEN_ENFERMEDAD")}','{row("TIPO_CONTINGENCIA")}','{row("TIPO_ATENCION")}','{row("TRAMITE")}',
-                        '{row("TOTAL_DOCUMENTOS_ENTREGADOS")}','1','{fechaEmpresa:yyyy/MM/dd}','{prorroga}','{row("OBSERV")}',
-                        '{row("TXTMEDNUMIDE")}','{row("TXTMEDNOM")}','{row("TXTMEDRM")}','{row("TXTMEDTELCTO")}','{row("TXTNUMINCEPS")}',
-                        '0','0','{row("FLGREL")}','{fechaCausacion:yyyy/MM/dd}','{row("VALINC")}')"
+                    (NO_RADICACION,NIT,NUMERO_IDENTIFICACION,FECHA_RECEPCION,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,
+                    DIAS_INCAPACIDAD,DIAGNOSTICO,ORIGEN_ENFERMEDAD,TIPO_CONTINGENCIA,TIPO_ATENCION,TRAMITE,
+                    TOTAL_DOCUMENTOS_ENTREGADOS,ESTADO_INCAPACIDAD,FECRECEMP,PRORGA,OBSERV,
+                    TXTMEDNUMIDE,TXTMEDNOM,TXTMEDRM,TXTMEDTELCTO,TXTNUMINCEPS,TIPLOT,CAUDEV,FLGREL,FECCAU,VALINC)
+                    VALUES (
+                    '{row("NO_RADICACION")}','{row("NIT")}','{row("NUMERO_IDENTIFICACION")}','{fechaRecepcion:yyyy/MM/dd}',
+                    '{fechaInicio:yyyy/MM/dd}','{fechaFin:yyyy/MM/dd}','{row("DIAS_INCAPACIDAD")}','{row("DIAGNOSTICO")}',
+                    '{row("ORIGEN_ENFERMEDAD")}','{row("TIPO_CONTINGENCIA")}','{row("TIPO_ATENCION")}','{row("TRAMITE")}',
+                    '{row("TOTAL_DOCUMENTOS_ENTREGADOS")}','1','{fechaEmpresa:yyyy/MM/dd}','{prorroga}','{row("OBSERV")}',
+                    '{row("TXTMEDNUMIDE")}','{row("TXTMEDNOM")}','{row("TXTMEDRM")}','{row("TXTMEDTELCTO")}','{row("TXTNUMINCEPS")}',
+                    '0','0','{row("FLGREL")}','{fechaCausacion:yyyy/MM/dd}','{row("VALINC")}')"
                     cls.CrearDS(sql)
+
+                    RegistrarAccionUsuario("REGISTRO_NUEVO")
+
                     sql = $"SELECT TOP 1 NUMRAD FROM RADICACIONES
-                        WHERE NO_RADICACION='{row("NO_RADICACION")}'
-                        AND NIT='{row("NIT")}'
-                        AND NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}'
-                        AND FECHA_INICIO_INCAPACIDAD='{fechaInicio:yyyy/MM/dd}'
-                        AND FECHA_FIN_INCAPACIDAD='{fechaFin:yyyy/MM/dd}'
-                        ORDER BY NO_RADICACION DESC"
+                    WHERE NO_RADICACION='{row("NO_RADICACION")}'
+                    AND NIT='{row("NIT")}'
+                    AND NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}'
+                    AND FECHA_INICIO_INCAPACIDAD='{fechaInicio:yyyy/MM/dd}'
+                    AND FECHA_FIN_INCAPACIDAD='{fechaFin:yyyy/MM/dd}'
+                    ORDER BY NO_RADICACION DESC"
                     dsDos = cls.CrearDS(sql)
                     Dim numRad As String = dsDos.Tables(0).Rows(0)("NUMRAD").ToString()
+
                     sql = $"INSERT INTO RADICACIONES_DOCUMENTOS_ANEXOS (NO_RADICACION,DOCUMENTO_ANEXO)
-                        VALUES ('{numRad}','{row("TOTAL_DOCUMENTOS_ENTREGADOS")}')"
+                    VALUES ('{numRad}','{row("TOTAL_DOCUMENTOS_ENTREGADOS")}')"
                     cls.Ejecutar(sql)
+
                     creaRtaEps(numRad, row("NO_RADICACION"), row("NUMERO_IDENTIFICACION"), row("DIAGNOSTICO"), fechaInicio, fechaFin, row("DIAS_INCAPACIDAD"))
                     mdIncap.ActualizarFecRtaeps(numRad)
+
                     sql = $"DELETE FROM RADICACIONES_RESULTADO_CARGA
-                        WHERE NO_RADICACION='{numRadicacion}'
-                        AND NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}'
-                        AND ESTADO_CARGA='OK'
-                        AND DIAGNOSTICO='{row("DIAGNOSTICO")}'"
+                    WHERE NO_RADICACION='{numRadicacion}'
+                    AND NUMERO_IDENTIFICACION='{row("NUMERO_IDENTIFICACION")}'
+                    AND ESTADO_CARGA='OK'
+                    AND DIAGNOSTICO='{row("DIAGNOSTICO")}'"
                     cls.CrearDS(sql)
+
+                    contadorCargados += 1
                     resultadoCargados.Add(numRadicacion & " (" & numIdenti & ")")
                 End If
             Next
+
+
+
             Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
             Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
             CargarGridFormularios(fechaIniSelec, fechaFinSelec, nit)
+
             Dim dtGrid As DataTable = CType(Session("DatosGrid"), DataTable)
             If dtGrid IsNot Nothing Then
                 btnCargar.Visible = (dtGrid.Select("ESTADO_CARGA = 'OK'").Length > 0)
             Else
                 btnCargar.Visible = False
             End If
+
             If resultadoCargados.Count > 0 Then reportarExito("Se cargaron correctamente: " & String.Join(", ", resultadoCargados))
             If resultadoFallidos.Count > 0 Then reportarError("Fallaron: " & String.Join(", ", resultadoFallidos))
+
         Catch ex As Exception
             reportarError("Error inesperado en btnCargar_Click: " & ex.Message)
         End Try
     End Sub
-
     Private Sub creaRtaEps(ByVal numeroRad As String, ByVal noRadicacion As String, ByVal numeroIdentificacion As String, ByVal diagnostico As String, ByVal fecIniNueva As DateTime, ByVal fecFinNueva As DateTime, ByVal diasIncapNueva As String)
         Try
             sql = "INSERT INTO RTAEPS (NUMLOTE,NUMRAD,NUMDIAREC,ULTNUMDIAREC,FECCOB,FECPAG) VALUES ('" & numeroRad & "','" & numeroRad & "','0','0',NULL,NULL)"

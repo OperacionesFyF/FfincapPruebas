@@ -16,6 +16,74 @@ Public Class CargarPagos
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
 
+    ' ============================================================
+    ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
+    ' ============================================================
+    Private Sub RegistrarAccionUsuario(accion As String, Optional cantidad As Integer = 1)
+        Try
+            Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "ANONIMO")
+            Dim fechaHoy As Date = Date.Today
+
+            Dim columna As String = ""
+
+            Select Case accion
+                ' === CARGAS DE ARCHIVOS ===
+                Case "PAGOS_CARGADOS_TOTAL" : columna = "CANT_PAGOS_CARGADOS_TOTAL"
+                Case "AUT_SIN_PAGO_CARGADOS_TOTAL" : columna = "CANT_AUT_SIN_PAGO_CARGADOS_TOTAL"
+
+                ' === CAMBIOS DE ESTADO ===
+                Case "ESTADO_1" : columna = "CANT_ESTADO_1"
+                Case "ESTADO_2" : columna = "CANT_ESTADO_2"
+                Case "ESTADO_3" : columna = "CANT_ESTADO_3"
+                Case "ESTADO_4" : columna = "CANT_ESTADO_4"
+                Case "ESTADO_5" : columna = "CANT_ESTADO_5"
+                Case "ESTADO_6" : columna = "CANT_ESTADO_6"
+                Case "ESTADO_7" : columna = "CANT_ESTADO_7"
+                Case "ESTADO_9" : columna = "CANT_ESTADO_9"
+                Case "ESTADO_10" : columna = "CANT_ESTADO_10"
+                Case "ESTADO_11" : columna = "CANT_ESTADO_11"
+                Case "ESTADO_12" : columna = "CANT_ESTADO_12"
+                Case "ESTADO_14" : columna = "CANT_ESTADO_14"
+
+                ' === OTRAS ===
+                Case "REGISTRO_NUEVO" : columna = "CANT_REGISTROS_NUEVOS"
+                Case "ACTUALIZACION" : columna = "CANT_ACTUALIZACIONES"
+                Case "PDF_SUBIDO" : columna = "CANT_PDF_SUBIDOS"
+                Case "PDF_DESCARGADO" : columna = "CANT_PDF_DESCARGADOS"
+
+                Case Else : Return
+            End Select
+
+            Dim sqlAud As String = $"
+                IF EXISTS (SELECT 1 FROM AUDITORIA_ACCIONES_USUARIO 
+                           WHERE USUARIO = @usuario AND FECHA = @fecha)
+                BEGIN
+                    UPDATE AUDITORIA_ACCIONES_USUARIO 
+                    SET 
+                        {columna} = {columna} + @cantidad,
+                        TOTAL_ACCIONES = TOTAL_ACCIONES + @cantidad,
+                        ULTIMA_ACTUALIZACION = SWITCHOFFSET(GETDATE(), '-05:00')
+                    WHERE USUARIO = @usuario AND FECHA = @fecha
+                END
+                ELSE
+                BEGIN
+                    INSERT INTO AUDITORIA_ACCIONES_USUARIO (
+                        USUARIO, FECHA, {columna}, TOTAL_ACCIONES, ULTIMA_ACTUALIZACION
+                    )
+                    VALUES (@usuario, @fecha, @cantidad, @cantidad, SWITCHOFFSET(GETDATE(), '-05:00'))
+                END
+            "
+
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@usuario", usuario))
+            parametros.Add(New SqlParameter("@fecha", fechaHoy))
+            parametros.Add(New SqlParameter("@cantidad", cantidad))
+            cls.EjecutarConParametros(sqlAud, parametros)
+
+        Catch ex As Exception
+            ' Log silencioso
+        End Try
+    End Sub
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -54,6 +122,7 @@ Public Class CargarPagos
         Try
             Dim epsSeleccionada As Boolean = Not String.IsNullOrWhiteSpace(ddlEPS.SelectedValue)
             Dim arlSeleccionada As Boolean = Not String.IsNullOrWhiteSpace(ddlARL.SelectedValue)
+
             If Not epsSeleccionada AndAlso Not arlSeleccionada Then
                 reportarError("Debe seleccionar una EPS o ARL.")
                 Return
@@ -66,11 +135,13 @@ Public Class CargarPagos
                 reportarError("Debe seleccionar un mes.")
                 Return
             End If
+
             Dim mesSeleccionado As String = ddlMES.SelectedValue.Trim().ToUpper()
             Dim usuario As String = Session("usuario")
             Dim rutaAzure As String = ""
             Dim entidadSeleccionada As String = ""
             Dim entidadParaSP As String = ""
+
             If epsSeleccionada Then
                 entidadSeleccionada = ddlEPS.SelectedValue.Trim().ToUpper()
                 entidadParaSP = entidadSeleccionada
@@ -88,36 +159,42 @@ Public Class CargarPagos
                 End If
                 rutaAzure = $"PAGOS/{mesSeleccionado}/{entidadSeleccionada}"
             End If
+
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(rutaAzure)
             Dim existeDirectorio As Boolean = directoryClient.Exists().Value
+
             If Not existeDirectorio Then
                 reportarError($"La ruta {rutaAzure} no existe en Azure Storage.")
                 Return
             End If
+
             Dim archivosXlsx As New List(Of ShareFileItem)
             For Each item In directoryClient.GetFilesAndDirectories()
                 If Not item.IsDirectory AndAlso item.Name.ToLower().EndsWith(".xlsx") Then
                     archivosXlsx.Add(item)
                 End If
             Next
+
             If archivosXlsx.Count = 0 Then
                 reportarAdvertencia($"No se encontraron archivos .xlsx en la ruta {rutaAzure}.")
                 Return
             End If
+
             Dim datosJSON As New List(Of Object)
             Dim totalArchivos As Integer = 0
             Dim archivosExitosos As Integer = 0
-
-            ' ── Lista para acumular archivos con error crítico de formato ──────────
             Dim archivosConError As New List(Of String)
-            ' ── ─────────────────────────────────────────────────────────────────
+            Dim totalLeidos As Integer = 0
+            Dim cargaExitosos As Integer = 0
+            Dim noCargados As Integer = 0
 
             For Each archivoItem In archivosXlsx
                 Try
                     totalArchivos += 1
                     Dim fileClient As ShareFileClient = directoryClient.GetFileClient(archivoItem.Name)
                     Dim nit As String = ExtraerNitDeNombreArchivo(archivoItem.Name)
+
                     If String.IsNullOrWhiteSpace(nit) Then
                         If entidadSeleccionada <> "SIN DEFINIR" Then
                             InsertarLog("WARNING", $"No se pudo extraer NIT del archivo: {archivoItem.Name}", usuario, "CargarPagos")
@@ -126,79 +203,84 @@ Public Class CargarPagos
                         InsertarLog("INFO", $"SIN DEFINIR: NIT no encontrado en nombre '{archivoItem.Name}', se leerá del Excel", usuario, "CargarPagos")
                         nit = ""
                     End If
+
                     Dim tempPath As String = Path.Combine(Path.GetTempPath(), archivoItem.Name)
                     Dim downloadInfo As ShareFileDownloadInfo = fileClient.Download()
+
                     Using fileStream As New FileStream(tempPath, FileMode.Create)
                         downloadInfo.Content.CopyTo(fileStream)
                     End Using
+
                     Dim datosArchivo As List(Of Object) = ProcesarArchivoExcel(tempPath, nit, entidadSeleccionada)
+
                     If datosArchivo IsNot Nothing AndAlso datosArchivo.Count > 0 Then
                         datosJSON.AddRange(datosArchivo)
                         archivosExitosos += 1
+                        totalLeidos += datosArchivo.Count
                     End If
+
                     If File.Exists(tempPath) Then
                         File.Delete(tempPath)
                     End If
                 Catch exArchivo As InvalidOperationException
-                    ' ── Error crítico de formato: registrar el archivo problemático
-                    '    limpiar temporal y CONTINUAR con los demás archivos ─────────
                     Dim tempPathLimpieza As String = Path.Combine(Path.GetTempPath(), archivoItem.Name)
                     If File.Exists(tempPathLimpieza) Then
                         File.Delete(tempPathLimpieza)
                     End If
-                    Dim mensajeError As String =
-                    $"Archivo: '{archivoItem.Name}' — {exArchivo.Message}"
+                    Dim mensajeError As String = $"Archivo: '{archivoItem.Name}' — {exArchivo.Message}"
                     archivosConError.Add(mensajeError)
-                    InsertarLog("ERROR",
-                            $"Valor inválido en '{archivoItem.Name}': {exArchivo.Message}",
-                            usuario, "CargarPagos")
-                    ' No hay Return aquí: el For Each sigue con el siguiente archivo
-                    ' ─────────────────────────────────────────────────────────────────
+                    InsertarLog("ERROR", $"Valor inválido en '{archivoItem.Name}': {exArchivo.Message}", usuario, "CargarPagos")
                 Catch exArchivo As Exception
                     InsertarLog("ERROR", $"Error al procesar archivo {archivoItem.Name}: {exArchivo.Message}", usuario, "CargarPagos")
                 End Try
             Next
 
-            ' ── Mostrar advertencia consolidada de archivos con error ──────────────
+            ' ⭐⭐⭐ REGISTRAR CARGA DE PAGOS (TODOS LOS REGISTROS LEÍDOS) ⭐⭐⭐
+            If totalLeidos > 0 Then
+                RegistrarAccionUsuario("PAGOS_CARGADOS_TOTAL", totalLeidos)
+            End If
+
             If archivosConError.Count > 0 Then
-                Dim mensajeConsolidado As String =
-        $"{archivosConError.Count} archivo(s) no se cargaron por valores inválidos:" &
-        Environment.NewLine &
-        String.Join(Environment.NewLine, archivosConError)
+                Dim mensajeConsolidado As String = $"{archivosConError.Count} archivo(s) no se cargaron por valores inválidos:" &
+                Environment.NewLine & String.Join(Environment.NewLine, archivosConError)
                 reportarAdvertencia(mensajeConsolidado)
             End If
-            ' ── ─────────────────────────────────────────────────────────────────────
 
             If datosJSON.Count = 0 Then
                 If archivosConError.Count > 0 Then
                     Me.lblAdvertencia.Text = Me.lblAdvertencia.Text &
-            Environment.NewLine & Environment.NewLine &
-            $"No se generaron datos para procesar. " &
-            $"Corrija los {archivosConError.Count} archivo(s) indicado(s) y vuelva a cargar."
+                    Environment.NewLine & Environment.NewLine &
+                    $"No se generaron datos para procesar. " &
+                    $"Corrija los {archivosConError.Count} archivo(s) indicado(s) y vuelva a cargar."
                 Else
                     reportarAdvertencia($"No se procesaron datos de los {totalArchivos} archivos encontrados.")
                 End If
                 Return
             End If
+
             Dim jsonSerializer As New System.Web.Script.Serialization.JavaScriptSerializer()
             jsonSerializer.MaxJsonLength = Integer.MaxValue
             Dim jsonString As String = jsonSerializer.Serialize(datosJSON)
+
             Dim parametros As New List(Of SqlParameter)
             parametros.Add(New SqlParameter("@Usuario", SqlDbType.VarChar, 100) With {.Value = usuario})
             parametros.Add(New SqlParameter("@FechaActual", SqlDbType.DateTime) With {.Value = Date.Now})
             parametros.Add(New SqlParameter("@DatosCSV", SqlDbType.NVarChar, -1) With {.Value = jsonString})
             parametros.Add(New SqlParameter("@EPS", SqlDbType.VarChar, 100) With {.Value = entidadParaSP})
+
             Dim ds As DataSet = cls.EjecutarSPConResultado("sp_ProcesarCargaPagos", parametros)
+
             If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = ds.Tables(0).Rows(0)
-                Dim totalLeidos As Integer = CInt(row("TotalLeidos"))
-                Dim cargaExitosos As Integer = CInt(row("CargaExitosos"))
-                Dim noCargados As Integer = CInt(row("NoCargados"))
+                totalLeidos = CInt(row("TotalLeidos"))
+                cargaExitosos = CInt(row("CargaExitosos"))
+                noCargados = CInt(row("NoCargados"))
                 Dim pagosNoCargados As String = row("PagosNoCargados").ToString()
                 Dim existioDato As Boolean = CBool(row("ExistioDato"))
                 Dim valorTotalPagado As Decimal = 0
                 Dim registrosConsolidados As Integer = 0
                 Dim detalleConsolidados As String = "Ninguno"
+
                 Try
                     If row.Table.Columns.Contains("ValorTotalPagado") Then
                         valorTotalPagado = CDec(row("ValorTotalPagado"))
@@ -212,15 +294,18 @@ Public Class CargarPagos
                 Catch ex As Exception
                     InsertarLog("WARNING", "No se pudieron leer campos adicionales del resumen: " & ex.Message, Session("usuario"), "CargarPagos")
                 End Try
+
                 If existioDato Then
                     ocultarProcesamientoOk()
                     reportarExito($"Se procesaron {archivosExitosos} de {totalArchivos} archivos para {If(epsSeleccionada, "EPS", "ARL")}: {entidadSeleccionada}.")
+
                     Me.txtTotalArchivos.Text = totalArchivos.ToString()
                     Me.txtArchivosExitosos.Text = archivosExitosos.ToString()
                     Me.lblTotalArchivos.Visible = True
                     Me.lblArchivosExitosos.Visible = True
                     Me.txtTotalArchivos.Visible = True
                     Me.txtArchivosExitosos.Visible = True
+
                     Me.txtTotalLeidos.Text = totalLeidos.ToString()
                     Me.txtNumCargaExitosa.Text = cargaExitosos.ToString()
                     Me.txtNumCargaError.Text = noCargados.ToString()
@@ -228,6 +313,7 @@ Public Class CargarPagos
                     Me.txtValorTotalPagado.Text = valorTotalPagado.ToString("N0")
                     Me.txtRegistrosConsolidados.Text = registrosConsolidados.ToString()
                     Me.txtDetalleConsolidados.Text = detalleConsolidados
+
                     Me.lblTotalLeidos.Visible = True
                     Me.lblNumCargaExitosa.Visible = True
                     Me.lblNumCargaError.Visible = True

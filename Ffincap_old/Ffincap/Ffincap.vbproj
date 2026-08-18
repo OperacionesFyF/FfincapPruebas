@@ -659,6 +659,7 @@
     <Content Include="ListadoAjustePagos.aspx" />
     <Content Include="ListadoAreas.aspx" />
     <Content Include="ListadoArls.aspx" />
+    <Content Include="ListadoAuditoria.aspx" />
     <Content Include="ListadoAutorizadasSinPago.aspx" />
     <Content Include="ListadoCargaAutSinPago.aspx" />
     <Content Include="ListadoCargaIncapacidad.aspx" />
@@ -1133,6 +1134,13 @@
     <Compile Include="ListadoArls.aspx.vb">
       <DependentUpon>ListadoArls.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ListadoAuditoria.aspx.designer.vb">
+      <DependentUpon>ListadoAuditoria.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoAuditoria.aspx.vb">
+      <DependentUpon>ListadoAuditoria.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ListadoAutorizadasSinPago.aspx.designer.vb">
       <DependentUpon>ListadoAutorizadasSinPago.aspx</DependentUpon>

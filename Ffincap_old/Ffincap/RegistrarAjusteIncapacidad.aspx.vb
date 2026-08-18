@@ -1,4 +1,6 @@
-﻿Public Class RegistrarAjusteIncapacidad
+﻿Imports System.Data.SqlClient
+
+Public Class RegistrarAjusteIncapacidad
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
@@ -7,6 +9,72 @@
     Dim dsDos As DataSet
     Dim mdIncap As New ModelIncapacidad
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
+
+    ' ============================================================
+    ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
+    ' ============================================================
+
+    Private Sub RegistrarAccionUsuario(accion As String, Optional cantidad As Integer = 1)
+        Try
+            Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "ANONIMO")
+            Dim fechaHoy As Date = Date.Today
+
+            Dim columna As String = ""
+
+            Select Case accion
+            ' === CAMBIOS DE ESTADO ===
+                Case "ESTADO_1" : columna = "CANT_ESTADO_1"
+                Case "ESTADO_2" : columna = "CANT_ESTADO_2"
+                Case "ESTADO_3" : columna = "CANT_ESTADO_3"
+                Case "ESTADO_4" : columna = "CANT_ESTADO_4"
+                Case "ESTADO_5" : columna = "CANT_ESTADO_5"
+                Case "ESTADO_6" : columna = "CANT_ESTADO_6"
+                Case "ESTADO_7" : columna = "CANT_ESTADO_7"
+                Case "ESTADO_9" : columna = "CANT_ESTADO_9"
+                Case "ESTADO_10" : columna = "CANT_ESTADO_10"
+                Case "ESTADO_11" : columna = "CANT_ESTADO_11"
+                Case "ESTADO_12" : columna = "CANT_ESTADO_12"   ' ← NUEVO
+                Case "ESTADO_14" : columna = "CANT_ESTADO_14"   ' ← NUEVO
+
+            ' === OTRAS ===
+                Case "REGISTRO_NUEVO" : columna = "CANT_REGISTROS_NUEVOS"
+                Case "ACTUALIZACION" : columna = "CANT_ACTUALIZACIONES"
+                Case "PDF_SUBIDO" : columna = "CANT_PDF_SUBIDOS"
+                Case "PDF_DESCARGADO" : columna = "CANT_PDF_DESCARGADOS"
+
+                Case Else : Return
+            End Select
+
+            Dim sqlAud As String = $"
+            IF EXISTS (SELECT 1 FROM AUDITORIA_ACCIONES_USUARIO 
+                       WHERE USUARIO = @usuario AND FECHA = @fecha)
+            BEGIN
+                UPDATE AUDITORIA_ACCIONES_USUARIO 
+                SET 
+                    {columna} = {columna} + @cantidad,
+                    TOTAL_ACCIONES = TOTAL_ACCIONES + @cantidad,
+                    ULTIMA_ACTUALIZACION = SWITCHOFFSET(GETDATE(), '-05:00')
+                WHERE USUARIO = @usuario AND FECHA = @fecha
+            END
+            ELSE
+            BEGIN
+                INSERT INTO AUDITORIA_ACCIONES_USUARIO (
+                    USUARIO, FECHA, {columna}, TOTAL_ACCIONES, ULTIMA_ACTUALIZACION
+                )
+                VALUES (@usuario, @fecha, @cantidad, @cantidad, SWITCHOFFSET(GETDATE(), '-05:00'))
+            END
+        "
+
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@usuario", usuario))
+            parametros.Add(New SqlParameter("@fecha", fechaHoy))
+            parametros.Add(New SqlParameter("@cantidad", cantidad))
+            cls.EjecutarConParametros(sqlAud, parametros)
+
+        Catch ex As Exception
+            ' Log silencioso
+        End Try
+    End Sub
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -106,11 +174,13 @@
                   "OBSERV = '" & Replace(Me.txtObservaciones.Text.Trim(), "'", "''") & "' " &
                   "WHERE NUMRAD = '" & numRadicado & "'"
                 cls.Ejecutar(sql)
+
                 If valorEsperado = 0 Or valorEsperado = 1 Then
                     sql = "UPDATE " & database & "..RADICACIONES SET " &
                       "VALINC = " & valaprNuevo & " " &
                       "WHERE NUMRAD = '" & numRadicado & "' AND NO_RADICACION = '" & noRadicacion & "'"
                     cls.Ejecutar(sql)
+                    RegistrarAccionUsuario("ACTUALIZACION")
                     Dim logMessage As String = "Actualización en RADICACIONES. " &
                               "NUMRAD=" & numRadicado & ", " &
                              "NO_RADICACION=" & noRadicacion & ", " &
@@ -220,11 +290,18 @@
                 Dim nuevoEstado As String
                 If estadoIncap = "14" Then
                     nuevoEstado = "14"
+                    RegistrarAccionUsuario("ESTADO_14")
                 Else
                     nuevoEstado = If(valapr >= (valinc - variacionCincoPorc), "7", "11")
+                    If nuevoEstado = "7" Then
+                        RegistrarAccionUsuario("ESTADO_7")
+                    Else
+                        RegistrarAccionUsuario("ESTADO_11")
+                    End If
                 End If
                 sql = "UPDATE " & database & "..RADICACIONES SET ESTADO_INCAPACIDAD = '" & nuevoEstado & "' WHERE NUMRAD = '" & numRadicado & "'"
                 cls.Ejecutar(sql)
+                RegistrarAccionUsuario("ACTUALIZACION")
 
                 Dim logMessagess As String = "El nuevo estado es : " & nuevoEstado & " numero para la incapacidad con numero de identificacion " & noRadicacion
                 Dim logSqlss As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " & "VALUES ('" & logMessagess.Replace("'", "''") & "', '" & colombiaFecha.ToString("yyyy-MM-dd HH:mm:ss") & "', 'INFO', '" & nombre & "', '" & tramite & "', " & noRadicacion & ")"
