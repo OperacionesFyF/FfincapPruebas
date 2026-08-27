@@ -332,6 +332,22 @@
 
                             <span class="separador-filtros">|</span>
 
+                             <!-- Causa devolución -->
+                             <div class="grupo-filtro">
+                                 <label for="ddlBusPag">Causa Pago</label>
+                                 <asp:DropDownList ID="ddlBusPag" runat="server" CssClass="textBoxDatosIngreso" Width="110px" />
+                             </div>
+
+                             <span class="separador-filtros">|</span>
+
+                             <!-- Causa devolución -->
+                         <div class="grupo-filtro">
+                             <label for="ddlBusRec">Causa Rechazo</label>
+                             <asp:DropDownList ID="ddlBusRec" runat="server" CssClass="textBoxDatosIngreso" Width="110px" />
+                         </div>
+
+                         <span class="separador-filtros">|</span>
+
                             <!-- Observación radicación -->
                             <div class="grupo-filtro">
                                 <label for="txtBusObsRad">Observación radicación</label>
@@ -612,6 +628,7 @@
                             <asp:TextBox ID="txtEdObserv" runat="server" CssClass="input-moderno" />
                         </div>
                     </div>
+ 
                     <div class="modal-footer-edicion">
                         <asp:Button ID="btnGuardarRadicacion" runat="server" Text="Guardar cambios"
                             CssClass="btn-primario" OnClick="btnGuardarRadicacion_Click" />
@@ -636,42 +653,58 @@
                                 <asp:BoundField DataField="NUMDIAREC" HeaderText="Días rec." />
                                 <asp:BoundField DataField="VALAPR" HeaderText="Valor aprobado" />
                                 <asp:BoundField DataField="NUMAUTPAG" HeaderText="Núm. aut. pago" />
-                                <asp:BoundField DataField="FECCOB" HeaderText="Fecha cobro" DataFormatString="{0:yyyy-MM-dd}" />
+                                <asp:BoundField DataField="FECCOB" HeaderText="Fecha cobro"  DataFormatString="{0:yyyy-MM-dd}" ApplyFormatInEditMode="true" />
                                 <asp:BoundField DataField="OBSERV" HeaderText="Observación" />
                                 <asp:BoundField DataField="NUMCOMPAG" HeaderText="Comprobante" />
-                                <asp:BoundField DataField="FECPAG" HeaderText="Fecha pago" DataFormatString="{0:yyyy-MM-dd}" />
-                                <asp:CommandField ShowEditButton="true" HeaderText="Editar" />
+                                <asp:BoundField DataField="FECPAG" HeaderText="Fecha pago"  DataFormatString="{0:yyyy-MM-dd}" ApplyFormatInEditMode="true" />
                             </Columns>
                         </asp:GridView>
                     </div>
+           
                     <div class="campoEdicion checkbox-linea">
                         <asp:CheckBox ID="chkActualizarEstadoPago" runat="server"
                             Text=" Recalcular también el estado de la incapacidad (pagada / pago parcial) según el nuevo valor total pagado" />
                     </div>
+
                     <div class="form-section-title">Datos consolidados EPS (RTAEPS)</div>
-                    <div class="form-grid form-grid-2">
-                        <div class="campoEdicion">
-                            <label>Causal devolución/rechazo</label>
-                            <asp:DropDownList ID="ddlEdCaudev" runat="server" CssClass="input-moderno" />
-                        </div>
-                        <div class="campoEdicion">
-                            <label>Núm. autorización pago</label>
-                            <asp:TextBox ID="txtRtEdNumAutPago" runat="server" CssClass="input-moderno" />
-                        </div>
-                        <div class="campoEdicion">
-                            <label>Fecha cobro</label>
-                            <asp:TextBox ID="txtRtEdFecCob" runat="server" type="date" CssClass="input-moderno" />
-                        </div>
-                        <div class="campoEdicion">
-                            <label>Fecha pago</label>
-                            <asp:TextBox ID="txtRtEdFecPag" runat="server" type="date" CssClass="input-moderno" />
-                        </div>
-                        <div class="campoEdicion campoEdicion-full">
-                            <label>Observaciones RTAEPS</label>
-                            <asp:TextBox ID="txtRtEdObserv" runat="server" CssClass="input-moderno" />
-                        </div>
+                   <div class="form-grid form-grid-3">
+                    <div class="campoEdicion">
+                        <label>Causal devolución</label>
+                        <asp:DropDownList ID="ddlEdCaudev" runat="server" CssClass="input-moderno"
+                            onchange="limpiarOtrasCausales(this, ['<%= ddlEdCaurec.ClientID %>','<%= ddlEdCaupag.ClientID %>'])" />
                     </div>
-                    <div class="modal-footer-edicion">
+                    <div class="campoEdicion">
+                        <label>Causal rechazo</label>
+                        <asp:DropDownList ID="ddlEdCaurec" runat="server" CssClass="input-moderno"
+                            onchange="limpiarOtrasCausales(this, ['<%= ddlEdCaudev.ClientID %>','<%= ddlEdCaupag.ClientID %>'])" />
+                    </div>
+                    <div class="campoEdicion">
+                        <label>Causal pago</label>
+                        <asp:DropDownList ID="ddlEdCaupag" runat="server" CssClass="input-moderno"
+                            onchange="limpiarOtrasCausales(this, ['<%= ddlEdCaudev.ClientID %>','<%= ddlEdCaurec.ClientID %>'])" />
+                    </div>
+                    <div class="campoEdicion">
+                        <label>Núm. autorización pago</label>
+                        <asp:TextBox ID="txtRtEdNumAutPago" runat="server" CssClass="input-moderno" />
+                    </div>
+                    <div class="campoEdicion">
+                        <label>Fecha cobro</label>
+                        <asp:TextBox ID="txtRtEdFecCob" runat="server" type="date" CssClass="input-moderno" />
+                    </div>
+                    <div class="campoEdicion">
+                        <label>Fecha pago</label>
+                        <asp:TextBox ID="txtRtEdFecPag" runat="server" type="date" CssClass="input-moderno" />
+                    </div>
+                    <div class="campoEdicion campoEdicion-full">
+                        <label>Observaciones RTAEPS</label>
+                        <asp:TextBox ID="txtRtEdObserv" runat="server" CssClass="input-moderno" />
+                    </div>
+                </div>
+                        <div style="margin-top:10px;">
+                            <asp:Label ID="lblErrorModal" runat="server" CssClass="errorPersonalizado" Width="100%" Visible="false" />
+                            <asp:Label ID="lblExitoModal" runat="server" CssClass="exitoPersonalizado" Width="100%" Visible="false" />
+                        </div>
+                        <div class="modal-footer-edicion">
                         <asp:Button ID="btnGuardarRtaeps" runat="server" Text="Guardar cambios RTAEPS"
                             CssClass="btn-primario" OnClick="btnGuardarRtaeps_Click" />
                     </div>
@@ -685,9 +718,16 @@
             var checks = document.getElementsByClassName('chkFila');
             for (var i = 0; i < checks.length; i++) {
                 checks[i].checked = origen.checked;
+    }
+}
+function limpiarOtrasCausales(origen, idsOtros) {
+    if (origen.value !== '') {
+        idsOtros.forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.selectedIndex = 0;
+        });
             }
         }
-
         function mostrarModalEdicion() {
             document.getElementById('modalEdicionMasiva').style.display = 'flex';
         }

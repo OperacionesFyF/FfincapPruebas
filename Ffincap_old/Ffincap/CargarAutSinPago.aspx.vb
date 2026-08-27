@@ -491,14 +491,18 @@ Public Class CargarAutSinPago
             Dim columna12 As String = worksheet.Cell(fila, 26).GetString().Trim()
             Dim textoEsperado As String = "LIQUIDADA"
             Dim DiasPagados As String = worksheet.Cell(fila, 20).GetString().Trim()
+            Dim diasIncap As String = worksheet.Cell(fila, 16).GetString().Trim()
+            Dim diasAcum As String = worksheet.Cell(fila, 17).GetString().Trim()
+            Dim Prorroga As String = worksheet.Cell(fila, 18).GetString().Trim()
+            Dim validacion As String = worksheet.Cell(fila, 27).GetString().Trim()
+            Dim textoEsperadoP As String = "NO"
 
-            If columna12 <> textoEsperado OrElse DiasPagados <> "0" Then
+            If columna12 <> textoEsperado OrElse DiasPagados <> "0" OrElse diasIncap > 2 OrElse Prorroga <> textoEsperadoP OrElse diasAcum > 2 OrElse validacion = "" Then
                 Return Nothing
             End If
             Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
             Dim fecInicio As String = ParseFechaExcel(worksheet.Cell(fila, 13))
             Dim fecFin As String = ParseFechaExcel(worksheet.Cell(fila, 14))
-            Dim diasIncap As String = worksheet.Cell(fila, 16).GetString().Trim()
             Return New With {
             .NIT = nit,
             .NumeroIdentificacion = numId,

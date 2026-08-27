@@ -317,6 +317,7 @@ Public Class RegistrarIncapacidades
                         btnSubirPDF.Visible = True
                         btnReemplazarPDF.Visible = True
                         Button1.Visible = True
+                        btnPendiente.Visible = True
                     End If
                 ElseIf Request.QueryString.Item("regIncapInterac") = "si" Then
                     cargarDetalleRegNueEmpl()
@@ -386,6 +387,42 @@ Public Class RegistrarIncapacidades
             reportarError(ex.Message)
         End Try
     End Sub
+
+
+    Protected Sub btnPendiente_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnPendiente.Click
+        Try
+            sql = " UPDATE " & database & "..RADICACIONES SET " &
+                                " ESTADO_INCAPACIDAD = '0'" &
+                                " WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
+                                " NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
+                                " NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &
+                                " NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
+                                " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
+                                " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
+            cls.Ejecutar(sql)
+            RegistrarAccionUsuario("ESTADO_0")
+            RegistrarLog($"Se paso a 0 la radicación: No_radicacion={Me.hdfNumRadicado.Value}, NIT={ Me.hdfNitSesion.Value.Trim()}, cedula={Me.txtNumIdentificacion.Text}, FechaInicio={Me.txtFecInicia.Text}, FechaFin={ Me.txtFecFinal.Text},Estado =6, NUMRAD={Me.hdfNumRad.Value.Trim() }",
+                    "INFO",
+                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "OPERACIONES"),
+                    "PENDIENTE POR TRAMITAR",
+                    Me.hdfNumRadicado.Value)
+            mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
+            ocultarProcesamientoOk()
+            Me.imgErrorDos.Visible = False
+            Me.lblErrorDos.Visible = False
+            Me.imgAdvertenciaDos.Visible = False
+            Me.lblAdvertenciaDos.Visible = False
+            Me.imgExitoDos.Visible = False
+            Me.lblExitoDos.Visible = False
+            reportarExito("El nuevo estado de la incapacidad es 0.")
+            Me.hdfNombreGestion.Value = "PasoEstadoASeis"
+            Me.btnRegresar.Visible = True
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+
 
 
     Protected Sub btnDescargarPDF_Click(sender As Object, e As EventArgs)
@@ -600,8 +637,9 @@ Public Class RegistrarIncapacidades
             Me.grdConfi.DataBind()
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
-
+            Me.btnPendiente.Visible = False
             If Request.QueryString.Item("tramite") = "listadoReenviadas" Then
                 Me.lblCausalDevol.Visible = True
                 Me.ddlCausalDevol.Visible = True
@@ -2659,6 +2697,8 @@ Public Class RegistrarIncapacidades
             End If
             Me.btnRegistrar.Text = "Registrar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
+            Me.btnPendiente.Visible = False
             Me.txtNumRadicado.Enabled = False
             Me.txtNumIdentificacion.Enabled = False
             Me.txtNumIncEps.Enabled = True
@@ -2927,6 +2967,7 @@ Public Class RegistrarIncapacidades
             Me.hdfNumRadicado.Value = "0"
             Me.hdfEstadoIncapacidad.Value = 0
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.txtNumIncEps.Enabled = False
             Me.txtFecRadEps.Enabled = False
         Catch ex As Exception
@@ -3005,6 +3046,7 @@ Public Class RegistrarIncapacidades
             Me.txtNumIncEps.Enabled = True
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
         Catch ex As Exception
             reportarError(ex.Message)
@@ -3021,6 +3063,7 @@ Public Class RegistrarIncapacidades
             Me.errorObservacionesUno.Visible = True
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
 
             ' --- Confirmación por modal antes de actualizar ---
@@ -3041,6 +3084,7 @@ Public Class RegistrarIncapacidades
             Me.errorOservacionesDos.Visible = True
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
         Catch ex As Exception
             reportarError(ex.Message)
@@ -3066,6 +3110,7 @@ Public Class RegistrarIncapacidades
             Me.errorObservacionesTres.Visible = True
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
         Catch ex As Exception
             reportarError(ex.Message)
@@ -3079,6 +3124,7 @@ Public Class RegistrarIncapacidades
             Me.errorObservacionesTres.Visible = True
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
         Catch ex As Exception
             reportarError(ex.Message)
@@ -3109,6 +3155,7 @@ Public Class RegistrarIncapacidades
             Me.txtFechaPagoLis.Visible = True
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
         Catch ex As Exception
             reportarError(ex.Message)
@@ -3133,6 +3180,7 @@ Public Class RegistrarIncapacidades
             Me.txtFechaPagoLis.Visible = False
             Me.btnRegistrar.Visible = False
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegisNuevo.Visible = False
             Me.btnRegresar.Visible = True
         Catch ex As Exception
@@ -3150,6 +3198,7 @@ Public Class RegistrarIncapacidades
             Me.errorObservacionesUno.Visible = True
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
             sql = " SELECT CAUDEV,OBSERV FROM " & database & "..RTAEPS " &
                     " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
@@ -3169,6 +3218,7 @@ Public Class RegistrarIncapacidades
         Try
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
         Catch ex As Exception
             reportarError(ex.Message)
@@ -3316,6 +3366,7 @@ Public Class RegistrarIncapacidades
             Me.hdfEstadoIncapacidad.Value = estadoIncapacidad
             Me.btnRegistrar.Text = "Registrar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
         Catch ex As Exception
             reportarError(ex.Message)
@@ -3329,6 +3380,7 @@ Public Class RegistrarIncapacidades
             Me.errorObservacionesTres.Visible = True
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
         Catch ex As Exception
             reportarError(ex.Message)
@@ -3360,6 +3412,7 @@ Public Class RegistrarIncapacidades
             Me.txtFechaPagoLis.Enabled = False
             Me.btnRegistrar.Visible = False
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegisNuevo.Visible = False
             Me.btnRegresar.Visible = True
         Catch ex As Exception
@@ -3392,6 +3445,7 @@ Public Class RegistrarIncapacidades
             Me.txtFechaPagoLis.Enabled = False
             Me.btnRegistrar.Visible = False
             Me.btnEliminar.Visible = True
+            Me.btnPendiente.Visible = False
             Me.btnRegisNuevo.Visible = False
             Me.btnRegresar.Visible = True
         Catch ex As Exception
@@ -3412,6 +3466,7 @@ Public Class RegistrarIncapacidades
             Me.errorFecRtaEpsAct.Visible = True
             Me.btnRegistrar.Visible = False
             Me.btnEliminar.Visible = False
+            Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
             Me.ddlCausalRechazo.Enabled = True
             Me.txtOservacionesDos.Enabled = False

@@ -1,0 +1,255 @@
+/* =========================================================================
+   estilosRe.css
+   Reporte Incapacidades — estilo corporativo / ejecutivo
+   ========================================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --azul-marino: #16233F;
+    --azul-acero: #2C4770;
+    --gris-pizarra: #5B6B84;
+    --gris-linea: #DCE1EA;
+    --fondo: #EEF1F6;
+    --blanco: #FFFFFF;
+    --oro: #B7912B;
+    --oro-suave: #E4C878;
+    --exito: #1F7A54;
+    --exito-fondo: #E7F5EE;
+    --error: #B23A2E;
+    --error-fondo: #FBEAE8;
+    --advertencia: #A9720D;
+    --advertencia-fondo: #FCF3E1;
+    --radio: 4px;
+    --sombra: 0 10px 30px rgba(22, 35, 63, 0.10), 0 2px 6px rgba(22, 35, 63, 0.06);
+}
+
+/* ---------- Base ---------- */
+
+body {
+    background: var(--fondo);
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    color: var(--azul-marino);
+}
+
+/* ---------- Contenedor principal ---------- */
+
+.cajaOpaca {
+    position: relative;
+    background: var(--blanco);
+    border: 1px solid var(--gris-linea);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+    padding: 44px 48px 36px;
+    overflow: hidden;
+    width:80%;
+}
+
+    /* Filete superior color oro — firma visual del "membrete" ejecutivo */
+    .cajaOpaca::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 5px;
+        background: linear-gradient(90deg, var(--azul-marino) 0%, var(--azul-acero) 55%, var(--oro) 100%);
+    }
+
+/* ---------- Título ---------- */
+
+.titulo-form {
+    font-family: 'Playfair Display', 'Georgia', serif;
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: 0.03em;
+    color: var(--azul-marino);
+    text-transform: uppercase;
+    margin: 4px 0 6px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--gris-linea);
+}
+
+/* ---------- Tabla de formulario ---------- */
+
+#tblExcepcion {
+    border-collapse: collapse;
+}
+
+    #tblExcepcion td {
+        padding: 10px 0;
+    }
+
+/* ---------- Etiquetas ---------- */
+
+.fijoLabel,
+.labelFijo {
+    display: inline-block;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gris-pizarra);
+    margin-bottom: 6px;
+}
+
+.labelFijo {
+    margin-left: 18px;
+    margin-right: 6px;
+}
+
+/* ---------- Campos de texto ---------- */
+
+.textBoxDatosIngreso {
+    width: 110px;
+    max-width: 100%;
+    padding: 8px 10px;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    font-size: 11px;
+    color: var(--azul-marino);
+    background: var(--fondo);
+    border: 1px solid var(--gris-linea);
+    border-radius: var(--radio);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+    .textBoxDatosIngreso:hover {
+        border-color: var(--azul-acero);
+    }
+
+    .textBoxDatosIngreso:focus {
+        background: var(--blanco);
+        border-color: var(--azul-acero);
+        box-shadow: 0 0 0 3px rgba(44, 71, 112, 0.15);
+    }
+
+/* ---------- Botón principal ---------- */
+
+.miBoton,
+.btnRegistrar {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-block;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--blanco);
+    background: var(--azul-marino);
+    border: 1px solid var(--azul-marino);
+    border-radius: var(--radio);
+    padding: 11px 34px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+}
+
+    .miBoton:hover,
+    .btnRegistrar:hover {
+        background: var(--azul-acero);
+        border-color: var(--azul-acero);
+    }
+
+    .miBoton:active,
+    .btnRegistrar:active {
+        transform: translateY(1px);
+    }
+
+    .miBoton:focus-visible,
+    .btnRegistrar:focus-visible {
+        outline: 2px solid var(--oro);
+        outline-offset: 2px;
+    }
+
+/* ---------- Mensajes de estado ---------- */
+
+.errorImg {
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+
+.errorModificado,
+.advertenciaModificado,
+.exitoModificado {
+    display: inline-block;
+    vertical-align: middle;
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    padding: 10px 14px;
+    border-radius: var(--radio);
+    width: calc(100% - 34px);
+    box-sizing: border-box;
+}
+
+.errorModificado {
+    color: var(--error);
+    background: var(--error-fondo);
+    border: 1px solid rgba(178, 58, 46, 0.25);
+}
+
+.advertenciaModificado {
+    color: var(--advertencia);
+    background: var(--advertencia-fondo);
+    border: 1px solid rgba(169, 114, 13, 0.25);
+}
+
+.exitoModificado {
+    color: var(--exito);
+    background: var(--exito-fondo);
+    border: 1px solid rgba(31, 122, 84, 0.25);
+}
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 600px) {
+    .cajaOpaca {
+        padding: 32px 22px 26px;
+    }
+
+    .textBoxDatosIngreso {
+        width: 100%;
+    }
+
+    .labelFijo {
+        margin-left: 0;
+        display: block;
+        margin-top: 14px;
+    }
+}
+
+/* ---------- Accesibilidad: respeta preferencia de movimiento reducido ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+    .miBoton,
+    .btnRegistrar,
+    .textBoxDatosIngreso {
+        transition: none;
+    }
+}
+
+
+.filtros {
+    display: flex;
+    align-items: center;
+    gap: 12px; /* Espacio uniforme entre todos los controles */
+    flex-wrap: wrap;
+}
+
+.contenedorReporte {
+    display: block;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--gris-linea);
+}
+
+.iframeReporte {
+    width: 100%;
+    height: 90vh; 
+    border: 1px solid var(--gris-linea);
+    border-radius: var(--radio);
+}

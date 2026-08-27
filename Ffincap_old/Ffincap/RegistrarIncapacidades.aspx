@@ -776,6 +776,7 @@
             <tr>
                 <td colspan="2">
                     <asp:Button ID="btnRegistrar" runat="server" Text="Registrar" CssClass="miBoton btnRegistrar" />
+                    <asp:Button ID="btnPendiente" runat="server" Text="Pendiente" CssClass="miBoton btnPendiente" />
                     <asp:Button ID="btnEliminar" runat="server" Text="Eliminar" CssClass="miBoton btnEliminar" Visible="false" />
                     <asp:Button ID="btnActualizar" runat="server" Text="Actualizar" CssClass="miBoton btnActualizar" Visible="false" />
                     <asp:Button ID="btnRegisNuevo" runat="server" Text="Nuevo" CssClass="miBoton btnRegistrar" Visible="false" />

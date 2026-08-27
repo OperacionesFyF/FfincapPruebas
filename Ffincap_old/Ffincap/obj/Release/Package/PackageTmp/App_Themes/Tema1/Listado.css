@@ -1,0 +1,144 @@
+
+body, html {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-size: small;
+}
+/* Fuente base moderna */
+body, input, button, select, table {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #2a2a2a;
+    font-size: small;
+}
+
+/* Etiquetas */
+.SeguFijoLabel {
+    margin: 0 8px;
+    font-weight: 600;
+    color: #444;
+}
+
+/* Entradas de texto */
+.textBoxDatosIngreso {
+    padding: 6px 10px;
+    border: 1px solid #bbb;
+    background-color: #f7f7f7;
+    border-radius: 6px;
+    color: #2a2a2a;
+    outline: none;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+
+    .textBoxDatosIngreso:focus {
+        border-color: #003f5c;
+        background-color: #ffffff;
+    }
+
+/* Botón principal */
+.myButton {
+    background-color: #003f5c;
+    color: white;
+    padding: 8px 16px;
+    margin-left: 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+    .myButton:hover {
+        background-color: #002c42;
+    }
+
+/* Estilo de la grilla */
+.Grilla {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+    background-color: #ffffff;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+    height:450px;
+}
+
+    .Grilla th {
+        background-color: #003f5c;
+        color: white;
+        padding: 2px 8px;
+        text-align: center;
+        font-weight: 600;
+    }
+
+    .Grilla td {
+        padding: 2px 8px;
+        text-align: center;
+        border-bottom: 1px solid #e0e0e0;
+        color: #333;
+    }
+
+    .Grilla .alt {
+        background-color: #f4f6f8;
+    }
+
+    .Grilla .imagenGrilla {
+        cursor: pointer;
+        transition: transform 0.2s;
+    }
+
+        .Grilla .imagenGrilla:hover {
+            transform: scale(1.2);
+        }
+
+/* Footer y paginador */
+.footer, .pgr {
+    background-color: #f8f9fa;
+    text-align: center;
+    padding: 10px;
+    font-weight: 500;
+    color: #555;
+    border-top: 1px solid #ddd;
+}
+
+/* Mensajes */
+.errorPersonalizado, .advertenciaPersonalizado, .exitoPersonalizado {
+    display: block;
+    padding: 10px 15px;
+    border-radius: 8px;
+    margin: 10px auto;
+    text-align: center;
+    font-weight: bold;
+    width: 95%;
+}
+
+.errorPersonalizado {
+    background-color: #f8d7da;
+    color: #842029;
+    border: 1px solid #f5c2c7;
+}
+
+.advertenciaPersonalizado {
+    background-color: #fff3cd;
+    color: #664d03;
+    border: 1px solid #ffecb5;
+}
+
+.exitoPersonalizado {
+    background-color: #d1e7dd;
+    color: #0f5132;
+    border: 1px solid #badbcc;
+}
+
+/* Layout de filtros */
+.form-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.filtrosBusqueda td {
+    padding-bottom: 20px;
+}

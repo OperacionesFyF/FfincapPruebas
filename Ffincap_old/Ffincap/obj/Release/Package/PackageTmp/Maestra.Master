@@ -1,0 +1,348 @@
+﻿<%@ Master Language="VB" AutoEventWireup="false" CodeBehind="Maestra.master.vb" Inherits="Ffincap.Maestra" %>
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head runat="server">
+    <title>FORERO & FORERO CONSULTORES</title>
+    <style type="text/css">
+        * 
+        {
+            padding :0px;
+            margin:0px;
+        }
+        
+        #header  
+        {
+            margin:auto;
+            font-family:Arial;
+        }
+        
+        ul, ol
+        {
+            list-style:none;
+        }
+        
+        .nav li a 
+        {
+            background-color:#F3F0FF;
+            color:#0B015E;
+            text-decoration:none;
+            padding:3px 20px;
+            display:block;
+            font-family:Verdana;
+            font-size:small !important;
+            font-style:oblique;
+        }
+            
+        .nav > li 
+        {
+            float:left;
+        }
+        
+        .nav li a:hover 
+        {
+            background-color:#615b61;
+            color:White;
+        }
+        
+        .nav li ul 
+        {
+            display:none;
+            position:absolute;
+            min-width:10px;
+        }
+        
+        .nav li:hover > ul 
+        {
+            display:block;
+        }
+        
+        .nav li ul li 
+        {
+            position:relative;
+        }
+        
+        .nav li ul li ul 
+        {
+            right:-170px;
+            top:0px;
+        }
+            .labelRutaLogo {
+    color: #0B015E;
+    font-style: oblique;
+    font-size: 26px;
+}
+        .labelUsuario 
+        {
+            color:#0B015E;
+            font-style:oblique;
+            font-size:x-small !important;
+            width:300px;
+        }
+
+        .labelTitulo
+        {
+            color: #4800ff;
+            font-weight:bold;
+            font-size: x-large !important;
+            font: 1.5em/0.8em Arial,sans-serif;
+        }
+        /* Ajustar el contenedor del menú */
+.container {
+    position: relative;
+    z-index: 100;
+}
+
+.nav li ul {
+    display: none;
+    position: absolute;
+    min-width: 150px;
+    background-color: #F3F0FF;
+    border: 1px solid #ccc;
+    z-index: 1000;
+}
+
+.nav li ul li ul {
+    left: 100%;
+    top: 0px;
+    z-index: 1001;
+}
+
+.nav li:hover > ul {
+    display: block;
+}
+
+/* Espacio para el contenido */
+#ContentPlaceHolder2 {
+    display: block;
+    clear: both;
+    padding-top: 20px;
+    position: relative;
+    z-index: 1;
+}
+
+/* Ajuste del grid para que no se superponga */
+.datagridListado {
+    position: relative;
+    z-index: 1;
+}
+    </style>
+        <!-- add styles -->
+        <link href="css/main.css" rel="stylesheet" type="text/css" />
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.7.1/jquery.min.js"></script>
+         <script type="text/javascript">
+             $(function () {
+                 crearMenu();
+             });
+
+             function crearMenu() {
+
+                 var menuDescripcion = document.getElementById('ContentPlaceHolder1_hdfMenuDescripcion');
+                 var menuMenu = document.getElementById('ContentPlaceHolder1_hdfMenuMenu');
+                 var menuSubMenu = document.getElementById('ContentPlaceHolder1_hdfMenuSubMenu');
+                 var menuSubMenuSub = document.getElementById('ContentPlaceHolder1_hdfMenuSubMenuSub');
+                 var menuLink = document.getElementById('ContentPlaceHolder1_hdfMenuLink');
+                 var menuOrden = document.getElementById('ContentPlaceHolder1_hdfMenuOrden');
+                 var menuSubOrden = document.getElementById('ContentPlaceHolder1_hdfMenuSubOrden');
+                 var menuSubOrdenSub = document.getElementById('ContentPlaceHolder1_hdfMenuSubOrdenSub');
+
+                 var vl_sDescripcion = menuDescripcion.value;
+                 var vl_sMenu = menuMenu.value;
+                 var vl_sSubMenu = menuSubMenu.value;
+                 var vl_sSubMenuSub = menuSubMenuSub.value;
+                 var vl_sLink = menuLink.value;
+                 var vl_sOrden = menuOrden.value;
+                 var vl_sSubOrden = menuSubOrden.value;
+                 var vl_sSubOrdenSub = menuSubOrdenSub.value;
+
+                 var vl_sDescripcionSplit = vl_sDescripcion.split(";");
+                 var vl_sMenuSplit = vl_sMenu.split(";");
+                 var vl_sSubMenuSplit = vl_sSubMenu.split(";");
+                 var vl_sSubMenuSubSplit = vl_sSubMenuSub.split(";");
+                 var vl_sLinkSplit = vl_sLink.split(";");
+                 var vl_sOrdenSplit = vl_sOrden.split(";");
+                 var vl_sSubOrdenSplit = vl_sSubOrden.split(";");
+                 var vl_sSubOrdenSubSplit = vl_sSubOrdenSub.split(";");
+
+                 vl_iCantidad = vl_sDescripcionSplit.length;
+                 var elemento = $('#MenuBD');
+                 elemento.empty();
+
+                 var orden;
+
+                 for (i = 0; i <= vl_iCantidad - 2; i++) {
+                     //Nivel opciones principales
+                     if (vl_sMenuSplit[i] == "0") {
+                         elemento1 = document.createElement('li');
+                         elementoA = document.createElement('a');
+                         elementoA.appendChild(document.createTextNode(vl_sDescripcionSplit[i]));
+                         elemento1.appendChild(elementoA);
+                         link = vl_sLinkSplit[i]
+                         if (link == "") {
+                             link = "#";
+                         }
+                         elementoA.setAttribute("href", link);
+
+                         //SE CARGAN LOS SUBMENUS
+                         if (i <= vl_iCantidad - 2) {
+                             orden = vl_sOrdenSplit[i];
+                             i = i + 1;
+
+                             if (orden == vl_sOrdenSplit[i]) {
+                                 elemento2 = document.createElement('ul');
+                                 while (orden == vl_sOrdenSplit[i] && i <= vl_iCantidad - 2) {
+
+                                     if (vl_sSubMenuSplit[i] == "0") {
+                                         //SE CREA EL NODO DEL CAMPO DIRECTO AL PROCESO
+                                         elemento3 = document.createElement('li');
+                                         elementoA = document.createElement('a');
+                                         elementoA.appendChild(document.createTextNode(vl_sDescripcionSplit[i]));
+                                         link = vl_sLinkSplit[i]
+                                         if (link == "") {
+                                             link = "#";
+                                         }
+                                         elementoA.setAttribute("href", link);
+                                         elemento2.setAttribute("class", "subs");
+                                         elemento3.appendChild(elementoA);
+                                         elemento2.appendChild(elemento3);
+
+                                         //SE CARGAN LOS SUBMENUSSUB
+                                         if (i <= vl_iCantidad - 2) {
+                                             suborden = vl_sSubOrdenSplit[i];
+                                             i = i + 1;
+
+                                             if (suborden == vl_sSubOrdenSplit[i]) {
+                                                 elemento4 = document.createElement('ul');
+                                                 while (suborden == vl_sSubOrdenSplit[i] && i <= vl_iCantidad - 2) {
+
+                                                     if (vl_sSubMenuSubSplit[i] == "0") {
+                                                         //SE CREA EL NODO DEL CAMPO DIRECTO AL PROCESO
+                                                         elemento5 = document.createElement('li');
+                                                         elementoA = document.createElement('a');
+                                                         elementoA.appendChild(document.createTextNode(vl_sDescripcionSplit[i]));
+
+                                                         link = vl_sLinkSplit[i]
+                                                         if (link == "") {
+                                                             link = "#";
+                                                         }
+                                                         elementoA.setAttribute("href", link);
+                                                         elemento5.appendChild(elementoA);
+                                                         elemento4.appendChild(elemento5);
+
+                                                     }
+                                                     i = i + 1;
+                                                 }
+                                                 //SE ADICIONA EL NODO DEL CAMPO DEL PROCESO CON TODO SU CONTENIDO
+                                                 elemento3.appendChild(elemento4);
+                                             }
+                                             i = i - 1;
+                                         }
+
+
+                                     }
+                                     i = i + 1;
+                                 }
+                                 //SE ADICIONA EL NODO DEL CAMPO DEL PROCESO CON TODO SU CONTENIDO
+                                 elemento1.appendChild(elemento2);
+                             }
+                             i = i - 1;
+                         }
+                         elemento.append(elemento1);
+                     }
+                 }
+
+             }
+         </script>
+    <asp:ContentPlaceHolder ID="head" runat="server">
+    </asp:ContentPlaceHolder>
+</head>
+<body>
+    <form id="form1" runat="server">
+        <table width="100%">
+            <tr>
+                 <style>
+                     /*@media (max-height: 1024px) {*/
+                    body, html {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-image: url('Imagenes/14473.jpg');
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: 100% 100%; /* Se estira para llenar todo */
+  background-attachment: fixed;
+}
+
+
+
+
+                        
+                     .auto-style1 {
+                         height: 20px;
+                     }
+                </style>
+                <td rowspan="3" valign="top">
+                    <asp:Image ID="Image1" runat="server" ImageUrl="~/Imagenes/emp/emp_fyf-removebg-preview.png" Width="100px" Height="100px" />
+                </td>
+                <td colspan="1" align="center" width="100%" valign="middle">
+                    <asp:Label ID="lblTitulo" CssClass=".labelTitulo" runat="server" Text="MODULO INCAPACIDADES LEGAL Y OPERATIVO" ForeColor="Blue" Font-Bold="False" Font-Italic="True" Font-Size="Large" Font-Strikeout="False" />
+                </td>
+               <td rowspan="2">
+                    <asp:Image ID="ImagenlogoEmpSel" runat="server" Width="100px" />
+                </td>
+            </tr>
+            <tr>
+                <td style="width:100%" valign="top">
+                    <asp:ContentPlaceHolder ID="ContentPlaceHolder1" runat="server"> 
+                        <div class="container">
+                            <ul id="MenuBD" dir="ltr"></ul>
+                        </div>
+                        <asp:HiddenField ID="hdfMenuDescripcion" runat="server" Value="" />
+                        <asp:HiddenField ID="hdfMenuMenu" runat="server" Value="" />
+                        <asp:HiddenField ID="hdfMenuSubMenu" runat="server" Value="" />
+                        <asp:HiddenField ID="hdfMenuSubMenuSub" runat="server" Value="" />
+                        <asp:HiddenField ID="hdfMenuLink" runat="server" Value="" />
+                        <asp:HiddenField ID="hdfMenuOrden" runat="server" Value="" />
+                        <asp:HiddenField ID="hdfMenuSubOrden" runat="server" Value="" />
+                        <asp:HiddenField ID="hdfMenuSubOrdenSub" runat="server" Value="" />
+                    </asp:ContentPlaceHolder>
+                </td>
+                </tr>
+            <tr>
+                <td></td>
+                <td align="center">
+                    <asp:Label ID="lblUsuario" CssClass="labelUsuario" runat="server" />
+                </td>
+
+            </tr>
+               <tr>
+       <td></td>
+                   <td align="center">
+                     <asp:Label ID="lblRutaLogo"
+    CssClass="labelRutaLogo"
+    runat="server" />
+                   </td>
+
+               </tr>
+<tr>
+    <td colspan="4">
+        <div style="clear: both; height: 10px;"></div>
+        <asp:ContentPlaceHolder ID="ContentPlaceHolder2" runat="server">        
+        </asp:ContentPlaceHolder>
+    </td>
+</tr>
+
+            <tr>
+                <td  colspan="5" >
+                    <asp:ContentPlaceHolder ID="ContentPlaceHolderForm1" runat="server">        
+                    </asp:ContentPlaceHolder>
+                </td>
+            </tr>
+        </table>
+    </form>
+</body>
+</html>

@@ -1,0 +1,216 @@
+
+.SegundaCajaOpaca {
+    max-width: 1250px;
+    margin: 30px auto;
+    padding: 20px 30px;
+    background-color: #f4f4f4;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    margin-top: -1px;
+    height: 500px;
+}
+
+
+#titulo-caja .titulo-form {
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: #2c3e50;
+    border-bottom: 1px solid #0078d7;
+    padding-bottom: 5px;
+}
+
+#tblExcepcion {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 8px 2px;
+}
+
+    /* Columnas */
+    #tblExcepcion td {
+        vertical-align: top;
+        padding: 2px 6px;
+    }
+
+/* Labels */
+.SeguFijoLabel {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 0px;
+}
+
+/* Inputs */
+.SeguTextBoxIngresoDatos,
+.textBoxIngresoDatos,
+.seleccion {
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 13px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-sizing: border-box;
+    background-color: #fdfdfd;
+}
+
+    .SeguTextBoxIngresoDatos:focus,
+    .textBoxIngresoDatos:focus,
+    .seleccion:focus {
+        border-color: #0078d7;
+        box-shadow: 0 0 4px rgba(0, 120, 215, 0.3);
+        outline: none;
+    }
+
+/* Errores */
+.mensajeError {
+    font-size: 12px;
+    color: #e53935;
+    font-style: italic;
+    display: block;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    #tblExcepcion,
+    #tblExcepcion tr,
+    #tblExcepcion td {
+        display: block;
+        width: 100% !important;
+    }
+
+        #tblExcepcion td {
+            padding: 6px 0;
+        }
+
+    .primeraColumna {
+        margin-top: 12px;
+    }
+}
+.miBoton {
+    margin: 8px 10px 8px 0;
+    padding: 8px 20px;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: left
+}
+
+.btnRegistrar {
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 4px;
+
+}
+
+.btnEliminar {
+    background-color: #f44336;
+    color: white;
+    border: none;
+    border-radius: 4px;
+}
+
+.btnRegresar {
+    background-color: #607D8B;
+    color: white;
+    border: none;
+    border-radius: 4px;
+}
+
+/* Contenedor de botones centrado */
+.botonera {
+    display: flex;
+    justify-content: flex-start; 
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: -1px;
+}
+
+.errorImg {
+    width: 24px;
+    height: 24px;
+    vertical-align: middle;
+    margin-right: 8px;
+}
+
+.errorModificado,
+.advertenciaModificado,
+.exitoModificado {
+    font-size: 14px;
+    color: #d32f2f; /* error */
+}
+
+.advertenciaModificado {
+    color: #ffa000; /* advertencia */
+}
+
+.exitoModificado {
+    color: #388e3c; /* éxito */
+}
+
+
+.BotonModerno, .BotonModernoSecundario {
+    font-family: 'Segoe UI', sans-serif;
+    padding: 12px 24px;
+    margin: 10px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.BotonModerno {
+    background-color: #007bff;
+    color: white;
+}
+
+    .BotonModerno:hover {
+        background-color: #0056b3;
+        transform: scale(1.03);
+    }
+
+.BotonModernoSecundario {
+    background-color: #6c757d;
+    color: white;
+}
+
+    .BotonModernoSecundario:hover {
+        background-color: #545b62;
+        transform: scale(1.03);
+    }
+
+    .BotonModerno:disabled,
+    .BotonModernoSecundario:disabled {
+        background-color: #ccc;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
+
+/* Estilo para el FileUpload también */
+.FileUploadElegante {
+    padding: 10px;
+    border: 2px dashed #007bff;
+    border-radius: 8px;
+    background-color: #f9f9f9;
+    color: #007bff;
+    font-family: 'Segoe UI', sans-serif;
+    margin-top: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+    .FileUploadElegante:hover {
+        background-color: #e0f0ff;
+    }
+
+/* Centrado bonito */
+.DivUploadElegante {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}

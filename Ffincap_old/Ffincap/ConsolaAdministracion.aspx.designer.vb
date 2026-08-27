@@ -176,6 +176,24 @@ Partial Public Class ConsolaAdministracion
     Protected WithEvents ddlBusCaudev As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
+    '''Control ddlBusPag.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlBusPag As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control ddlBusRec.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlBusRec As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control txtBusObsRad.
     '''</summary>
     '''<remarks>
@@ -509,6 +527,24 @@ Partial Public Class ConsolaAdministracion
     Protected WithEvents ddlEdCaudev As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
+    '''Control ddlEdCaurec.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEdCaurec As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control ddlEdCaupag.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlEdCaupag As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
     '''Control txtRtEdNumAutPago.
     '''</summary>
     '''<remarks>
@@ -543,6 +579,24 @@ Partial Public Class ConsolaAdministracion
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents txtRtEdObserv As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control lblErrorModal.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblErrorModal As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblExitoModal.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblExitoModal As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
     '''Control btnGuardarRtaeps.

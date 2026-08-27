@@ -677,6 +677,7 @@
     <Content Include="ListadoEmpleadosHusi.aspx" />
     <Content Include="ListadoEmpresas.aspx" />
     <Content Include="ListadoEps.aspx" />
+    <Content Include="ListadoEstado.aspx" />
     <Content Include="ListadoEstadoEliminadas.aspx" />
     <Content Include="ListadoHistoricoArl.aspx" />
     <Content Include="ListadoHistoricoEps.aspx" />
@@ -688,6 +689,7 @@
     <Content Include="ListadoPagos.aspx" />
     <Content Include="ListadoHistoricoHusi.aspx" />
     <Content Include="ListadoPagosTotales.aspx" />
+    <Content Include="ListadoPendienteTramitar.aspx" />
     <Content Include="ListadoPerfiles.aspx" />
     <Content Include="ListadoPrevalicacionPago.aspx" />
     <Content Include="ListadoRechazadas.aspx" />
@@ -722,6 +724,7 @@
     <Content Include="RegistrarAjusteIncapacidad.aspx" />
     <Content Include="RegistrarAreas.aspx" />
     <Content Include="RegistrarArls.aspx" />
+    <Content Include="RegistrarCausalC.aspx" />
     <Content Include="RegistrarCausalesP.aspx" />
     <Content Include="RegistrarCorrecCargaPagos.aspx" />
     <Content Include="RegistrarCorrecFechas.aspx" />
@@ -734,6 +737,7 @@
     <Content Include="RegistrarEmpleados.aspx" />
     <Content Include="RegistrarEmpresas.aspx" />
     <Content Include="RegistrarEps.aspx" />
+    <Content Include="RegistrarEstados.aspx" />
     <Content Include="RegistrarHistoricoArls.aspx" />
     <Content Include="RegistrarHistoricoEps.aspx" />
     <Content Include="IncapacidadesHusi.aspx" />
@@ -1261,6 +1265,13 @@
       <DependentUpon>ListadoEps.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
+    <Compile Include="ListadoEstado.aspx.designer.vb">
+      <DependentUpon>ListadoEstado.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoEstado.aspx.vb">
+      <DependentUpon>ListadoEstado.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
     <Compile Include="ListadoEstadoEliminadas.aspx.designer.vb">
       <DependentUpon>ListadoEstadoEliminadas.aspx</DependentUpon>
     </Compile>
@@ -1336,6 +1347,13 @@
     </Compile>
     <Compile Include="ListadoPagosTotales.aspx.vb">
       <DependentUpon>ListadoPagosTotales.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ListadoPendienteTramitar.aspx.designer.vb">
+      <DependentUpon>ListadoPendienteTramitar.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoPendienteTramitar.aspx.vb">
+      <DependentUpon>ListadoPendienteTramitar.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ListadoPerfiles.aspx.designer.vb">
@@ -1603,6 +1621,13 @@
       <DependentUpon>RegistrarArls.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
+    <Compile Include="RegistrarCausalC.aspx.designer.vb">
+      <DependentUpon>RegistrarCausalC.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="RegistrarCausalC.aspx.vb">
+      <DependentUpon>RegistrarCausalC.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
     <Compile Include="RegistrarCausalesP.aspx.designer.vb">
       <DependentUpon>RegistrarCausalesP.aspx</DependentUpon>
     </Compile>
@@ -1685,6 +1710,13 @@
     </Compile>
     <Compile Include="RegistrarEps.aspx.vb">
       <DependentUpon>RegistrarEps.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="RegistrarEstados.aspx.designer.vb">
+      <DependentUpon>RegistrarEstados.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="RegistrarEstados.aspx.vb">
+      <DependentUpon>RegistrarEstados.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="RegistrarHistoricoArls.aspx.designer.vb">
