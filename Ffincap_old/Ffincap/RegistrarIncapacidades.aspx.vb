@@ -4,6 +4,12 @@ Imports Azure
 Imports Azure.Storage.Files.Shares
 Imports PdfSharp.Logging
 Imports IO = System.IO
+Imports Microsoft.Graph.Models
+Imports Azure.Identity
+Imports System.Threading.Tasks
+Imports Microsoft.Graph
+
+
 
 Public Class RegistrarIncapacidades
     Inherits System.Web.UI.Page
@@ -16,6 +22,7 @@ Public Class RegistrarIncapacidades
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
+
 
     ' ============================================================
     ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
@@ -79,11 +86,21 @@ Public Class RegistrarIncapacidades
         Try
             Dim numeroRadicado As String
             Dim tramite As String
+            If Not IsPostBack Then
+                sql = "SELECT DESCRIPCIONSIT, CODSINTR FROM " & database & "..TIPOSCAUST ORDER BY DESCRIPCIONSIT"
+                ds = cls.CrearDS(sql)
+                Me.ddlCausalPendiente.DataSource = ds
+                Me.ddlCausalPendiente.DataTextField = "DESCRIPCIONSIT"
+                Me.ddlCausalPendiente.DataValueField = "CODSINTR"
+                Me.ddlCausalPendiente.DataBind()
+                Me.ddlCausalPendiente.Items.Insert(0, New System.Web.UI.WebControls.ListItem("-- Seleccione --", ""))
+            End If
             tramite = Request.QueryString.Item("tramite")
             If tramite = "listadoCargaPagosN" AndAlso Session("nitempresaC") IsNot Nothing AndAlso Session("nitempresaC").ToString() <> "" Then
                 If Not IsPostBack Then
                     Me.txtNit.Text = Session("nitempresaC").ToString()
                     Me.hdfNitSesion.Value = Session("nitempresaC").ToString()
+
                 End If
             Else
                 If Not IsPostBack Then
@@ -95,6 +112,7 @@ Public Class RegistrarIncapacidades
             End If
 
             If Not IsPostBack Then
+
 
                 numeroRadicado = Session("numRadicado")
                 sql = "SELECT DIADES FROM " & database & "..DIAGNOSTICOS GROUP BY DIADES"
@@ -388,7 +406,311 @@ Public Class RegistrarIncapacidades
         End Try
     End Sub
 
+    Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
+        Try
+            Dim nit As String = Me.hdfNitSesion.Value.Trim()
+            Dim metodo As String = ObtenerMetodoCorreoPorNit(nit)
 
+            sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo WHERE METODO=@metodo"
+            Dim parametros As New List(Of SqlParameter)()
+            parametros.Add(New SqlParameter("@metodo", metodo))
+            Dim ds As DataSet = cls.CrearDSParametros(sql, parametros)
+
+            Dim tenantId As String = ""
+            Dim clientId As String = ""
+            Dim clientSecret As String = ""
+
+            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                Dim row As DataRow = ds.Tables(0).Rows(0)
+                tenantId = row("tenantId").ToString()
+                clientId = row("clientId").ToString()
+                clientSecret = row("clientSecret").ToString()
+            Else
+                Throw New Exception($"No se encontró configuración de correo para el método '{metodo}' (NIT: {nit})")
+            End If
+
+            Dim clientSecretCredential As New ClientSecretCredential(tenantId, clientId, clientSecret)
+            Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
+            Return graphClient
+
+        Catch ex As Exception
+            RegistrarLog($"Error obteniendo GraphClient: {ex.Message}", "ERROR", "SISTEMA", "GetGraphClient", "")
+            Throw
+        End Try
+    End Function
+
+    Private Function ObtenerMetodoCorreoPorNit(nit As String) As String
+        ' Lista de NITs que usan el método "fyf"
+        Dim nitFyf As String() = {
+        "901300741",
+        "860002554",
+        "8600023043",
+        "860015536"
+    }
+
+        Dim nitAuxiliar As String() = {
+        "892400643",
+        "800139545"
+    }
+
+        Dim nitFundacion As String() = {
+        "800070965",
+        "800226175",
+        "830054090",
+        "830501720",
+        "860007335",
+        "860013626",
+        "860079456",
+        "860501448",
+        "860502036",
+        "890300383",
+        "900164089",
+        "900716160",
+        "900780571",
+        "901040215",
+        "901043534",
+        "901196014",
+        "901489480",
+        "901521912",
+        "901528731"
+    }
+
+        Dim nitLimpio As String = nit.Replace(" ", "").Replace(".", "").Replace("-", "").Trim()
+
+        If nitFyf.Contains(nitLimpio) Then
+            Return "fyf"
+        ElseIf nitAuxiliar.Contains(nitLimpio) Then
+            Return "auxiliar"
+        ElseIf nitFundacion.Contains(nitLimpio) Then
+            Return "FUNDACION"
+        Else
+            RegistrarLog($"NIT {nit} no encontrado en las listas configuradas, usando 'fyf' por defecto",
+                     "WARN", "SISTEMA", "ObtenerMetodoCorreoPorNit", "")
+            Return "fyf"
+        End If
+    End Function
+    Protected Sub btnConfirmarPendiente_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnConfirmarPendiente.Click
+        Try
+            If Me.ddlCausalPendiente.SelectedValue = "" Then
+                reportarAdvertencia("Debe seleccionar una causal antes de continuar.")
+                Exit Sub
+            End If
+
+            Dim codSintr As String = Me.ddlCausalPendiente.SelectedValue.Trim()
+            Dim causalTexto As String = Me.ddlCausalPendiente.SelectedItem.Text.Trim()
+
+            sql = " UPDATE " & database & "..RADICACIONES SET " &
+                            " ESTADO_INCAPACIDAD = '0'" &
+                            " WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
+                            " NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
+                            " NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &
+                            " NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
+                            " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
+                            " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
+            cls.Ejecutar(sql)
+            RegistrarAccionUsuario("ESTADO_0")
+            RegistrarLog($"Se paso a 0 la radicación: No_radicacion={Me.hdfNumRadicado.Value}, NIT={Me.hdfNitSesion.Value.Trim()}, cedula={Me.txtNumIdentificacion.Text}, FechaInicio={Me.txtFecInicia.Text}, FechaFin={Me.txtFecFinal.Text}, Estado=0, causal={causalTexto}, NUMRAD={Me.hdfNumRad.Value.Trim()}",
+                "INFO",
+                If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "OPERACIONES"),
+                "PENDIENTE POR TRAMITAR",
+                Me.hdfNumRadicado.Value)
+
+            ' 2. Registrar la causal en RTAEPS
+            sql = " UPDATE " & database & "..RTAEPS SET " &
+                            " CAUDEV = '" & codSintr & "' " &
+                            " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
+            cls.Ejecutar(sql)
+            RegistrarLog($"Se registró la causal '{causalTexto}' (CODSINTR={codSintr}) en RTAEPS para NUMRAD={Me.hdfNumRad.Value.Trim()}",
+                "INFO",
+                If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "OPERACIONES"),
+                "CAUSAL PENDIENTE",
+                Me.hdfNumRadicado.Value)
+
+            mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
+
+            ' 3. Enviar el correo (no debe tumbar el flujo si falla)
+            Try
+                Task.Run(Function() EnviarCorreoCausalAsync(causalTexto, codSintr)).GetAwaiter().GetResult()
+            Catch exCorreo As Exception
+                RegistrarLog($"Error enviando correo de causal: {exCorreo.Message}", "ERROR",
+                If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "OPERACIONES"),
+                "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
+            End Try
+
+            ocultarProcesamientoOk()
+            Me.imgErrorDos.Visible = False
+            Me.lblErrorDos.Visible = False
+            Me.imgAdvertenciaDos.Visible = False
+            Me.lblAdvertenciaDos.Visible = False
+            Me.imgExitoDos.Visible = False
+            Me.lblExitoDos.Visible = False
+            reportarExito("El nuevo estado de la incapacidad es 0. Se notificó por correo la causal seleccionada.")
+            Me.hdfNombreGestion.Value = "PasoEstadoASeis"
+            Me.btnRegresar.Visible = True
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Private Async Function EnviarCorreoCausalAsync(causal As String, codSintr As String) As Task
+        Try
+            Dim nit As String = Me.hdfNitSesion.Value.Trim()
+            Dim correoResponsable As String = ObtenerCorreoResponsable(nit)
+
+            If String.IsNullOrWhiteSpace(correoResponsable) Then
+                RegistrarLog($"No se encontró correo responsable para NIT {nit}, no se envía correo de causal.",
+                "WARN", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
+                Return
+            End If
+
+            Dim plantilla As String = ObtenerPlantillaCorreo(causal)
+            If plantilla Is Nothing Then
+                RegistrarLog($"No existe plantilla configurada para la causal '{causal}', no se envía correo.",
+                "WARN", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
+                Return
+            End If
+
+            Dim cuerpo As String = plantilla.
+            Replace("XXXXXX_FECHA", Me.txtFecInicia.Text).
+            Replace("XXXXXX_NOMBRE", Me.txtNombre.Text).
+            Replace("XXXXX_CEDULA", Me.txtNumIdentificacion.Text).
+            Replace("XXXX_EPS", Me.txtEps.Text)
+
+            Dim adjuntoBytes As Byte() = DescargarPdfActual()
+            Dim nombreAdjunto As String = Me.hdfNumRadicado.Value & ".pdf"
+
+            Dim graphClient = Await GetGraphClient()
+
+            ' --- Usar el mismo correo como remitente ---
+            Dim remitente As String = correoResponsable
+
+            Dim adjuntos As New List(Of Attachment)()
+            If adjuntoBytes IsNot Nothing AndAlso adjuntoBytes.Length > 0 Then
+                adjuntos.Add(New FileAttachment() With {
+                .OdataType = "#microsoft.graph.fileAttachment",
+                .Name = nombreAdjunto,
+                .ContentBytes = adjuntoBytes,
+                .ContentType = "application/pdf"
+            })
+            End If
+
+            Dim mensaje As New Message() With {
+            .Subject = causal,
+            .Body = New ItemBody() With {
+                .ContentType = BodyType.Html,
+                .Content = cuerpo
+            },
+            .ToRecipients = New List(Of Recipient) From {
+                New Recipient() With {
+                    .EmailAddress = New EmailAddress() With {.Address = correoResponsable}
+                }
+            },
+            .Attachments = adjuntos
+        }
+
+            Dim requestBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody() With {
+            .Message = mensaje,
+            .SaveToSentItems = True
+        }
+
+            Await graphClient.Users(remitente).SendMail.PostAsync(requestBody)
+
+            RegistrarLog($"Correo de causal '{causal}' enviado correctamente a {correoResponsable}.",
+            "INFO", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
+        Catch ex As Exception
+            Dim errorMsg As String = ex.Message
+            If ex.InnerException IsNot Nothing Then
+                errorMsg &= " | Inner: " & ex.InnerException.Message
+            End If
+            RegistrarLog($"Error en EnviarCorreoCausalAsync: {errorMsg}", "ERROR", "SISTEMA",
+            "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
+        End Try
+    End Function
+
+    Private Function ObtenerCorreoResponsable(nit As String) As String
+        Try
+            Dim nitBusqueda As String = nit.Trim()
+
+            Dim nitFundacion As String() = {
+            "800070965", "800226175", "830054090", "830501720", "860007335",
+            "860013626", "860079456", "860501448", "860502036", "890300383",
+            "900164089", "900716160", "900780571", "901040215", "901043534",
+            "901196014", "901489480", "901521912", "901528731"
+        }
+
+            Dim nitLimpio As String = nit.Replace(" ", "").Replace(".", "").Replace("-", "").Trim()
+
+            If nitFundacion.Contains(nitLimpio) Then
+                nitBusqueda = "2"
+            End If
+
+            Dim sqlCorreo As String = "SELECT CORREO FROM " & database & "..CORREOS_RESPONSABLES WHERE NIT_EMPRESA = '" & nitBusqueda & "'"
+            Dim dsCorreo As DataSet = cls.CrearDS(sqlCorreo)
+
+            If dsCorreo IsNot Nothing AndAlso dsCorreo.Tables.Count > 0 AndAlso dsCorreo.Tables(0).Rows.Count > 0 Then
+                Return dsCorreo.Tables(0).Rows(0)("CORREO").ToString().Trim()
+            End If
+
+        Catch ex As Exception
+            RegistrarLog($"Error obteniendo correo responsable para NIT {nit}: {ex.Message}", "ERROR", "SISTEMA", "ObtenerCorreoResponsable", "")
+        End Try
+        Return ""
+    End Function
+
+
+
+    Private Function ObtenerPlantillaCorreo(causal As String) As String
+        Dim causalNormalizada As String = causal.Trim().ToUpper()
+
+        Dim plantillaSinClave As String =
+"Estimado señores:<br/><br/>
+Reciban un cordial saludo, atentamente informamos que la incapacidad de fecha inicio <b>XXXXXX_FECHA</b> correspondiente al trabajador.(a) <b>XXXXXX_NOMBRE</b> identificado(a) con cedula de ciudadania <b>XXXXX_CEDULA</b>, no ha sido posible radicar ante la eps <b>XXXX_EPS</b> por la siguiente causa:<br/><br/>
+<b>" & causal & "</b><br/><br/>
+Por lo anterior, solicitamos realizar el tramite en el portal de la eps para obtener las credenciales de acceso y/o la correspondiente actualizacion de la clave,<br/>
+En espera de sus prontos comentarios.<br/><br/>
+Cordialmente,<br/>
+FYF CONSULTORES."
+
+        Dim plantillaSinAfiliacion As String =
+"Estimado señores:<br/><br/>
+Reciban un cordial saludo, atentamente informamos que la incapacidad de fecha inicio <b>XXXXXX_FECHA</b> correspondiente al trabajador.(a) <b>XXXXXX_NOMBRE</b> identificado(a) con cedula de ciudadania <b>XXXXX_CEDULA</b>, no ha sido posible radicar ante la eps <b>XXXX_EPS</b> por la siguiente causa:<br/><br/>
+<b>" & causal & "</b><br/><br/>
+Por lo anterior, solicitamos la remision del documento de afiliacion del empleado, asi como las planillas de pago de aportes al sistema general de seguridad social en salud correspondientes a la fecha de inicio de la incapacidad.<br/>
+En espera de sus prontos comentarios.<br/><br/>
+Cordialmente,<br/>
+FYF CONSULTORES."
+
+        Select Case causalNormalizada
+            Case "SIN CLAVE PARA ACCESO AL PORTAL DE LA EPS"
+                Return plantillaSinClave
+            Case "TRABAJADOR SIN REGISTRO DE AFILIACION ANTE LA EPS"
+                Return plantillaSinAfiliacion
+            Case Else
+                Return Nothing
+        End Select
+    End Function
+
+    Private Function DescargarPdfActual() As Byte()
+        Try
+            Dim nit As String = Me.hdfNitSesion.Value
+            Dim numIdentificacion As String = Me.txtNumIdentificacion.Text
+            Dim numRadicado As String = Me.hdfNumRadicado.Value & ".pdf"
+            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+            Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient(nit & "/" & numIdentificacion)
+            Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numRadicado)
+            If fileClient.Exists() Then
+                Dim downloadResponse = fileClient.Download()
+                Using ms As New IO.MemoryStream()
+                    downloadResponse.Value.Content.CopyTo(ms)
+                    Return ms.ToArray()
+                End Using
+            End If
+        Catch ex As Exception
+            RegistrarLog($"Error descargando PDF para adjuntar al correo: {ex.Message}", "ERROR", "SISTEMA",
+            "DescargarPdfActual", Me.hdfNumRadicado.Value)
+        End Try
+        Return Nothing
+    End Function
     Protected Sub btnPendiente_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnPendiente.Click
         Try
             sql = " UPDATE " & database & "..RADICACIONES SET " &
@@ -1325,10 +1647,10 @@ Public Class RegistrarIncapacidades
                         reportarAdvertencia("Todos los campos deben estar completos.")
                     Else
                         Dim causalDevolucíon As String
-                        sql = "SELECT CODDEV FROM " & database & "..TIPOSDEV" &
-                                " WHERE DESDEV = '" & Me.ddlCausalDevol.SelectedValue.Trim() & "'"
+                        sql = "SELECT CODSINTR FROM " & database & "..TIPOSCAUST" &
+                                " WHERE DESCRIPCIONSIT = '" & Me.ddlCausalDevol.SelectedValue.Trim() & "'"
                         ds = cls.CrearDS(sql)
-                        causalDevolucíon = ds.Tables(0).Rows(0)("CODDEV").ToString()
+                        causalDevolucíon = ds.Tables(0).Rows(0)("CODSINTR").ToString()
                         sql = " UPDATE " & database & "..RTAEPS SET " &
                                 " CAUDEV = '" & causalDevolucíon & "', " &
                                 " OBSERV = '" & Me.txtObservacionesUno.Text.Trim() & "' " &
@@ -1599,9 +1921,9 @@ Public Class RegistrarIncapacidades
         Return True
     End Function
     Private Function ObtenerCausalDevolucion() As String
-        Dim sql As String = "SELECT CODDEV FROM " & database & "..TIPOSDEV WHERE DESDEV = '" & Me.ddlCausalDevol.SelectedValue.Trim() & "'"
+        Dim sql As String = "SELECT CODSINTR FROM " & database & "..TIPOSCAUST WHERE DESCRIPCIONSIT = '" & Me.ddlCausalDevol.SelectedValue.Trim() & "'"
         Dim ds As DataSet = cls.CrearDS(sql)
-        Return ds.Tables(0).Rows(0)("CODDEV").ToString()
+        Return ds.Tables(0).Rows(0)("CODSINTR").ToString()
     End Function
     Private Sub cargarDatosEmpleado(numeroIdentif As String)
         Try
@@ -2773,7 +3095,7 @@ Public Class RegistrarIncapacidades
                         parametros.Add(New SqlParameter("@TipoCatalogo", "CAUSALES_DEVOLUCION"))
                         Dim dsDev = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
                         Me.ddlCausalDevol.DataSource = dsDev
-                        Me.ddlCausalDevol.DataTextField = "DESDEV"
+                        Me.ddlCausalDevol.DataTextField = "DESCRIPCIONSIT"
                         Me.ddlCausalDevol.DataBind()
 
                         Dim sqlObservDevol As String = "SELECT CAUDEV, OBSERV FROM " & database & "..RTAEPS " &
@@ -2784,11 +3106,11 @@ Public Class RegistrarIncapacidades
 
                             Dim caudevActual As String = dsObservDevol.Tables(0).Rows(0)("CAUDEV").ToString()
                             If Not String.IsNullOrWhiteSpace(caudevActual) Then
-                                Dim sqlOrdenCausal As String = "SELECT DESDEV FROM " & database & "..TIPOSDEV ORDER BY " &
-                                    " CASE WHEN CODDEV = '" & caudevActual & "' THEN 0 ELSE 1 END, DESDEV"
+                                Dim sqlOrdenCausal As String = "SELECT DESCRIPCIONSIT FROM " & database & "..TIPOSCAUST ORDER BY " &
+                                    " CASE WHEN CODSINTR = '" & caudevActual & "' THEN 0 ELSE 1 END, DESCRIPCIONSIT"
                                 Dim dsOrdenCausal As DataSet = cls.CrearDS(sqlOrdenCausal)
                                 Me.ddlCausalDevol.DataSource = dsOrdenCausal
-                                Me.ddlCausalDevol.DataTextField = "DESDEV"
+                                Me.ddlCausalDevol.DataTextField = "DESCRIPCIONSIT"
                                 Me.ddlCausalDevol.DataBind()
                             End If
                         End If
@@ -3204,11 +3526,11 @@ Public Class RegistrarIncapacidades
                     " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
             ds = cls.CrearDS(sql)
             Me.txtObservacionesUno.Text = ds.Tables(0).Rows(0)("OBSERV")
-            sql = "SELECT DESDEV FROM " & database & "..TIPOSDEV ORDER BY " &
-                    " CASE WHEN CODDEV = " & ds.Tables(0).Rows(0)("CAUDEV") & " THEN 0 ELSE 1 END, DESDEV "
+            sql = "SELECT DESCRIPCIONSIT FROM " & database & "..TIPOSCAUST ORDER BY " &
+                    " CASE WHEN CODSINTR = " & ds.Tables(0).Rows(0)("CAUDEV") & " THEN 0 ELSE 1 END, DESCRIPCIONSIT "
             ds = cls.CrearDS(sql)
             Me.ddlCausalDevol.DataSource = ds
-            Me.ddlCausalDevol.DataTextField = "DESDEV"
+            Me.ddlCausalDevol.DataTextField = "DESCRIPCIONSIT"
             Me.ddlCausalDevol.DataBind()
         Catch ex As Exception
             reportarError(ex.Message)

@@ -409,12 +409,12 @@
             Text="Cargar Azure" 
             CssClass="btn-accion" 
             OnClick="btnAzure_Click" 
-            Visible="false" />
-        <asp:Button ID="btnDescargarPdfs" runat="server" 
-            Text="Descargar Carpeta" 
-            CssClass="btn-accion" 
-            OnClick="btnDescargarPdfs_Click" 
-            Visible="false" />  
+            Visible="false" /> 
+        <asp:Button ID="btnDescargarPendientes" runat="server" Text="Descargar PENDIENTES" 
+            CssClass="btn-accion" OnClick="btnDescargarPendientes_Click" />
+        <asp:Button ID="btnDescargarCarpetaAzure" runat="server" Text="Descargar Carpeta Azure" 
+            CssClass="btn-accion" OnClick="btnDescargarCarpetaAzure_Click" />
+            
           <asp:Button ID="imgbttActualizar_Click" runat="server" 
               Text="Actualizar" 
               CssClass="btn-accion" 

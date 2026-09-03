@@ -181,10 +181,10 @@ Public Class ListadoIncapacidadesEmpresas
             lblMEntidad.Text = rta("OBSERV").ToString()
         End If
         ' Causal devolución
-        sql = "SELECT DESDEV FROM " & database & "..TIPOSDEV WHERE CODDEV = '" & CAUDEV & "'"
+        sql = "SELECT DESCRIPCIONSIT FROM " & database & "..TIPOSCAUST WHERE CODSINTR = '" & CAUDEV & "'"
         ds = cls.CrearDS(sql)
         If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-            lblMDevolucion.Text = ds.Tables(0).Rows(0)("DESDEV").ToString()
+            lblMDevolucion.Text = ds.Tables(0).Rows(0)("DESCRIPCIONSIT").ToString()
         Else
             lblMDevolucion.Text = "Sin causal de devolución"
         End If

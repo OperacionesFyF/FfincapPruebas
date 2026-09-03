@@ -334,13 +334,13 @@ Public Class ConsolaAdministracion
 
     Private Sub CargarCaudevBusqueda()
         Using con As New SqlConnection(connectionString)
-            Dim sql As String = "SELECT CODDEV, DESDEV FROM TIPOSDEV ORDER BY DESDEV"
+            Dim sql As String = "SELECT CODSINTR, DESCRIPCIONSIT FROM TIPOSCAUST ORDER BY DESCRIPCIONSIT"
             Dim cmd As New SqlCommand(sql, con)
             con.Open()
             Dim reader As SqlDataReader = cmd.ExecuteReader()
             ddlBusCaudev.DataSource = reader
-            ddlBusCaudev.DataTextField = "DESDEV"
-            ddlBusCaudev.DataValueField = "CODDEV"
+            ddlBusCaudev.DataTextField = "DESCRIPCIONSIT"
+            ddlBusCaudev.DataValueField = "CODSINTR"
             ddlBusCaudev.DataBind()
         End Using
         ddlBusCaudev.Items.Insert(0, New ListItem("Todos", ""))
@@ -931,16 +931,16 @@ Public Class ConsolaAdministracion
             grdPagosEdit.DataBind()
 
             ' --- Cargar los tres combos de causal ---
-            CargarComboConNoCambiar(ddlEdCaudev, $"SELECT DESDEV FROM {database}..TIPOSDEV", "DESDEV")
+            CargarComboConNoCambiar(ddlEdCaudev, $"SELECT DESCRIPCIONSIT FROM {database}..TIPOSCAUST", "DESCRIPCIONSIT")
             CargarComboConNoCambiar(ddlEdCaurec, $"SELECT DESREC FROM {database}..TIPOSREC", "DESREC")
             CargarComboConNoCambiar(ddlEdCaupag, $"SELECT DESCRIPCION_CAUPAG FROM {database}..TIPOSPAG", "DESCRIPCION_CAUPAG")
 
             ' --- Traer RTAEPS con las descripciones de la causal que tenga cargada ---
             Dim dsRt As DataSet = cls.CrearDS(
                 $"SELECT RT.NUMAUTPAG, RT.FECCOB, RT.FECPAG, RT.OBSERV, " &
-                $"DV.DESDEV, RC.DESREC, PG.DESCRIPCION_CAUPAG " &
+                $"DV.DESCRIPCIONSIT, RC.DESREC, PG.DESCRIPCION_CAUPAG " &
                 $"FROM {database}..RTAEPS RT " &
-                $"LEFT JOIN {database}..TIPOSDEV DV ON DV.CODDEV = RT.CAUDEV " &
+                $"LEFT JOIN {database}..TIPOSCAUST DV ON DV.CODSINTR = RT.CAUDEV " &
                 $"LEFT JOIN {database}..TIPOSREC RC ON RC.CODREC = RT.CAUDEV " &
                 $"LEFT JOIN {database}..TIPOSPAG PG ON PG.CAUPAG = RT.CAUDEV " &
                 $"WHERE RT.NUMRAD = '{numrad}'")
@@ -953,7 +953,7 @@ Public Class ConsolaAdministracion
                 txtRtEdObserv.Text = row("OBSERV").ToString()
 
                 ' Solo uno de los tres va a tener match; los otros dos quedan en blanco
-                If Not IsDBNull(row("DESDEV")) Then SetDdlPorTexto(ddlEdCaudev, row("DESDEV").ToString())
+                If Not IsDBNull(row("DESCRIPCIONSIT")) Then SetDdlPorTexto(ddlEdCaudev, row("DESCRIPCIONSIT").ToString())
                 If Not IsDBNull(row("DESREC")) Then SetDdlPorTexto(ddlEdCaurec, row("DESREC").ToString())
                 If Not IsDBNull(row("DESCRIPCION_CAUPAG")) Then SetDdlPorTexto(ddlEdCaupag, row("DESCRIPCION_CAUPAG").ToString())
             End If
@@ -1098,7 +1098,7 @@ Public Class ConsolaAdministracion
             Dim codigoCausal As Object = DBNull.Value
 
             If ddlEdCaudev.SelectedValue <> "" Then
-                Dim dsCau = cls.CrearDS($"SELECT CODDEV FROM {database}..TIPOSDEV WHERE DESDEV = '{ddlEdCaudev.SelectedValue.Replace("'", "''")}'")
+                Dim dsCau = cls.CrearDS($"SELECT CODSINTR FROM {database}..TIPOSCAUST WHERE DESCRIPCIONSIT = '{ddlEdCaudev.SelectedValue.Replace("'", "''")}'")
                 If dsCau.Tables(0).Rows.Count > 0 Then codigoCausal = dsCau.Tables(0).Rows(0)(0)
             ElseIf ddlEdCaurec.SelectedValue <> "" Then
                 Dim dsCau = cls.CrearDS($"SELECT CODREC FROM {database}..TIPOSREC WHERE DESREC = '{ddlEdCaurec.SelectedValue.Replace("'", "''")}'")

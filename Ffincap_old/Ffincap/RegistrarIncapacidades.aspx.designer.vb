@@ -1506,4 +1506,22 @@ Partial Public Class RegistrarIncapacidades
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents btnCancelarReemplazo As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control ddlCausalPendiente.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlCausalPendiente As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control btnConfirmarPendiente.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnConfirmarPendiente As Global.System.Web.UI.WebControls.Button
 End Class

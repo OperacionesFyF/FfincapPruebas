@@ -30,10 +30,13 @@ function validarVacio(inputElement, labelError, mensaje) {
         <table id="tblExcepcion"  runat="server" width="100%">
             <tr>
                 <td class="primeraColumna">
-                    <asp:Label ID="lblCodRechazo" runat="server" Text="Código devolucion:" CssClass="fijoLabel"/>
+                    <asp:Label ID="lblCodRechazo" runat="server" Text="Código devolución: *" CssClass="fijoLabel"/>
                 </td>
                 <td>
-                    <asp:TextBox ID="txtCodRechazo" runat="server" CssClass="textBoxIngresoDatos" Enabled="false" />
+                    <asp:TextBox ID="txtCodRechazo" runat="server" CssClass="textBoxIngresoDatos" 
+                        oninput="validarVacio(this, 'errorCodRechazo','El campo es obligatorio')"
+                        onblur="validarVacio(this, 'errorCodRechazo', 'El campo es obligatorio')"
+                        MaxLength="10" />
                 </td>
             </tr>
             <tr>

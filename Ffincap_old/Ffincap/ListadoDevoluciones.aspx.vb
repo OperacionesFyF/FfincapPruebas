@@ -67,7 +67,7 @@
     Private Sub cargarListado()
         Try
             sql = "SELECT *" &
-            " FROM " & database & "..TIPOSDEV "
+            " FROM " & database & "..TIPOSCAUST "
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existen Tipos de Devoluciones registrados.")
@@ -82,10 +82,10 @@
     Private Sub cargarBusqueda()
         Try
             sql = "SELECT *" &
-            " FROM " & database & "..TIPOSDEV" &
+            " FROM " & database & "..TIPOSCAUST" &
             " WHERE " &
-            " (CODDEV like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' " &
-            " OR DESDEV like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' )"
+            " (CODSINTR like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' " &
+            " OR DESCRIPCIONSIT like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' )"
             ds = cls.CrearDS(sql)
 
             If ds.Tables(0).Rows.Count = 0 Then

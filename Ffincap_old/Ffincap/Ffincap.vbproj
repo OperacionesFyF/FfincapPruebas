@@ -558,6 +558,7 @@
     <Content Include="CierrePagos.aspx" />
     <Content Include="ConsolaAdministracion.aspx" />
     <Content Include="ContabilidadSinAplicar.aspx" />
+    <Content Include="CorresoResponsables.aspx" />
     <Content Include="Credenciales.aspx" />
     <Content Include="css\main.css" />
     <Content Include="css\bootstrap-css.css" />
@@ -668,6 +669,7 @@
     <Content Include="ListadoCausalesP.aspx" />
     <Content Include="ListadoCierreContable.aspx" />
     <Content Include="ListadoCierrePagos.aspx" />
+    <Content Include="ListadoCorreosResponsables.aspx" />
     <Content Include="ListadoCredenciales.aspx" />
     <Content Include="ListadoCrucePatologia.aspx" />
     <Content Include="ListadoDevoluciones.aspx" />
@@ -703,6 +705,7 @@
     <Content Include="ListadoReprocesadas.aspx" />
     <Content Include="ListadoSeguimientoCumplimiento.aspx" />
     <Content Include="ListadoSinContabilizacion.aspx" />
+    <Content Include="ListadoSinTramitar.aspx" />
     <Content Include="ListadoTesoria.aspx" />
     <Content Include="ListadoTipoContingencia.aspx" />
     <Content Include="ListadoTipoIdentificacion.aspx" />
@@ -948,6 +951,13 @@
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="Correo.vb" />
+    <Compile Include="CorresoResponsables.aspx.designer.vb">
+      <DependentUpon>CorresoResponsables.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CorresoResponsables.aspx.vb">
+      <DependentUpon>CorresoResponsables.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
     <Compile Include="Credenciales.aspx.designer.vb">
       <DependentUpon>Credenciales.aspx</DependentUpon>
     </Compile>
@@ -1202,6 +1212,13 @@
       <DependentUpon>ListadoCierrePagos.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
+    <Compile Include="ListadoCorreosResponsables.aspx.designer.vb">
+      <DependentUpon>ListadoCorreosResponsables.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoCorreosResponsables.aspx.vb">
+      <DependentUpon>ListadoCorreosResponsables.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
     <Compile Include="ListadoCredenciales.aspx.designer.vb">
       <DependentUpon>ListadoCredenciales.aspx</DependentUpon>
     </Compile>
@@ -1447,6 +1464,13 @@
       <DependentUpon>ListadoSinContabilizacion.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
     </Compile>
+    <Compile Include="ListadoSinTramitar.aspx.designer.vb">
+      <DependentUpon>ListadoSinTramitar.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoSinTramitar.aspx.vb">
+      <DependentUpon>ListadoSinTramitar.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
+    </Compile>
     <Compile Include="ListadoTesoria.aspx.designer.vb">
       <DependentUpon>ListadoTesoria.aspx</DependentUpon>
     </Compile>
@@ -1626,7 +1650,7 @@
     </Compile>
     <Compile Include="RegistrarCausalC.aspx.vb">
       <DependentUpon>RegistrarCausalC.aspx</DependentUpon>
-      <SubType>ASPXCodebehind</SubType>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="RegistrarCausalesP.aspx.designer.vb">
       <DependentUpon>RegistrarCausalesP.aspx</DependentUpon>

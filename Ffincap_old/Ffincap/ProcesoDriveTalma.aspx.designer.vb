@@ -158,13 +158,22 @@ Partial Public Class ProcesoDriveTalma
     Protected WithEvents btnAzure As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
-    '''Control btnDescargarPdfs.
+    '''Control btnDescargarPendientes.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents btnDescargarPdfs As Global.System.Web.UI.WebControls.Button
+    Protected WithEvents btnDescargarPendientes As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control btnDescargarCarpetaAzure.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnDescargarCarpetaAzure As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
     '''Control imgbttActualizar_Click.

@@ -24,7 +24,7 @@
                     OnPageIndexChanging="grdConfi_PageIndexChanging">
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
-                        <asp:BoundField DataField="CAUPAG" HeaderText="CODDEV" SortExpression="CODDEV" Visible="False" />
+                        <asp:BoundField DataField="CAUPAG" HeaderText="CODSINTR" SortExpression="CODSINTR" Visible="False" />
                         <asp:BoundField DataField="CAUPAG" HeaderText="Codigo Causal Pago">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />

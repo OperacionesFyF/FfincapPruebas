@@ -776,7 +776,7 @@
             <tr>
                 <td colspan="2">
                     <asp:Button ID="btnRegistrar" runat="server" Text="Registrar" CssClass="miBoton btnRegistrar" />
-                    <asp:Button ID="btnPendiente" runat="server" Text="Pendiente" CssClass="miBoton btnPendiente" />
+                    <asp:Button ID="btnPendiente" runat="server" Text="Pendiente" CssClass="miBoton btnPendiente" OnClientClick="return mostrarModalPendiente();" />
                     <asp:Button ID="btnEliminar" runat="server" Text="Eliminar" CssClass="miBoton btnEliminar" Visible="false" />
                     <asp:Button ID="btnActualizar" runat="server" Text="Actualizar" CssClass="miBoton btnActualizar" Visible="false" />
                     <asp:Button ID="btnRegisNuevo" runat="server" Text="Nuevo" CssClass="miBoton btnRegistrar" Visible="false" />
@@ -964,7 +964,52 @@
         </div>
     </div>
 </div>
+<!-- Modal de selección de causal para "Pendiente" -->
+<div id="modalConfirmPendiente" class="modal-overlay" style="display:none;">
+    <div class="modal-box">
+        <h3>Seleccione la causal</h3>
+        <p>Indique por qué no fue posible radicar esta incapacidad ante la EPS:</p>
+        <asp:DropDownList ID="ddlCausalPendiente" runat="server" CssClass="textBoxIngresoDatos" 
+            ClientIDMode="Static" style="width:100%; margin-bottom:15px;" />
+        <div class="modal-botones">
+            <button type="button" id="btnModalAceptarPendiente" class="BotonModerno">Aceptar</button>
+            <button type="button" id="btnModalCancelarPendiente" class="BotonModernoSecundario">Cancelar</button>
+        </div>
+        <!-- Botón real, oculto, que dispara la lógica de servidor -->
+        <asp:Button ID="btnConfirmarPendiente" runat="server" Text="Aceptar" ClientIDMode="Static"
+            style="display:none;" OnClick="btnConfirmarPendiente_Click" />
+    </div>
+</div>
+        <script type="text/javascript">
+            function mostrarModalPendiente() {
+                document.getElementById('modalConfirmPendiente').style.display = 'flex';
+                return false; // detiene el postback del botón original
+            }
 
+            document.addEventListener('DOMContentLoaded', function () {
+                var btnAceptarPend = document.getElementById('btnModalAceptarPendiente');
+                var btnCancelarPend = document.getElementById('btnModalCancelarPendiente');
+                var modalPend = document.getElementById('modalConfirmPendiente');
+                var btnConfirmarPendienteReal = document.getElementById('btnConfirmarPendiente');
+                var ddlCausalPendiente = document.getElementById('ddlCausalPendiente');
+
+                if (btnAceptarPend) {
+                    btnAceptarPend.addEventListener('click', function () {
+                        if (!ddlCausalPendiente || ddlCausalPendiente.value === '') {
+                            alert('Debe seleccionar una causal.');
+                            return;
+                        }
+                        modalPend.style.display = 'none';
+                        btnConfirmarPendienteReal.click();
+                    });
+                }
+                if (btnCancelarPend) {
+                    btnCancelarPend.addEventListener('click', function () {
+                        modalPend.style.display = 'none';
+                    });
+                }
+            });
+        </script>
 <style>
     .modal-overlay {
         position: fixed;

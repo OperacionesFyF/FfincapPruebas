@@ -71,32 +71,32 @@
         End Try
     End Sub
     Private Sub RegistrarNuevoTipoDevolucio(descripcion As String, usuario As String, fechaSql As String)
-        Dim sqlInsert As String = $"INSERT INTO {database}..TIPOSDEV (DESDEV) VALUES ('{descripcion}')"
+        Dim sqlInsert As String = $"INSERT INTO {database}..TIPOSCAUST (DESCRIPCIONSIT) VALUES ('{descripcion}')"
         cls.Ejecutar(sqlInsert)
 
         Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           $"VALUES ('Nuevo tipo de devolucion creado: DESDEV={descripcion}', {fechaSql}, 'INFO', '{usuario}', 'RegistrarTipoRechazo')"
+                           $"VALUES ('Nuevo tipo de devolucion creado: DESCRIPCIONSIT={descripcion}', {fechaSql}, 'INFO', '{usuario}', 'RegistrarTipoRechazo')"
         cls.Ejecutar(logSql)
     End Sub
 
     Private Sub ActualizarTipoRechazo(codigo As String, descripcion As String, usuario As String, fechaSql As String)
-        Dim sqlUpdate As String = $"UPDATE {database}..TIPOSDEV SET DESDEV = '{descripcion}' WHERE CODDEV = '{codigo}'"
+        Dim sqlUpdate As String = $"UPDATE {database}..TIPOSCAUST SET DESCRIPCIONSIT = '{descripcion}' WHERE CODSINTR = '{codigo}'"
         cls.Ejecutar(sqlUpdate)
 
         Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           $"VALUES ('Tipo de devolucion actualizado: CODDEV={codigo}, NUEVA_DESDEV={descripcion}', {fechaSql}, 'INFO', '{usuario}', 'ActualizarTipoRechazo')"
+                           $"VALUES ('Tipo de devolucion actualizado: CODSINTR={codigo}, NUEVA_DESCRIPCIONSIT={descripcion}', {fechaSql}, 'INFO', '{usuario}', 'ActualizarTipoRechazo')"
         cls.Ejecutar(logSql)
     End Sub
 
 
     Protected Sub btnEliminar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEliminar.Click
         Try
-            sql = "DELETE FROM " & database & "..TIPOSDEV WHERE CODDEV='" & Me.hdfRechazo.Value & "'"
+            sql = "DELETE FROM " & database & "..TIPOSCAUST WHERE CODSINTR='" & Me.hdfRechazo.Value & "'"
             cls.Ejecutar(sql)
 
             ocultarProcesamientoOk()
             reportarExito("Se eliminó correctamente el devolucion seleccionado.")
-            ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoDevoluciones.aspx'; }, 3000);", True)
+            ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoSinTramitar.aspx'; }, 3000);", True)
 
         Catch ex As Exception
             reportarError(ex.Message)
@@ -113,12 +113,12 @@
             Dim descripcion As String
 
             sql = "SELECT * FROM" &
-                " " & database & "..TIPOSDEV " &
-                " WHERE CODDEV = '" & Me.hdfRechazo.Value & "'"
+                " " & database & "..TIPOSCAUST " &
+                " WHERE CODSINTR = '" & Me.hdfRechazo.Value & "'"
             ds = cls.CrearDS(sql)
 
-            codRechazo = CInt(ds.Tables(0).Rows(0).Item("CODDEV"))
-            descripcion = ds.Tables(0).Rows(0).Item("DESDEV").ToString
+            codRechazo = CInt(ds.Tables(0).Rows(0).Item("CODSINTR"))
+            descripcion = ds.Tables(0).Rows(0).Item("DESCRIPCIONSIT").ToString
 
             Me.txtCodRechazo.Text = codRechazo
             Me.txtDescripcion.Text = descripcion
