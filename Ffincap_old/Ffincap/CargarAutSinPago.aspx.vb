@@ -246,7 +246,7 @@ Public Class CargarAutSinPago
             Dim datosJSON As New List(Of Object)
             Dim totalArchivos As Integer = 0
             Dim archivosExitosos As Integer = 0
-            Dim totalLeidos As Integer = 0   ' ← Acumula todos los registros leídos
+            Dim totalLeidos As Integer = 0
 
             For Each archivoItem In archivosXlsx
                 Try
@@ -262,22 +262,17 @@ Public Class CargarAutSinPago
                         InsertarLog("INFO", $"SIN DEFINIR: NIT no encontrado en nombre '{archivoItem.Name}', se leerá del Excel", usuario, "CargarPagos")
                         nit = ""
                     End If
-
                     Dim tempPath As String = Path.Combine(Path.GetTempPath(), archivoItem.Name)
                     Dim downloadInfo As ShareFileDownloadInfo = fileClient.Download()
-
                     Using fileStream As New FileStream(tempPath, FileMode.Create)
                         downloadInfo.Content.CopyTo(fileStream)
                     End Using
-
                     Dim datosArchivo As List(Of Object) = ProcesarArchivoExcel(tempPath, nit, entidadSeleccionada)
-
                     If datosArchivo IsNot Nothing AndAlso datosArchivo.Count > 0 Then
                         datosJSON.AddRange(datosArchivo)
                         archivosExitosos += 1
                         totalLeidos += datosArchivo.Count
                     End If
-
                     If File.Exists(tempPath) Then
                         File.Delete(tempPath)
                     End If
@@ -285,28 +280,22 @@ Public Class CargarAutSinPago
                     InsertarLog("ERROR", $"Error al procesar archivo {archivoItem.Name}: {exArchivo.Message}", usuario, "CargarPagos")
                 End Try
             Next
-
             If datosJSON.Count = 0 Then
                 reportarAdvertencia($"No se procesaron datos de los {totalArchivos} archivos encontrados.")
                 Return
             End If
-
             If totalLeidos > 0 Then
                 RegistrarAccionUsuario("AUT_SIN_PAGO_CARGADOS_TOTAL", totalLeidos)
             End If
-
             Dim jsonSerializer As New System.Web.Script.Serialization.JavaScriptSerializer()
             jsonSerializer.MaxJsonLength = Integer.MaxValue
             Dim jsonString As String = jsonSerializer.Serialize(datosJSON)
-
             Dim parametros As New List(Of SqlParameter)
             parametros.Add(New SqlParameter("@Usuario", SqlDbType.VarChar, 100) With {.Value = usuario})
             parametros.Add(New SqlParameter("@FechaActual", SqlDbType.DateTime) With {.Value = Date.Now})
             parametros.Add(New SqlParameter("@DatosCSV", SqlDbType.NVarChar, -1) With {.Value = jsonString})
             parametros.Add(New SqlParameter("@EPS", SqlDbType.VarChar, 100) With {.Value = entidadParaSP})
-
             Dim ds As DataSet = cls.EjecutarSPConResultado("sp_CargaAutorizadaSinPago", parametros)
-
             If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = ds.Tables(0).Rows(0)
                 Dim totalLeidosSP As Integer = CInt(row("TotalLeidos"))
@@ -317,7 +306,6 @@ Public Class CargarAutSinPago
                 Dim valorTotalPagado As Decimal = 0
                 Dim registrosConsolidados As Integer = 0
                 Dim detalleConsolidados As String = "Ninguno"
-
                 Try
                     If row.Table.Columns.Contains("ValorTotalPagado") Then
                         valorTotalPagado = CDec(row("ValorTotalPagado"))
@@ -331,16 +319,13 @@ Public Class CargarAutSinPago
                 Catch ex As Exception
                     InsertarLog("WARNING", "No se pudieron leer campos adicionales del resumen: " & ex.Message, Session("usuario"), "CargarPagos")
                 End Try
-
                 If existioDato Then
                     ocultarProcesamientoOk()
                     reportarExito($"Se procesaron {archivosExitosos} de {totalArchivos} archivos para {If(epsSeleccionada, "EPS", "ARL")}: {entidadSeleccionada}.")
-
                     Me.txtTotalLeidos.Text = totalLeidos.ToString()
                     Me.txtNumCargaExitosa.Text = cargaExitosos.ToString()
                     Me.txtNumCargaError.Text = noCargados.ToString()
                     Me.txtNumPagCargaError.Text = pagosNoCargados
-
                     Me.lblTotalLeidos.Visible = True
                     Me.lblNumCargaExitosa.Visible = True
                     Me.lblNumCargaError.Visible = True
@@ -361,7 +346,6 @@ Public Class CargarAutSinPago
             InsertarLog("ERROR", "Error en CargarArchivosDesdeAzure: " & ex.Message, Session("usuario"), "CargarPagos")
         End Try
     End Sub
-
     Private Function ProcesarArchivoExcel(rutaArchivo As String, nit As String, eps As String) As List(Of Object)
         Dim datos As New List(Of Object)
         Try
@@ -484,8 +468,6 @@ Public Class CargarAutSinPago
             Return Nothing
         End Try
     End Function
-
-
     Private Function ProcesarFilaSANITAS(worksheet As IXLWorksheet, fila As Integer, nit As String, eps As String) As Object
         Try
             Dim columna12 As String = worksheet.Cell(fila, 26).GetString().Trim()

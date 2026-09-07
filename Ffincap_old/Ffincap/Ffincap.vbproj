@@ -688,6 +688,7 @@
     <Content Include="ListadoIncapacidadesTotales.aspx" />
     <Content Include="ListadoIncapsFormWeb.aspx" />
     <Content Include="ListadoLogs.aspx" />
+    <Content Include="ListadoModuloValidacion.aspx" />
     <Content Include="ListadoPagos.aspx" />
     <Content Include="ListadoHistoricoHusi.aspx" />
     <Content Include="ListadoPagosTotales.aspx" />
@@ -1344,6 +1345,13 @@
     <Compile Include="ListadoLogs.aspx.vb">
       <DependentUpon>ListadoLogs.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ListadoModuloValidacion.aspx.designer.vb">
+      <DependentUpon>ListadoModuloValidacion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoModuloValidacion.aspx.vb">
+      <DependentUpon>ListadoModuloValidacion.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ListadoPagos.aspx.designer.vb">
       <DependentUpon>ListadoPagos.aspx</DependentUpon>

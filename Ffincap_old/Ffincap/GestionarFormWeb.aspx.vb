@@ -22,7 +22,6 @@ Public Class GestionarFormWeb
     Dim databaseo As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
-
     ' ============================================================
     ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
     ' ============================================================
@@ -46,15 +45,12 @@ Public Class GestionarFormWeb
                 Case "ESTADO_11" : columna = "CANT_ESTADO_11"
                 Case "ESTADO_12" : columna = "CANT_ESTADO_12"
                 Case "ESTADO_14" : columna = "CANT_ESTADO_14"
-
                 Case "REGISTRO_NUEVO" : columna = "CANT_REGISTROS_NUEVOS"
                 Case "ACTUALIZACION" : columna = "CANT_ACTUALIZACIONES"
                 Case "PDF_SUBIDO" : columna = "CANT_PDF_SUBIDOS"
                 Case "PDF_DESCARGADO" : columna = "CANT_PDF_DESCARGADOS"
-
                 Case Else : Return
             End Select
-
             Dim sqlAud As String = $"
                 IF EXISTS (SELECT 1 FROM AUDITORIA_ACCIONES_USUARIO 
                            WHERE USUARIO = @usuario AND FECHA = @fecha)
@@ -74,7 +70,6 @@ Public Class GestionarFormWeb
                     VALUES (@usuario, @fecha, @cantidad, @cantidad, SWITCHOFFSET(GETDATE(), '-05:00'))
                 END
             "
-
             Dim parametros As New List(Of SqlParameter)()
             parametros.Add(New SqlParameter("@usuario", usuario))
             parametros.Add(New SqlParameter("@fecha", fechaHoy))
@@ -102,12 +97,10 @@ Public Class GestionarFormWeb
             If String.IsNullOrWhiteSpace(txtFecDesde.Text) OrElse String.IsNullOrWhiteSpace(txtFecHasta.Text) Then
                 Throw New Exception("Debe ingresar un rango de fechas válido.")
             End If
-
             Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
             Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
             Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
             Dim nit As String = ""
-
             Using cn As New SqlConnection(connectionString)
                 cn.Open()
                 Using cmd As New SqlCommand("SELECT NIT FROM EMPRESAS WHERE CODEMP=@CODEMP", cn)
@@ -117,7 +110,6 @@ Public Class GestionarFormWeb
                     nit = r.ToString()
                 End Using
             End Using
-
             Using cn As New SqlConnection(connectionString)
                 cn.Open()
                 Using cmdDelete As New SqlCommand("
@@ -136,7 +128,6 @@ Public Class GestionarFormWeb
                     End If
                 End Using
             End Using
-
             Dim dtFormularios As New DataTable()
             Using cn As New SqlConnection(connectionString)
                 Using cmd As New SqlCommand("
@@ -148,41 +139,30 @@ Public Class GestionarFormWeb
                     cmd.Parameters.Add("@FechaIni", SqlDbType.Date).Value = fechaIniSelec
                     cmd.Parameters.Add("@FechaFin", SqlDbType.Date).Value = fechaFinSelec
                     cmd.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
-
                     Using da As New SqlDataAdapter(cmd)
                         da.Fill(dtFormularios)
                     End Using
                 End Using
             End Using
-
             If dtFormularios.Rows.Count = 0 Then
                 reportarError("No se encontraron registros.")
                 Exit Sub
             End If
-
             Dim totalInsertados As Integer = 0
-
             Using cn As New SqlConnection(connectionString)
                 cn.Open()
-
                 For Each row As DataRow In dtFormularios.Rows
-
                     Dim yaExiste As Boolean = False
                     Using cmdExiste As New SqlCommand("
             SELECT 1
             FROM RADICACIONES_RESULTADO_CARGA
             WHERE NO_RADICACION=@NR AND NIT=@NIT", cn)
-
                         cmdExiste.Parameters.Add("@NR", SqlDbType.VarChar, 20).Value = row("NUM_RADICACION_WEB").ToString()
                         cmdExiste.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nit
-
                         yaExiste = (cmdExiste.ExecuteScalar() IsNot Nothing)
                     End Using
-
                     If yaExiste Then Continue For
-
                     Dim estadoCarga As String = "OK"
-
                     Using cmdDupIgual As New SqlCommand("
             SELECT 1 
             FROM RADICACIONES
@@ -347,8 +327,6 @@ Public Class GestionarFormWeb
             btnExcelVpn.Visible = True
             btnEliminar.Visible = True
             imgbttActualizar_Click.Visible = True
-
-
         Catch ex As Exception
             reportarError("Error al descargar e insertar la base de datos: " & ex.Message)
         End Try
@@ -431,7 +409,6 @@ Public Class GestionarFormWeb
                         Else
                             txtModalFechaIni.Text = String.Empty
                         End If
-
                         If Not IsDBNull(dr("FECHA_FIN_INCAPACIDAD")) Then
                             txtModalFechaFin.Text = Convert.ToDateTime(dr("FECHA_FIN_INCAPACIDAD")).ToString("yyyy-MM-dd")
                         Else
@@ -464,7 +441,6 @@ Public Class GestionarFormWeb
             End Using
         End Using
         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal", "document.getElementById('modalEditar').classList.add('show'); document.getElementById('modalEditar').style.display='flex';", True)
-
     End Sub
     Protected Sub btnActualizarModal_Click(sender As Object, e As EventArgs)
         Try
@@ -483,7 +459,6 @@ Public Class GestionarFormWeb
             Dim diasCalculados As Integer = 0
             Dim fecIniCalc As Date
             Dim fecFinCalc As Date
-
             If Date.TryParse(txtModalFechaIni.Text, fecIniCalc) AndAlso
                Date.TryParse(txtModalFechaFin.Text, fecFinCalc) AndAlso
                fecFinCalc >= fecIniCalc Then
@@ -1206,17 +1181,14 @@ Public Class GestionarFormWeb
             Response.AddHeader("Content-Disposition", $"attachment; filename={fechaStr}.zip")
             Response.WriteFile(zipPath)
             Response.Flush()
-
             Try
                 Directory.Delete(rutaBaseLocal, True)
                 File.Delete(zipPath)
             Catch exClean As Exception
                 RegistrarLog($"Error limpiando temporales: {exClean.Message}", "WARNING", Session("usuario"), "DescargarPdfs", "")
             End Try
-
             Response.SuppressContent = True
             HttpContext.Current.ApplicationInstance.CompleteRequest()
-
             If errores.Count > 0 Then
                 RegistrarLog($"Procesados: {totalUnidos}. Errores: {String.Join("; ", errores)}",
                     "WARNING", Session("usuario"), "DescargarPdfs", "")
@@ -1316,16 +1288,12 @@ Public Class GestionarFormWeb
                 Select Case tipo
                     Case "GENERAL"
                         validDocs = (docIncMed = "S" AndAlso docFotCed = "S" AndAlso docResAte = "S")
-
                     Case "MATERNIDAD"
                         validDocs = (docIncMed = "S" AndAlso docResAte = "S" AndAlso docFotCed = "S" AndAlso docRegCiv = "S")
-
                     Case "PATERNIDAD"
                         validDocs = (docRegCiv = "S" AndAlso docFotCed = "S" AndAlso docIncMedMad = "S" AndAlso docResAte = "S")
-
                     Case "TRANSITO"
                         validDocs = (docIncMed = "S" AndAlso docResAte = "S" AndAlso docFotCed = "S" AndAlso docFurips = "S")
-
                     Case "ACCITRABAJO", "ENFERPROF"
                         validDocs = (docIncMed = "S" AndAlso docFotCed = "S" AndAlso docResAte = "S")
                 End Select
@@ -1348,9 +1316,7 @@ Public Class GestionarFormWeb
      "INFO", Session("usuario").ToString(), "EnviarCorreos", numRadicacion)
                     Await correo.enviarCorreoHusiOutlook(correoColaborador, "", "", "", "", "completoAnalista",
                                    numRadicacion, fecRadicSis.ToString(), "", "", "", "")
-
                     ActualizarSeguimientoCumplimiento(nit, numRadicacion, validDocs)
-
                 Else
                     Dim docsFaltan As New List(Of String)
                     Select Case tipo
@@ -1383,7 +1349,6 @@ Public Class GestionarFormWeb
      "INFO", Session("usuario").ToString(), "EnviarCorreos", numRadicacion)
                     Await correo.enviarCorreoHusiOutlook(correoColaborador, "", "", "", "", "incompletoAnalista",
                    numRadicacion, fecRadicSis.ToString(), "", "", String.Join(", ", docsFaltan), notaObservDocs)
-
                     ActualizarSeguimientoCumplimiento(nit, numRadicacion, validDocs)
                 End If
             Next
@@ -1400,15 +1365,12 @@ Public Class GestionarFormWeb
                      "WARN", Session("usuario").ToString(), "ActualizarSeguimientoCumplimiento", numRadicacion)
                 Return
             End If
-
             Using conn As New SqlConnection(ObtenerConnectionStringConBase(databaseo))
                 conn.Open()
-
                 Dim sqlSelect As String = "SELECT Id, FechaSegundoC FROM SeguimientoCumplimiento 
                                     WHERE nit = @Nit AND No_radicacion = @NumRad"
                 Dim idExistente As Integer? = Nothing
                 Dim tieneSegundoC As Boolean = False
-
                 Using cmd As New SqlCommand(sqlSelect, conn)
                     cmd.Parameters.AddWithValue("@Nit", nitInt)
                     cmd.Parameters.AddWithValue("@NumRad", radInt)
@@ -1419,7 +1381,6 @@ Public Class GestionarFormWeb
                         End If
                     End Using
                 End Using
-
                 If idExistente Is Nothing Then
                     If Not esCompleto Then
                         Dim sqlInsert As String = "INSERT INTO SeguimientoCumplimiento (nit, FechaPrimerC, No_radicacion) 
@@ -1436,7 +1397,6 @@ Public Class GestionarFormWeb
                         RegistrarLog($"Seguimiento omitido (completo pero no existe registro) - Nit: {nit}, Rad: {numRadicacion}",
                              "INFO", Session("usuario").ToString(), "ActualizarSeguimientoCumplimiento", numRadicacion)
                     End If
-
                 Else
                     If esCompleto AndAlso Not tieneSegundoC Then
                         Dim sqlUpdate As String = "DELETE FROM SeguimientoCumplimiento 
@@ -1559,14 +1519,12 @@ Public Class GestionarFormWeb
             Response.AppendHeader("Content-Disposition", $"attachment; filename=Radicaciones_{fechaIniSelec.Replace("-", "")}.zip")
             Response.TransmitFile(zipPath)
             Response.Flush()
-
             Try
                 Directory.Delete(rutaBaseLocal, True)
                 If File.Exists(zipPath) Then File.Delete(zipPath)
             Catch exClean As Exception
                 RegistrarLog($"Error limpiando temporales: {exClean.Message}", "WARNING", Session("usuario"), "ExcelVpn", "")
             End Try
-
             Response.SuppressContent = True
             HttpContext.Current.ApplicationInstance.CompleteRequest()
         Catch ex As Exception

@@ -79,8 +79,6 @@ Public Class RegistrarIncapacidades
         Catch ex As Exception
         End Try
     End Sub
-
-
 #End Region
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
@@ -110,10 +108,7 @@ Public Class RegistrarIncapacidades
                     Me.hdfNitSesion.Value = ds.Tables(0).Rows(0).Item("NIT").ToString
                 End If
             End If
-
             If Not IsPostBack Then
-
-
                 numeroRadicado = Session("numRadicado")
                 sql = "SELECT DIADES FROM " & database & "..DIAGNOSTICOS GROUP BY DIADES"
                 ds = cls.CrearDS(sql)
@@ -151,76 +146,59 @@ Public Class RegistrarIncapacidades
                             Exit Sub
                         End If
                     End If
-
                     Dim fecInicia As String = If(Session("cargaFecInicia") IsNot Nothing, Session("cargaFecInicia").ToString(), "")
                     Dim fecFinal As String = If(Session("cargaFecFinal") IsNot Nothing, Session("cargaFecFinal").ToString(), "")
                     Dim dtInicio As DateTime = DateTime.MinValue
                     Dim dtFinal As DateTime = DateTime.MinValue
                     Dim formatos() As String = {"dd/MM/yyyy", "yyyy-MM-dd", "d/MM/yyyy", "dd/M/yyyy"}
                     Dim cultura As Globalization.CultureInfo = Globalization.CultureInfo.InvariantCulture
-
                     Dim inicioOk As Boolean = DateTime.TryParseExact(fecInicia, formatos, cultura,
                                                   Globalization.DateTimeStyles.None, dtInicio)
                     Dim finalOk As Boolean = DateTime.TryParseExact(fecFinal, formatos, cultura,
                                                   Globalization.DateTimeStyles.None, dtFinal)
-
                     If Not inicioOk Then inicioOk = DateTime.TryParse(fecInicia, dtInicio)
                     If Not finalOk Then finalOk = DateTime.TryParse(fecFinal, dtFinal)
-
                     If inicioOk Then
                         Me.txtFecInicia.Text = dtInicio.ToString("yyyy-MM-dd")
                     End If
                     If finalOk Then
                         Me.txtFecFinal.Text = dtFinal.ToString("yyyy-MM-dd")
                     End If
-
                     ' ── Cálculo de días (único, correcto) ──
                     If inicioOk AndAlso finalOk Then
                         Me.txtDiasInc.Text = ((dtFinal - dtInicio).Days + 1).ToString()
                     End If
-
                     ' ── Número de radicado: últimos 4 dígitos SIN ceros a la izquierda ──
                     If Me.txtNumIdentificacion.Text.Length >= 4 AndAlso inicioOk Then
                         Dim ultimos4Raw As String = Me.txtNumIdentificacion.Text.Substring(
                                                         Me.txtNumIdentificacion.Text.Length - 4, 4)
-                        ' Quita ceros a la izquierda: "0058" → "58", "0588" → "588"
                         Dim ultimos4 As String = ultimos4Raw.TrimStart("0"c)
                         Dim fechaFormato As String = dtInicio.ToString("ddMMyy")
                         Me.txtNumRadicado.Text = ultimos4 & fechaFormato
                     End If
-
                     Dim FechaPago As String = If(Session("FecPago") IsNot Nothing,
                              Session("FecPago").ToString(), "")
-
                     Dim dtFechaPago As DateTime
-
                     If DateTime.TryParse(FechaPago, dtFechaPago) Then
-
                         Me.txtFecFF.Text = dtFechaPago.ToString("yyyy-MM-dd")
                         Me.txtFecRecEmp.Text = dtFechaPago.ToString("yyyy-MM-dd")
-
                         ' Último día del mes de la fecha de pago
                         Dim ultimoDiaMes As New DateTime(
                                 dtFechaPago.Year,
                                 dtFechaPago.Month,
                                 DateTime.DaysInMonth(dtFechaPago.Year, dtFechaPago.Month)
                               )
-
                         Me.txtFecCausacion.Text = ultimoDiaMes.ToString("yyyy-MM-dd")
-
                     End If
-
                     Me.txtValIncap.Text = "0"
                     Me.txtObservacion.Text = "SIN REGISTRO CLIENTE"
                     Me.checkIncapacidad.Checked = True
                     btnSubirPDF.Visible = True
                     Button1.Visible = True
                     Me.btnRegresar.Visible = True
-
                     Session.Remove("cargaNumIdentificacion")
                     Session.Remove("cargaFecInicia")
                     Session.Remove("cargaFecFinal")
-
                 ElseIf numeroRadicado <> "" Then
                     If tramite = "rechazada" Then
                         Me.hdfNumRad.Value = numeroRadicado
@@ -351,8 +329,6 @@ Public Class RegistrarIncapacidades
                     Me.txtNit.ReadOnly = True
                 End If
             End If
-
-
         Catch ex As Exception
         End Try
     End Sub
@@ -556,34 +532,27 @@ Public Class RegistrarIncapacidades
         Try
             Dim nit As String = Me.hdfNitSesion.Value.Trim()
             Dim correoResponsable As String = ObtenerCorreoResponsable(nit)
-
             If String.IsNullOrWhiteSpace(correoResponsable) Then
                 RegistrarLog($"No se encontró correo responsable para NIT {nit}, no se envía correo de causal.",
                 "WARN", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
                 Return
             End If
-
             Dim plantilla As String = ObtenerPlantillaCorreo(causal)
             If plantilla Is Nothing Then
                 RegistrarLog($"No existe plantilla configurada para la causal '{causal}', no se envía correo.",
                 "WARN", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
                 Return
             End If
-
             Dim cuerpo As String = plantilla.
             Replace("XXXXXX_FECHA", Me.txtFecInicia.Text).
             Replace("XXXXXX_NOMBRE", Me.txtNombre.Text).
             Replace("XXXXX_CEDULA", Me.txtNumIdentificacion.Text).
             Replace("XXXX_EPS", Me.txtEps.Text)
-
             Dim adjuntoBytes As Byte() = DescargarPdfActual()
             Dim nombreAdjunto As String = Me.hdfNumRadicado.Value & ".pdf"
-
             Dim graphClient = Await GetGraphClient()
-
             ' --- Usar el mismo correo como remitente ---
             Dim remitente As String = correoResponsable
-
             Dim adjuntos As New List(Of Attachment)()
             If adjuntoBytes IsNot Nothing AndAlso adjuntoBytes.Length > 0 Then
                 adjuntos.Add(New FileAttachment() With {
@@ -593,7 +562,6 @@ Public Class RegistrarIncapacidades
                 .ContentType = "application/pdf"
             })
             End If
-
             Dim mensaje As New Message() With {
             .Subject = causal,
             .Body = New ItemBody() With {
@@ -607,14 +575,11 @@ Public Class RegistrarIncapacidades
             },
             .Attachments = adjuntos
         }
-
             Dim requestBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody() With {
             .Message = mensaje,
             .SaveToSentItems = True
         }
-
             Await graphClient.Users(remitente).SendMail.PostAsync(requestBody)
-
             RegistrarLog($"Correo de causal '{causal}' enviado correctamente a {correoResponsable}.",
             "INFO", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
         Catch ex As Exception
@@ -630,56 +595,46 @@ Public Class RegistrarIncapacidades
     Private Function ObtenerCorreoResponsable(nit As String) As String
         Try
             Dim nitBusqueda As String = nit.Trim()
-
             Dim nitFundacion As String() = {
             "800070965", "800226175", "830054090", "830501720", "860007335",
             "860013626", "860079456", "860501448", "860502036", "890300383",
             "900164089", "900716160", "900780571", "901040215", "901043534",
             "901196014", "901489480", "901521912", "901528731"
         }
-
             Dim nitLimpio As String = nit.Replace(" ", "").Replace(".", "").Replace("-", "").Trim()
-
             If nitFundacion.Contains(nitLimpio) Then
                 nitBusqueda = "2"
             End If
-
             Dim sqlCorreo As String = "SELECT CORREO FROM " & database & "..CORREOS_RESPONSABLES WHERE NIT_EMPRESA = '" & nitBusqueda & "'"
             Dim dsCorreo As DataSet = cls.CrearDS(sqlCorreo)
-
             If dsCorreo IsNot Nothing AndAlso dsCorreo.Tables.Count > 0 AndAlso dsCorreo.Tables(0).Rows.Count > 0 Then
                 Return dsCorreo.Tables(0).Rows(0)("CORREO").ToString().Trim()
             End If
-
         Catch ex As Exception
             RegistrarLog($"Error obteniendo correo responsable para NIT {nit}: {ex.Message}", "ERROR", "SISTEMA", "ObtenerCorreoResponsable", "")
         End Try
         Return ""
     End Function
-
-
-
     Private Function ObtenerPlantillaCorreo(causal As String) As String
         Dim causalNormalizada As String = causal.Trim().ToUpper()
 
         Dim plantillaSinClave As String =
-"Estimado señores:<br/><br/>
-Reciban un cordial saludo, atentamente informamos que la incapacidad de fecha inicio <b>XXXXXX_FECHA</b> correspondiente al trabajador.(a) <b>XXXXXX_NOMBRE</b> identificado(a) con cedula de ciudadania <b>XXXXX_CEDULA</b>, no ha sido posible radicar ante la eps <b>XXXX_EPS</b> por la siguiente causa:<br/><br/>
-<b>" & causal & "</b><br/><br/>
-Por lo anterior, solicitamos realizar el tramite en el portal de la eps para obtener las credenciales de acceso y/o la correspondiente actualizacion de la clave,<br/>
-En espera de sus prontos comentarios.<br/><br/>
-Cordialmente,<br/>
-FYF CONSULTORES."
+                "Estimado señores:<br/><br/>
+                Reciban un cordial saludo, atentamente informamos que la incapacidad de fecha inicio <b>XXXXXX_FECHA</b> correspondiente al trabajador.(a) <b>XXXXXX_NOMBRE</b> identificado(a) con cedula de ciudadania <b>XXXXX_CEDULA</b>, no ha sido posible radicar ante la eps <b>XXXX_EPS</b> por la siguiente causa:<br/><br/>
+                <b>" & causal & "</b><br/><br/>
+                Por lo anterior, solicitamos realizar el tramite en el portal de la eps para obtener las credenciales de acceso y/o la correspondiente actualizacion de la clave,<br/>
+                En espera de sus prontos comentarios.<br/><br/>
+                Cordialmente,<br/>
+                FYF CONSULTORES."
 
         Dim plantillaSinAfiliacion As String =
-"Estimado señores:<br/><br/>
-Reciban un cordial saludo, atentamente informamos que la incapacidad de fecha inicio <b>XXXXXX_FECHA</b> correspondiente al trabajador.(a) <b>XXXXXX_NOMBRE</b> identificado(a) con cedula de ciudadania <b>XXXXX_CEDULA</b>, no ha sido posible radicar ante la eps <b>XXXX_EPS</b> por la siguiente causa:<br/><br/>
-<b>" & causal & "</b><br/><br/>
-Por lo anterior, solicitamos la remision del documento de afiliacion del empleado, asi como las planillas de pago de aportes al sistema general de seguridad social en salud correspondientes a la fecha de inicio de la incapacidad.<br/>
-En espera de sus prontos comentarios.<br/><br/>
-Cordialmente,<br/>
-FYF CONSULTORES."
-
+                "Estimado señores:<br/><br/>
+                Reciban un cordial saludo, atentamente informamos que la incapacidad de fecha inicio <b>XXXXXX_FECHA</b> correspondiente al trabajador.(a) <b>XXXXXX_NOMBRE</b> identificado(a) con cedula de ciudadania <b>XXXXX_CEDULA</b>, no ha sido posible radicar ante la eps <b>XXXX_EPS</b> por la siguiente causa:<br/><br/>
+                <b>" & causal & "</b><br/><br/>
+                Por lo anterior, solicitamos la remision del documento de afiliacion del empleado, asi como las planillas de pago de aportes al sistema general de seguridad social en salud correspondientes a la fecha de inicio de la incapacidad.<br/>
+                En espera de sus prontos comentarios.<br/><br/>
+                Cordialmente,<br/>
+                FYF CONSULTORES."
         Select Case causalNormalizada
             Case "SIN CLAVE PARA ACCESO AL PORTAL DE LA EPS"
                 Return plantillaSinClave
@@ -743,10 +698,6 @@ FYF CONSULTORES."
             reportarError(ex.Message)
         End Try
     End Sub
-
-
-
-
     Protected Sub btnDescargarPDF_Click(sender As Object, e As EventArgs)
         Try
             Dim nit As String = Me.hdfNitSesion.Value
@@ -858,13 +809,11 @@ FYF CONSULTORES."
         btnReemplazarPDF.Visible = False
         btnSubirPDF.Visible = False
     End Sub
-
     Protected Sub btnCancelarReemplazo_Click(sender As Object, e As EventArgs)
         divReplaceControls.Visible = False
         btnReemplazarPDF.Visible = True
         btnSubirPDF.Visible = True
     End Sub
-
     Protected Sub btnConfirmarReemplazo_Click(sender As Object, e As EventArgs)
         Try
             If fuPDFReemplazar.HasFile Then
@@ -1671,21 +1620,18 @@ FYF CONSULTORES."
                                 " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
                         cls.Ejecutar(sql)
                         Dim logSql2 As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-    "VALUES ('Se cambio el estado de la incapacidad a 3 para la incapacidad con numero de radicacion web: " & Me.hdfNumRadicado.Value.Trim() &
-    " de la persona con numero de identificacion " & Me.txtNumIdentificacion.Text &
-    " perteneciente a la empresa con nit " & Me.hdfNitSesion.Value.Trim() &
-    "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
-    "'INFO', '" & Session("usuario") & "', 'ActualizarEstadoIncapacidad', '" &
-    Me.hdfNumRadicado.Value.Trim() & "')"
-
+                        "VALUES ('Se cambio el estado de la incapacidad a 3 para la incapacidad con numero de radicacion web: " & Me.hdfNumRadicado.Value.Trim() &
+                        " de la persona con numero de identificacion " & Me.txtNumIdentificacion.Text &
+                        " perteneciente a la empresa con nit " & Me.hdfNitSesion.Value.Trim() &
+                        "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
+                        "'INFO', '" & Session("usuario") & "', 'ActualizarEstadoIncapacidad', '" &
+                        Me.hdfNumRadicado.Value.Trim() & "')"
                         cls.Ejecutar(logSql2)
                         Me.hdfNombreGestion.Value = "ActualizadoEstadoTres"
                         ocultarProcesamientoOk()
                         reportarExito("Se actualizó correctamente")
                         Me.btnRegresar.Visible = True
                     End If
-
-
                 ElseIf Request.QueryString.Item("tramite") = "listadoAutorizadasSinPago" Then
                     If Me.txtObservacionesTres.Text.Trim() = "" Then
                         reportarAdvertencia("Todos los campos deben estar completos.")
