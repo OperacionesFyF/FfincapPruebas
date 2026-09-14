@@ -605,10 +605,10 @@ Public Class RegistrarIncapacidades
             If nitFundacion.Contains(nitLimpio) Then
                 nitBusqueda = "2"
             End If
-            Dim sqlCorreo As String = "SELECT CORREO FROM " & database & "..CORREOS_RESPONSABLES WHERE NIT_EMPRESA = '" & nitBusqueda & "'"
+            Dim sqlCorreo As String = "SELECT CORREOS_RESPONSABLES FROM " & database & "..CORREOS_RESPONSABLES WHERE NIT_EMPRESA = '" & nitBusqueda & "'"
             Dim dsCorreo As DataSet = cls.CrearDS(sqlCorreo)
             If dsCorreo IsNot Nothing AndAlso dsCorreo.Tables.Count > 0 AndAlso dsCorreo.Tables(0).Rows.Count > 0 Then
-                Return dsCorreo.Tables(0).Rows(0)("CORREO").ToString().Trim()
+                Return dsCorreo.Tables(0).Rows(0)("CORREOS_RESPONSABLES").ToString().Trim()
             End If
         Catch ex As Exception
             RegistrarLog($"Error obteniendo correo responsable para NIT {nit}: {ex.Message}", "ERROR", "SISTEMA", "ObtenerCorreoResponsable", "")
