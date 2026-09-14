@@ -32,6 +32,7 @@
             Dim Correo As String = Me.txtCorreo.Text.Trim()
             Dim NoEmpresa As String = Me.txtClave.Text.Trim()
             Dim NitEmpresa As String = Me.txtHost.Text.Trim()
+            Dim COPIA As String = Me.txtCopia.Text.Trim()
 
 
             Dim camposVacios As Boolean = String.IsNullOrEmpty(NoEmpresa) OrElse
@@ -43,14 +44,15 @@
             End If
 
             If nuevoRegistro Then
-                sql = "INSERT INTO " & database & "..CORREOS_RESPONSABLES (CORREOS_RESPONSABLES,CORREO,NIT_EMPRESA) " &
-                      "VALUES ('" & Correo & "', '" & NoEmpresa & "', '" & NitEmpresa & "')"
+                sql = "INSERT INTO " & database & "..CORREOS_RESPONSABLES (CORREOS_RESPONSABLES,CORREO,NIT_EMPRESA,COPIA) " &
+                      "VALUES ('" & Correo & "', '" & NoEmpresa & "', '" & NitEmpresa & "' , '" & COPIA & "')"
                 reportarExito("Se registró correctamente")
             Else
                 sql = "UPDATE " & database & "..CORREOS_RESPONSABLES SET " &
               "CORREOS_RESPONSABLES = '" & Correo & "', " &
               "CORREO = '" & NoEmpresa & "', " &
-              "NIT_EMPRESA = '" & NitEmpresa & "' " &
+              "NIT_EMPRESA = '" & NitEmpresa & "', " &
+               "COPIA = '" & COPIA & "' " &
               "WHERE NIT_EMPRESA = '" & Me.hdfAfps.Value & "'"
                 reportarExito("Se actualizó correctamente")
             End If
@@ -82,6 +84,7 @@
             Dim Correo As String
             Dim Empresa As String
             Dim NitE As String
+            Dim COPIA As String
             sql = "SELECT * FROM" &
                 " " & database & "..CORREOS_RESPONSABLES " &
                 " WHERE NIT_EMPRESA = '" & Me.hdfAfps.Value & "'"
@@ -89,7 +92,9 @@
             Correo = ds.Tables(0).Rows(0).Item("CORREOS_RESPONSABLES").ToString
             Empresa = ds.Tables(0).Rows(0).Item("CORREO").ToString
             NitE = ds.Tables(0).Rows(0).Item("NIT_EMPRESA").ToString
+            COPIA = ds.Tables(0).Rows(0).Item("COPIA").ToString
             Me.txtAfp.Text = NitE
+            Me.txtCopia.Text = COPIA
             Me.txtCorreo.Text = Correo
             Me.txtClave.Text = Empresa
             Me.txtHost.Text = NitE
