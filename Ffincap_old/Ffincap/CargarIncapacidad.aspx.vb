@@ -296,7 +296,6 @@ Public Class CargarIncapacidad
 
         Catch ex As Exception
             reportarError(ex.Message)
-            gestionarError.GuardarErrorBD("Error", ex.Message, Session("usuario"))
         End Try
     End Sub
     Private Function DeterminarTipoTramite(dataParts As String()) As String

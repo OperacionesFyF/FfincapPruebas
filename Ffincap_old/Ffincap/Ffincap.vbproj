@@ -533,6 +533,8 @@
     <Content Include="Azure.aspx" />
     <Content Include="BasePagos.aspx" />
     <Content Include="CajaSincuadrar.aspx" />
+    <Content Include="CargaAutorizada.aspx" />
+    <Content Include="CargaCambioEstado3.aspx" />
     <Content Include="CargaCastigada.aspx" />
     <Content Include="CargaCastigadaFaltante.aspx" />
     <Content Include="CargaContabilidad.aspx" />
@@ -662,6 +664,7 @@
     <Content Include="ListadoArls.aspx" />
     <Content Include="ListadoAuditoria.aspx" />
     <Content Include="ListadoAutorizadasSinPago.aspx" />
+    <Content Include="ListadoCargaAutorizadas.aspx" />
     <Content Include="ListadoCargaAutSinPago.aspx" />
     <Content Include="ListadoCargaIncapacidad.aspx" />
     <Content Include="ListadoCargaPagos.aspx" />
@@ -788,6 +791,20 @@
     <Compile Include="CajaSincuadrar.aspx.vb">
       <DependentUpon>CajaSincuadrar.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="CargaAutorizada.aspx.designer.vb">
+      <DependentUpon>CargaAutorizada.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CargaAutorizada.aspx.vb">
+      <DependentUpon>CargaAutorizada.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CargaCambioEstado3.aspx.designer.vb">
+      <DependentUpon>CargaCambioEstado3.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CargaCambioEstado3.aspx.vb">
+      <DependentUpon>CargaCambioEstado3.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="CargaCartera.aspx.designer.vb">
       <DependentUpon>CargaCartera.aspx</DependentUpon>
@@ -1163,6 +1180,13 @@
     <Compile Include="ListadoAutorizadasSinPago.aspx.vb">
       <DependentUpon>ListadoAutorizadasSinPago.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ListadoCargaAutorizadas.aspx.designer.vb">
+      <DependentUpon>ListadoCargaAutorizadas.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoCargaAutorizadas.aspx.vb">
+      <DependentUpon>ListadoCargaAutorizadas.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ListadoCargaAutSinPago.aspx.designer.vb">
       <DependentUpon>ListadoCargaAutSinPago.aspx</DependentUpon>

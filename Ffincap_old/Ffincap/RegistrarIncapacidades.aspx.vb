@@ -416,7 +416,7 @@ Public Class RegistrarIncapacidades
             Throw
         End Try
     End Function
-    Private Function ObtenerCorreosResponsable(nit As String) As Tuple(Of String, String)
+    Private Function ObtenerCorreosResponsable(nit As String) As Tuple(Of String, String, String)
         Try
             Dim nitBusqueda As String = nit.Trim()
             Dim nitFundacion As String() = {
@@ -430,19 +430,21 @@ Public Class RegistrarIncapacidades
                 nitBusqueda = "2"
             End If
 
-            Dim sqlCorreo As String = "SELECT CORREOS_RESPONSABLES, COPIA FROM " & database & "..CORREOS_RESPONSABLES WHERE NIT_EMPRESA = '" & nitBusqueda & "'"
+            Dim sqlCorreo As String = "SELECT CORREOS_RESPONSABLES, COPIA, COPIA2 FROM " & database &
+                                  "..CORREOS_RESPONSABLES WHERE NIT_EMPRESA = '" & nitBusqueda & "'"
             Dim dsCorreo As DataSet = cls.CrearDS(sqlCorreo)
 
             If dsCorreo IsNot Nothing AndAlso dsCorreo.Tables.Count > 0 AndAlso dsCorreo.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = dsCorreo.Tables(0).Rows(0)
                 Dim correoResp As String = row("CORREOS_RESPONSABLES").ToString().Trim()
                 Dim copia As String = If(row("COPIA") IsNot DBNull.Value, row("COPIA").ToString().Trim(), "")
-                Return New Tuple(Of String, String)(correoResp, copia)
+                Dim copia2 As String = If(row("COPIA2") IsNot DBNull.Value, row("COPIA2").ToString().Trim(), "")
+                Return New Tuple(Of String, String, String)(correoResp, copia, copia2)
             End If
         Catch ex As Exception
             RegistrarLog($"Error obteniendo correos responsable para NIT {nit}: {ex.Message}", "ERROR", "SISTEMA", "ObtenerCorreosResponsable", "")
         End Try
-        Return New Tuple(Of String, String)("", "")
+        Return New Tuple(Of String, String, String)("", "", "")
     End Function
     Private Function ObtenerMetodoCorreoPorNit(nit As String) As String
         ' Lista de NITs que usan el método "fyf"
@@ -560,32 +562,32 @@ Public Class RegistrarIncapacidades
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Async Function EnviarCorreoCausalAsync(causal As String, codSintr As String) As Task
         Try
             Dim nit As String = Me.hdfNitSesion.Value.Trim()
             Dim correos = ObtenerCorreosResponsable(nit)
             Dim correoResponsable As String = correos.Item1
             Dim correoCopia As String = correos.Item2
+            Dim correoCopia2 As String = correos.Item3    ' ← NUEVO
 
             If String.IsNullOrWhiteSpace(correoResponsable) Then
                 RegistrarLog($"No se encontró correo responsable para NIT {nit}, no se envía correo de causal.",
-                "WARN", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
+            "WARN", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
                 Return
             End If
 
             Dim plantilla As String = ObtenerPlantillaCorreo(causal)
             If plantilla Is Nothing Then
                 RegistrarLog($"No existe plantilla configurada para la causal '{causal}', no se envía correo.",
-                "WARN", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
+            "WARN", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
                 Return
             End If
 
             Dim cuerpo As String = plantilla.
-            Replace("XXXXXX_FECHA", Me.txtFecInicia.Text).
-            Replace("XXXXXX_NOMBRE", Me.txtNombre.Text).
-            Replace("XXXXX_CEDULA", Me.txtNumIdentificacion.Text).
-            Replace("XXXX_EPS", Me.txtEps.Text)
+        Replace("XXXXXX_FECHA", Me.txtFecInicia.Text).
+        Replace("XXXXXX_NOMBRE", Me.txtNombre.Text).
+        Replace("XXXXX_CEDULA", Me.txtNumIdentificacion.Text).
+        Replace("XXXX_EPS", Me.txtEps.Text)
 
             Dim adjuntoBytes As Byte() = DescargarPdfActual()
             Dim nombreAdjunto As String = Me.hdfNumRadicado.Value & ".pdf"
@@ -595,7 +597,7 @@ Public Class RegistrarIncapacidades
             Dim remitente As String = _correoRemitente
             If String.IsNullOrWhiteSpace(remitente) Then
                 RegistrarLog("No se pudo determinar el correo remitente desde ConfiguracionCorreo.",
-                "ERROR", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
+            "ERROR", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
                 Return
             End If
 
@@ -603,27 +605,29 @@ Public Class RegistrarIncapacidades
             Dim adjuntos As New List(Of Attachment)()
             If adjuntoBytes IsNot Nothing AndAlso adjuntoBytes.Length > 0 Then
                 adjuntos.Add(New FileAttachment() With {
-                .OdataType = "#microsoft.graph.fileAttachment",
-                .Name = nombreAdjunto,
-                .ContentBytes = adjuntoBytes,
-                .ContentType = "application/pdf"
-            })
+            .OdataType = "#microsoft.graph.fileAttachment",
+            .Name = nombreAdjunto,
+            .ContentBytes = adjuntoBytes,
+            .ContentType = "application/pdf"
+        })
             End If
 
             Dim separadores As Char() = {";"c, ","c}
 
             ' --- TO: CORREOS_RESPONSABLES ---
             Dim toList As New List(Of Recipient)()
+            Dim toDirecciones As New List(Of String)()
             For Each c As String In correoResponsable.Split(separadores, StringSplitOptions.RemoveEmptyEntries)
                 Dim limpio As String = c.Trim()
-                If limpio <> "" Then
+                If limpio <> "" AndAlso Not toDirecciones.Contains(limpio) Then
+                    toDirecciones.Add(limpio)
                     toList.Add(New Recipient() With {
                     .EmailAddress = New EmailAddress() With {.Address = limpio}
                 })
                 End If
             Next
 
-            ' --- CC: COPIA + REMITENTE ---
+            ' --- CC: COPIA + COPIA2 + REMITENTE ---
             Dim ccList As New List(Of Recipient)()
             Dim ccDirecciones As New List(Of String)()
 
@@ -631,14 +635,28 @@ Public Class RegistrarIncapacidades
             If Not String.IsNullOrWhiteSpace(correoCopia) Then
                 For Each c As String In correoCopia.Split(separadores, StringSplitOptions.RemoveEmptyEntries)
                     Dim limpio As String = c.Trim()
-                    If limpio <> "" AndAlso Not ccDirecciones.Contains(limpio) Then
+                    If limpio <> "" AndAlso Not ccDirecciones.Contains(limpio) AndAlso
+                   Not toDirecciones.Contains(limpio) Then
                         ccDirecciones.Add(limpio)
                     End If
                 Next
             End If
 
-            ' 2) REMITENTE también en copia
-            If Not String.IsNullOrWhiteSpace(remitente) AndAlso Not ccDirecciones.Contains(remitente) Then
+            ' 2) COPIA2  ← NUEVO
+            If Not String.IsNullOrWhiteSpace(correoCopia2) Then
+                For Each c As String In correoCopia2.Split(separadores, StringSplitOptions.RemoveEmptyEntries)
+                    Dim limpio As String = c.Trim()
+                    If limpio <> "" AndAlso Not ccDirecciones.Contains(limpio) AndAlso
+                   Not toDirecciones.Contains(limpio) Then
+                        ccDirecciones.Add(limpio)
+                    End If
+                Next
+            End If
+
+            ' 3) REMITENTE también en copia
+            If Not String.IsNullOrWhiteSpace(remitente) AndAlso
+           Not ccDirecciones.Contains(remitente) AndAlso
+           Not toDirecciones.Contains(remitente) Then
                 ccDirecciones.Add(remitente)
             End If
 
@@ -665,11 +683,10 @@ Public Class RegistrarIncapacidades
             .SaveToSentItems = True
         }
 
-
             Await graphClient.Users(remitente).SendMail.PostAsync(requestBody)
 
-            RegistrarLog($"Correo de causal '{causal}' enviado. From: {remitente} | To: {correoResponsable} | CC: {String.Join(", ", ccDirecciones)}.",
-            "INFO", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
+            RegistrarLog($"Correo de causal '{causal}' enviado. From: {remitente} | To: {String.Join(", ", toDirecciones)} | CC: {String.Join(", ", ccDirecciones)}.",
+        "INFO", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
 
         Catch ex As Exception
             Dim errorMsg As String = ex.Message
@@ -677,33 +694,11 @@ Public Class RegistrarIncapacidades
                 errorMsg &= " | Inner: " & ex.InnerException.Message
             End If
             RegistrarLog($"Error en EnviarCorreoCausalAsync: {errorMsg}", "ERROR", "SISTEMA",
-            "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
+        "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
         End Try
     End Function
 
-    Private Function ObtenerCorreoResponsable(nit As String) As String
-        Try
-            Dim nitBusqueda As String = nit.Trim()
-            Dim nitFundacion As String() = {
-            "800070965", "800226175", "830054090", "830501720", "860007335",
-            "860013626", "860079456", "860501448", "860502036", "890300383",
-            "900164089", "900716160", "900780571", "901040215", "901043534",
-            "901196014", "901489480", "901521912", "901528731"
-        }
-            Dim nitLimpio As String = nit.Replace(" ", "").Replace(".", "").Replace("-", "").Trim()
-            If nitFundacion.Contains(nitLimpio) Then
-                nitBusqueda = "2"
-            End If
-            Dim sqlCorreo As String = "SELECT CORREOS_RESPONSABLES FROM " & database & "..CORREOS_RESPONSABLES WHERE NIT_EMPRESA = '" & nitBusqueda & "'"
-            Dim dsCorreo As DataSet = cls.CrearDS(sqlCorreo)
-            If dsCorreo IsNot Nothing AndAlso dsCorreo.Tables.Count > 0 AndAlso dsCorreo.Tables(0).Rows.Count > 0 Then
-                Return dsCorreo.Tables(0).Rows(0)("CORREOS_RESPONSABLES").ToString().Trim()
-            End If
-        Catch ex As Exception
-            RegistrarLog($"Error obteniendo correo responsable para NIT {nit}: {ex.Message}", "ERROR", "SISTEMA", "ObtenerCorreoResponsable", "")
-        End Try
-        Return ""
-    End Function
+
     Private Function ObtenerPlantillaCorreo(causal As String) As String
         Dim causalNormalizada As String = causal.Trim().ToUpper()
 

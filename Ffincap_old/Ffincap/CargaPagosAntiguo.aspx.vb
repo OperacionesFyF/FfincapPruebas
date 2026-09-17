@@ -234,9 +234,6 @@ Public Class CargaPagosAntiguo
 
         Return String.Empty
     End Function
-
-
-
     Private Function DeterminarEstadoIncapacidad(incap As Integer, estado As String, tipo As String, valor As String) As String
         If incap <= 0 Then Return "No existe incap"
         If Not {"2", "11", "12", "3"}.Contains(estado) Then Return "Estado no admitido"

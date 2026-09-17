@@ -122,6 +122,42 @@ Partial Public Class CorreosResponsables
     Protected WithEvents errorcopia As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
+    '''Control lblcopia2.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblcopia2 As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtcopia2.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtcopia2 As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control errorCopia2.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents errorCopia2 As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control Label2.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents Label2 As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
     '''Control lblHost.
     '''</summary>
     '''<remarks>

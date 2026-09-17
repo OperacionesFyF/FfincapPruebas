@@ -93,6 +93,32 @@ function validarVacio(inputElement, labelError, mensaje) {
           <asp:Label ID="errorcopia" runat="server" CssClass="mensajeError" ClientIDMode="Static"/>
       </td>
   </tr>
+               
+            <tr>
+    <td class="primeraColumna">
+        <asp:Label ID="lblcopia2" runat="server" Text="Copia 2 *" CssClass="fijoLabel" />
+    </td>
+    <td>
+        <asp:TextBox ID="txtcopia2" runat="server" CssClass="textBoxIngresoDatos" 
+            oninput="validarVacio(this, 'errorCopia2','El campo es obligatorio')"
+            onblur="validarVacio(this, 'errorCopia2', 'El campo es obligatorio')"
+        />
+    </td>
+</tr>
+<tr>
+    <td class="primeraColumna"></td>
+    <td>
+        <asp:Label ID="errorCopia2" runat="server" CssClass="mensajeError" ClientIDMode="Static"/>
+    </td>
+</tr>
+
+<tr>
+    <td class="primeraColumna">
+    </td>
+    <td>
+        <asp:Label ID="Label2" runat="server" CssClass="mensajeError" ClientIDMode="Static"/>
+    </td>
+</tr>
             <tr>
                 <td class="primeraColumna">
                     <asp:Label ID="lblHost" runat="server" Text="Nit Empresa: *" CssClass="fijoLabel" />

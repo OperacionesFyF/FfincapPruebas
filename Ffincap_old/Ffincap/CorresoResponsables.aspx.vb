@@ -29,35 +29,39 @@
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
             Dim nuevoRegistro As Boolean = (Me.hdfAfps.Value = "0")
+
             Dim Correo As String = Me.txtCorreo.Text.Trim()
             Dim NoEmpresa As String = Me.txtClave.Text.Trim()
             Dim NitEmpresa As String = Me.txtHost.Text.Trim()
             Dim COPIA As String = Me.txtCopia.Text.Trim()
+            Dim COPIA2 As String = Me.txtcopia2.Text.Trim()
 
 
-            Dim camposVacios As Boolean = String.IsNullOrEmpty(NoEmpresa) OrElse
-                                      String.IsNullOrEmpty(Correo) OrElse
-                                      String.IsNullOrEmpty(NitEmpresa)
-            If camposVacios Then
+            If String.IsNullOrEmpty(Correo) OrElse
+           String.IsNullOrEmpty(NoEmpresa) OrElse
+           String.IsNullOrEmpty(NitEmpresa) Then
                 reportarAdvertencia("Todos los campos deben estar completos.")
                 Exit Sub
             End If
 
             If nuevoRegistro Then
-                sql = "INSERT INTO " & database & "..CORREOS_RESPONSABLES (CORREOS_RESPONSABLES,CORREO,NIT_EMPRESA,COPIA) " &
-                      "VALUES ('" & Correo & "', '" & NoEmpresa & "', '" & NitEmpresa & "' , '" & COPIA & "')"
+                sql = "INSERT INTO " & database & "..CORREOS_RESPONSABLES " &
+                  "(CORREOS_RESPONSABLES, CORREO, NIT_EMPRESA, COPIA, COPIA2) " &
+                  "VALUES ('" & Correo & "', '" & NoEmpresa & "', '" & NitEmpresa & "', '" & COPIA & "', '" & COPIA2 & "')"
+                cls.Ejecutar(sql)
                 reportarExito("Se registró correctamente")
             Else
                 sql = "UPDATE " & database & "..CORREOS_RESPONSABLES SET " &
-              "CORREOS_RESPONSABLES = '" & Correo & "', " &
-              "CORREO = '" & NoEmpresa & "', " &
-              "NIT_EMPRESA = '" & NitEmpresa & "', " &
-               "COPIA = '" & COPIA & "' " &
-              "WHERE NIT_EMPRESA = '" & Me.hdfAfps.Value & "'"
+                  "CORREOS_RESPONSABLES = '" & Correo & "', " &
+                  "CORREO = '" & NoEmpresa & "', " &
+                  "NIT_EMPRESA = '" & NitEmpresa & "', " &
+                  "COPIA = '" & COPIA & "', " &
+                  "COPIA2 = '" & COPIA2 & "' " &
+                  "WHERE NIT_EMPRESA = '" & Me.hdfAfps.Value & "'"
+                cls.Ejecutar(sql)
                 reportarExito("Se actualizó correctamente")
             End If
 
-            cls.Ejecutar(sql)
             ocultarProcesamientoOk()
             Session.Remove("Credenciales")
 
@@ -85,6 +89,7 @@
             Dim Empresa As String
             Dim NitE As String
             Dim COPIA As String
+            Dim COPIA2 As String
             sql = "SELECT * FROM" &
                 " " & database & "..CORREOS_RESPONSABLES " &
                 " WHERE NIT_EMPRESA = '" & Me.hdfAfps.Value & "'"
@@ -93,8 +98,10 @@
             Empresa = ds.Tables(0).Rows(0).Item("CORREO").ToString
             NitE = ds.Tables(0).Rows(0).Item("NIT_EMPRESA").ToString
             COPIA = ds.Tables(0).Rows(0).Item("COPIA").ToString
+            COPIA2 = ds.Tables(0).Rows(0).Item("COPIA2").ToString
             Me.txtAfp.Text = NitE
             Me.txtCopia.Text = COPIA
+            Me.txtcopia2.Text = COPIA2
             Me.txtCorreo.Text = Correo
             Me.txtClave.Text = Empresa
             Me.txtHost.Text = NitE
