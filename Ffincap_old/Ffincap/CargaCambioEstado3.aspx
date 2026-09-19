@@ -1,4 +1,4 @@
-<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="CargaCambioEstado3.aspx.vb" Inherits="Ffincap.CargaCambioEstado3" %>
+ï»¿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="CargaCambioEstado3.aspx.vb" Inherits="Ffincap.CargaCambioEstado3" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 
@@ -96,7 +96,7 @@
             <%-- Resumen resultados --%>
             <tr>
                 <td class="primeraColumna">
-                    <asp:Label ID="lblTotalLeidas" runat="server" Text="Total leídos:" CssClass="fijoLabel" Visible="false" />
+                    <asp:Label ID="lblTotalLeidas" runat="server" Text="Total leÃ­dos:" CssClass="fijoLabel" Visible="false" />
                 </td>
                 <td>
                     <asp:TextBox ID="txtTotalLeidas" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
@@ -118,10 +118,18 @@
                     <asp:TextBox ID="txtNumCargaError" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
                 </td>
             </tr>
+            <tr>
+                <td class="primeraColumna">
+                    <asp:Label ID="lblNumNoCargados" runat="server" Text="No cargados (estado distinto a 2, 12, 3):" CssClass="fijoLabel" Visible="false" />
+                </td>
+                <td>
+                    <asp:TextBox ID="txtNumNoCargados" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
+                </td>
+            </tr>
 
             <tr><td>&nbsp;</td></tr>
 
-            <%-- Botón --%>
+            <%-- BotÃ³n --%>
             <tr>
                 <td colspan="2">
                     <asp:Button ID="btnCargar" runat="server" Text="Cargar" CssClass="miBoton btnRegistrar"

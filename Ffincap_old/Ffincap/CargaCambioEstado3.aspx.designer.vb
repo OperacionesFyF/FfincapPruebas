@@ -113,6 +113,24 @@ Partial Public Class CargaCambioEstado3
     Protected WithEvents txtNumCargaError As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblNumNoCargados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblNumNoCargados As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtNumNoCargados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtNumNoCargados As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
     '''Control btnCargar.
     '''</summary>
     '''<remarks>

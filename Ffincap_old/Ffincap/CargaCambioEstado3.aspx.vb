@@ -50,6 +50,7 @@ Public Class CargaCambioEstado3
             Dim totalLeidas As Integer = 0
             Dim exitosas As Integer = 0
             Dim errores As Integer = 0
+            Dim noCargados As Integer = 0
 
             Using reader As New StreamReader(csvFilePath)
                 Dim leeCsvEncabezado As Boolean = False
@@ -77,16 +78,48 @@ Public Class CargaCambioEstado3
                     totalLeidas += 1
 
                     Try
-                        ' 1) UPDATE RADICACIONES
+                        ' 0) Verificar si el registro está en estado 2, 12 o 3 ANTES de actualizar
+                        Dim sqlVerifica As String = "SELECT COUNT(*) AS CANT FROM RADICACIONES " &
+                                                    "WHERE NUMRAD='" & dataParts(0).Trim() & "' " &
+                                                    "AND NO_RADICACION='" & dataParts(1).Trim() & "' " &
+                                                    "AND NIT='" & dataParts(2).Trim() & "' " &
+                                                    "AND NUMERO_IDENTIFICACION='" & dataParts(3).Trim() & "' " &
+                                                    "AND ESTADO_INCAPACIDAD IN ('2','12','3')"
+
+                        Dim dsVerifica As DataSet = cls.CrearDS(sqlVerifica)
+                        Dim existeEnEstado As Boolean = False
+                        If dsVerifica IsNot Nothing AndAlso dsVerifica.Tables(0).Rows.Count > 0 Then
+                            existeEnEstado = Convert.ToInt32(dsVerifica.Tables(0).Rows(0)("CANT")) > 0
+                        End If
+
+                        If Not existeEnEstado Then
+                            ' No se puede cargar: no está en estado 2, 12 o 3
+                            errores += 1
+                            noCargados += 1
+
+                            Try
+                                Dim logNoCarga As String = $"No se pudo cambiar el estado: la incapacidad con NO_RADICACION={dataParts(1).Trim()} NIT={dataParts(2).Trim()} ID={dataParts(3).Trim()} no se encuentra en estado 2, 12 o 3."
+                                Dim logSqlNoCarga As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
+                                                              "('" & logNoCarga.Replace("'", "''") & "', " &
+                                                              "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), " &
+                                                              "'WARN', '" & nombre & "', 'CAMBIO ESTADO 12', '" & dataParts(1).Trim() & "')"
+                                cls.Ejecutar(logSqlNoCarga)
+                            Catch
+                            End Try
+
+                            Continue Do
+                        End If
+
+
                         Dim sql As String = "UPDATE RADICACIONES SET ESTADO_INCAPACIDAD='3' " &
                                         "WHERE NUMRAD='" & dataParts(0).Trim() & "' " &
                                         "AND NO_RADICACION='" & dataParts(1).Trim() & "' " &
                                         "AND NIT='" & dataParts(2).Trim() & "' " &
                                         "AND NUMERO_IDENTIFICACION='" & dataParts(3).Trim() & "' " &
-                                        "AND ESTADO_INCAPACIDAD IN ('2','12');"
+                                        "AND ESTADO_INCAPACIDAD IN ('2','12','3');"
                         cls.Ejecutar(sql)
 
-                        ' 2) UPDATE rtaeps (SQL corregido)
+
                         Dim sqlr As String = "UPDATE rtaeps SET CAUDEV='" & dataParts(4).Trim() & "', " &
                                          "OBSERV='" & dataParts(5).Trim() & "' " &
                                          "WHERE NUMRAD='" & dataParts(0).Trim() & "'"
@@ -127,9 +160,9 @@ Public Class CargaCambioEstado3
                 reportarAdvertencia("Deben existir datos en el archivo a cargar.")
             Else
                 ocultarProcesamientoOk()
-                ActualizarInterfaz(totalLeidas, exitosas, errores)
+                ActualizarInterfaz(totalLeidas, exitosas, errores, noCargados)
                 reportarExito("Archivo: " & FileUploader.FileName & " fue cargado exitosamente. " &
-                          $"Registros procesados: {totalLeidas} | Exitosos: {exitosas} | Errores: {errores}")
+                          $"Registros procesados: {totalLeidas} | Exitosos: {exitosas} | No cargados: {noCargados} | Errores: {errores}")
             End If
 
             If File.Exists(csvFilePath) Then
@@ -139,17 +172,23 @@ Public Class CargaCambioEstado3
             reportarError(ex.Message)
         End Try
     End Sub
-    Private Sub ActualizarInterfaz(totalLeidas As Integer, exitosas As Integer, errores As Integer)
+
+    Private Sub ActualizarInterfaz(totalLeidas As Integer, exitosas As Integer, errores As Integer, noCargados As Integer)
         Try
             txtTotalLeidas.Text = totalLeidas.ToString()
             txtNumCargaExitosa.Text = exitosas.ToString()
             txtNumCargaError.Text = errores.ToString()
+            txtNumNoCargados.Text = noCargados.ToString()
+
             lblTotalLeidas.Visible = True
             lblNumCargaExitosa.Visible = True
             lblNumCargaError.Visible = True
+            lblNumNoCargados.Visible = True
+
             txtTotalLeidas.Visible = True
             txtNumCargaExitosa.Visible = True
             txtNumCargaError.Visible = True
+            txtNumNoCargados.Visible = True
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

@@ -79,8 +79,7 @@ Public Class ListadoCargaAutorizadas
     Private Sub cargarListado()
         Try
             sql = "SELECT * " &
-                  " FROM " & database & "..AUTORIZADAS_RESULTADO_CARGA " &
-                  " WHERE USUARIO_CARGA = '" & Session("usuario") & "' "
+                  " FROM " & database & "..AUTORIZADAS_RESULTADO_CARGA "
             ds = cls.CrearDS(sql)
             grdConfi.DataSource = ds
             grdConfi.DataBind()
@@ -91,31 +90,28 @@ Public Class ListadoCargaAutorizadas
 
     Private Sub cargarBusqueda()
         Try
-            Dim palabraAnd As String = " AND "
-            Dim queryInicio As String
-            Dim queryInicioBase As String
-
-            queryInicio = "SELECT * FROM " & database & "..AUTORIZADAS_RESULTADO_CARGA WHERE USUARIO_CARGA = '" & Session("usuario") & "' "
-            queryInicioBase = "SELECT * FROM " & database & "..AUTORIZADAS_RESULTADO_CARGA WHERE USUARIO_CARGA = '" & Session("usuario") & "' "
+            Dim filtros As New List(Of String)
 
             If Me.txtBusNumRad.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "
+                filtros.Add("NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim().Replace("'", "''") & "'")
             End If
             If Me.txtBusNumIdent.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
+                filtros.Add("NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim().Replace("'", "''") & "'")
             End If
             If Me.txtBusFecIni.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " FECHA_INICIO = '" & Me.txtBusFecIni.Text.Trim() & "' "
+                filtros.Add("FECHA_INICIO = '" & Me.txtBusFecIni.Text.Trim().Replace("'", "''") & "'")
             End If
             If Me.txtBusEstado.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " ESTADO_CARGA = '" & Me.txtBusEstado.Text.Trim() & "' "
+                filtros.Add("ESTADO_CARGA = '" & Me.txtBusEstado.Text.Trim().Replace("'", "''") & "'")
             End If
 
-            ds = cls.CrearDS(queryInicio)
+            Dim query As String = "SELECT * FROM " & database & "..AUTORIZADAS_RESULTADO_CARGA"
 
-            If queryInicio = queryInicioBase Then
-                ds = cls.CrearDS(queryInicioBase)
+            If filtros.Count > 0 Then
+                query &= " WHERE " & String.Join(" AND ", filtros.ToArray())
             End If
+
+            Dim ds As DataSet = cls.CrearDS(query)
 
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe ningún tipo de radicación que cumpla las condiciones de búsqueda.")
@@ -181,7 +177,7 @@ Public Class ListadoCargaAutorizadas
                 "AND FECHA_FIN_INCAPACIDAD = '" & fechaFin.ToString("yyyy-MM-dd") & "' " &
                 "AND ESTADO_INCAPACIDAD NOT IN ('8','6') " &
                 "AND NIT = '" & nit & "'"
-            Dim dsRad As DataSet = cls.CrearDS(sqlBusca
+            Dim dsRad As DataSet = cls.CrearDS(sqlBusca)
             If dsRad.Tables.Count = 0 OrElse dsRad.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No se encontró una radicación activa para este pago.")
                 Exit Sub
@@ -190,7 +186,7 @@ Public Class ListadoCargaAutorizadas
             Dim numeroRadicacion As String = dsRad.Tables(0).Rows(0)("NO_RADICACION").ToString().Trim()
             Dim estadoIncapacidad As String = dsRad.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString().Trim()
             Dim valorEsperado As Integer = Integer.Parse(dsRad.Tables(0).Rows(0)("VALINC").ToString().Trim())
-            If estadoIncapacidad <> "2" AndAlso estadoIncapacidad <> "11" AndAlso estadoIncapacidad <> "12" Then
+            If estadoIncapacidad <> "2" AndAlso estadoIncapacidad <> "11" AndAlso estadoIncapacidad <> "12" AndAlso estadoIncapacidad <> "3" Then
                 reportarAdvertencia("La incapacidad no está en un estado admitido (2, 11 o 12). Estado actual: " & estadoIncapacidad)
                 Exit Sub
             End If
