@@ -48,6 +48,8 @@ Public Class IncapacidadesHusi
             Response.Write("Error en Page_Load: " & ex.Message)
         End Try
     End Sub
+
+
 #Region "Acciones objetos"
 #End Region
 #Region "Funciones empleado"
@@ -292,11 +294,137 @@ Public Class IncapacidadesHusi
         txtObservacion.Text = ""
     End Sub
     Private Sub CargarContabilidad()
-        Dim secKactus As String = Session("SecKactus")
-        Dim sql As String = "SELECT * FROM CONTABILIDAD WHERE SECUENCIAL_INCAPACIDAD = '" & secKactus & "' OR NUMERO_INCAPACIDAD= '" & secKactus & "' ORDER BY FECHA_ACUMULA ASC"
-        Dim ds As DataSet = cls.CrearDS(sql)
-        gvContabilidad.DataSource = ds
-        gvContabilidad.DataBind()
+        Try
+            Dim secKactus As String = Session("SecKactus")
+            Dim sql As String = "SELECT * FROM CONTABILIDAD " &
+                        "WHERE SECUENCIAL_INCAPACIDAD = '" & secKactus & "' " &
+                        "   OR NUMERO_INCAPACIDAD = '" & secKactus & "' " &
+                        "ORDER BY FECHA_ACUMULA ASC"
+            Dim ds As DataSet = cls.CrearDS(sql)
+
+            ResetearTotalesContabilidad()
+
+            gvContabilidad.DataSource = ds
+            gvContabilidad.DataBind()
+        Catch ex As Exception
+            reportarError("Error en CargarContabilidad: " & ex.Message)
+        End Try
+    End Sub
+    Protected Sub gvContabilidad_RowCommand(sender As Object, e As GridViewCommandEventArgs)
+        If e.CommandName <> "Castigar" Then Exit Sub
+
+        Try
+            Dim rowIndex As Integer = Convert.ToInt32(e.CommandArgument)
+            Dim gv As GridView = CType(sender, GridView)
+
+            ' ===== Leer DataKeys de la fila =====
+            Dim secuencial As String = gv.DataKeys(rowIndex).Values("SECUENCIAL_INCAPACIDAD").ToString().Trim()
+            Dim concepto As String = gv.DataKeys(rowIndex).Values("CONCEPTO").ToString().Trim()
+            Dim origen As String = gv.DataKeys(rowIndex).Values("ORIGEN").ToString().Trim()
+            Dim faltante As Decimal = GetSafeDecimal(gv.DataKeys(rowIndex).Values("FALTANTE"))
+            Dim estadoActual As String = gv.DataKeys(rowIndex).Values("ESTADO_PROCESO_INICIAL").ToString().Trim().ToUpper()
+            Dim numRadicado As String = Convert.ToString(Session("numRadicado")).Trim()
+
+            ' ===== Leer FECHA_ACUMULA (solo el día) =====
+            Dim fechaAcumula As DateTime
+            DateTime.TryParse(gv.DataKeys(rowIndex).Values("FECHA_ACUMULA").ToString(), fechaAcumula)
+            Dim fechaAcumulaStr As String = fechaAcumula.ToString("yyyy-MM-dd")
+
+            ' ===== Validación =====
+            If estadoActual = "CASTIGADA" Then
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                "alert('Este registro ya está CASTIGADO.');", True)
+                Exit Sub
+            End If
+
+            ' ===== 1. Actualizar CONTABILIDAD  =====
+            Dim sqlUpdateContab As String =
+            "UPDATE CONTABILIDAD SET " &
+            "   ESTADO_PROCESO_INICIAL = 'CASTIGADA', " &
+            "   ANTICIPO = 0, " &
+            "   FALTANTE = 0, " &
+            "   MAYOR = 0, " &
+            "   VALOR_CASTIGADO = " & faltante.ToString(System.Globalization.CultureInfo.InvariantCulture) & " " &
+            "WHERE SECUENCIAL_INCAPACIDAD = '" & secuencial & "' " &
+            "  AND CONCEPTO = '" & concepto & "' " &
+            "  AND ORIGEN = '" & origen & "' " &
+            "  AND CAST(FECHA_ACUMULA AS DATE) = '" & fechaAcumulaStr & "'"
+
+            Dim filasContab As Short = cls.Ejecutar(sqlUpdateContab)
+
+            If filasContab = 0 Then
+                reportarError("No se actualizó ningún registro en CONTABILIDAD. " &
+                          "Sec=" & secuencial & " Concepto=" & concepto &
+                          " Origen=" & origen & " Fecha=" & fechaAcumulaStr)
+                Exit Sub
+            End If
+
+            ' ===== 2. Verificar suma de CXC de los registros restantes =====
+            Dim sqlSumaCXC As String =
+            "SELECT ISNULL(SUM(ISNULL(FALTANTE, 0)), 0) AS TotalCXC " &
+            "FROM CONTABILIDAD " &
+            "WHERE SECUENCIAL_INCAPACIDAD = '" & secuencial & "' " &
+            "  AND (ESTADO_PROCESO_INICIAL IS NULL OR ESTADO_PROCESO_INICIAL <> 'CASTIGADA')"
+
+            Dim dsSuma As DataSet = cls.CrearDS(sqlSumaCXC)
+            Dim totalCXC As Decimal = 0
+            If dsSuma IsNot Nothing AndAlso dsSuma.Tables.Count > 0 AndAlso dsSuma.Tables(0).Rows.Count > 0 Then
+                totalCXC = GetSafeDecimal(dsSuma.Tables(0).Rows(0)("TotalCXC"))
+            End If
+
+            ' Si la suma de CXC de los restantes es < 100.000 → marcarlos como PAGADA
+            If totalCXC < 100000 Then
+                Dim sqlUpdatePagada As String =
+                "UPDATE CONTABILIDAD SET " &
+                "   ESTADO_PROCESO_INICIAL = 'PAGADA' " &
+                "WHERE SECUENCIAL_INCAPACIDAD = '" & secuencial & "' " &
+                "  AND (ESTADO_PROCESO_INICIAL IS NULL OR ESTADO_PROCESO_INICIAL <> 'CASTIGADA')"
+
+                cls.Ejecutar(sqlUpdatePagada)
+            End If
+
+            ' ===== 3. Recalcular en HISTORIAL_HUSI =====
+            Dim sqlHistorial As String =
+            "SELECT TOP 1 DIF_VALOR_EPS_HUSI " &
+            "FROM HISTORIAL_HUSI " &
+            "WHERE LEFT(SECUENCIAL_KACTUS, CHARINDEX('-', SECUENCIAL_KACTUS + '-') - 1) = '" & secuencial & "' " &
+            "  AND NO_RADICACION = '" & numRadicado & "'"
+
+            Dim dsHistorial As DataSet = cls.CrearDS(sqlHistorial)
+            Dim difValorEpsHusi As Decimal = 0
+            If dsHistorial IsNot Nothing AndAlso dsHistorial.Tables.Count > 0 AndAlso dsHistorial.Tables(0).Rows.Count > 0 Then
+                difValorEpsHusi = GetSafeDecimal(dsHistorial.Tables(0).Rows(0)("DIF_VALOR_EPS_HUSI"))
+            End If
+
+            Dim nuevoDifValorEpsHusi As Decimal = difValorEpsHusi + faltante
+
+            Dim sqlUpdateHistorial As String =
+            "UPDATE HISTORIAL_HUSI SET " &
+            "   DIF_VALOR_EPS_HUSI = " & nuevoDifValorEpsHusi.ToString(System.Globalization.CultureInfo.InvariantCulture) & ", " &
+            "   VALOR_DIFERENCIA_EPS_CONTABILIDAD = " & nuevoDifValorEpsHusi.ToString(System.Globalization.CultureInfo.InvariantCulture) & ", " &
+            "   FECHA_CASTIGO = GETDATE() " &
+            "WHERE LEFT(SECUENCIAL_KACTUS, CHARINDEX('-', SECUENCIAL_KACTUS + '-') - 1) = '" & secuencial & "' " &
+            "  AND NO_RADICACION = '" & numRadicado & "'"
+
+            Dim filasHistorial As Short = cls.Ejecutar(sqlUpdateHistorial)
+
+            ' ===== 4. Recargar datos =====
+            CargarContabilidad()
+            cargarDetalle()
+
+            Dim mensaje As String = "Registro castigado correctamente." &
+                                " Filas CONTABILIDAD: " & filasContab &
+                                ". Filas HISTORIAL_HUSI: " & filasHistorial & "."
+            If totalCXC < 100000 Then
+                mensaje &= " Los registros restantes pasaron a PAGADA (CXC restante: " & totalCXC.ToString("N0") & ")."
+            End If
+
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+            "alert('" & mensaje.Replace("'", "\'") & "');", True)
+
+        Catch ex As Exception
+            reportarError("Error al castigar el registro: " & ex.Message)
+        End Try
     End Sub
     Private Sub CargarHispagos()
         Try
@@ -427,13 +555,25 @@ Public Class IncapacidadesHusi
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Ocurrió un error al descargar el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
         End Try
     End Sub
+    Private Sub ResetearTotalesContabilidad()
+        totalCantidad = 0
+        totalValor = 0
+        totalValorCastigado = 0
+    End Sub
+
     Private totalCantidad As Integer = 0
     Private totalValor As Decimal = 0
+    Private totalValorCastigado As Decimal = 0
+
     Protected Sub gvContabilidad_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles gvContabilidad.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
             totalCantidad += Convert.ToInt32(DataBinder.Eval(e.Row.DataItem, "CANTIDAD"))
             totalValor += Convert.ToDecimal(DataBinder.Eval(e.Row.DataItem, "VALOR"))
+            totalValorCastigado += GetSafeDecimal(DataBinder.Eval(e.Row.DataItem, "VALOR_CASTIGADO"))
+
             Dim estado As String = DataBinder.Eval(e.Row.DataItem, "ESTADO_PROCESO_INICIAL").ToString().Trim().ToUpper()
+
+            ' Colorear la celda del estado
             Dim indexEstado As Integer = -1
             For i As Integer = 0 To gvContabilidad.Columns.Count - 1
                 If gvContabilidad.Columns(i).HeaderText.ToUpper() = "ESTADO" Then
@@ -457,16 +597,57 @@ Public Class IncapacidadesHusi
                         colorFondo = "#DCDCDC"
                 End Select
                 e.Row.Cells(indexEstado).Attributes("style") =
-                $"background-color:{colorFondo}; color:black; font-weight:bold; text-align:center; border-radius:20px; padding:4px 8px; border:1px solid #ccc;"
+            $"background-color:{colorFondo}; color:black; font-weight:bold; text-align:center; border-radius:20px; padding:4px 8px; border:1px solid #ccc;"
             End If
+
+            ' ===== Mostrar VALOR_CASTIGADO solo si está CASTIGADA =====
+            Dim indexValorCastigado As Integer = -1
+            For i As Integer = 0 To gvContabilidad.Columns.Count - 1
+                If gvContabilidad.Columns(i).HeaderText.ToUpper() = "VALOR CASTIGADO" Then
+                    indexValorCastigado = i
+                    Exit For
+                End If
+            Next
+
+            If indexValorCastigado >= 0 Then
+                If estado = "CASTIGADA" Then
+                    Dim valorCastigado As Decimal = GetSafeDecimal(DataBinder.Eval(e.Row.DataItem, "VALOR_CASTIGADO"))
+                    e.Row.Cells(indexValorCastigado).Text = String.Format("{0:N0}", valorCastigado)
+                    e.Row.Cells(indexValorCastigado).Attributes("style") =
+                    "background-color:#F0E68C; color:#000; font-weight:bold; text-align:center;"
+                Else
+                    ' Si no está castigada, dejar la celda vacía
+                    e.Row.Cells(indexValorCastigado).Text = ""
+                End If
+            End If
+
+            ' Ocultar botón Castigar si ya está castigada
+            Dim btnCastigar As LinkButton = TryCast(e.Row.FindControl("btnCastigar"), LinkButton)
+            If btnCastigar IsNot Nothing Then
+                btnCastigar.Visible = (estado <> "CASTIGADA")
+            End If
+
         ElseIf e.Row.RowType = DataControlRowType.Footer Then
             e.Row.Cells(2).Text = "TOTALES:"
             e.Row.Cells(3).Text = totalCantidad.ToString()
             e.Row.Cells(4).Text = String.Format("{0:N0}", totalValor)
+
+            ' Sumar el total de VALOR_CASTIGADO en el footer
+            Dim indexValorCastigado As Integer = -1
+            For i As Integer = 0 To gvContabilidad.Columns.Count - 1
+                If gvContabilidad.Columns(i).HeaderText.ToUpper() = "VALOR CASTIGADO" Then
+                    indexValorCastigado = i
+                    Exit For
+                End If
+            Next
+
+            If indexValorCastigado >= 0 Then
+                e.Row.Cells(indexValorCastigado).Text = String.Format("{0:N0}", totalValorCastigado)
+            End If
+
             e.Row.Font.Bold = True
         End If
     End Sub
-
     Private Function GetSafeString(obj As Object) As String
         If obj Is Nothing OrElse IsDBNull(obj) Then Return String.Empty
         Return obj.ToString()

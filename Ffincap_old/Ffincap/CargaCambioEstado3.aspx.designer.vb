@@ -131,6 +131,33 @@ Partial Public Class CargaCambioEstado3
     Protected WithEvents txtNumNoCargados As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblDetalleNoCargados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblDetalleNoCargados As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control gvNoCargados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents gvNoCargados As Global.System.Web.UI.WebControls.GridView
+
+    '''<summary>
+    '''Control btnDescargarNoCargados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnDescargarNoCargados As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
     '''Control btnCargar.
     '''</summary>
     '''<remarks>

@@ -1,6 +1,9 @@
 Imports System.IO
+Imports System.Text
+
 Public Class CargaCambioEstado3
     Inherits System.Web.UI.Page
+
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
@@ -8,17 +11,21 @@ Public Class CargaCambioEstado3
     Dim ds As DataSet
     Dim mdIncap As New ModelIncapacidad
 #End Region
+
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
-            inicializarAdvertencia()
-            inicializarError()
-            inicializarExito()
+            If Not IsPostBack Then
+                inicializarAdvertencia()
+                inicializarError()
+                inicializarExito()
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
 #End Region
+
 #Region "Acciones objetos"
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
         Try
@@ -27,7 +34,16 @@ Public Class CargaCambioEstado3
             reportarError(ex.Message)
         End Try
     End Sub
+
+    Protected Sub btnDescargarNoCargados_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarNoCargados.Click
+        Try
+            descargarNoCargados()
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
 #End Region
+
 #Region "Funciones usuario"
     Private Sub cargarArchivo()
         Try
@@ -51,6 +67,7 @@ Public Class CargaCambioEstado3
             Dim exitosas As Integer = 0
             Dim errores As Integer = 0
             Dim noCargados As Integer = 0
+            Dim listaNoCargados As New List(Of NoCargadoItem)
 
             Using reader As New StreamReader(csvFilePath)
                 Dim leeCsvEncabezado As Boolean = False
@@ -78,7 +95,6 @@ Public Class CargaCambioEstado3
                     totalLeidas += 1
 
                     Try
-                        ' 0) Verificar si el registro está en estado 2, 12 o 3 ANTES de actualizar
                         Dim sqlVerifica As String = "SELECT COUNT(*) AS CANT FROM RADICACIONES " &
                                                     "WHERE NUMRAD='" & dataParts(0).Trim() & "' " &
                                                     "AND NO_RADICACION='" & dataParts(1).Trim() & "' " &
@@ -97,6 +113,15 @@ Public Class CargaCambioEstado3
                             errores += 1
                             noCargados += 1
 
+                            ' Guardar el detalle del no cargado
+                            listaNoCargados.Add(New NoCargadoItem With {
+                                .NUMRAD = dataParts(0).Trim(),
+                                .NO_RADICACION = dataParts(1).Trim(),
+                                .NIT = dataParts(2).Trim(),
+                                .NUMERO_IDENTIFICACION = dataParts(3).Trim(),
+                                .Motivo = "No se encuentra en estado 2, 12 o 3"
+                            })
+
                             Try
                                 Dim logNoCarga As String = $"No se pudo cambiar el estado: la incapacidad con NO_RADICACION={dataParts(1).Trim()} NIT={dataParts(2).Trim()} ID={dataParts(3).Trim()} no se encuentra en estado 2, 12 o 3."
                                 Dim logSqlNoCarga As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
@@ -110,7 +135,6 @@ Public Class CargaCambioEstado3
                             Continue Do
                         End If
 
-
                         Dim sql As String = "UPDATE RADICACIONES SET ESTADO_INCAPACIDAD='3' " &
                                         "WHERE NUMRAD='" & dataParts(0).Trim() & "' " &
                                         "AND NO_RADICACION='" & dataParts(1).Trim() & "' " &
@@ -118,7 +142,6 @@ Public Class CargaCambioEstado3
                                         "AND NUMERO_IDENTIFICACION='" & dataParts(3).Trim() & "' " &
                                         "AND ESTADO_INCAPACIDAD IN ('2','12','3');"
                         cls.Ejecutar(sql)
-
 
                         Dim sqlr As String = "UPDATE rtaeps SET CAUDEV='" & dataParts(4).Trim() & "', " &
                                          "OBSERV='" & dataParts(5).Trim() & "' " &
@@ -141,7 +164,15 @@ Public Class CargaCambioEstado3
                     Catch exLinea As Exception
                         errores += 1
 
-                        ' Log del error real (opcional, para diagnóstico)
+                        ' Guardar también los que fallaron por excepción
+                        listaNoCargados.Add(New NoCargadoItem With {
+                            .NUMRAD = dataParts(0).Trim(),
+                            .NO_RADICACION = dataParts(1).Trim(),
+                            .NIT = dataParts(2).Trim(),
+                            .NUMERO_IDENTIFICACION = dataParts(3).Trim(),
+                            .Motivo = "Error: " & exLinea.Message
+                        })
+
                         Try
                             Dim logErrMsg As String = "Error al procesar linea NUMRAD=" & dataParts(0).Trim() & ": " & exLinea.Message
                             Dim logErr As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES " &
@@ -150,17 +181,16 @@ Public Class CargaCambioEstado3
                                                "'ERROR', '" & nombre & "', 'CAMBIO ESTADO 12', '" & dataParts(1).Trim() & "')"
                             cls.Ejecutar(logErr)
                         Catch
-
                         End Try
                     End Try
                 Loop
             End Using
 
-            If Not existioDato Then
+            If Not existioDato AndAlso listaNoCargados.Count = 0 Then
                 reportarAdvertencia("Deben existir datos en el archivo a cargar.")
             Else
                 ocultarProcesamientoOk()
-                ActualizarInterfaz(totalLeidas, exitosas, errores, noCargados)
+                ActualizarInterfaz(totalLeidas, exitosas, errores, noCargados, listaNoCargados)
                 reportarExito("Archivo: " & FileUploader.FileName & " fue cargado exitosamente. " &
                           $"Registros procesados: {totalLeidas} | Exitosos: {exitosas} | No cargados: {noCargados} | Errores: {errores}")
             End If
@@ -173,7 +203,8 @@ Public Class CargaCambioEstado3
         End Try
     End Sub
 
-    Private Sub ActualizarInterfaz(totalLeidas As Integer, exitosas As Integer, errores As Integer, noCargados As Integer)
+    Private Sub ActualizarInterfaz(totalLeidas As Integer, exitosas As Integer, errores As Integer,
+                                    noCargados As Integer, listaNoCargados As List(Of NoCargadoItem))
         Try
             txtTotalLeidas.Text = totalLeidas.ToString()
             txtNumCargaExitosa.Text = exitosas.ToString()
@@ -189,11 +220,55 @@ Public Class CargaCambioEstado3
             txtNumCargaExitosa.Visible = True
             txtNumCargaError.Visible = True
             txtNumNoCargados.Visible = True
+
+            ' Mostrar detalle de no cargados
+            If listaNoCargados IsNot Nothing AndAlso listaNoCargados.Count > 0 Then
+                gvNoCargados.DataSource = listaNoCargados
+                gvNoCargados.DataBind()
+                gvNoCargados.Visible = True
+                lblDetalleNoCargados.Visible = True
+                btnDescargarNoCargados.Visible = True
+
+                ' Guardar en ViewState para la descarga
+                ViewState("NoCargados") = listaNoCargados
+            Else
+                gvNoCargados.Visible = False
+                lblDetalleNoCargados.Visible = False
+                btnDescargarNoCargados.Visible = False
+                ViewState("NoCargados") = Nothing
+            End If
+        Catch ex As Exception
+            reportarError(ex.Message)
+        End Try
+    End Sub
+
+    Private Sub descargarNoCargados()
+        Try
+            Dim lista As List(Of NoCargadoItem) = TryCast(ViewState("NoCargados"), List(Of NoCargadoItem))
+            If lista Is Nothing OrElse lista.Count = 0 Then
+                reportarAdvertencia("No hay registros no cargados para descargar.")
+                Return
+            End If
+
+            Dim sb As New StringBuilder()
+            sb.AppendLine("NUMRAD;NO_RADICACION;NIT;NUMERO_IDENTIFICACION;MOTIVO")
+
+            For Each item As NoCargadoItem In lista
+                sb.AppendLine($"{item.NUMRAD};{item.NO_RADICACION};{item.NIT};{item.NUMERO_IDENTIFICACION};{item.Motivo}")
+            Next
+
+            Dim bytes As Byte() = Encoding.UTF8.GetBytes(sb.ToString())
+            Response.Clear()
+            Response.ContentType = "text/csv"
+            Response.AddHeader("Content-Disposition", "attachment; filename=NoCargados_" & DateTime.Now.ToString("yyyyMMddHHmmss") & ".csv")
+            Response.BinaryWrite(bytes)
+            Response.End()
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
 #End Region
+
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
         Try
@@ -206,6 +281,7 @@ Public Class CargaCambioEstado3
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub OcultarControles(ByVal controls As ControlCollection, ByVal prefijos As String())
         For Each ctrl As Control In controls
             If ctrl.ID IsNot Nothing Then
@@ -222,6 +298,7 @@ Public Class CargaCambioEstado3
         Next
     End Sub
 #End Region
+
 #Region "Control Error - Advertencia"
     Private Sub reportarError(ByVal pi_sError As String)
         Try
@@ -234,6 +311,7 @@ Public Class CargaCambioEstado3
             Me.imgError.Visible = True
         End Try
     End Sub
+
     Private Sub inicializarError()
         Try
             Me.lblError.Visible = False
@@ -244,6 +322,7 @@ Public Class CargaCambioEstado3
             Me.imgError.Visible = True
         End Try
     End Sub
+
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje
@@ -255,6 +334,7 @@ Public Class CargaCambioEstado3
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
+
     Private Sub inicializarAdvertencia()
         Try
             Me.lblAdvertencia.Visible = False
@@ -265,6 +345,7 @@ Public Class CargaCambioEstado3
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
+
     Private Sub reportarExito(ByVal pi_sMensaje As String)
         Try
             Me.lblExito.Text = pi_sMensaje
@@ -276,6 +357,7 @@ Public Class CargaCambioEstado3
             Me.imgExito.Visible = True
         End Try
     End Sub
+
     Private Sub inicializarExito()
         Try
             Me.lblExito.Visible = False
@@ -287,6 +369,16 @@ Public Class CargaCambioEstado3
         End Try
     End Sub
 #End Region
-#Region "Control Log"
+
+#Region "Clase auxiliar"
+    <Serializable>
+    Public Class NoCargadoItem
+        Public Property NUMRAD As String
+        Public Property NO_RADICACION As String
+        Public Property NIT As String
+        Public Property NUMERO_IDENTIFICACION As String
+        Public Property Motivo As String
+    End Class
 #End Region
+
 End Class

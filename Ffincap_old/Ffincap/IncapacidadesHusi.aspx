@@ -667,7 +667,7 @@
     </div>
     <br />
     <div id="gridContainer">
-       <asp:GridView 
+      <asp:GridView 
     ID="gvContabilidad" 
     runat="server" 
     CssClass="modern-grids"
@@ -675,24 +675,40 @@
     AutoGenerateColumns="False"
     ShowFooter="True"
     OnRowDataBound="gvContabilidad_RowDataBound"
+    OnRowCommand="gvContabilidad_RowCommand"
+    DataKeyNames="SECUENCIAL_INCAPACIDAD,CONCEPTO,ORIGEN,FECHA_ACUMULA,VALOR,FALTANTE,ESTADO_PROCESO_INICIAL,VALOR_CASTIGADO"
     EmptyDataText="No se encontraron registros contables."
     style="margin: 0 auto; width: auto;">
 
-            <Columns>
-               <asp:BoundField DataField="SECUENCIAL_INCAPACIDAD" HeaderText="Secuencial" />
-                <asp:BoundField DataField="CONCEPTO" HeaderText="Concepto" />
-                <asp:BoundField DataField="NOMBRE_CONCEPTO" HeaderText="Nombre Concepto" />
-                <asp:BoundField DataField="CANTIDAD" HeaderText="Cantidad" />
-                <asp:BoundField DataField="VALOR" HeaderText="Valor" DataFormatString="{0:N0}" />
-                <asp:BoundField DataField="OBSERVACIONES" HeaderText="Observaciones" />
-                <asp:BoundField DataField="FECHA_ACUMULA" HeaderText="Fecha Acumula" DataFormatString="{0:dd/MM/yyyy}" />
-                 <asp:BoundField DataField="ORIGEN" HeaderText="ORIGEN" />
-                 <asp:BoundField DataField="ESTADO_PROCESO_INICIAL" HeaderText="ESTADO" />
-                 <asp:BoundField DataField="ANTICIPO" HeaderText="ANTICIPO" DataFormatString="{0:N0}" />
-                  <asp:BoundField DataField="FALTANTE" HeaderText="CXC" DataFormatString="{0:N0}" />
-                 <asp:BoundField DataField="MAYOR" HeaderText="MAYOR" DataFormatString="{0:N0}" />
-            </Columns>
-        </asp:GridView>
+    <Columns>
+        <asp:BoundField DataField="SECUENCIAL_INCAPACIDAD" HeaderText="Secuencial" />
+        <asp:BoundField DataField="CONCEPTO" HeaderText="Concepto" />
+        <asp:BoundField DataField="NOMBRE_CONCEPTO" HeaderText="Nombre Concepto" />
+        <asp:BoundField DataField="CANTIDAD" HeaderText="Cantidad" />
+        <asp:BoundField DataField="VALOR" HeaderText="Valor" DataFormatString="{0:N0}" />
+        <asp:BoundField DataField="OBSERVACIONES" HeaderText="Observaciones" />
+        <asp:BoundField DataField="FECHA_ACUMULA" HeaderText="Fecha Acumula" DataFormatString="{0:dd/MM/yyyy}" />
+        <asp:BoundField DataField="ORIGEN" HeaderText="ORIGEN" />
+        <asp:BoundField DataField="ESTADO_PROCESO_INICIAL" HeaderText="ESTADO" />
+        <asp:BoundField DataField="ANTICIPO" HeaderText="ANTICIPO" DataFormatString="{0:N0}" />
+        <asp:BoundField DataField="FALTANTE" HeaderText="CXC" DataFormatString="{0:N0}" />
+        <asp:BoundField DataField="MAYOR" HeaderText="MAYOR" DataFormatString="{0:N0}" />
+        <asp:BoundField DataField="VALOR_CASTIGADO" HeaderText="VALOR CASTIGADO" DataFormatString="{0:N0}" />
+
+        <asp:TemplateField HeaderText="ACCIÓN">
+            <ItemTemplate>
+                <asp:LinkButton 
+                    ID="btnCastigar" 
+                    runat="server" 
+                    Text="Castigar" 
+                    CssClass="miBoton"
+                    CommandName="Castigar"
+                    CommandArgument='<%# Container.DataItemIndex %>'
+                    OnClientClick="return confirm('¿Está seguro de castigar este registro? Esta acción no se puede deshacer.');" />
+            </ItemTemplate>
+        </asp:TemplateField>
+    </Columns>
+</asp:GridView>
     </div>
 </div>
 

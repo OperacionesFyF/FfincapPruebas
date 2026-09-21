@@ -29,6 +29,22 @@
             0%   { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+        .gridNoCargados {
+            width: 98%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 12px;
+        }
+        .gridNoCargados th {
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            padding: 6px;
+            text-align: left;
+        }
+        .gridNoCargados td {
+            border: 1px solid #ccc;
+            padding: 6px;
+        }
     </style>
 
     <script type="text/javascript">
@@ -124,6 +140,33 @@
                 </td>
                 <td>
                     <asp:TextBox ID="txtNumNoCargados" runat="server" CssClass="textBoxDatosIngreso" Width="98%" Enabled="false" Visible="false" />
+                </td>
+            </tr>
+
+            <%-- Detalle de no cargados --%>
+            <tr>
+                <td colspan="2">
+                    <asp:Label ID="lblDetalleNoCargados" runat="server" Text="Detalle de registros NO cargados:" CssClass="fijoLabel" Visible="false" />
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <asp:GridView ID="gvNoCargados" runat="server" AutoGenerateColumns="false" Visible="false"
+                        CssClass="gridNoCargados" GridLines="Both">
+                        <Columns>
+                            <asp:BoundField DataField="NUMRAD" HeaderText="NUMRAD" />
+                            <asp:BoundField DataField="NO_RADICACION" HeaderText="NO_RADICACION" />
+                            <asp:BoundField DataField="NIT" HeaderText="NIT" />
+                            <asp:BoundField DataField="NUMERO_IDENTIFICACION" HeaderText="NUMERO_IDENTIFICACION" />
+                            <asp:BoundField DataField="Motivo" HeaderText="Motivo" />
+                        </Columns>
+                    </asp:GridView>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2">
+                    <asp:Button ID="btnDescargarNoCargados" runat="server" Text="Descargar NO cargados (CSV)"
+                        CssClass="miBoton btnRegistrar" Visible="false" />
                 </td>
             </tr>
 
