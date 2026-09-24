@@ -85,11 +85,11 @@ Public Class RegistrarIncapacidades
             Dim numeroRadicado As String
             Dim tramite As String
             If Not IsPostBack Then
-                sql = "SELECT DESCRIPCIONSIT, CODSINTR FROM " & database & "..TIPOSCAUST ORDER BY DESCRIPCIONSIT"
+                sql = "SELECT DESDEV, CODDEV FROM " & database & "..TIPOSCAUST ORDER BY DESDEV"
                 ds = cls.CrearDS(sql)
                 Me.ddlCausalPendiente.DataSource = ds
-                Me.ddlCausalPendiente.DataTextField = "DESCRIPCIONSIT"
-                Me.ddlCausalPendiente.DataValueField = "CODSINTR"
+                Me.ddlCausalPendiente.DataTextField = "DESDEV"
+                Me.ddlCausalPendiente.DataValueField = "CODDEV"
                 Me.ddlCausalPendiente.DataBind()
                 Me.ddlCausalPendiente.Items.Insert(0, New System.Web.UI.WebControls.ListItem("-- Seleccione --", ""))
             End If
@@ -387,16 +387,13 @@ Public Class RegistrarIncapacidades
         Try
             Dim nit As String = Me.hdfNitSesion.Value.Trim()
             Dim metodo As String = ObtenerMetodoCorreoPorNit(nit)
-
             sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo WHERE METODO=@metodo"
             Dim parametros As New List(Of SqlParameter)()
             parametros.Add(New SqlParameter("@metodo", metodo))
             Dim ds As DataSet = cls.CrearDSParametros(sql, parametros)
-
             Dim tenantId As String = ""
             Dim clientId As String = ""
             Dim clientSecret As String = ""
-
             If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = ds.Tables(0).Rows(0)
                 tenantId = row("tenantId").ToString()
@@ -406,11 +403,9 @@ Public Class RegistrarIncapacidades
             Else
                 Throw New Exception($"No se encontró configuración de correo para el método '{metodo}' (NIT: {nit})")
             End If
-
             Dim clientSecretCredential As New ClientSecretCredential(tenantId, clientId, clientSecret)
             Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
             Return graphClient
-
         Catch ex As Exception
             RegistrarLog($"Error obteniendo GraphClient: {ex.Message}", "ERROR", "SISTEMA", "GetGraphClient", "")
             Throw
@@ -507,7 +502,7 @@ Public Class RegistrarIncapacidades
                 Exit Sub
             End If
 
-            Dim codSintr As String = Me.ddlCausalPendiente.SelectedValue.Trim()
+            Dim CODDEV As String = Me.ddlCausalPendiente.SelectedValue.Trim()
             Dim causalTexto As String = Me.ddlCausalPendiente.SelectedItem.Text.Trim()
 
             sql = " UPDATE " & database & "..RADICACIONES SET " &
@@ -528,10 +523,10 @@ Public Class RegistrarIncapacidades
 
             ' 2. Registrar la causal en RTAEPS
             sql = " UPDATE " & database & "..RTAEPS SET " &
-                            " CAUDEV = '" & codSintr & "' " &
+                            " CAUDEV = '" & CODDEV & "' " &
                             " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
             cls.Ejecutar(sql)
-            RegistrarLog($"Se registró la causal '{causalTexto}' (CODSINTR={codSintr}) en RTAEPS para NUMRAD={Me.hdfNumRad.Value.Trim()}",
+            RegistrarLog($"Se registró la causal '{causalTexto}' (CODDEV={CODDEV}) en RTAEPS para NUMRAD={Me.hdfNumRad.Value.Trim()}",
                 "INFO",
                 If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "OPERACIONES"),
                 "CAUSAL PENDIENTE",
@@ -541,7 +536,7 @@ Public Class RegistrarIncapacidades
 
             ' 3. Enviar el correo (no debe tumbar el flujo si falla)
             Try
-                Task.Run(Function() EnviarCorreoCausalAsync(causalTexto, codSintr)).GetAwaiter().GetResult()
+                Task.Run(Function() EnviarCorreoCausalAsync(causalTexto, CODDEV)).GetAwaiter().GetResult()
             Catch exCorreo As Exception
                 RegistrarLog($"Error enviando correo de causal: {exCorreo.Message}", "ERROR",
                 If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "OPERACIONES"),
@@ -562,13 +557,13 @@ Public Class RegistrarIncapacidades
             reportarError(ex.Message)
         End Try
     End Sub
-    Private Async Function EnviarCorreoCausalAsync(causal As String, codSintr As String) As Task
+    Private Async Function EnviarCorreoCausalAsync(causal As String, CODDEV As String) As Task
         Try
             Dim nit As String = Me.hdfNitSesion.Value.Trim()
             Dim correos = ObtenerCorreosResponsable(nit)
             Dim correoResponsable As String = correos.Item1
             Dim correoCopia As String = correos.Item2
-            Dim correoCopia2 As String = correos.Item3    ' ← NUEVO
+            Dim correoCopia2 As String = correos.Item3
 
             If String.IsNullOrWhiteSpace(correoResponsable) Then
                 RegistrarLog($"No se encontró correo responsable para NIT {nit}, no se envía correo de causal.",
@@ -584,10 +579,10 @@ Public Class RegistrarIncapacidades
             End If
 
             Dim cuerpo As String = plantilla.
-        Replace("XXXXXX_FECHA", Me.txtFecInicia.Text).
-        Replace("XXXXXX_NOMBRE", Me.txtNombre.Text).
-        Replace("XXXXX_CEDULA", Me.txtNumIdentificacion.Text).
-        Replace("XXXX_EPS", Me.txtEps.Text)
+                    Replace("XXXXXX_FECHA", Me.txtFecInicia.Text).
+                    Replace("XXXXXX_NOMBRE", Me.txtNombre.Text).
+                    Replace("XXXXX_CEDULA", Me.txtNumIdentificacion.Text).
+                    Replace("XXXX_EPS", Me.txtEps.Text)
 
             Dim adjuntoBytes As Byte() = DescargarPdfActual()
             Dim nombreAdjunto As String = Me.hdfNumRadicado.Value & ".pdf"

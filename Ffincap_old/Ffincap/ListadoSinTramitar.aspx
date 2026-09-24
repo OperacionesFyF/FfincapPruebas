@@ -19,17 +19,17 @@
         </tr>
         <tr>
             <td align="center">
-                <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="CODSINTR" 
+                <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="CODDEV" 
                     ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="15" Width="70%" AllowPaging="True" 
                     OnPageIndexChanging="grdConfi_PageIndexChanging">
                     <AlternatingRowStyle CssClass="alt" />
                     <Columns>
-                        <asp:BoundField DataField="CODSINTR" HeaderText="CODSINTR" SortExpression="CODSINTR" Visible="False" />
-                        <asp:BoundField DataField="CODSINTR" HeaderText="Codigo Devolucion">
+                        <asp:BoundField DataField="CODDEV" HeaderText="CODDEV" SortExpression="CODDEV" Visible="False" />
+                        <asp:BoundField DataField="CODDEV" HeaderText="Codigo Devolucion">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:BoundField DataField="DESCRIPCIONSIT" HeaderText="Descripcion">
+                        <asp:BoundField DataField="DESDEV" HeaderText="Descripcion">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>

@@ -84,8 +84,8 @@
             sql = "SELECT *" &
             " FROM " & database & "..TIPOSCAUST" &
             " WHERE " &
-            " (CODSINTR like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' " &
-            " OR DESCRIPCIONSIT like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' )"
+            " (CODDEV like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' " &
+            " OR DESDEV like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' )"
             ds = cls.CrearDS(sql)
 
             If ds.Tables(0).Rows.Count = 0 Then

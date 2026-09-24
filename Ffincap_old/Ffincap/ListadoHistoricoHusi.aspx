@@ -380,6 +380,7 @@ label {
                 <asp:ListItem Text="Pagada" Value="1"></asp:ListItem>
                 <asp:ListItem Text="CXC" Value="2"></asp:ListItem>
                 <asp:ListItem Text="Castigada" Value="3"></asp:ListItem>
+                <asp:ListItem Text="CXC Parcial" Value="5"></asp:ListItem>
                 <asp:ListItem Text="Gasto" Value="4"></asp:ListItem>
                 <asp:ListItem Text="DP" Value="6"></asp:ListItem>
             </asp:DropDownList>
@@ -533,7 +534,7 @@ label {
                       <asp:TemplateField HeaderText="Valor Aprobado">
                 <ItemTemplate>
                     <%# If(Eval("VALOR_APROBADO") Is Nothing OrElse Eval("VALOR_APROBADO") Is DBNull.Value, "",
-                                    If(Eval("VALOR_APROBADO").ToString().Contains("."), Eval("VALOR_APROBADO").ToString().Split("."c)(0), Eval("VALOR_APROBADO").ToString())) %>
+                                                If(Eval("VALOR_APROBADO").ToString().Contains("."), Eval("VALOR_APROBADO").ToString().Split("."c)(0), Eval("VALOR_APROBADO").ToString())) %>
                 </ItemTemplate>
                 <ItemStyle />
             </asp:TemplateField>
@@ -583,7 +584,7 @@ label {
             const tabLinks = document.querySelectorAll('[data-bs-toggle="tab"]');
             const tabContainer = document.getElementById("filtrosTabs");
 
-  
+
             const lastTab = sessionStorage.getItem("activeTab");
             if (lastTab) {
                 const tabButton = tabContainer.querySelector(`[data-bs-target="#${lastTab}"]`);
@@ -597,12 +598,9 @@ label {
                 tab.addEventListener("shown.bs.tab", function (e) {
                     const activeTabId = e.target.getAttribute("data-bs-target").replace("#", "");
                     hiddenInput.value = activeTabId;
-                    sessionStorage.setItem("activeTab", activeTabId); 
+                    sessionStorage.setItem("activeTab", activeTabId);
                 });
             });
         });
     </script>
 </asp:Content>
-
-
-

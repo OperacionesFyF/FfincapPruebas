@@ -391,7 +391,11 @@ Public Class ListadoHistoricoHusi
                                 campoFecha = "H.FECHA_PAGO_CONTABILIZACIÓN"
                         End Select
                         If estado <> "" Then
-                            condicionesEstados.Add("H.ESTADO_FINAL_PROCESO = '" & estado & "'")
+                            If estadoSeleccionado = "5" Then
+                                condicionesEstados.Add("C.ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'")
+                            Else
+                                condicionesEstados.Add("H.ESTADO_FINAL_PROCESO = '" & estado & "'")
+                            End If
                         End If
                     End If
                     If DropDownList1.SelectedIndex <> -1 AndAlso DropDownList1.SelectedValue <> "" Then
@@ -509,7 +513,11 @@ Public Class ListadoHistoricoHusi
                             Case "6" : estadoValor = "DP"
                         End Select
                         If estadoValor <> "" Then
-                            filtrosHistoria.Add("H.ESTADO_FINAL_PROCESO = '" & estadoValor & "'")
+                            If estadoValor = "CXC PARCIAL" Then
+                                filtrosHistoria.Add("C.ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'")
+                            Else
+                                filtrosHistoria.Add("H.ESTADO_FINAL_PROCESO = '" & estadoValor & "'")
+                            End If
                         End If
                     End If
                     ' 🔹 Campo de fecha según estado
@@ -546,6 +554,9 @@ Public Class ListadoHistoricoHusi
                                 H.DIAS_CONTABILIDAD AS CANTIDAD,
                                 H.FECHA_ACUMULA
                             FROM " & database & "..HISTORIAL_HUSI H
+                            LEFT JOIN " & database & "..CONTABILIDAD C 
+                                ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
+                                AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
                             " & whereHistoria & "
                             ORDER BY " & campoFecha & " DESC "
                 Case "contabilidad"
@@ -666,6 +677,43 @@ Public Class ListadoHistoricoHusi
                                 sqlSum &= $" AND FECHA_ACUMULA BETWEEN '{fecI}' AND '{fecF}'"
                             End If
                             sqlSum &= " ) AS combined_totals "
+                            ds = cls.CrearDS(sqlSum)
+                            If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                                Dim row = ds.Tables(0).Rows(0)
+                                Dim sumaValor As Decimal = If(IsDBNull(row("TOTAL")), 0, Convert.ToDecimal(row("TOTAL")))
+                                Dim totalRegistrosE As Integer = If(IsDBNull(row("TotalRegistros")), 0, Convert.ToInt32(row("TotalRegistros")))
+                                lblTTcxc.Text = totalRegistrosE.ToString()
+                                lblCXC.Text = String.Format("{0:n0}", sumaValor)
+                                lblSumc.Text = String.Format("{0:n0}", sumaValor)
+                            Else
+                                lblCXC.Text = "0"
+                                lblTTcxc.Text = "0"
+                                lblSumc.Text = "0"
+                            End If
+
+                        '====================== CXC PARCIAL ======================
+                        Case "5" ' CXC PARCIAL
+                            divCXC.Visible = True
+                            lblCxcc.Visible = True
+                            lblCXC.Visible = True
+                            lblValPagaD.Visible = False
+                            lblValPagaDD.Visible = False
+                            lblCastigadoD.Visible = False
+                            lblCastigadoDD.Visible = False
+
+                            sqlSum = "
+                SELECT 
+                    SUM(TRY_CAST(C.FALTANTE AS DECIMAL(18,2))) AS TOTAL,
+                    COUNT(*) AS TotalRegistros
+                FROM " & database & "..HISTORIAL_HUSI H
+                LEFT JOIN " & database & "..CONTABILIDAD C 
+                    ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
+                    AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
+                WHERE H.NIT = '" & nit.Replace("'", "''") & "'
+                  AND C.ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'"
+                            If fecI <> "" AndAlso fecF <> "" Then
+                                sqlSum &= $" AND H.FECHA_ACUMULA BETWEEN '{fecI}' AND '{fecF}'"
+                            End If
                             ds = cls.CrearDS(sqlSum)
                             If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                                 Dim row = ds.Tables(0).Rows(0)
@@ -1056,8 +1104,14 @@ FROM HistorialFinal HF;
                         Case "5" : estadoTexto = "CXC PARCIAL"
                         Case "6" : estadoTexto = "DP"
                     End Select
-                    If estadoTexto <> "" Then filtrosHistorialH.Add("H.ESTADO_FINAL_PROCESO = '" & estadoTexto & "'")
-                    ' --- Determinar campo de fecha según el estado ---
+                    If estadoTexto <> "" Then
+                        If estadoTexto = "CXC PARCIAL" Then
+                            filtrosHistorialH.Add("C.ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'")
+                        Else
+                            filtrosHistorialH.Add("H.ESTADO_FINAL_PROCESO = '" & estadoTexto & "'")
+                        End If
+                    End If
+                    ' 🔹 Campo de fecha según estado
                     Dim campoFecha As String = "H.FECHA_PAGO_CONTABILIZACIÓN"
                     If estadoTexto = "CXC" OrElse estadoTexto = "CXC PARCIAL" Then
                         campoFecha = "H.FECHA_ACUMULA"
@@ -1075,9 +1129,12 @@ FROM HistorialFinal HF;
                     Dim campoValor As String
                     Dim labelTipo As String
                     Select Case estadoTexto
-                        Case "PAGADA", "DP", "CXC PARCIAL"
+                        Case "PAGADA", "DP"
                             campoValor = "H.VALOR_APROBADO"
                             labelTipo = "PAGADA"
+                        Case "CXC PARCIAL"
+                            campoValor = "C.FALTANTE"
+                            labelTipo = "CXC"
                         Case Else
                             campoValor = "H.VALOR_CONTABILIDAD"
                             labelTipo = "CXC"
@@ -1126,6 +1183,9 @@ FROM HistorialFinal HF;
                             SUM(TRY_CAST(" & campoValor & " AS FLOAT)) AS ValorTotal,
                             COUNT(*) AS TotalRegistros
                         FROM " & database & "..HISTORIAL_HUSI H
+                        LEFT JOIN " & database & "..CONTABILIDAD C 
+                            ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
+                            AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
                         " & whereHistorialH & " "
                     End If
                     ' --- Ejecutar consulta ---
@@ -1295,13 +1355,27 @@ FROM HistorialFinal HF;
                 Case "5" : estadoTexto = "CXC PARCIAL"
                 Case "6" : estadoTexto = "DP"
             End Select
-            Dim sql As String = "
-            SELECT DISTINCT OBSERVACIONES
-            FROM " & database & "..HISTORIAL_HUSI
-            WHERE ESTADO_FINAL_PROCESO = '" & estadoTexto & "'
-              AND ORIGEN LIKE '%EXCEL%'
-              AND OBSERVACIONES IS NOT NULL
-            ORDER BY OBSERVACIONES"
+            Dim sql As String
+            If estadoTexto = "CXC PARCIAL" Then
+                sql = "
+                SELECT DISTINCT H.OBSERVACIONES
+                FROM " & database & "..HISTORIAL_HUSI H
+                LEFT JOIN " & database & "..CONTABILIDAD C
+                    ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
+                    AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
+                WHERE C.ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'
+                  AND H.ORIGEN LIKE '%EXCEL%'
+                  AND H.OBSERVACIONES IS NOT NULL
+                ORDER BY H.OBSERVACIONES"
+            Else
+                sql = "
+                SELECT DISTINCT OBSERVACIONES
+                FROM " & database & "..HISTORIAL_HUSI
+                WHERE ESTADO_FINAL_PROCESO = '" & estadoTexto & "'
+                  AND ORIGEN LIKE '%EXCEL%'
+                  AND OBSERVACIONES IS NOT NULL
+                ORDER BY OBSERVACIONES"
+            End If
             Dim ds As DataSet = cls.CrearDS(sql)
             ddlInforme.Items.Clear()
             ddlInforme.Items.Add(New System.Web.UI.WebControls.ListItem("Seleccione...", ""))
@@ -1542,7 +1616,11 @@ FROM HistorialFinal HF;
                                 campoFecha = "H.FECHA_PAGO_CONTABILIZACIÓN"
                         End Select
                         If estado <> "" Then
-                            condicionesEstados.Add("H.ESTADO_FINAL_PROCESO = '" & estado & "'")
+                            If estadoSeleccionado = "5" Then
+                                condicionesEstados.Add("C.ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'")
+                            Else
+                                condicionesEstados.Add("H.ESTADO_FINAL_PROCESO = '" & estado & "'")
+                            End If
                         End If
                     End If
                     If DropDownList1.SelectedIndex <> -1 AndAlso DropDownList1.SelectedValue <> "" Then
@@ -1700,7 +1778,11 @@ ORDER BY CA.ReciboCaja"
                             Case "6" : estadoValor = "DP"
                         End Select
                         If estadoValor <> "" Then
-                            filtrosHistoria.Add("H.ESTADO_FINAL_PROCESO = '" & estadoValor & "'")
+                            If estadoValor = "CXC PARCIAL" Then
+                                filtrosHistoria.Add("C.ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'")
+                            Else
+                                filtrosHistoria.Add("H.ESTADO_FINAL_PROCESO = '" & estadoValor & "'")
+                            End If
                         End If
                     End If
                     Dim campoFecha As String = "H.FECHA_PAGO_CONTABILIZACIÓN"
@@ -1734,6 +1816,9 @@ ORDER BY CA.ReciboCaja"
                         H.DIAS_CONTABILIDAD AS CANTIDAD,
                         H.FECHA_ACUMULA
                     FROM " & database & "..HISTORIAL_HUSI H
+                    LEFT JOIN " & database & "..CONTABILIDAD C 
+                        ON TRY_CAST(H.SECUENCIAL_KACTUS AS INT) = C.SECUENCIAL_INCAPACIDAD
+                        AND H.SECUENCIAL_KACTUS NOT LIKE '%.%'
                     " & whereHistoria & "
                     ORDER BY " & campoFecha & " DESC"
                 Case "contabilidad"

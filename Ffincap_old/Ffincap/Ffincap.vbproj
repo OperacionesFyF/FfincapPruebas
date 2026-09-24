@@ -535,6 +535,7 @@
     <Content Include="CajaSincuadrar.aspx" />
     <Content Include="CargaAutorizada.aspx" />
     <Content Include="CargaCambioEstado3.aspx" />
+    <Content Include="CargaCambioEstado4.aspx" />
     <Content Include="CargaCastigada.aspx" />
     <Content Include="CargaCastigadaFaltante.aspx" />
     <Content Include="CargaContabilidad.aspx" />
@@ -669,6 +670,7 @@
     <Content Include="ListadoCargaIncapacidad.aspx" />
     <Content Include="ListadoCargaPagos.aspx" />
     <Content Include="ListadoCargaPagosAntiguo.aspx" />
+    <Content Include="ListadoCausalC.aspx" />
     <Content Include="ListadoCausalesP.aspx" />
     <Content Include="ListadoCierreContable.aspx" />
     <Content Include="ListadoCierrePagos.aspx" />
@@ -804,6 +806,13 @@
     </Compile>
     <Compile Include="CargaCambioEstado3.aspx.vb">
       <DependentUpon>CargaCambioEstado3.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CargaCambioEstado4.aspx.designer.vb">
+      <DependentUpon>CargaCambioEstado4.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CargaCambioEstado4.aspx.vb">
+      <DependentUpon>CargaCambioEstado4.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="CargaCartera.aspx.designer.vb">
@@ -1215,6 +1224,13 @@
     <Compile Include="ListadoCargaPagosAntiguo.aspx.vb">
       <DependentUpon>ListadoCargaPagosAntiguo.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ListadoCausalC.aspx.designer.vb">
+      <DependentUpon>ListadoCausalC.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoCausalC.aspx.vb">
+      <DependentUpon>ListadoCausalC.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ListadoCausalesP.aspx.designer.vb">
       <DependentUpon>ListadoCausalesP.aspx</DependentUpon>

@@ -48,7 +48,7 @@ Public Class CierreContable
                           fechaInicioDP As Date, fechaFinDP As Date,
                           empresa As String, nit As String) As Byte()
 
-        ' ========== TOTAL CXC (para años > 2024) ==========
+        ' ========== TOTAL CXC (para a?os > 2024) ==========
         Dim sqlCXC_Historial As String = $"
             SELECT SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CXC
             FROM {database}..HISTORIAL_HUSI 
@@ -67,7 +67,7 @@ Public Class CierreContable
         End If
         Dim totalCXC As Decimal = totalCXC_Historial + totalCXC_Contabilidad
 
-        ' ========== CONDICIONAL SEGÚN AÑO ==========
+        ' ========== CONDICIONAL SEG?N A?O ==========
         Dim totalPagado As Decimal = 0D
         Dim mayoresValores As Decimal = 0D
         Dim menoresValores As Decimal = 0D
@@ -82,7 +82,7 @@ Public Class CierreContable
         Dim totalContempladosCierre2024 As Decimal = 0D
 
         If fechaFinPagadas.Year <= 2024 Then
-            ' ================= CONSULTAS PARA AÑO 2024 O MENOR =================
+            ' ================= CONSULTAS PARA A?O 2024 O MENOR =================
             Dim sqlPagadas As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18,2))) AS total_valor_aprobado
                                 FROM {database}..HISTORIAL_HUSI
                                 WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
@@ -118,7 +118,7 @@ Public Class CierreContable
             Dim dsHusi = cls.CrearDS(sqlHuA)
             totaHusi = If(IsDBNull(dsHusi.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsHusi.Tables(0).Rows(0)(0)))
         Else
-            ' ================= CONSULTAS PARA AÑOS POSTERIORES A 2024 =================
+            ' ================= CONSULTAS PARA A?OS POSTERIORES A 2024 =================
             Dim sqlPagadas As String = "
             SELECT 
                 ISNULL(SUM(CASE 
@@ -143,7 +143,7 @@ Public Class CierreContable
                     AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
                     AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS
                 )
-            WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '" & fechaInicioPagadas.ToString("yyyy-MM-dd") & "' 
+            WHERE H.FECHA_PAGO_CONTABILIZACI?N BETWEEN '" & fechaInicioPagadas.ToString("yyyy-MM-dd") & "' 
                                 AND '" & fechaFinPagadas.ToString("yyyy-MM-dd") & "'
               AND H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'DP')"
             Dim dsPagadas = cls.CrearDS(sqlPagadas)
@@ -167,7 +167,7 @@ Public Class CierreContable
                     ELSE 0 
                 END) AS MenoresValores
             FROM {database}..HISTORIAL_HUSI H
-            WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
+            WHERE H.FECHA_PAGO_CONTABILIZACI?N BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'
             AND H.ESTADO_FINAL_PROCESO IN ('PAGADA')"
             Dim dsDiferencias = cls.CrearDS(sqlDiferencias)
             mayoresValores = If(IsDBNull(dsDiferencias.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDiferencias.Tables(0).Rows(0)(0)))
@@ -177,7 +177,7 @@ Public Class CierreContable
                 SELECT 
                     SUM(TRY_CAST(H.DIF_VALOR_EPS_HUSI AS FLOAT)) AS Castigo
                 FROM {database}..HISTORIAL_HUSI H
-                WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                WHERE H.FECHA_PAGO_CONTABILIZACI?N BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
                                                         AND '{fechaFinPagadas:yyyy-MM-dd}'
                   AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
                   AND TRY_CAST(H.DIF_VALOR_EPS_HUSI AS FLOAT) > -100000
@@ -190,18 +190,18 @@ Public Class CierreContable
             Dim sqlDP As String = $"SELECT SUM(CAST(VALOR_APROBADO AS FLOAT)) AS TOTAL_DP
                            FROM {database}..HISTORIAL_HUSI 
                            WHERE ESTADO_FINAL_PROCESO = 'DP' 
-                           AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
+                           AND FECHA_PAGO_CONTABILIZACI?N BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
             Dim dsDP = cls.CrearDS(sqlDP)
             totalDP = If(IsDBNull(dsDP.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsDP.Tables(0).Rows(0)(0)))
 
             Dim rc As String = $"SELECT SUM(CAST(VALOR_APROBADO AS FLOAT)) AS TOTAL_DP
                            FROM {database}..HISTORIAL_HUSI_NOENCONTRADAS 
-                           WHERE FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+                           WHERE FECHA_PAGO_CONTABILIZACI?N BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
             Dim iRC = cls.CrearDS(rc)
             RCIM = If(IsDBNull(iRC.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(iRC.Tables(0).Rows(0)(0)))
 
             Dim sqlAnticipo As String = $"SELECT SUM(TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2))) AS total_valor_aprobado 
-                          FROM {database}..HISTORIAL_HUSI  WHERE FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'
+                          FROM {database}..HISTORIAL_HUSI  WHERE FECHA_PAGO_CONTABILIZACI?N BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'
                         AND ESTADO_FINAL_PROCESO = 'PAGADA' AND CONTINGENCIA LIKE '%maternidad%' AND TRY_CAST(DIF_VALOR_EPS_HUSI AS DECIMAL(18,2)) > 0"
             Dim dsAn = cls.CrearDS(sqlAnticipo)
             Anticipos = If(IsDBNull(dsAn.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsAn.Tables(0).Rows(0)(0)))
@@ -222,11 +222,11 @@ Public Class CierreContable
             sINCO = If(IsDBNull(dsoSincCO.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsoSincCO.Tables(0).Rows(0)(0)))
         End If
 
-        ' ========== VALORES CONTEMPLADOS CIERRE 2024 (aplica para cualquier año) ==========
+        ' ========== VALORES CONTEMPLADOS CIERRE 2024 (aplica para cualquier a?o) ==========
         Dim sqlContemplados As String = $"
         SELECT ISNULL(SUM(TRY_CAST(VALOR AS DECIMAL(18,2))), 0) AS Total
         FROM {database}..CONTABILIDAD
-        WHERE ESTADO_PROCESO_INICIAL = 'Registró contemplado cierre 2024'
+        WHERE ESTADO_PROCESO_INICIAL = 'Registr? contemplado cierre 2024'
           AND CAST(FECHA_ACUMULA AS DATE) = '{fechaCierre:yyyy-MM-dd}'"
         Dim dsContemplados = cls.CrearDS(sqlContemplados)
         totalContempladosCierre2024 = If(IsDBNull(dsContemplados.Tables(0).Rows(0)(0)), 0D,
@@ -442,13 +442,13 @@ Public Class CierreContable
             End If
 
             If dsCXCporAnio.Tables(0).Rows.Count > 0 Then
-                document.Add(New Paragraph("DETALLE CXC POR AÑO").
+                document.Add(New Paragraph("DETALLE CXC POR A?O").
                SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
                 document.Add(New Paragraph(" "))
 
-                Dim tablaCXCporAnio = CrearTablaGerencial(3, {"Año", "Cantidad Registros", "Valor Total"})
+                Dim tablaCXCporAnio = CrearTablaGerencial(3, {"A?o", "Cantidad Registros", "Valor Total"})
                 For Each row As DataRow In dsCXCporAnio.Tables(0).Rows
-                    Dim anio As String = If(IsDBNull(row("Anio")), "SIN AÑO", row("Anio").ToString())
+                    Dim anio As String = If(IsDBNull(row("Anio")), "SIN A?O", row("Anio").ToString())
                     Dim cantidad As String = If(IsDBNull(row("Cantidad")), "0", row("Cantidad").ToString())
                     Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
                     AgregarFila(tablaCXCporAnio, {
@@ -659,14 +659,14 @@ Public Class CierreContable
             If dsPagadasPorAnio IsNot Nothing AndAlso
               dsPagadasPorAnio.Tables.Count > 0 AndAlso
               dsPagadasPorAnio.Tables(0).Rows.Count > 0 Then
-                document.Add(New Paragraph("DETALLE PAGADA POR AÑO").
+                document.Add(New Paragraph("DETALLE PAGADA POR A?O").
                SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
                 document.Add(New Paragraph(" "))
 
-                Dim tablaPagadasPorAnio = CrearTablaGerencial(3, {"Año", "Cantidad Registros", "Valor Total"})
+                Dim tablaPagadasPorAnio = CrearTablaGerencial(3, {"A?o", "Cantidad Registros", "Valor Total"})
                 Dim totalPagadoAnio As Decimal = 0D
                 For Each row As DataRow In dsPagadasPorAnio.Tables(0).Rows
-                    Dim anio As String = If(IsDBNull(row("Anio")), "SIN AÑO", row("Anio").ToString())
+                    Dim anio As String = If(IsDBNull(row("Anio")), "SIN A?O", row("Anio").ToString())
                     Dim cantidad As Integer = If(IsDBNull(row("Cantidad")), 0, Convert.ToInt32(row("Cantidad")))
                     Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
                     totalPagadoAnio += total
@@ -696,7 +696,7 @@ Public Class CierreContable
                 FROM {database}..HISTORIAL_HUSI H
                 INNER JOIN {database}..CONTABILIDAD C
                     ON C.SECUENCIAL_INCAPACIDAD = H.SECUENCIAL_KACTUS
-                WHERE H.FECHA_PAGO_CONTABILIZACIÓN
+                WHERE H.FECHA_PAGO_CONTABILIZACI?N
                       BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}'
                       AND '{fechaFinPagadas:yyyy-MM-dd}'
                   AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
@@ -744,7 +744,7 @@ Public Class CierreContable
                 SUM(CAST(VALOR_APROBADO AS FLOAT)) AS Total
             FROM {database}..HISTORIAL_HUSI
             WHERE ESTADO_FINAL_PROCESO = 'DP'
-            AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'
+            AND FECHA_PAGO_CONTABILIZACI?N BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'
             GROUP BY EPS
             ORDER BY Total DESC"
             Dim dsDPporEPS = cls.CrearDS(sqlDPporEPS)
@@ -847,8 +847,8 @@ Public Class CierreContable
             End If
 
             ' ====================== HOJA 3: RECIBOS INCOMPLETOS ======================
-            Dim sqlRC As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,RC_HUSI,VALOR_APROBADO,DIAS_RECONOCIDOS,FECHA_PAGO_CONTABILIZACIÓN, ESTADO_CARGA,OBSERVACIONES FROM {database}..HISTORIAL_HUSI_NOENCONTRADAS 
-                       WHERE FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+            Dim sqlRC As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,RC_HUSI,VALOR_APROBADO,DIAS_RECONOCIDOS,FECHA_PAGO_CONTABILIZACI?N, ESTADO_CARGA,OBSERVACIONES FROM {database}..HISTORIAL_HUSI_NOENCONTRADAS 
+                       WHERE FECHA_PAGO_CONTABILIZACI?N BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
             Dim dtRCS As DataTable = cls.CrearDS(sqlRC).Tables(0)
             If dtRCS.Rows.Count > 0 Then
                 Dim wsRC = wb.Worksheets.Add("RC INCOMPLETOS")
@@ -856,10 +856,10 @@ Public Class CierreContable
             End If
 
             ' ====================== HOJA 4: PAGADA SIN CONTABILIZACION ======================
-            Dim sqlsINcON As String = $"SELECT SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,OBSERVACIONES,DIAS_RECONOCIDOS,RC_HUSI,FECHA_PAGO_CONTABILIZACIÓN  FROM {database}..HISTORIAL_HUSI 
+            Dim sqlsINcON As String = $"SELECT SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,OBSERVACIONES,DIAS_RECONOCIDOS,RC_HUSI,FECHA_PAGO_CONTABILIZACI?N  FROM {database}..HISTORIAL_HUSI 
                WHERE OBSERVACIONES='SIN CONTABILIZACION' 
                AND ESTADO_FINAL_PROCESO='PAGADA'
-               AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+               AND FECHA_PAGO_CONTABILIZACI?N BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
             Dim dtsqlsINcON As DataTable = cls.CrearDS(sqlsINcON).Tables(0)
             If dtsqlsINcON.Rows.Count > 0 Then
                 Dim wssqlsINcON = wb.Worksheets.Add("SIN CONTABILIZACION")
@@ -878,7 +878,7 @@ Public Class CierreContable
                                    CONTINGENCIA,
                                    DIAS_RECONOCIDOS,
                                    VALOR_APROBADO,
-                                   FECHA_PAGO_CONTABILIZACIÓN,
+                                   FECHA_PAGO_CONTABILIZACI?N,
                                    RC_HUSI,
                                    FECHA_ACUMULA
                                 FROM {database}..HISTORIAL_HUSI 
@@ -916,7 +916,7 @@ Public Class CierreContable
                 AgregarDatosAHoja(wsCXCParcial, dtCXCParcial)
             End If
 
-            ' ====================== HOJA 7: REGISTRÓ CONTEMPLADO CIERRE 2024 ======================
+            ' ====================== HOJA 7: REGISTR? CONTEMPLADO CIERRE 2024 ======================
             Dim sqlContemplados As String = $"
             SELECT 
                 C.SECUENCIAL_INCAPACIDAD,
@@ -937,21 +937,21 @@ Public Class CierreContable
                 C.MAYOR,
                 C.VALOR_CERRADO
             FROM {database}..CONTABILIDAD C
-            WHERE C.ESTADO_PROCESO_INICIAL = 'Registró contemplado cierre 2024'
+            WHERE C.ESTADO_PROCESO_INICIAL = 'Registr? contemplado cierre 2024'
               AND CAST(C.FECHA_ACUMULA AS DATE) = '{fechaCierre:yyyy-MM-dd}'"
             Dim dtContemplados As DataTable = cls.CrearDS(sqlContemplados).Tables(0)
             If dtContemplados.Rows.Count > 0 Then
-                Dim wsContemplados = wb.Worksheets.Add("Registró contemplado cierre 2024")
+                Dim wsContemplados = wb.Worksheets.Add("Registr? contemplado cierre 2024")
                 AgregarDatosAHoja(wsContemplados, dtContemplados)
             End If
 
             ' ====================== HOJA 8: MENOR -100000 ======================
             Dim sqlMENORc As String = $" SELECT 
                    EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION,APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,
-                               CONTINGENCIA,DIAS_RECONOCIDOS,VALOR_APROBADO,FECHA_PAGO_CONTABILIZACIÓN,RC_HUSI,DIF_VALOR_EPS_HUSI,VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+                               CONTINGENCIA,DIAS_RECONOCIDOS,VALOR_APROBADO,FECHA_PAGO_CONTABILIZACI?N,RC_HUSI,DIF_VALOR_EPS_HUSI,VALOR_DIFERENCIA_EPS_CONTABILIDAD,
                                VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,DIFERENCIA_HUSI_CONTABILIDAD,FECHA_ACUMULA,FECHA_AJUSTE_CONTABILIDAD
                 FROM {database}..HISTORIAL_HUSI 
-                WHERE FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                WHERE FECHA_PAGO_CONTABILIZACI?N BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
                                                         AND '{fechaFinPagadas:yyyy-MM-dd}'
                   AND ESTADO_FINAL_PROCESO = 'PAGADA'
                   AND TRY_CAST(DIF_VALOR_EPS_HUSI AS FLOAT) > -100000
@@ -966,7 +966,7 @@ Public Class CierreContable
             Dim dtPagadas As DataTable
             If fechaFinPagadas.Year <= 2024 Then
                 Dim sqlPagadas As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION,APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,
-                               CONTINGENCIA,DIAS_RECONOCIDOS,VALOR_APROBADO,FECHA_PAGO_CONTABILIZACIÓN,RC_HUSI,DIF_VALOR_EPS_HUSI,VALOR_DIFERENCIA_EPS_CONTABILIDAD,
+                               CONTINGENCIA,DIAS_RECONOCIDOS,VALOR_APROBADO,FECHA_PAGO_CONTABILIZACI?N,RC_HUSI,DIF_VALOR_EPS_HUSI,VALOR_DIFERENCIA_EPS_CONTABILIDAD,
                                VALOR_CONTABILIDAD,DIAS_CONTABILIDAD,DIFERENCIA_HUSI_CONTABILIDAD,FECHA_ACUMULA,FECHA_AJUSTE_CONTABILIDAD
                                FROM {database}..HISTORIAL_HUSI 
                                WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
@@ -986,7 +986,7 @@ H.CONTINGENCIA,
 H.DIAS_RECONOCIDOS,
 CAST(HI.VALAPR AS DECIMAL(18,2)) AS VALOR_PAGO,
 CAST(H.VALOR_APROBADO AS DECIMAL(18,2)) AS VALOR_APROBADO_TOTAL,
-H.FECHA_PAGO_CONTABILIZACIÓN,
+H.FECHA_PAGO_CONTABILIZACI?N,
 H.RC_HUSI,
 
 CASE 
@@ -1074,7 +1074,7 @@ ON (
      AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
      AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
 )
-WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+WHERE H.FECHA_PAGO_CONTABILIZACI?N BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
                 AND '{fechaFinPagadas:yyyy-MM-dd}'
 AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
 AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
@@ -1100,7 +1100,7 @@ ORDER BY H.SECUENCIAL_KACTUS, HI.FECPAG"
                                    CONTINGENCIA,
                                    DIAS_RECONOCIDOS,
                                    VALOR_APROBADO,
-                                   FECHA_PAGO_CONTABILIZACIÓN,
+                                   FECHA_PAGO_CONTABILIZACI?N,
                                    RC_HUSI,
                                    FECHA_ACUMULA
                           FROM {database}..HISTORIAL_HUSI 
@@ -1118,12 +1118,12 @@ ORDER BY H.SECUENCIAL_KACTUS, HI.FECPAG"
                                    CONTINGENCIA,
                                    DIAS_RECONOCIDOS,
                                    VALOR_APROBADO,
-                                   FECHA_PAGO_CONTABILIZACIÓN,
+                                   FECHA_PAGO_CONTABILIZACI?N,
                                    RC_HUSI,
                                    FECHA_ACUMULA
                           FROM {database}..HISTORIAL_HUSI 
                           WHERE ESTADO_FINAL_PROCESO = 'DP' 
-                          AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
+                          AND FECHA_PAGO_CONTABILIZACI?N BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
                 dtDP = cls.CrearDS(sqlDP).Tables(0)
             End If
             If dtDP.Rows.Count > 0 Then

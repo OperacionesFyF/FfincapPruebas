@@ -128,11 +128,11 @@ Public Class DetalleIncapacida
                     txtRecibo.Text = rta("NUMCOMPAG").ToString()
                     txtEntidad.Text = rta("OBSERV").ToString()
                 End If
-                sql = "SELECT DESCRIPCIONSIT FROM " & database & "..TIPOSCAUST WHERE CODSINTR = '" & CAUDEV & "'"
+                sql = "SELECT DESDEV FROM " & database & "..TIPOSCAUST WHERE CODDEV = '" & CAUDEV & "'"
                 ds = cls.CrearDS(sql)
 
                 If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
-                    txtDevolucion.Text = ds.Tables(0).Rows(0)("DESCRIPCIONSIT").ToString()
+                    txtDevolucion.Text = ds.Tables(0).Rows(0)("DESDEV").ToString()
                 Else
                     txtDevolucion.Text = "Sin Cansual de devolucion"
                 End If

@@ -2,6 +2,7 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/formsDos.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <style type="text/css">
         .auto-style4 {
             width: 105px;
@@ -323,7 +324,28 @@
         .primeraColumna {
         text-align:center;
         }
-
+.btnAccion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: white;
+    font-size: 14px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.btnAccion:hover {
+    transform: scale(1.1);
+    opacity: 0.9;
+    color: white;
+}
+.btnCastigar     { background-color: #e74c3c; } 
+.btnCierre2024   { background-color: #f39c12; }   
+.btnCXCParcial   { background-color: #3498db; }  
 
     </style>
 </asp:Content>
@@ -667,7 +689,7 @@
     </div>
     <br />
     <div id="gridContainer">
-       <asp:GridView 
+      <asp:GridView 
     ID="gvContabilidad" 
     runat="server" 
     CssClass="modern-grids"
@@ -675,24 +697,70 @@
     AutoGenerateColumns="False"
     ShowFooter="True"
     OnRowDataBound="gvContabilidad_RowDataBound"
+    OnRowCommand="gvContabilidad_RowCommand"
+    DataKeyNames="SECUENCIAL_INCAPACIDAD,CONCEPTO,ORIGEN,FECHA_ACUMULA,VALOR,FALTANTE,ESTADO_PROCESO_INICIAL,VALOR_CERRADO"
     EmptyDataText="No se encontraron registros contables."
     style="margin: 0 auto; width: auto;">
 
-            <Columns>
-               <asp:BoundField DataField="SECUENCIAL_INCAPACIDAD" HeaderText="Secuencial" />
-                <asp:BoundField DataField="CONCEPTO" HeaderText="Concepto" />
-                <asp:BoundField DataField="NOMBRE_CONCEPTO" HeaderText="Nombre Concepto" />
-                <asp:BoundField DataField="CANTIDAD" HeaderText="Cantidad" />
-                <asp:BoundField DataField="VALOR" HeaderText="Valor" DataFormatString="{0:N0}" />
-                <asp:BoundField DataField="OBSERVACIONES" HeaderText="Observaciones" />
-                <asp:BoundField DataField="FECHA_ACUMULA" HeaderText="Fecha Acumula" DataFormatString="{0:dd/MM/yyyy}" />
-                 <asp:BoundField DataField="ORIGEN" HeaderText="ORIGEN" />
-                 <asp:BoundField DataField="ESTADO_PROCESO_INICIAL" HeaderText="ESTADO" />
-                 <asp:BoundField DataField="ANTICIPO" HeaderText="ANTICIPO" DataFormatString="{0:N0}" />
-                  <asp:BoundField DataField="FALTANTE" HeaderText="CXC" DataFormatString="{0:N0}" />
-                 <asp:BoundField DataField="MAYOR" HeaderText="MAYOR" DataFormatString="{0:N0}" />
-            </Columns>
-        </asp:GridView>
+    <Columns>
+        <asp:BoundField DataField="SECUENCIAL_INCAPACIDAD" HeaderText="Secuencial" />
+        <asp:BoundField DataField="CONCEPTO" HeaderText="Concepto" />
+        <asp:BoundField DataField="NOMBRE_CONCEPTO" HeaderText="Nombre Concepto" />
+        <asp:BoundField DataField="CANTIDAD" HeaderText="Cantidad" />
+        <asp:BoundField DataField="VALOR" HeaderText="Valor" DataFormatString="{0:N0}" />
+        <asp:BoundField DataField="OBSERVACIONES" HeaderText="Observaciones" />
+        <asp:BoundField DataField="FECHA_ACUMULA" HeaderText="Fecha Acumula" DataFormatString="{0:dd/MM/yyyy}" />
+        <asp:BoundField DataField="ORIGEN" HeaderText="ORIGEN" />
+        <asp:BoundField DataField="ESTADO_PROCESO_INICIAL" HeaderText="ESTADO" />
+        <asp:BoundField DataField="ANTICIPO" HeaderText="ANTICIPO" DataFormatString="{0:N0}" />
+        <asp:BoundField DataField="FALTANTE" HeaderText="CXC" DataFormatString="{0:N0}" />
+        <asp:BoundField DataField="MAYOR" HeaderText="MAYOR" DataFormatString="{0:N0}" />
+       <asp:BoundField DataField="VALOR_CERRADO" HeaderText="VALOR CERRADO" DataFormatString="{0:N0}" />
+
+        <asp:TemplateField HeaderText="ACCIÓN">
+    <ItemTemplate>
+        <div style="display:flex; justify-content:center; gap:6px; align-items:center;">
+
+            <asp:LinkButton
+                ID="btnCastigar"
+                runat="server"
+                CommandName="Cerrar"
+                CommandArgument='<%# Container.DataItemIndex %>'
+                ToolTip="Castigar"
+                CssClass="btnAccion btnCastigar"
+                OnClientClick="return confirm('¿Está seguro de CASTIGAR este registro? Esta acción no se puede deshacer.');">
+                <i class="fas fa-gavel"></i>
+            </asp:LinkButton>
+
+            <asp:LinkButton
+                ID="btnCierre2024"
+                runat="server"
+                CommandName="Cierre2024"
+                CommandArgument='<%# Container.DataItemIndex %>'
+                ToolTip="Cierre periodo 2024"
+                CssClass="btnAccion btnCierre2024"
+                Visible='<%# EsOrigenExcel(Eval("ORIGEN")) %>'
+                OnClientClick="return confirm('¿Está seguro de cerrar este registro como CIERRE PERIODO 2024?');">
+                <i class="fas fa-calendar-check"></i>
+            </asp:LinkButton>
+            <asp:LinkButton
+                ID="btnCXCParcial"
+                runat="server"
+                CommandName="CXCParcial"
+                CommandArgument='<%# Container.DataItemIndex %>'
+                ToolTip="CXC Parcial"
+                CssClass="btnAccion btnCXCParcial"
+                OnClientClick="return confirm('¿Está seguro de marcar este registro como CXC PARCIAL?');">
+                <i class="fas fa-hand-holding-usd"></i>
+            </asp:LinkButton>
+
+        </div>
+    </ItemTemplate>
+    <HeaderStyle HorizontalAlign="Center" />
+    <ItemStyle HorizontalAlign="Center" />
+</asp:TemplateField>
+    </Columns>
+</asp:GridView>
     </div>
 </div>
 
