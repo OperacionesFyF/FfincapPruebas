@@ -676,7 +676,7 @@
     ShowFooter="True"
     OnRowDataBound="gvContabilidad_RowDataBound"
     OnRowCommand="gvContabilidad_RowCommand"
-    DataKeyNames="SECUENCIAL_INCAPACIDAD,CONCEPTO,ORIGEN,FECHA_ACUMULA,VALOR,FALTANTE,ESTADO_PROCESO_INICIAL,VALOR_CASTIGADO"
+    DataKeyNames="SECUENCIAL_INCAPACIDAD,CONCEPTO,ORIGEN,FECHA_ACUMULA,VALOR,FALTANTE,ESTADO_PROCESO_INICIAL,VALOR_CERRADO"
     EmptyDataText="No se encontraron registros contables."
     style="margin: 0 auto; width: auto;">
 
@@ -693,18 +693,18 @@
         <asp:BoundField DataField="ANTICIPO" HeaderText="ANTICIPO" DataFormatString="{0:N0}" />
         <asp:BoundField DataField="FALTANTE" HeaderText="CXC" DataFormatString="{0:N0}" />
         <asp:BoundField DataField="MAYOR" HeaderText="MAYOR" DataFormatString="{0:N0}" />
-        <asp:BoundField DataField="VALOR_CASTIGADO" HeaderText="VALOR CASTIGADO" DataFormatString="{0:N0}" />
+       <asp:BoundField DataField="VALOR_CERRADO" HeaderText="VALOR CASTIGADO" DataFormatString="{0:N0}" />
 
         <asp:TemplateField HeaderText="ACCIÓN">
             <ItemTemplate>
                 <asp:LinkButton 
-                    ID="btnCastigar" 
-                    runat="server" 
-                    Text="Castigar" 
-                    CssClass="miBoton"
-                    CommandName="Castigar"
-                    CommandArgument='<%# Container.DataItemIndex %>'
-                    OnClientClick="return confirm('¿Está seguro de castigar este registro? Esta acción no se puede deshacer.');" />
+    ID="btnCastigar" 
+    runat="server" 
+    Text="Castigar" 
+    CssClass="miBoton"
+    CommandName="Cerrar"
+    CommandArgument='<%# Container.DataItemIndex %>'
+    OnClientClick="return confirm('¿Está seguro de castigar este registro? Esta acción no se puede deshacer.');" />
             </ItemTemplate>
         </asp:TemplateField>
     </Columns>

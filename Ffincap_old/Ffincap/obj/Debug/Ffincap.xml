@@ -955,6 +955,33 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.CargaCambioEstado3._lblDetalleNoCargados">
+<summary>
+Control lblDetalleNoCargados.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargaCambioEstado3._gvNoCargados">
+<summary>
+Control gvNoCargados.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargaCambioEstado3._btnDescargarNoCargados">
+<summary>
+Control btnDescargarNoCargados.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.CargaCambioEstado3._btnCargar">
 <summary>
 Control btnCargar.

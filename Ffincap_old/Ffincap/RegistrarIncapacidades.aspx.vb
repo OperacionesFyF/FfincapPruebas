@@ -975,7 +975,7 @@ Public Class RegistrarIncapacidades
         Try
             bloquearCampos()
             Dim numrad As String = Session("numRadicado")
-            sql = "SELECT NUMRAD, IDPAGO, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB, OBSERV, FECPAG, NUMCOMPAG " &
+            sql = "SELECT NUMRAD, IDPAGO, NUMDIAREC, VALAPR, NUMAUTPAG, FECCOB, OBSERV, FECPAG, NUMCOMPAG,ESTADO " &
           "FROM " & database & "..HISPAGOS " &
           "WHERE NUMRAD = '" & numrad & "' " &
          "ORDER BY FECPAG DESC"

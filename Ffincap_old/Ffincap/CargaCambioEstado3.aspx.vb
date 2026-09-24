@@ -109,11 +109,9 @@ Public Class CargaCambioEstado3
                         End If
 
                         If Not existeEnEstado Then
-                            ' No se puede cargar: no está en estado 2, 12 o 3
                             errores += 1
                             noCargados += 1
 
-                            ' Guardar el detalle del no cargado
                             listaNoCargados.Add(New NoCargadoItem With {
                                 .NUMRAD = dataParts(0).Trim(),
                                 .NO_RADICACION = dataParts(1).Trim(),
