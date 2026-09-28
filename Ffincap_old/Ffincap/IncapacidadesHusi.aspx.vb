@@ -12,6 +12,17 @@ Public Class IncapacidadesHusi
     Private shareName As String = "soportes"
 
 #End Region
+    Private Sub ResetearTotalesContabilidad()
+        totalCantidad = 0
+        totalValor = 0
+        totalValorCastigado = 0
+        totalOtrosIngresos = 0
+    End Sub
+
+    Private totalCantidad As Integer = 0
+    Private totalValor As Decimal = 0
+    Private totalValorCastigado As Decimal = 0
+    Private totalOtrosIngresos As Decimal = 0
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
             If Not IsPostBack Then
@@ -313,7 +324,8 @@ Public Class IncapacidadesHusi
     Protected Sub gvContabilidad_RowCommand(sender As Object, e As GridViewCommandEventArgs)
         If e.CommandName <> "Cerrar" AndAlso
        e.CommandName <> "Cierre2024" AndAlso
-       e.CommandName <> "CXCParcial" Then Exit Sub
+       e.CommandName <> "CXCParcial" AndAlso
+       e.CommandName <> "OtrosIngresos" Then Exit Sub
 
         Try
             Dim rowIndex As Integer = Convert.ToInt32(e.CommandArgument)
@@ -326,6 +338,7 @@ Public Class IncapacidadesHusi
             Dim faltante As Decimal = GetSafeDecimal(gv.DataKeys(rowIndex).Values("FALTANTE"))
             Dim valorContab As Decimal = GetSafeDecimal(gv.DataKeys(rowIndex).Values("VALOR"))
             Dim estadoActual As String = gv.DataKeys(rowIndex).Values("ESTADO_PROCESO_INICIAL").ToString().Trim().ToUpper()
+            Dim otrosIngresosActual As Decimal = GetSafeDecimal(gv.DataKeys(rowIndex).Values("OTROS_INGRESOS"))
             Dim numRadicado As String = Convert.ToString(Session("numRadicado")).Trim()
 
             ' ===== Leer FECHA_ACUMULA =====
@@ -333,41 +346,116 @@ Public Class IncapacidadesHusi
             DateTime.TryParse(gv.DataKeys(rowIndex).Values("FECHA_ACUMULA").ToString(), fechaAcumula)
             Dim fechaAcumulaStr As String = fechaAcumula.ToString("yyyy-MM-dd")
 
-            ' ===== Validación: si ya está cerrado, no volver a procesar =====
-            If estadoActual = "CASTIGADA" OrElse
-           estadoActual = "CIERRE PERIODO 2024" OrElse
-           estadoActual = "REGISTRÓ CONTEMPLADO CIERRE 2024" OrElse
-           estadoActual = "CXC PARCIAL" Then
+            ' ===== Validación solo para Cierre 2024: debe ser ORIGEN = "EXCEL" =====
+            If e.CommandName = "Cierre2024" AndAlso origen.Trim().ToUpper() <> "EXCEL" Then
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
-                "alert('Este registro ya está cerrado/procesado.');", True)
+            "alert('La acción Cierre periodo 2024 solo aplica a registros con ORIGEN = EXCEL.');", True)
                 Exit Sub
+            End If
+
+            ' ===== Validación previa para Otros Ingresos =====
+            If e.CommandName = "OtrosIngresos" Then
+                If otrosIngresosActual > 0 OrElse
+               (estadoActual = "PAGADA" AndAlso faltante = 0) Then
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                "alert('Este registro ya tiene aplicado OTROS INGRESOS o ya está PAGADA sin CXC pendiente.');", True)
+                    Exit Sub
+                End If
             End If
 
             ' ===== Definir nuevo estado según el botón presionado =====
             Dim nuevoEstado As String = ""
             Dim guardarEnValorCerrado As Boolean = False
             Dim guardarEnFaltante As Boolean = False
+            Dim esOtrosIngresos As Boolean = (e.CommandName = "OtrosIngresos")
 
             Select Case e.CommandName
                 Case "Cerrar"          ' CASTIGAR
                     nuevoEstado = "CASTIGADA"
                     guardarEnValorCerrado = True
                 Case "Cierre2024"      ' CIERRE PERIODO 2024 (solo EXCEL)
-                    If origen.Trim().ToUpper() <> "EXCEL" Then
-                        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
-                        "alert('La acción Cierre periodo 2024 solo aplica a registros con ORIGEN = EXCEL.');", True)
-                        Exit Sub
-                    End If
                     nuevoEstado = "Cierre periodo 2024"
                     guardarEnValorCerrado = True
                 Case "CXCParcial"      ' CXC PARCIAL
                     nuevoEstado = "CXC PARCIAL"
                     guardarEnFaltante = True
+                Case "OtrosIngresos"   ' OTROS INGRESOS
+                    nuevoEstado = ""   ' se calcula abajo
             End Select
+
+            ' ============================================================
+            ' ===== LÓGICA ESPECIAL PARA OTROS INGRESOS ==================
+            ' ============================================================
+            Dim valorPagoAplicado As Decimal = 0
+            Dim nuevoCXC As Decimal = faltante
+            Dim nuevoOtrosIngresos As Decimal = otrosIngresosActual
+
+            If esOtrosIngresos Then
+                ' 1. Obtener el numrad de la radicación
+                Dim sqlNumrad As String =
+                "SELECT TOP 1 numrad FROM RADICACIONES " &
+                "WHERE no_radicacion = '" & numRadicado & "' " &
+                "  AND nit = '" & hdfNitSesion.Value & "'"
+                Dim dsNumrad As DataSet = cls.CrearDS(sqlNumrad)
+                Dim numrad As Long = 0
+                If dsNumrad IsNot Nothing AndAlso dsNumrad.Tables.Count > 0 AndAlso dsNumrad.Tables(0).Rows.Count > 0 Then
+                    numrad = Convert.ToInt64(dsNumrad.Tables(0).Rows(0)("numrad"))
+                End If
+
+                If numrad = 0 Then
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                "alert('No se encontró la radicación en la tabla RADICACIONES.');", True)
+                    Exit Sub
+                End If
+
+                ' 2. Buscar el pago en HISPAGOS cuyo NUMCOMPAG esté en CARTERA.RECIBO_CAJA
+                Dim sqlPago As String =
+                "SELECT TOP 1 h.VALAPR, h.NUMCOMPAG, h.FECPAG " &
+                "FROM HISPAGOS h " &
+                "INNER JOIN CARTERA c ON c.RECIBO_CAJA = TRY_CAST(h.NUMCOMPAG AS INT) " &
+                "WHERE h.NUMRAD = " & numrad & " " &
+                "  AND h.VALAPR > 0 " &
+                "ORDER BY h.FECPAG ASC"
+
+                Dim dsPago As DataSet = cls.CrearDS(sqlPago)
+                If dsPago Is Nothing OrElse dsPago.Tables.Count = 0 OrElse dsPago.Tables(0).Rows.Count = 0 Then
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
+                "alert('No se encontró un pago en CARTERA para aplicar OTROS INGRESOS.');", True)
+                    Exit Sub
+                End If
+
+                valorPagoAplicado = GetSafeDecimal(dsPago.Tables(0).Rows(0)("VALAPR"))
+
+                ' 3. Calcular resultado
+                Dim resultado As Decimal = valorPagoAplicado - faltante
+
+                ' 4. Aplicar reglas
+                If resultado > 0 Then
+                    nuevoEstado = "PAGADA"
+                    nuevoCXC = 0
+                    nuevoOtrosIngresos = resultado
+                ElseIf resultado = 0 Then
+                    nuevoEstado = "PAGADA"
+                    nuevoCXC = 0
+                    nuevoOtrosIngresos = 0
+                Else
+                    Dim valorAbs As Decimal = Math.Abs(resultado)
+                    If valorAbs < 100000 Then
+                        nuevoEstado = "PAGADA"
+                        nuevoCXC = 0
+                        nuevoOtrosIngresos = 0
+                    Else
+                        nuevoEstado = "CXC PARCIAL"
+                        nuevoCXC = valorAbs
+                        nuevoOtrosIngresos = 0
+                    End If
+                End If
+            End If
 
             ' ===== Construir la parte del SET según la acción =====
             Dim setValorCerrado As String = ""
             Dim setFaltante As String = ""
+            Dim setOtrosIngresos As String = ""
 
             If guardarEnValorCerrado Then
                 setValorCerrado = ", VALOR_CERRADO = " & valorContab.ToString(System.Globalization.CultureInfo.InvariantCulture) & " "
@@ -379,41 +467,48 @@ Public Class IncapacidadesHusi
                 setValorCerrado = ", VALOR_CERRADO = 0 "
             End If
 
+            If esOtrosIngresos Then
+                setValorCerrado = ", VALOR_CERRADO = 0 "
+                setFaltante = ", FALTANTE = " & nuevoCXC.ToString(System.Globalization.CultureInfo.InvariantCulture) & " "
+                setOtrosIngresos = ", OTROS_INGRESOS = " & nuevoOtrosIngresos.ToString(System.Globalization.CultureInfo.InvariantCulture) & " "
+            End If
+
             ' ===== 1. Actualizar CONTABILIDAD =====
             Dim sqlUpdateContab As String =
-            "UPDATE CONTABILIDAD SET " &
-            "   ESTADO_PROCESO_INICIAL = '" & nuevoEstado.Replace("'", "''") & "', " &
-            "   ANTICIPO = 0, " &
-            "   MAYOR = 0 " &
-            setValorCerrado &
-            setFaltante &
-            "WHERE SECUENCIAL_INCAPACIDAD = '" & secuencial & "' " &
-            "  AND CONCEPTO = '" & concepto & "' " &
-            "  AND ORIGEN = '" & origen & "' " &
-            "  AND CAST(FECHA_ACUMULA AS DATE) = '" & fechaAcumulaStr & "'"
+        "UPDATE CONTABILIDAD SET " &
+        "   ESTADO_PROCESO_INICIAL = '" & nuevoEstado.Replace("'", "''") & "', " &
+        "   ANTICIPO = 0, " &
+        "   MAYOR = 0 " &
+        setValorCerrado &
+        setFaltante &
+        setOtrosIngresos &
+        "WHERE SECUENCIAL_INCAPACIDAD = '" & secuencial & "' " &
+        "  AND CONCEPTO = '" & concepto & "' " &
+        "  AND ORIGEN = '" & origen & "' " &
+        "  AND CAST(FECHA_ACUMULA AS DATE) = '" & fechaAcumulaStr & "'"
 
             Dim filasContab As Short = cls.Ejecutar(sqlUpdateContab)
 
             If filasContab = 0 Then
                 reportarError("No se actualizó ningún registro en CONTABILIDAD. " &
-                  "Sec=" & secuencial & " Concepto=" & concepto &
-                  " Origen=" & origen & " Fecha=" & fechaAcumulaStr)
+              "Sec=" & secuencial & " Concepto=" & concepto &
+              " Origen=" & origen & " Fecha=" & fechaAcumulaStr)
                 Exit Sub
             End If
 
-            ' ===== 2. Si fue CASTIGAR o CIERRE 2024 → recalcular HISTORIAL_HUSI =====
+            ' ===== 2. Actualizar HISTORIAL_HUSI si aplica =====
             Dim filasHistorial As Short = 0
-            Dim totalCXC As Decimal = 0     ' ← DECLARADO FUERA del If para evitar BC30451
+            Dim totalCXC As Decimal = 0
 
-            If guardarEnValorCerrado Then
+            If guardarEnValorCerrado OrElse esOtrosIngresos Then
 
                 ' Suma de faltantes restantes (solo CXC activos)
                 Dim sqlSumaCXC As String =
-                "SELECT ISNULL(SUM(ISNULL(FALTANTE, 0)), 0) AS TotalCXC " &
-                "FROM CONTABILIDAD " &
-                "WHERE SECUENCIAL_INCAPACIDAD = '" & secuencial & "' " &
-                "  AND (ESTADO_PROCESO_INICIAL IS NULL " &
-                "       OR ESTADO_PROCESO_INICIAL NOT IN ('CASTIGADA','Cierre periodo 2024','Registró contemplado cierre 2024','CXC PARCIAL'))"
+            "SELECT ISNULL(SUM(ISNULL(FALTANTE, 0)), 0) AS TotalCXC " &
+            "FROM CONTABILIDAD " &
+            "WHERE SECUENCIAL_INCAPACIDAD = '" & secuencial & "' " &
+            "  AND (ESTADO_PROCESO_INICIAL IS NULL " &
+            "       OR ESTADO_PROCESO_INICIAL NOT IN ('CASTIGADA','Cierre periodo 2024','Registró contemplado cierre 2024','CXC PARCIAL'))"
 
                 Dim dsSuma As DataSet = cls.CrearDS(sqlSumaCXC)
                 If dsSuma IsNot Nothing AndAlso dsSuma.Tables.Count > 0 AndAlso dsSuma.Tables(0).Rows.Count > 0 Then
@@ -423,19 +518,19 @@ Public Class IncapacidadesHusi
                 ' Si la suma de CXC restante < 100.000 → marcar los pendientes como PAGADA
                 If totalCXC < 100000 Then
                     Dim sqlUpdatePagada As String =
-                    "UPDATE CONTABILIDAD SET ESTADO_PROCESO_INICIAL = 'PAGADA' " &
-                    "WHERE SECUENCIAL_INCAPACIDAD = '" & secuencial & "' " &
-                    "  AND (ESTADO_PROCESO_INICIAL IS NULL " &
-                    "       OR ESTADO_PROCESO_INICIAL NOT IN ('CASTIGADA','Cierre periodo 2024','Registró contemplado cierre 2024','CXC PARCIAL'))"
+                "UPDATE CONTABILIDAD SET ESTADO_PROCESO_INICIAL = 'PAGADA' " &
+                "WHERE SECUENCIAL_INCAPACIDAD = '" & secuencial & "' " &
+                "  AND (ESTADO_PROCESO_INICIAL IS NULL " &
+                "       OR ESTADO_PROCESO_INICIAL NOT IN ('CASTIGADA','Cierre periodo 2024','Registró contemplado cierre 2024','CXC PARCIAL'))"
                     cls.Ejecutar(sqlUpdatePagada)
                 End If
 
                 ' Actualizar HISTORIAL_HUSI (DIF_VALOR_EPS_HUSI)
                 Dim sqlHistorial As String =
-                "SELECT TOP 1 DIF_VALOR_EPS_HUSI " &
-                "FROM HISTORIAL_HUSI " &
-                "WHERE LEFT(SECUENCIAL_KACTUS, CHARINDEX('-', SECUENCIAL_KACTUS + '-') - 1) = '" & secuencial & "' " &
-                "  AND NO_RADICACION = '" & numRadicado & "'"
+            "SELECT TOP 1 DIF_VALOR_EPS_HUSI " &
+            "FROM HISTORIAL_HUSI " &
+            "WHERE LEFT(SECUENCIAL_KACTUS, CHARINDEX('-', SECUENCIAL_KACTUS + '-') - 1) = '" & secuencial & "' " &
+            "  AND NO_RADICACION = '" & numRadicado & "'"
 
                 Dim dsHistorial As DataSet = cls.CrearDS(sqlHistorial)
                 Dim difValorEpsHusi As Decimal = 0
@@ -443,15 +538,23 @@ Public Class IncapacidadesHusi
                     difValorEpsHusi = GetSafeDecimal(dsHistorial.Tables(0).Rows(0)("DIF_VALOR_EPS_HUSI"))
                 End If
 
-                Dim nuevoDifValorEpsHusi As Decimal = difValorEpsHusi + faltante
+                ' Determinar el incremento según la acción
+                Dim incremento As Decimal = 0
+                If esOtrosIngresos Then
+                    incremento = valorPagoAplicado
+                Else
+                    incremento = faltante
+                End If
+
+                Dim nuevoDifValorEpsHusi As Decimal = difValorEpsHusi + incremento
 
                 Dim sqlUpdateHistorial As String =
-                "UPDATE HISTORIAL_HUSI SET " &
-                "   DIF_VALOR_EPS_HUSI = " & nuevoDifValorEpsHusi.ToString(System.Globalization.CultureInfo.InvariantCulture) & ", " &
-                "   VALOR_DIFERENCIA_EPS_CONTABILIDAD = " & nuevoDifValorEpsHusi.ToString(System.Globalization.CultureInfo.InvariantCulture) & ", " &
-                "   FECHA_CASTIGO = GETDATE() " &
-                "WHERE LEFT(SECUENCIAL_KACTUS, CHARINDEX('-', SECUENCIAL_KACTUS + '-') - 1) = '" & secuencial & "' " &
-                "  AND NO_RADICACION = '" & numRadicado & "'"
+            "UPDATE HISTORIAL_HUSI SET " &
+            "   DIF_VALOR_EPS_HUSI = " & nuevoDifValorEpsHusi.ToString(System.Globalization.CultureInfo.InvariantCulture) & ", " &
+            "   VALOR_DIFERENCIA_EPS_CONTABILIDAD = " & nuevoDifValorEpsHusi.ToString(System.Globalization.CultureInfo.InvariantCulture) & ", " &
+            "   FECHA_CASTIGO = GETDATE() " &
+            "WHERE LEFT(SECUENCIAL_KACTUS, CHARINDEX('-', SECUENCIAL_KACTUS + '-') - 1) = '" & secuencial & "' " &
+            "  AND NO_RADICACION = '" & numRadicado & "'"
 
                 filasHistorial = cls.Ejecutar(sqlUpdateHistorial)
 
@@ -461,20 +564,33 @@ Public Class IncapacidadesHusi
             CargarContabilidad()
             cargarDetalle()
 
-            Dim mensaje As String = "Registro procesado como '" & nuevoEstado & "'." &
-                                " Filas CONTABILIDAD: " & filasContab & "."
-            If guardarEnValorCerrado Then
-                mensaje &= " VALOR_CERRADO = " & valorContab.ToString("N0") & "."
-                If totalCXC < 100000 Then
-                    mensaje &= " Los registros restantes pasaron a PAGADA (CXC restante: " & totalCXC.ToString("N0") & ")."
+            ' ===== 4. Mensaje final =====
+            Dim mensaje As String = ""
+
+            If esOtrosIngresos Then
+                mensaje = "OTROS INGRESOS aplicados. " &
+                      "Pago aplicado: " & valorPagoAplicado.ToString("N0") & ". " &
+                      "Estado: " & nuevoEstado & ". " &
+                      "CXC: " & nuevoCXC.ToString("N0") & "."
+                If nuevoOtrosIngresos > 0 Then
+                    mensaje &= " Sobrante registrado en OTROS INGRESOS: " & nuevoOtrosIngresos.ToString("N0") & "."
                 End If
-            End If
-            If guardarEnFaltante Then
-                mensaje &= " FALTANTE = " & valorContab.ToString("N0") & "."
+            Else
+                mensaje = "Registro procesado como '" & nuevoEstado & "'." &
+                      " Filas CONTABILIDAD: " & filasContab & "."
+                If guardarEnValorCerrado Then
+                    mensaje &= " VALOR_CERRADO = " & valorContab.ToString("N0") & "."
+                    If totalCXC < 100000 Then
+                        mensaje &= " Los registros restantes pasaron a PAGADA (CXC restante: " & totalCXC.ToString("N0") & ")."
+                    End If
+                End If
+                If guardarEnFaltante Then
+                    mensaje &= " FALTANTE = " & valorContab.ToString("N0") & "."
+                End If
             End If
 
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
-            "alert('" & mensaje.Replace("'", "\'") & "');", True)
+        "alert('" & mensaje.Replace("'", "\'") & "');", True)
 
         Catch ex As Exception
             reportarError("Error al cerrar el registro: " & ex.Message)
@@ -613,15 +729,8 @@ Public Class IncapacidadesHusi
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Ocurrió un error al descargar el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
         End Try
     End Sub
-    Private Sub ResetearTotalesContabilidad()
-        totalCantidad = 0
-        totalValor = 0
-        totalValorCastigado = 0
-    End Sub
 
-    Private totalCantidad As Integer = 0
-    Private totalValor As Decimal = 0
-    Private totalValorCastigado As Decimal = 0
+
 
     Protected Sub gvContabilidad_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles gvContabilidad.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
@@ -629,6 +738,7 @@ Public Class IncapacidadesHusi
             totalCantidad += Convert.ToInt32(DataBinder.Eval(e.Row.DataItem, "CANTIDAD"))
             totalValor += Convert.ToDecimal(DataBinder.Eval(e.Row.DataItem, "VALOR"))
             totalValorCastigado += GetSafeDecimal(DataBinder.Eval(e.Row.DataItem, "VALOR_CERRADO"))
+            totalOtrosIngresos += GetSafeDecimal(DataBinder.Eval(e.Row.DataItem, "OTROS_INGRESOS"))
 
             ' ===== Datos de la fila =====
             Dim estado As String = DataBinder.Eval(e.Row.DataItem, "ESTADO_PROCESO_INICIAL").ToString().Trim().ToUpper()
@@ -637,9 +747,9 @@ Public Class IncapacidadesHusi
 
             ' ===== Saber si es un estado de cierre/procesado =====
             Dim esCerrado As Boolean = (estado = "CASTIGADA" OrElse
-                                    estado = "CIERRE PERIODO 2024" OrElse
-                                    estado = "REGISTRÓ CONTEMPLADO CIERRE 2024" OrElse
-                                    estado = "CXC PARCIAL")
+                                estado = "CIERRE PERIODO 2024" OrElse
+                                estado = "REGISTRÓ CONTEMPLADO CIERRE 2024" OrElse
+                                estado = "CXC PARCIAL")
 
             ' ===== Colorear la celda del estado =====
             Dim indexEstado As Integer = -1
@@ -665,7 +775,7 @@ Public Class IncapacidadesHusi
                         colorFondo = "#DCDCDC"
                 End Select
                 e.Row.Cells(indexEstado).Attributes("style") =
-                $"background-color:{colorFondo}; color:black; font-weight:bold; text-align:center; border-radius:20px; padding:4px 8px; border:1px solid #ccc;"
+            $"background-color:{colorFondo}; color:black; font-weight:bold; text-align:center; border-radius:20px; padding:4px 8px; border:1px solid #ccc;"
             End If
 
             ' ===== Mostrar VALOR_CERRADO solo si está en estado de cierre (excluye CXC PARCIAL) =====
@@ -682,25 +792,36 @@ Public Class IncapacidadesHusi
                     Dim valorCastigado As Decimal = GetSafeDecimal(DataBinder.Eval(e.Row.DataItem, "VALOR_CERRADO"))
                     e.Row.Cells(indexValorCastigado).Text = String.Format("{0:N0}", valorCastigado)
                     e.Row.Cells(indexValorCastigado).Attributes("style") =
-                    "background-color:#F0E68C; color:#000; font-weight:bold; text-align:center;"
+                "background-color:#F0E68C; color:#000; font-weight:bold; text-align:center;"
                 Else
                     e.Row.Cells(indexValorCastigado).Text = ""
                 End If
             End If
 
-            ' ===== Ocultar los 3 botones si ya está cerrado/procesado =====
-            Dim btnCastigar As LinkButton = TryCast(e.Row.FindControl("btnCastigar"), LinkButton)
-            Dim btnCierre2024 As LinkButton = TryCast(e.Row.FindControl("btnCierre2024"), LinkButton)
-            Dim btnCXCParcial As LinkButton = TryCast(e.Row.FindControl("btnCXCParcial"), LinkButton)
+            ' ===== Mostrar OTROS_INGRESOS =====
+            Dim indexOtrosIngresos As Integer = -1
+            For i As Integer = 0 To gvContabilidad.Columns.Count - 1
+                If gvContabilidad.Columns(i).HeaderText.ToUpper() = "OTROS INGRESOS" Then
+                    indexOtrosIngresos = i
+                    Exit For
+                End If
+            Next
 
-            If btnCastigar IsNot Nothing Then
-                btnCastigar.Visible = Not esCerrado
+            If indexOtrosIngresos >= 0 Then
+                Dim valOtros As Decimal = GetSafeDecimal(DataBinder.Eval(e.Row.DataItem, "OTROS_INGRESOS"))
+                If valOtros > 0 Then
+                    e.Row.Cells(indexOtrosIngresos).Text = String.Format("{0:N0}", valOtros)
+                    e.Row.Cells(indexOtrosIngresos).Attributes("style") =
+                "background-color:#27ae60; color:white; font-weight:bold; text-align:center;"
+                Else
+                    e.Row.Cells(indexOtrosIngresos).Text = ""
+                End If
             End If
+
+            ' ===== Mostrar/Ocultar botón Cierre 2024 =====
+            Dim btnCierre2024 As LinkButton = TryCast(e.Row.FindControl("btnCierre2024"), LinkButton)
             If btnCierre2024 IsNot Nothing Then
-                btnCierre2024.Visible = Not esCerrado AndAlso esOrigenExcel
-            End If
-            If btnCXCParcial IsNot Nothing Then
-                btnCXCParcial.Visible = Not esCerrado
+                btnCierre2024.Visible = esOrigenExcel
             End If
 
         ElseIf e.Row.RowType = DataControlRowType.Footer Then
@@ -721,9 +842,23 @@ Public Class IncapacidadesHusi
                 e.Row.Cells(indexValorCastigado).Text = String.Format("{0:N0}", totalValorCastigado)
             End If
 
+            ' Sumar el total de OTROS_INGRESOS en el footer
+            Dim indexOtrosIngresos As Integer = -1
+            For i As Integer = 0 To gvContabilidad.Columns.Count - 1
+                If gvContabilidad.Columns(i).HeaderText.ToUpper() = "OTROS INGRESOS" Then
+                    indexOtrosIngresos = i
+                    Exit For
+                End If
+            Next
+
+            If indexOtrosIngresos >= 0 Then
+                e.Row.Cells(indexOtrosIngresos).Text = String.Format("{0:N0}", totalOtrosIngresos)
+            End If
+
             e.Row.Font.Bold = True
         End If
     End Sub
+
     Private Function GetSafeString(obj As Object) As String
         If obj Is Nothing OrElse IsDBNull(obj) Then Return String.Empty
         Return obj.ToString()

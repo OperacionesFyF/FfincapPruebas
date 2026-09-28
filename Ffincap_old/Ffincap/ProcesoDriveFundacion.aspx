@@ -348,6 +348,17 @@
                                     CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
                             </ItemTemplate>
                         </asp:TemplateField>
+                    <asp:TemplateField HeaderText="Carta" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                            <ItemTemplate>
+                                <asp:ImageButton ID="btnCartaAlcance" runat="server"
+                                    ImageUrl="~/Imagenes/carta.png"
+                                    Width="18px"
+                                    ToolTip="Generar carta de alcance"
+                                    CommandName="CartaAlcance"
+                                    Visible='<%# Eval("ESTADO_CARGA").ToString().ToUpper() = "DUPLICADA" %>'
+                                    CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
+                            </ItemTemplate>
+                        </asp:TemplateField>
                     <asp:TemplateField HeaderText="Crear empleado" HeaderStyle-Width="95px" ItemStyle-Width="95px">
                         <ItemTemplate>
                             <asp:ImageButton ID="imgbttCrearUsuario" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
@@ -502,48 +513,84 @@
             <pre id="modalMensaje"></pre>
         </div>
     </div>
-   <script type="text/javascript">
-       function guardarValor(cell) {
-           console.log("Nuevo valor:", cell.innerText);
-       }
-       function seleccionarTodos(chk) {
-           var grid = chk.closest("table");
-           var inputs = grid.getElementsByTagName("input");
-           for (var i = 0; i < inputs.length; i++) {
-               if (inputs[i].type === "checkbox" && inputs[i] !== chk) {
-                   inputs[i].checked = chk.checked;
-               }
-           }
-       }
-       function mostrarModal(mensaje) {
-           var modal = document.getElementById("resultadoModal");
-           var mensajeContainer = document.getElementById("modalMensaje");
-           mensajeContainer.textContent = mensaje;
-           modal.classList.add("show");
-       }
-       document.addEventListener("DOMContentLoaded", function () {
-           var cerrarModal = document.getElementById("cerrarModal");
-           var cerrarModalEditar = document.getElementById("cerrarModalEditar");
-           var modalEditar = document.getElementById("modalEditar");
-           var resultadoModal = document.getElementById("resultadoModal");
-           if (cerrarModal) {
-               cerrarModal.addEventListener("click", function () {
-                   resultadoModal.classList.remove("show");
-               });
-           }
-           if (cerrarModalEditar) {
-               cerrarModalEditar.addEventListener("click", function () {
-                   modalEditar.classList.remove("show");
-               });
-           }
-           window.addEventListener("click", function (event) {
-               if (event.target === resultadoModal) {
-                   resultadoModal.classList.remove("show");
-               }
-               if (event.target === modalEditar) {
-                   modalEditar.classList.remove("show");
-               }
-           });
-       });
-   </script>
+    <!-- Modal Carta de Alcance -->
+<div id="modalCarta" ClientIDMode="Static" style="display:none; position:fixed; z-index:99999; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); justify-content:center; align-items:center;">
+    <div class="modal-content" style="width:40%; max-width:600px;">
+        <span id="cerrarModalCarta" class="close">&times;</span>
+        <h3>Carta de Alcance a Radicación</h3>
+
+        <asp:HiddenField ID="hfCartaNoRad" runat="server" />
+        <asp:HiddenField ID="hfCartaNumIdent" runat="server" />
+
+        <table class="modal-table" style="grid-template-columns: 1fr;">
+            <tr>
+                <td>
+                    <label>Documento soporte a anexar:</label>
+                    <asp:DropDownList ID="ddlDocumentoAnexo" runat="server" CssClass="editable" Width="100%" />
+                </td>
+            </tr>
+        </table>
+
+        <asp:Button ID="btnGenerarCarta" runat="server" Text="Generar carta"
+            CssClass="btn-accion" OnClick="btnGenerarCarta_Click" />
+    </div>
+</div>
+    <script type="text/javascript">
+        function guardarValor(cell) {
+            console.log("Nuevo valor:", cell.innerText);
+        }
+        function seleccionarTodos(chk) {
+            var grid = chk.closest("table");
+            var inputs = grid.getElementsByTagName("input");
+            for (var i = 0; i < inputs.length; i++) {
+                if (inputs[i].type === "checkbox" && inputs[i] !== chk) {
+                    inputs[i].checked = chk.checked;
+                }
+            }
+        }
+        function mostrarModal(mensaje) {
+            var modal = document.getElementById("resultadoModal");
+            var mensajeContainer = document.getElementById("modalMensaje");
+            mensajeContainer.textContent = mensaje;
+            modal.classList.add("show");
+        }
+        document.addEventListener("DOMContentLoaded", function () {
+            var cerrarModal = document.getElementById("cerrarModal");
+            var cerrarModalEditar = document.getElementById("cerrarModalEditar");
+            var modalEditar = document.getElementById("modalEditar");
+            var resultadoModal = document.getElementById("resultadoModal");
+            if (cerrarModal) {
+                cerrarModal.addEventListener("click", function () {
+                    resultadoModal.classList.remove("show");
+                });
+            }
+            if (cerrarModalEditar) {
+                cerrarModalEditar.addEventListener("click", function () {
+                    modalEditar.classList.remove("show");
+                });
+            }
+            window.addEventListener("click", function (event) {
+                if (event.target === resultadoModal) {
+                    resultadoModal.classList.remove("show");
+                }
+                if (event.target === modalEditar) {
+                    modalEditar.classList.remove("show");
+                }
+            });
+        });
+        var cerrarModalCarta = document.getElementById("cerrarModalCarta");
+        var modalCarta = document.getElementById("modalCarta");
+        if (cerrarModalCarta) {
+            cerrarModalCarta.addEventListener("click", function () {
+                modalCarta.style.display = "none";
+            });
+        }
+        if (modalCarta) {
+            window.addEventListener("click", function (event) {
+                if (event.target === modalCarta) {
+                    modalCarta.style.display = "none";
+                }
+            });
+        }
+    </script>
 </asp:Content>

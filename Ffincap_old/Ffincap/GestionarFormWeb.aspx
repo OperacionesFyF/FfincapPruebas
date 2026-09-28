@@ -351,6 +351,17 @@
                                     CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
                             </ItemTemplate>
                         </asp:TemplateField>
+                    <asp:TemplateField HeaderText="CARTA" HeaderStyle-Width="35px" ItemStyle-Width="35px">
+                            <ItemTemplate>
+                                <asp:ImageButton ID="btnCartaAlcance" runat="server"
+                                    ImageUrl="~/Imagenes/carta.png"
+                                    Width="18px"
+                                    ToolTip="Generar carta de alcance"
+                                    CommandName="CartaAlcance"
+                                    Visible='<%# Eval("ESTADO_CARGA").ToString().ToUpper() = "DUPLICADA" %>'
+                                    CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
+                            </ItemTemplate>
+                        </asp:TemplateField>
 
                     <asp:TemplateField HeaderText="" HeaderStyle-Width="35px" ItemStyle-Width="35px">
                         <HeaderTemplate>
@@ -498,6 +509,28 @@
             <asp:Button ID="btnActualizarModal" runat="server" Text="Actualizar" CssClass="btn-accion" OnClick="btnActualizarModal_Click" />
         </div>
     </div>
+    <!-- Modal Carta de Alcance -->
+        <div id="modalCarta" ClientIDMode="Static" style="display:none; position:fixed; z-index:99999; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); justify-content:center; align-items:center;">
+            <div class="modal-content" style="width:40%; max-width:600px;">
+                <span id="cerrarModalCarta" class="close">&times;</span>
+                <h3>Carta de Alcance a Radicación</h3>
+
+                <asp:HiddenField ID="hfCartaNoRad" runat="server" />
+                <asp:HiddenField ID="hfCartaNumIdent" runat="server" />
+
+                <table class="modal-table" style="grid-template-columns: 1fr;">
+                    <tr>
+                        <td>
+                            <label>Documento soporte a anexar:</label>
+                            <asp:DropDownList ID="ddlDocumentoAnexo" runat="server" CssClass="editable" Width="100%" />
+                        </td>
+                    </tr>
+                </table>
+
+                <asp:Button ID="btnGenerarCarta" runat="server" Text="Generar carta"
+                    CssClass="btn-accion" OnClick="btnGenerarCarta_Click" />
+            </div>
+        </div>
     <!-- Modal Resultado -->
     <div id="resultadoModal" ClientIDMode="Static">
         <div class="modal-content">
@@ -548,5 +581,19 @@
                }
            });
        });
+       var cerrarModalCarta = document.getElementById("cerrarModalCarta");
+       var modalCarta = document.getElementById("modalCarta");
+       if (cerrarModalCarta) {
+           cerrarModalCarta.addEventListener("click", function () {
+               modalCarta.style.display = "none";
+           });
+       }
+       if (modalCarta) {
+           window.addEventListener("click", function (event) {
+               if (event.target === modalCarta) {
+                   modalCarta.style.display = "none";
+               }
+           });
+       }
    </script>
 </asp:Content>

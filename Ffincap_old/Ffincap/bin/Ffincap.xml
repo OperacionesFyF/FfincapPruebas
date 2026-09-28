@@ -9775,6 +9775,42 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.GestionarFormWeb._hfCartaNoRad">
+<summary>
+Control hfCartaNoRad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.GestionarFormWeb._hfCartaNumIdent">
+<summary>
+Control hfCartaNumIdent.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.GestionarFormWeb._ddlDocumentoAnexo">
+<summary>
+Control ddlDocumentoAnexo.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.GestionarFormWeb._btnGenerarCarta">
+<summary>
+Control btnGenerarCarta.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.GestorEmpresas._lblEMPRESA">
 <summary>
 Control lblEMPRESA.
@@ -22336,6 +22372,42 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
 <member name="F:Ffincap.ProcesoDriveFundacion._btnActualizarModal">
 <summary>
 Control btnActualizarModal.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ProcesoDriveFundacion._hfCartaNoRad">
+<summary>
+Control hfCartaNoRad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ProcesoDriveFundacion._hfCartaNumIdent">
+<summary>
+Control hfCartaNumIdent.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ProcesoDriveFundacion._ddlDocumentoAnexo">
+<summary>
+Control ddlDocumentoAnexo.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ProcesoDriveFundacion._btnGenerarCarta">
+<summary>
+Control btnGenerarCarta.
 </summary>
 <remarks>
 Campo generado automáticamente.

@@ -462,4 +462,40 @@ Partial Public Class GestionarFormWeb
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
     Protected WithEvents btnActualizarModal As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
+    '''Control hfCartaNoRad.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfCartaNoRad As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hfCartaNumIdent.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfCartaNumIdent As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control ddlDocumentoAnexo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents ddlDocumentoAnexo As Global.System.Web.UI.WebControls.DropDownList
+
+    '''<summary>
+    '''Control btnGenerarCarta.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnGenerarCarta As Global.System.Web.UI.WebControls.Button
 End Class

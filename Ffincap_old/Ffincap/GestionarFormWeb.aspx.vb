@@ -7,6 +7,12 @@ Imports Azure.Storage.Files.Shares
 Imports Azure.Storage.Files.Shares.Models
 Imports iText.Kernel.Pdf
 Imports iText.Kernel.Utils
+Imports iText.Layout
+Imports iText.Layout.Element
+Imports iText.Layout.Properties
+Imports iText.Kernel.Font
+Imports iText.IO.Font.Constants
+Imports System.Web.UI.WebControls
 Public Class GestionarFormWeb
     Inherits System.Web.UI.Page
 
@@ -360,16 +366,388 @@ Public Class GestionarFormWeb
     Protected Sub GridView1_RowCommand(sender As Object, e As GridViewCommandEventArgs) Handles GridView1.RowCommand
         If e.CommandName = "UnirPDF" Then
             Dim args = e.CommandArgument.ToString().Split("|"c)
-            Dim numRadicacion = args(0)
-            Dim numeroIdent = args(1)
-            UnirYDescargarPdfs(numeroIdent, numRadicacion)
+            UnirYDescargarPdfs(args(1), args(0))
         ElseIf e.CommandName = "EditarRegistro" Then
             Dim args = e.CommandArgument.ToString().Split("|"c)
-            Dim numRadicacion = args(0)
-            Dim numeroIdent = args(1)
-            AbrirModalEdicion(numRadicacion, numeroIdent)
+            AbrirModalEdicion(args(0), args(1))
+        ElseIf e.CommandName = "CartaAlcance" Then
+            Dim args = e.CommandArgument.ToString().Split("|"c)
+            AbrirModalCarta(args(0), args(1))
         End If
     End Sub
+    Protected Sub AbrirModalCarta(noRadicacion As String, numeroIdent As String)
+        Try
+            hfCartaNoRad.Value = noRadicacion
+            hfCartaNumIdent.Value = numeroIdent
+
+            Dim dt As New DataTable()
+            Dim sqlDoc As String = "SELECT DOCUMENTO_ANEXO, DESCRIPCION_DOCUMENTO_ANEXO 
+                                FROM DOCUMENTOS_ANEXOS 
+                                ORDER BY DESCRIPCION_DOCUMENTO_ANEXO"
+            Using cn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
+                Using cmd As New SqlCommand(sqlDoc, cn)
+                    Using da As New SqlDataAdapter(cmd)
+                        da.Fill(dt)
+                    End Using
+                End Using
+            End Using
+
+            ddlDocumentoAnexo.DataSource = dt
+            ddlDocumentoAnexo.DataTextField = "DESCRIPCION_DOCUMENTO_ANEXO"
+            ddlDocumentoAnexo.DataValueField = "DOCUMENTO_ANEXO"
+            ddlDocumentoAnexo.DataBind()
+            ddlDocumentoAnexo.Items.Insert(0, New System.Web.UI.WebControls.ListItem("-- Seleccione --", ""))
+
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalCarta",
+            "document.getElementById('modalCarta').style.display='flex';", True)
+        Catch ex As Exception
+            reportarError("Error al abrir carta: " & ex.Message)
+        End Try
+    End Sub
+
+
+    Protected Sub btnGenerarCarta_Click(sender As Object, e As EventArgs) Handles btnGenerarCarta.Click
+        Try
+            Dim noRadicacion As String = hfCartaNoRad.Value.Trim()
+            Dim numeroIdent As String = hfCartaNumIdent.Value.Trim()
+            Dim docAnexoSeleccionado As String = ddlDocumentoAnexo.SelectedValue
+            Dim descripcionAnexo As String = ddlDocumentoAnexo.SelectedItem.Text
+
+            If String.IsNullOrEmpty(docAnexoSeleccionado) Then
+                reportarAdvertencia("Debe seleccionar un documento soporte.")
+                Return
+            End If
+
+            ' ================== VARIABLES ==================
+            Dim nit As String = ""
+            Dim nombreEps As String = ""
+            Dim nombreEmpresa As String = ""
+            Dim correoColaborador As String = ""
+            Dim nombreTrabajador As String = ""
+            Dim fechaRecepcion As DateTime = DateTime.MinValue
+            Dim fechaIni As DateTime = DateTime.MinValue
+            Dim fechaFin As DateTime = DateTime.MinValue
+            Dim dias As Integer = 0
+            Dim numRadicacionEps As String = ""
+            Dim fechaRadicacionEps As DateTime = DateTime.MinValue
+
+            Dim connStr As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+            Using cn As New SqlConnection(connStr)
+                cn.Open()
+
+                ' 1) Datos de la radicación
+                Dim sqlRad As String = "SELECT TOP 1 NIT, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD, " &
+                                   "FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD " &
+                                   "FROM RADICACIONES_RESULTADO_CARGA " &
+                                   "WHERE NO_RADICACION = @NR AND NUMERO_IDENTIFICACION = @ID"
+                Using cmd As New SqlCommand(sqlRad, cn)
+                    cmd.Parameters.AddWithValue("@NR", noRadicacion)
+                    cmd.Parameters.AddWithValue("@ID", numeroIdent)
+                    Using rdr = cmd.ExecuteReader()
+                        If rdr.Read() Then
+                            nit = rdr("NIT").ToString()
+                            If Not IsDBNull(rdr("FECHA_RECEPCION")) Then fechaRecepcion = Convert.ToDateTime(rdr("FECHA_RECEPCION"))
+                            If Not IsDBNull(rdr("FECHA_INICIO_INCAPACIDAD")) Then fechaIni = Convert.ToDateTime(rdr("FECHA_INICIO_INCAPACIDAD"))
+                            If Not IsDBNull(rdr("FECHA_FIN_INCAPACIDAD")) Then fechaFin = Convert.ToDateTime(rdr("FECHA_FIN_INCAPACIDAD"))
+                            If Not IsDBNull(rdr("DIAS_INCAPACIDAD")) Then dias = Convert.ToInt32(rdr("DIAS_INCAPACIDAD"))
+                        End If
+                    End Using
+                End Using
+
+                ' 2) Nombre del trabajador y correo
+                Dim sqlEmp As String = "SELECT TOP 1 APELLIDOS_NOMBRES, EMAIL FROM EMPLEADO " &
+                                   "WHERE NUMERO_IDENTIFICACION = @ID AND NIT_EMPRESA = @NIT"
+                Using cmd As New SqlCommand(sqlEmp, cn)
+                    cmd.Parameters.AddWithValue("@ID", numeroIdent)
+                    cmd.Parameters.AddWithValue("@NIT", nit)
+                    Using rdr = cmd.ExecuteReader()
+                        If rdr.Read() Then
+                            If Not IsDBNull(rdr("APELLIDOS_NOMBRES")) Then nombreTrabajador = rdr("APELLIDOS_NOMBRES").ToString()
+                            If Not IsDBNull(rdr("EMAIL")) Then correoColaborador = rdr("EMAIL").ToString()
+                        End If
+                    End Using
+                End Using
+
+                ' 2.b) Correo según NIT
+                If nit = "860015536" Then
+                    correoColaborador = "Auxiliar1@foreroconsultores.com, fyf@foreroconsultores.com"
+                Else
+                    If correoColaborador = "0" OrElse String.IsNullOrWhiteSpace(correoColaborador) Then
+                        correoColaborador = "(sin correo registrado)"
+                    End If
+                End If
+
+                ' 2.c) Número y fecha de radicación desde RADICACIONES
+                Dim sqlRadic As String = "SELECT TOP 1 TXTNUMINCEPS, FECINCEPS FROM RADICACIONES " &
+                                     "WHERE NUMERO_IDENTIFICACION = @ID AND NIT = @NIT " &
+                                     "  AND FECHA_INICIO_INCAPACIDAD = @FI AND FECHA_FIN_INCAPACIDAD = @FF"
+                Using cmd As New SqlCommand(sqlRadic, cn)
+                    cmd.Parameters.AddWithValue("@ID", numeroIdent)
+                    cmd.Parameters.AddWithValue("@NIT", nit)
+                    cmd.Parameters.AddWithValue("@FI", fechaIni)
+                    cmd.Parameters.AddWithValue("@FF", fechaFin)
+                    Using rdr = cmd.ExecuteReader()
+                        If rdr.Read() Then
+                            If Not IsDBNull(rdr("TXTNUMINCEPS")) Then
+                                numRadicacionEps = rdr("TXTNUMINCEPS").ToString()
+                                If numRadicacionEps.Contains("_") Then
+                                    numRadicacionEps = numRadicacionEps.Split("_"c)(0)
+                                End If
+                            End If
+                            If Not IsDBNull(rdr("FECINCEPS")) Then fechaRadicacionEps = Convert.ToDateTime(rdr("FECINCEPS"))
+                        End If
+                    End Using
+                End Using
+
+                ' 3) CODEPS vigente para la fecha de la incapacidad
+                Dim codeEps As String = ""
+                Dim sqlCodeEps As String = "SELECT TOP 1 CODEPS FROM HISTORICO_EPSS " &
+                                       "WHERE NUM_IDENTIFICACION_EMPLEADO = @ID AND ESTADO = 1 " &
+                                       "  AND @FechaIni >= FECHA_INICIAL AND @FechaIni <= FECHA_FINAL " &
+                                       "ORDER BY FECHA_INICIAL DESC"
+                Using cmd As New SqlCommand(sqlCodeEps, cn)
+                    cmd.Parameters.AddWithValue("@ID", numeroIdent)
+                    cmd.Parameters.AddWithValue("@FechaIni", fechaIni)
+                    Dim r = cmd.ExecuteScalar()
+                    If r IsNot Nothing Then codeEps = r.ToString().Trim()
+                End Using
+
+                If String.IsNullOrEmpty(codeEps) Then
+                    Dim sqlCodeEps2 As String = "SELECT TOP 1 CODEPS FROM HISTORICO_EPSS " &
+                                            "WHERE NUM_IDENTIFICACION_EMPLEADO = @ID AND ESTADO = 1 " &
+                                            "  AND @FechaFin >= FECHA_INICIAL AND @FechaFin <= FECHA_FINAL " &
+                                            "ORDER BY FECHA_INICIAL DESC"
+                    Using cmd As New SqlCommand(sqlCodeEps2, cn)
+                        cmd.Parameters.AddWithValue("@ID", numeroIdent)
+                        cmd.Parameters.AddWithValue("@FechaFin", fechaFin)
+                        Dim r = cmd.ExecuteScalar()
+                        If r IsNot Nothing Then codeEps = r.ToString().Trim()
+                    End Using
+                End If
+
+                If String.IsNullOrEmpty(codeEps) Then
+                    Dim sqlCodeEps3 As String = "SELECT TOP 1 CODEPS FROM HISTORICO_EPSS " &
+                                            "WHERE NUM_IDENTIFICACION_EMPLEADO = @ID AND ESTADO = 1 " &
+                                            "  AND FECHA_INICIAL <= @FechaFin AND FECHA_FINAL >= @FechaIni " &
+                                            "ORDER BY FECHA_INICIAL DESC"
+                    Using cmd As New SqlCommand(sqlCodeEps3, cn)
+                        cmd.Parameters.AddWithValue("@ID", numeroIdent)
+                        cmd.Parameters.AddWithValue("@FechaIni", fechaIni)
+                        cmd.Parameters.AddWithValue("@FechaFin", fechaFin)
+                        Dim r = cmd.ExecuteScalar()
+                        If r IsNot Nothing Then codeEps = r.ToString().Trim()
+                    End Using
+                End If
+
+                ' 4) Nombre de la EPS
+                If Not String.IsNullOrEmpty(codeEps) Then
+                    Dim sqlNombreEps As String = "SELECT TOP 1 NOMBRE_EPS FROM EPSS WHERE EPS = @EPS"
+                    Using cmd As New SqlCommand(sqlNombreEps, cn)
+                        cmd.Parameters.AddWithValue("@EPS", codeEps)
+                        Dim r = cmd.ExecuteScalar()
+                        If r IsNot Nothing Then nombreEps = r.ToString().Trim()
+                    End Using
+                End If
+
+                If String.IsNullOrEmpty(nombreEps) Then
+                    nombreEps = "NIT " & nit
+                End If
+                nombreEmpresa = nombreEps
+
+            End Using
+
+            ' ================== DESCARGAR FIRMA DESDE AZURE ==================
+            Dim firmaBytes As Byte() = Nothing
+            Try
+                Dim shareFirma As New ShareClient(connectionStringAzure, shareName)
+                Dim dirFirma As ShareDirectoryClient = shareFirma.GetDirectoryClient("FIRMAS/MARCE")
+                If dirFirma.Exists().Value Then
+                    For Each item As ShareFileItem In dirFirma.GetFilesAndDirectories()
+                        If Not item.IsDirectory AndAlso
+                       item.Name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) AndAlso
+                       item.Name.ToUpper().Contains("FIRMA") Then
+
+                            Dim fileFirma = dirFirma.GetFileClient(item.Name)
+                            Using tmp As New MemoryStream()
+                                Dim download = fileFirma.Download()
+                                Using stream As Stream = download.Value.Content
+                                    stream.CopyTo(tmp)
+                                End Using
+                                firmaBytes = tmp.ToArray()
+                            End Using
+                            Exit For
+                        End If
+                    Next
+                Else
+                    RegistrarLog("No existe la carpeta FIRMAS/MARCE en el File Share", "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
+                End If
+            Catch ex As Exception
+                RegistrarLog("Error descargando firma: " & ex.Message, "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
+            End Try
+
+            ' ================== GENERAR PDF ==================
+            Dim ms As New MemoryStream()
+            Dim writer As New PdfWriter(ms)
+            Dim pdfDoc As New PdfDocument(writer)
+            Dim document As New Document(pdfDoc)
+            document.SetMargins(40, 40, 40, 40)
+
+            Dim fontBold As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
+            Dim fontNormal As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
+
+            Dim cultureEs As New System.Globalization.CultureInfo("es-CO")
+            Dim fechaTexto As String = DateTime.Now.ToString("MMMM 'de' yyyy", cultureEs)
+            fechaTexto = Char.ToUpper(fechaTexto(0)) & fechaTexto.Substring(1)
+
+            document.Add(New Paragraph("Bogotá, D.C., " & fechaTexto).SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph(" ").SetFontSize(4))
+
+            document.Add(New Paragraph("Señores").SetFont(fontBold).SetFontSize(10))
+            document.Add(New Paragraph("EPS " & nombreEps).SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph("Área de Prestaciones Económicas").SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph("Ciudad").SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph(" ").SetFontSize(4))
+
+            document.Add(New Paragraph("Asunto: Alcance a radicación de incapacidad").SetFont(fontBold).SetFontSize(10))
+            document.Add(New Paragraph(" ").SetFontSize(4))
+
+            document.Add(New Paragraph("Trabajador: " & nombreTrabajador & " – C.C. " & numeroIdent).SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph("Empresa: " & nombreEmpresa & " – NIT " & nit).SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph(" ").SetFontSize(4))
+
+            ' "efectuada el día" usa FECINCEPS con respaldo en FECHA_RECEPCION
+            Dim fechaEfectuada As DateTime = If(fechaRadicacionEps <> DateTime.MinValue, fechaRadicacionEps, fechaRecepcion)
+            Dim pCuerpo As New Paragraph("Mediante el presente escrito, la empresa " & nombreEmpresa &
+                                     ", en calidad de empleador, se permite dar alcance a la radicación efectuada el día " &
+                                     fechaEfectuada.ToString("dd/MM/yyyy") &
+                                     ", con número de radicación " & noRadicacion &
+                                     ", relacionada con la incapacidad médica del trabajador " & nombreTrabajador & ".")
+            pCuerpo.SetFont(fontNormal).SetFontSize(10)
+            pCuerpo.SetTextAlignment(TextAlignment.JUSTIFIED)
+            document.Add(pCuerpo)
+
+            document.Add(New Paragraph(" ").SetFontSize(4))
+            document.Add(New Paragraph("Con el fin de completar los requisitos exigidos para el trámite correspondiente, se allegan los siguientes documentos soporte:").SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph(" ").SetFontSize(4))
+            document.Add(New Paragraph("• " & descripcionAnexo).SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph(" ").SetFontSize(4))
+            document.Add(New Paragraph("A continuación, se detallan la(s) incapacidades objeto de la radicación:").SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph(" ").SetFontSize(4))
+
+            ' Tabla con TXTNUMINCEPS y FECINCEPS
+            Dim anchosColumnas As Single() = New Single() {2.0F, 2.0F, 1.0F, 2.5F, 2.5F}
+            Dim tabla As New iText.Layout.Element.Table(UnitValue.CreatePercentArray(anchosColumnas))
+            tabla.SetWidth(UnitValue.CreatePercentValue(100))
+            Dim headers As String() = {"Fecha Inicio", "Fecha Fin", "Días", "Número Radicación", "Fecha Radicación"}
+            For Each h In headers
+                Dim cell As New Cell()
+                cell.Add(New Paragraph(h).SetFont(fontBold).SetFontSize(9))
+                cell.SetBackgroundColor(iText.Kernel.Colors.ColorConstants.LIGHT_GRAY)
+                cell.SetTextAlignment(TextAlignment.CENTER)
+                tabla.AddHeaderCell(cell)
+            Next
+
+            Dim cell1 As New Cell()
+            cell1.Add(New Paragraph(fechaIni.ToString("dd/MM/yyyy")).SetFont(fontNormal).SetFontSize(9))
+            cell1.SetTextAlignment(TextAlignment.CENTER)
+            tabla.AddCell(cell1)
+
+            Dim cell2 As New Cell()
+            cell2.Add(New Paragraph(fechaFin.ToString("dd/MM/yyyy")).SetFont(fontNormal).SetFontSize(9))
+            cell2.SetTextAlignment(TextAlignment.CENTER)
+            tabla.AddCell(cell2)
+
+            Dim cell3 As New Cell()
+            cell3.Add(New Paragraph(dias.ToString()).SetFont(fontNormal).SetFontSize(9))
+            cell3.SetTextAlignment(TextAlignment.CENTER)
+            tabla.AddCell(cell3)
+
+            Dim cell4 As New Cell()
+            cell4.Add(New Paragraph(numRadicacionEps).SetFont(fontNormal).SetFontSize(9))
+            cell4.SetTextAlignment(TextAlignment.CENTER)
+            tabla.AddCell(cell4)
+
+            Dim cell5 As New Cell()
+            cell5.Add(New Paragraph(fechaRadicacionEps.ToString("dd/MM/yyyy")).SetFont(fontNormal).SetFontSize(9))
+            cell5.SetTextAlignment(TextAlignment.CENTER)
+            tabla.AddCell(cell5)
+
+            document.Add(tabla)
+            document.Add(New Paragraph(" ").SetFontSize(4))
+
+            document.Add(New Paragraph("En consideración a lo anterior, solicitamos:").SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph(" ").SetFontSize(4))
+
+            Dim pSolicitud2 As New Paragraph("Dar continuidad al proceso de reconocimiento económico y efectuar el pago correspondiente a la incapacidad detallada con anterioridad, a favor de la empresa " & nombreEmpresa & ", conforme a la normatividad vigente sobre la materia.")
+            pSolicitud2.SetFont(fontNormal).SetFontSize(10)
+            pSolicitud2.SetTextAlignment(TextAlignment.JUSTIFIED)
+            document.Add(pSolicitud2)
+
+            document.Add(New Paragraph(" ").SetFontSize(4))
+            document.Add(New Paragraph("Solicitamos remitir cualquier comunicación o respuesta a los siguientes correos:").SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph(" ").SetFontSize(4))
+            document.Add(New Paragraph("Correo electrónico: " & correoColaborador).SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph(" ").SetFontSize(4))
+
+            Dim pCierre As New Paragraph("Agradecemos la atención prestada y quedamos atentos a su pronta gestión y respuesta dentro de los términos legales.")
+            pCierre.SetFont(fontNormal).SetFontSize(10)
+            pCierre.SetTextAlignment(TextAlignment.JUSTIFIED)
+            document.Add(pCierre)
+
+            document.Add(New Paragraph(" ").SetFontSize(4))
+            document.Add(New Paragraph("Cordialmente,").SetFont(fontNormal).SetFontSize(10))
+            document.Add(New Paragraph(" ").SetFontSize(4))
+
+            ' Firma PNG
+            If firmaBytes IsNot Nothing AndAlso firmaBytes.Length > 0 Then
+                Try
+                    Dim firmaImage As New iText.Layout.Element.Image(
+                    iText.IO.Image.ImageDataFactory.Create(firmaBytes))
+                    firmaImage.SetWidth(100)
+                    firmaImage.SetMarginTop(5)
+                    document.Add(firmaImage)
+                Catch ex As Exception
+                    RegistrarLog("Error insertando firma en PDF: " & ex.Message, "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
+                End Try
+            Else
+                document.Add(New Paragraph(" ").SetFontSize(4))
+                document.Add(New Paragraph(" ").SetFontSize(4))
+            End If
+
+            document.Add(New Paragraph("INCAPACIDADES").SetFont(fontBold).SetFontSize(10))
+
+            document.Close()
+
+            Dim pdfBytes As Byte() = ms.ToArray()
+
+            Try
+                Using cn As New SqlConnection(connStr)
+                    cn.Open()
+                    Dim sqlInsert As String = "INSERT INTO RADICACIONES_DOCUMENTOS_ANEXOS (NO_RADICACION, DOCUMENTO_ANEXO) VALUES (@NR, @DOC)"
+                    Using cmd As New SqlCommand(sqlInsert, cn)
+                        cmd.Parameters.AddWithValue("@NR", noRadicacion)
+                        cmd.Parameters.AddWithValue("@DOC", docAnexoSeleccionado)
+                        cmd.ExecuteNonQuery()
+                    End Using
+                End Using
+            Catch ex As Exception
+                RegistrarLog("Error insertando anexo: " & ex.Message, "ERROR", Session("usuario"), "CartaAlcance", noRadicacion)
+            End Try
+
+            Response.Clear()
+            Response.ContentType = "application/pdf"
+            Response.AddHeader("Content-Disposition", $"attachment; filename=Carta_Alcance_{noRadicacion}.pdf")
+            Response.BinaryWrite(pdfBytes)
+            Response.Flush()
+            Response.SuppressContent = True
+            HttpContext.Current.ApplicationInstance.CompleteRequest()
+
+        Catch ex As Exception
+            reportarError("Error generando carta: " & ex.Message)
+            RegistrarLog("Error generando carta: " & ex.Message & " | " & ex.StackTrace, "ERROR", Session("usuario"), "CartaAlcance", "")
+        End Try
+    End Sub
+
     Protected Sub AbrirModalEdicion(noRadicacion As String, numeroIdent As String)
         Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
         Using cn As New SqlConnection(connectionString)

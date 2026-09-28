@@ -306,8 +306,9 @@
     background-color: #f8faff;
     transition: 0.2s ease;
 }
+.btnOtrosIngresos { background-color: #27ae60; }
 
-/* === CONTENEDOR PRINCIPAL === */
+
 .SegundaCajaOpacaA {
     background-color: #f7f9fc;
     padding: 40px 50px;
@@ -315,10 +316,10 @@
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
     width: 70%;
     max-width: 1200px;
-    margin: 40px auto; /* centra horizontalmente */
+    margin: 40px auto;
     display: flex;
     flex-direction: column;
-    align-items: center; /* centra el contenido interno */
+    align-items: center; 
 }
 
         .primeraColumna {
@@ -698,7 +699,7 @@
     ShowFooter="True"
     OnRowDataBound="gvContabilidad_RowDataBound"
     OnRowCommand="gvContabilidad_RowCommand"
-    DataKeyNames="SECUENCIAL_INCAPACIDAD,CONCEPTO,ORIGEN,FECHA_ACUMULA,VALOR,FALTANTE,ESTADO_PROCESO_INICIAL,VALOR_CERRADO"
+    DataKeyNames="SECUENCIAL_INCAPACIDAD,CONCEPTO,ORIGEN,FECHA_ACUMULA,VALOR,FALTANTE,ESTADO_PROCESO_INICIAL,VALOR_CERRADO,OTROS_INGRESOS"
     EmptyDataText="No se encontraron registros contables."
     style="margin: 0 auto; width: auto;">
 
@@ -716,6 +717,8 @@
         <asp:BoundField DataField="FALTANTE" HeaderText="CXC" DataFormatString="{0:N0}" />
         <asp:BoundField DataField="MAYOR" HeaderText="MAYOR" DataFormatString="{0:N0}" />
        <asp:BoundField DataField="VALOR_CERRADO" HeaderText="VALOR CERRADO" DataFormatString="{0:N0}" />
+        <asp:BoundField DataField="OTROS_INGRESOS" HeaderText="OTROS INGRESOS" DataFormatString="{0:N0}" />
+
 
         <asp:TemplateField HeaderText="ACCIÓN">
     <ItemTemplate>
@@ -752,6 +755,16 @@
                 CssClass="btnAccion btnCXCParcial"
                 OnClientClick="return confirm('¿Está seguro de marcar este registro como CXC PARCIAL?');">
                 <i class="fas fa-hand-holding-usd"></i>
+            </asp:LinkButton>
+            <asp:LinkButton
+                ID="btnOtrosIngresos"
+                runat="server"
+                CommandName="OtrosIngresos"
+                CommandArgument='<%# Container.DataItemIndex %>'
+                ToolTip="Otros Ingresos"
+                CssClass="btnAccion btnOtrosIngresos"
+                OnClientClick="return confirm('¿Está seguro de aplicar OTROS INGRESOS a este registro?');">
+                <i class="fas fa-plus-circle"></i>
             </asp:LinkButton>
 
         </div>
