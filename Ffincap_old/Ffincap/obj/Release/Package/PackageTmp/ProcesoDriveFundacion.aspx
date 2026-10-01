@@ -192,6 +192,35 @@
             grid-template-columns: 1fr;
         }
     }
+    .checklist-multiple {
+    width: 100%;
+    min-height: 100px;
+    max-height: 130px;
+    overflow-y: auto;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 4px 6px;
+    font-size: 12px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #fff;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.checklist-multiple option {
+    padding: 4px 6px;
+    border-radius: 3px;
+}
+
+.checklist-multiple option:checked {
+    background: #0078d4 linear-gradient(0deg, #0078d4 0%, #0078d4 100%);
+    color: #fff;
+}
+
+.checklist-multiple:focus {
+    outline: 2px solid #0078d4;
+    border-color: #0078d4;
+}
 </style>
 
 </asp:Content>
@@ -522,14 +551,28 @@
         <asp:HiddenField ID="hfCartaNoRad" runat="server" />
         <asp:HiddenField ID="hfCartaNumIdent" runat="server" />
 
-        <table class="modal-table" style="grid-template-columns: 1fr;">
-            <tr>
-                <td>
-                    <label>Documento soporte a anexar:</label>
-                    <asp:DropDownList ID="ddlDocumentoAnexo" runat="server" CssClass="editable" Width="100%" />
-                </td>
-            </tr>
-        </table>
+     <table class="modal-table" style="grid-template-columns: 1fr;">
+    <tr>
+        <td>
+            <label>Documentos soporte a anexar:</label>
+            <asp:ListBox ID="lstDocumentosAnexo" runat="server" 
+                CssClass="checklist-multiple" 
+                SelectionMode="Multiple"
+                Rows="5"
+                Width="100%" />
+        </td>
+    </tr>
+    <tr>
+        <td>
+            <label>Notificar a los correos:</label>
+            <asp:ListBox ID="lstCorreosNotificacion" runat="server" 
+                CssClass="checklist-multiple" 
+                SelectionMode="Multiple"
+                Rows="5"
+                Width="100%" />
+        </td>
+    </tr>
+</table>
 
         <asp:Button ID="btnGenerarCarta" runat="server" Text="Generar carta"
             CssClass="btn-accion" OnClick="btnGenerarCarta_Click" />

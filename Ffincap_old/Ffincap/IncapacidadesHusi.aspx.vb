@@ -370,21 +370,19 @@ Public Class IncapacidadesHusi
             Dim esOtrosIngresos As Boolean = (e.CommandName = "OtrosIngresos")
 
             Select Case e.CommandName
-                Case "Cerrar"          ' CASTIGAR
+                Case "Cerrar"
                     nuevoEstado = "CASTIGADA"
                     guardarEnValorCerrado = True
-                Case "Cierre2024"      ' CIERRE PERIODO 2024 (solo EXCEL)
+                Case "Cierre2024"
                     nuevoEstado = "Cierre periodo 2024"
                     guardarEnValorCerrado = True
-                Case "CXCParcial"      ' CXC PARCIAL
+                Case "CXCParcial"
                     nuevoEstado = "CXC PARCIAL"
                     guardarEnFaltante = True
-                Case "OtrosIngresos"   ' OTROS INGRESOS
-                    nuevoEstado = ""   ' se calcula abajo
+                Case "OtrosIngresos"
+                    nuevoEstado = ""
             End Select
-            ' ===== VALOR A CERRAR =====
-            ' Castigar   = VALOR completo (comportamiento actual)
-            ' Cierre2024 = VALOR_APROBADO (pagado EPS) - VALOR, con signo
+
             Dim valorACerrar As Decimal = valorContab
 
             If e.CommandName = "Cierre2024" Then
@@ -400,16 +398,11 @@ Public Class IncapacidadesHusi
                 End If
                 valorACerrar = aprobado - valorContab
             End If
-
-            ' ============================================================
-            ' ===== LÓGICA ESPECIAL PARA OTROS INGRESOS ==================
-            ' ============================================================
             Dim valorPagoAplicado As Decimal = 0
             Dim nuevoCXC As Decimal = faltante
             Dim nuevoOtrosIngresos As Decimal = otrosIngresosActual
 
             If esOtrosIngresos Then
-                ' 1. Obtener el numrad de la radicación
                 Dim sqlNumrad As String =
                 "SELECT TOP 1 numrad FROM RADICACIONES " &
                 "WHERE no_radicacion = '" & numRadicado & "' " &
@@ -426,7 +419,6 @@ Public Class IncapacidadesHusi
                     Exit Sub
                 End If
 
-                ' 2. Buscar el pago en HISPAGOS cuyo NUMCOMPAG esté en CARTERA.RECIBO_CAJA
                 Dim sqlPago As String =
                 "SELECT TOP 1 h.VALAPR, h.NUMCOMPAG, h.FECPAG " &
                 "FROM HISPAGOS h " &
@@ -443,11 +435,8 @@ Public Class IncapacidadesHusi
                 End If
 
                 valorPagoAplicado = GetSafeDecimal(dsPago.Tables(0).Rows(0)("VALAPR"))
-
-                ' 3. Calcular resultado
                 Dim resultado As Decimal = valorPagoAplicado - faltante
 
-                ' 4. Aplicar reglas
                 If resultado > 0 Then
                     nuevoEstado = "PAGADA"
                     nuevoCXC = 0
@@ -470,7 +459,6 @@ Public Class IncapacidadesHusi
                 End If
             End If
 
-            ' ===== Construir la parte del SET según la acción =====
             Dim setValorCerrado As String = ""
             Dim setFaltante As String = ""
             Dim setOtrosIngresos As String = ""
@@ -491,19 +479,18 @@ Public Class IncapacidadesHusi
                 setOtrosIngresos = ", OTROS_INGRESOS = " & nuevoOtrosIngresos.ToString(System.Globalization.CultureInfo.InvariantCulture) & " "
             End If
 
-            ' ===== 1. Actualizar CONTABILIDAD =====
             Dim sqlUpdateContab As String =
-        "UPDATE CONTABILIDAD SET " &
-        "   ESTADO_PROCESO_INICIAL = '" & nuevoEstado.Replace("'", "''") & "', " &
-        "   ANTICIPO = 0, " &
-        "   MAYOR = 0 " &
-        setValorCerrado &
-        setFaltante &
-        setOtrosIngresos &
-        "WHERE SECUENCIAL_INCAPACIDAD = '" & secuencial & "' " &
-        "  AND CONCEPTO = '" & concepto & "' " &
-        "  AND ORIGEN = '" & origen & "' " &
-        "  AND CAST(FECHA_ACUMULA AS DATE) = '" & fechaAcumulaStr & "'"
+                    "UPDATE CONTABILIDAD SET " &
+                    "   ESTADO_PROCESO_INICIAL = '" & nuevoEstado.Replace("'", "''") & "', " &
+                    "   ANTICIPO = 0, " &
+                    "   MAYOR = 0 " &
+                    setValorCerrado &
+                    setFaltante &
+                    setOtrosIngresos &
+                    "WHERE SECUENCIAL_INCAPACIDAD = '" & secuencial & "' " &
+                    "  AND CONCEPTO = '" & concepto & "' " &
+                    "  AND ORIGEN = '" & origen & "' " &
+                    "  AND CAST(FECHA_ACUMULA AS DATE) = '" & fechaAcumulaStr & "'"
 
             Dim filasContab As Short = cls.Ejecutar(sqlUpdateContab)
 
@@ -514,13 +501,11 @@ Public Class IncapacidadesHusi
                 Exit Sub
             End If
 
-            ' ===== 2. Actualizar HISTORIAL_HUSI si aplica =====
             Dim filasHistorial As Short = 0
             Dim totalCXC As Decimal = 0
 
             If guardarEnValorCerrado OrElse esOtrosIngresos Then
 
-                ' Suma de faltantes restantes (solo CXC activos)
                 Dim sqlSumaCXC As String =
             "SELECT ISNULL(SUM(ISNULL(FALTANTE, 0)), 0) AS TotalCXC " &
             "FROM CONTABILIDAD " &
@@ -532,8 +517,6 @@ Public Class IncapacidadesHusi
                 If dsSuma IsNot Nothing AndAlso dsSuma.Tables.Count > 0 AndAlso dsSuma.Tables(0).Rows.Count > 0 Then
                     totalCXC = GetSafeDecimal(dsSuma.Tables(0).Rows(0)("TotalCXC"))
                 End If
-
-                ' Si la suma de CXC restante < 100.000 → marcar los pendientes como PAGADA
                 If totalCXC < 100000 Then
                     Dim sqlUpdatePagada As String =
                 "UPDATE CONTABILIDAD SET ESTADO_PROCESO_INICIAL = 'PAGADA' " &
@@ -543,12 +526,11 @@ Public Class IncapacidadesHusi
                     cls.Ejecutar(sqlUpdatePagada)
                 End If
 
-                ' Actualizar HISTORIAL_HUSI (DIF_VALOR_EPS_HUSI)
                 Dim sqlHistorial As String =
-            "SELECT TOP 1 DIF_VALOR_EPS_HUSI " &
-            "FROM HISTORIAL_HUSI " &
-            "WHERE LEFT(SECUENCIAL_KACTUS, CHARINDEX('-', SECUENCIAL_KACTUS + '-') - 1) = '" & secuencial & "' " &
-            "  AND NO_RADICACION = '" & numRadicado & "'"
+                    "SELECT TOP 1 DIF_VALOR_EPS_HUSI " &
+                    "FROM HISTORIAL_HUSI " &
+                    "WHERE LEFT(SECUENCIAL_KACTUS, CHARINDEX('-', SECUENCIAL_KACTUS + '-') - 1) = '" & secuencial & "' " &
+                    "  AND NO_RADICACION = '" & numRadicado & "'"
 
                 Dim dsHistorial As DataSet = cls.CrearDS(sqlHistorial)
                 Dim difValorEpsHusi As Decimal = 0
@@ -556,8 +538,6 @@ Public Class IncapacidadesHusi
                     difValorEpsHusi = GetSafeDecimal(dsHistorial.Tables(0).Rows(0)("DIF_VALOR_EPS_HUSI"))
                 End If
 
-                ' Determinar el incremento según la acción
-                ' OJO: revisar según lo que esperes en DIF_VALOR_EPS_HUSI tras el Cierre 2024
                 Dim incremento As Decimal = 0
                 If esOtrosIngresos Then
                     incremento = valorPagoAplicado
@@ -635,9 +615,17 @@ Public Class IncapacidadesHusi
             Dim dsRadicaciones As DataSet = cls.CrearDS(sqlRadicaciones)
             If dsRadicaciones IsNot Nothing AndAlso dsRadicaciones.Tables.Count > 0 AndAlso dsRadicaciones.Tables(0).Rows.Count > 0 Then
                 Dim numrad As String = dsRadicaciones.Tables(0).Rows(0)("numrad").ToString()
-                Dim sqlRtaEps As String = "SELECT * FROM HISPAGOS WHERE numrad = '" & numrad & "'"
+                Dim sqlRtaEps As String = "SELECT 
+                                    h.NUMRAD,
+                                    h.NUMDIAREC,
+                                    h.OBSERV,
+                                    h.NUMCOMPAG,
+                                    h.VALAPR,
+                                    c.FECHA_PAGO
+                                    FROM HISPAGOS h
+                                    left join cartera c on h.NUMCOMPAG=c.RECIBO_CAJA
+                                    WHERE h.numrad ='" & numrad & "'"
                 Dim dsRtaEps As DataSet = cls.CrearDS(sqlRtaEps)
-                ' Si no hay datos en HISPAGOS o valapr = 0, buscar en RTAEPS
                 If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 AndAlso dsRtaEps.Tables(0).Rows.Count > 0 Then
                     Dim valAprobado As Decimal = 0
                     If Not IsDBNull(dsRtaEps.Tables(0).Rows(0)("valapr")) Then
@@ -667,7 +655,16 @@ Public Class IncapacidadesHusi
                     If dsRadicaciones IsNot Nothing AndAlso dsRadicaciones.Tables.Count > 0 AndAlso dsRadicaciones.Tables(0).Rows.Count > 0 Then
                         Dim numrad As String = dsRadicaciones.Tables(0).Rows(0)("numrad").ToString()
 
-                        Dim sqlRtaEps As String = "SELECT * FROM HISPAGOS WHERE numrad = '" & numrad & "'"
+                        Dim sqlRtaEps As String = "SELECT 
+                                        h.NUMRAD,
+                                        h.NUMDIAREC,
+                                        h.OBSERV,
+                                        h.NUMCOMPAG,
+                                        h.VALAPR,
+                                        c.FECHA_PAGO
+                                        FROM HISPAGOS h
+                                        left join cartera c on h.NUMCOMPAG=c.RECIBO_CAJA
+                                        WHERE h.numrad = '" & numrad & "'"
                         Dim dsRtaEps As DataSet = cls.CrearDS(sqlRtaEps)
 
                         If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 AndAlso dsRtaEps.Tables(0).Rows.Count > 0 Then

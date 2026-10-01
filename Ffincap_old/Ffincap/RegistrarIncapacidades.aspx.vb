@@ -85,11 +85,11 @@ Public Class RegistrarIncapacidades
             Dim numeroRadicado As String
             Dim tramite As String
             If Not IsPostBack Then
-                sql = "SELECT DESDEV, CODDEV FROM " & database & "..TIPOSCAUST ORDER BY DESDEV"
+                sql = "SELECT DESCRIPCIONSIT, CODSINTR FROM " & database & "..TIPOSCAUST ORDER BY DESCRIPCIONSIT "
                 ds = cls.CrearDS(sql)
                 Me.ddlCausalPendiente.DataSource = ds
-                Me.ddlCausalPendiente.DataTextField = "DESDEV"
-                Me.ddlCausalPendiente.DataValueField = "CODDEV"
+                Me.ddlCausalPendiente.DataTextField = "DESCRIPCIONSIT"
+                Me.ddlCausalPendiente.DataValueField = "CODSINTR"
                 Me.ddlCausalPendiente.DataBind()
                 Me.ddlCausalPendiente.Items.Insert(0, New System.Web.UI.WebControls.ListItem("-- Seleccione --", ""))
             End If

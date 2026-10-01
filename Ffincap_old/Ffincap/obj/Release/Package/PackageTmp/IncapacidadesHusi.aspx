@@ -656,7 +656,7 @@
                     <asp:BoundField DataField="NUMDIAREC" HeaderText="Días Reconocidos" />
                     <asp:BoundField DataField="OBSERV" HeaderText="Observaciones" />
                     <asp:BoundField DataField="NUMCOMPAG" HeaderText="Comprobante Pago" />
-                    <asp:BoundField DataField="FECPAG" HeaderText="Fecha pago" DataFormatString="{0:dd/MM/yyyy}" HtmlEncode="False" />
+                    <asp:BoundField DataField="FECHA_PAGO" HeaderText="Fecha pago" DataFormatString="{0:dd/MM/yyyy}" HtmlEncode="False" />
                     <asp:BoundField DataField="VALAPR" HeaderText="Valor pagado" />
                 </Columns>
             </asp:GridView>

@@ -78,15 +78,15 @@
         End Try
     End Sub
     Private Sub RegistrarNuevoTipoDevolucio(codRechazo As String, descripcion As String, usuario As String, fechaSql As String)
-        Dim sqlInsert As String = $"INSERT INTO {database}..TIPOSCAUST (CODDEV, DESDEV) VALUES ('{codRechazo}', '{descripcion}')"
+        Dim sqlInsert As String = $"INSERT INTO {database}..TIPOSCAUST (CODSINTR, DESCRIPCIONSIT) VALUES ('{codRechazo}', '{descripcion}')"
         cls.Ejecutar(sqlInsert)
         Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           $"VALUES ('Nuevo tipo causal sin tramitar: CODDEV={codRechazo}, DESDEV={descripcion}', {fechaSql}, 'INFO', '{usuario}', 'RegistrarSinTramitar')"
+                           $"VALUES ('Nuevo tipo causal sin tramitar: CODSINTR={codRechazo}, DESCRIPCIONSIT={descripcion}', {fechaSql}, 'INFO', '{usuario}', 'RegistrarSinTramitar')"
         cls.Ejecutar(logSql)
     End Sub
     Private Function VerificarCodigoExistente(codRechazo As String) As Boolean
         Try
-            Dim sqlCheck As String = $"SELECT COUNT(*) FROM {database}..TIPOSCAUST WHERE CODDEV = '{codRechazo}'"
+            Dim sqlCheck As String = $"SELECT COUNT(*) FROM {database}..TIPOSCAUST WHERE CODSINTR = '{codRechazo}'"
             Dim count As Integer = Convert.ToInt32(cls.EjecutarScalar(sqlCheck))
             Return count > 0
         Catch ex As Exception
@@ -94,15 +94,15 @@
         End Try
     End Function
     Private Sub ActualizarTipoRechazo(codigo As String, descripcion As String, usuario As String, fechaSql As String)
-        Dim sqlUpdate As String = $"UPDATE {database}..TIPOSCAUST SET DESDEV = '{descripcion}' WHERE CODDEV = '{codigo}'"
+        Dim sqlUpdate As String = $"UPDATE {database}..TIPOSCAUST SET DESCRIPCIONSIT = '{descripcion}' WHERE CODSINTR = '{codigo}'"
         cls.Ejecutar(sqlUpdate)
         Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           $"VALUES ('Tipo de causal sin tramitar actualizado: CODDEV={codigo}, NUEVA_DESDEV={descripcion}', {fechaSql}, 'INFO', '{usuario}', 'ActualizarTipoRechazo')"
+                           $"VALUES ('Tipo de causal sin tramitar actualizado: CODSINTR={codigo}, NUEVA_DESCRIPCIONSIT={descripcion}', {fechaSql}, 'INFO', '{usuario}', 'ActualizarTipoRechazo')"
         cls.Ejecutar(logSql)
     End Sub
     Protected Sub btnEliminar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEliminar.Click
         Try
-            sql = "DELETE FROM " & database & "..TIPOSCAUST WHERE CODDEV='" & Me.hdfRechazo.Value & "'"
+            sql = "DELETE FROM " & database & "..TIPOSCAUST WHERE CODSINTR='" & Me.hdfRechazo.Value & "'"
             cls.Ejecutar(sql)
             ocultarProcesamientoOk()
             reportarExito("Se eliminó correctamente el devolucion seleccionado.")
@@ -119,10 +119,10 @@
             Dim descripcion As String
             sql = "SELECT * FROM" &
                 " " & database & "..TIPOSCAUST " &
-                " WHERE CODDEV = '" & Me.hdfRechazo.Value & "'"
+                " WHERE CODSINTR = '" & Me.hdfRechazo.Value & "'"
             ds = cls.CrearDS(sql)
-            codRechazo = ds.Tables(0).Rows(0).Item("CODDEV").ToString()
-            descripcion = ds.Tables(0).Rows(0).Item("DESDEV").ToString()
+            codRechazo = ds.Tables(0).Rows(0).Item("CODSINTR").ToString()
+            descripcion = ds.Tables(0).Rows(0).Item("DESCRIPCIONSIT").ToString()
             Me.txtCodRechazo.Text = codRechazo
             Me.txtDescripcion.Text = descripcion
             Me.txtCodRechazo.Enabled = False

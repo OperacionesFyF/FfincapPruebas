@@ -9793,9 +9793,18 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.GestionarFormWeb._ddlDocumentoAnexo">
+<member name="F:Ffincap.GestionarFormWeb._lstDocumentosAnexo">
 <summary>
-Control ddlDocumentoAnexo.
+Control lstDocumentosAnexo.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.GestionarFormWeb._lstCorreosNotificacion">
+<summary>
+Control lstCorreosNotificacion.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -22396,9 +22405,18 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ProcesoDriveFundacion._ddlDocumentoAnexo">
+<member name="F:Ffincap.ProcesoDriveFundacion._lstDocumentosAnexo">
 <summary>
-Control ddlDocumentoAnexo.
+Control lstDocumentosAnexo.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ProcesoDriveFundacion._lstCorreosNotificacion">
+<summary>
+Control lstCorreosNotificacion.
 </summary>
 <remarks>
 Campo generado automáticamente.
