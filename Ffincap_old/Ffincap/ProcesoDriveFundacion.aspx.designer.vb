@@ -392,13 +392,22 @@ Partial Public Class ProcesoDriveFundacion
     Protected WithEvents hfCartaNumIdent As Global.System.Web.UI.WebControls.HiddenField
 
     '''<summary>
-    '''Control ddlDocumentoAnexo.
+    '''Control lstDocumentosAnexo.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents ddlDocumentoAnexo As Global.System.Web.UI.WebControls.DropDownList
+    Protected WithEvents lstDocumentosAnexo As Global.System.Web.UI.WebControls.ListBox
+
+    '''<summary>
+    '''Control lstCorreosNotificacion.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lstCorreosNotificacion As Global.System.Web.UI.WebControls.ListBox
 
     '''<summary>
     '''Control btnGenerarCarta.

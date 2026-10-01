@@ -382,6 +382,24 @@ Public Class IncapacidadesHusi
                 Case "OtrosIngresos"   ' OTROS INGRESOS
                     nuevoEstado = ""   ' se calcula abajo
             End Select
+            ' ===== VALOR A CERRAR =====
+            ' Castigar   = VALOR completo (comportamiento actual)
+            ' Cierre2024 = VALOR_APROBADO (pagado EPS) - VALOR, con signo
+            Dim valorACerrar As Decimal = valorContab
+
+            If e.CommandName = "Cierre2024" Then
+                Dim sqlApr As String =
+        "SELECT ISNULL(SUM(TRY_CAST(VALOR_APROBADO AS FLOAT)), 0) AS Aprobado " &
+        "FROM HISTORIAL_HUSI " &
+        "WHERE LEFT(SECUENCIAL_KACTUS, CHARINDEX('-', SECUENCIAL_KACTUS + '-') - 1) = '" & secuencial & "' " &
+        "  AND NO_RADICACION = '" & numRadicado & "'"
+                Dim dsApr As DataSet = cls.CrearDS(sqlApr)
+                Dim aprobado As Decimal = 0
+                If dsApr IsNot Nothing AndAlso dsApr.Tables.Count > 0 AndAlso dsApr.Tables(0).Rows.Count > 0 Then
+                    aprobado = GetSafeDecimal(dsApr.Tables(0).Rows(0)("Aprobado"))
+                End If
+                valorACerrar = aprobado - valorContab
+            End If
 
             ' ============================================================
             ' ===== LÓGICA ESPECIAL PARA OTROS INGRESOS ==================
@@ -458,7 +476,7 @@ Public Class IncapacidadesHusi
             Dim setOtrosIngresos As String = ""
 
             If guardarEnValorCerrado Then
-                setValorCerrado = ", VALOR_CERRADO = " & valorContab.ToString(System.Globalization.CultureInfo.InvariantCulture) & " "
+                setValorCerrado = ", VALOR_CERRADO = " & valorACerrar.ToString(System.Globalization.CultureInfo.InvariantCulture) & " "
                 setFaltante = ", FALTANTE = 0 "
             End If
 
@@ -539,6 +557,7 @@ Public Class IncapacidadesHusi
                 End If
 
                 ' Determinar el incremento según la acción
+                ' OJO: revisar según lo que esperes en DIF_VALOR_EPS_HUSI tras el Cierre 2024
                 Dim incremento As Decimal = 0
                 If esOtrosIngresos Then
                     incremento = valorPagoAplicado
@@ -579,7 +598,7 @@ Public Class IncapacidadesHusi
                 mensaje = "Registro procesado como '" & nuevoEstado & "'." &
                       " Filas CONTABILIDAD: " & filasContab & "."
                 If guardarEnValorCerrado Then
-                    mensaje &= " VALOR_CERRADO = " & valorContab.ToString("N0") & "."
+                    mensaje &= " VALOR_CERRADO = " & valorACerrar.ToString("N0") & "."
                     If totalCXC < 100000 Then
                         mensaje &= " Los registros restantes pasaron a PAGADA (CXC restante: " & totalCXC.ToString("N0") & ")."
                     End If
