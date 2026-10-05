@@ -558,14 +558,11 @@ Public Class IncapacidadesHusi
                 filasHistorial = cls.Ejecutar(sqlUpdateHistorial)
 
             End If
-
             ' ===== 3. Recargar datos =====
             CargarContabilidad()
             cargarDetalle()
-
             ' ===== 4. Mensaje final =====
             Dim mensaje As String = ""
-
             If esOtrosIngresos Then
                 mensaje = "OTROS INGRESOS aplicados. " &
                       "Pago aplicado: " & valorPagoAplicado.ToString("N0") & ". " &
@@ -587,7 +584,6 @@ Public Class IncapacidadesHusi
                     mensaje &= " FALTANTE = " & valorContab.ToString("N0") & "."
                 End If
             End If
-
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
         "alert('" & mensaje.Replace("'", "\'") & "');", True)
 
@@ -640,7 +636,6 @@ Public Class IncapacidadesHusi
                     sqlRtaEps = "SELECT * FROM RTAEPS WHERE numrad = '" & numrad & "'"
                     dsRtaEps = cls.CrearDS(sqlRtaEps)
                 End If
-
                 ' Vincular datos al GridView
                 If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 Then
                     gvhispagos.DataSource = dsRtaEps.Tables(0)
@@ -654,7 +649,6 @@ Public Class IncapacidadesHusi
 
                     If dsRadicaciones IsNot Nothing AndAlso dsRadicaciones.Tables.Count > 0 AndAlso dsRadicaciones.Tables(0).Rows.Count > 0 Then
                         Dim numrad As String = dsRadicaciones.Tables(0).Rows(0)("numrad").ToString()
-
                         Dim sqlRtaEps As String = "SELECT 
                                         h.NUMRAD,
                                         h.NUMDIAREC,
@@ -666,13 +660,11 @@ Public Class IncapacidadesHusi
                                         left join cartera c on h.NUMCOMPAG=c.RECIBO_CAJA
                                         WHERE h.numrad = '" & numrad & "'"
                         Dim dsRtaEps As DataSet = cls.CrearDS(sqlRtaEps)
-
                         If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 AndAlso dsRtaEps.Tables(0).Rows.Count > 0 Then
                             Dim valAprobado As Decimal = 0
                             If Not IsDBNull(dsRtaEps.Tables(0).Rows(0)("valapr")) Then
                                 valAprobado = Convert.ToDecimal(dsRtaEps.Tables(0).Rows(0)("valapr"))
                             End If
-
                             If valAprobado = 0 Then
                                 sqlRtaEps = "SELECT * FROM RTAEPS WHERE numrad = '" & numrad & "'"
                                 dsRtaEps = cls.CrearDS(sqlRtaEps)
@@ -681,7 +673,6 @@ Public Class IncapacidadesHusi
                             sqlRtaEps = "SELECT * FROM RTAEPS WHERE numrad = '" & numrad & "'"
                             dsRtaEps = cls.CrearDS(sqlRtaEps)
                         End If
-
                         If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 Then
                             gvhispagos.DataSource = dsRtaEps.Tables(0)
                             gvhispagos.DataBind()
@@ -691,7 +682,6 @@ Public Class IncapacidadesHusi
                     End If
                 End If
             End If
-
         Catch ex As Exception
             reportarError("Error al cargar datos de pagos: " & ex.Message)
         End Try
@@ -699,10 +689,8 @@ Public Class IncapacidadesHusi
     Private Sub VerificarValorAprobado()
         Dim valorIncapacidad As Decimal
         Dim valorAprobado As Decimal
-
         Dim textoIncapacidad = txtValIncap.Text.Replace("$", "").Trim()
         Dim textoAprobado = txtValAprobado.Text.Replace("$", "").Trim()
-
         If Decimal.TryParse(textoIncapacidad, valorIncapacidad) AndAlso
        Decimal.TryParse(textoAprobado, valorAprobado) Then
 
@@ -745,9 +733,6 @@ Public Class IncapacidadesHusi
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", "alert('Ocurrió un error al descargar el PDF: " & ex.Message.Replace("'", "\'") & "');", True)
         End Try
     End Sub
-
-
-
     Protected Sub gvContabilidad_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles gvContabilidad.RowDataBound
         If e.Row.RowType = DataControlRowType.DataRow Then
             ' ===== Acumuladores para el footer =====
@@ -755,12 +740,10 @@ Public Class IncapacidadesHusi
             totalValor += Convert.ToDecimal(DataBinder.Eval(e.Row.DataItem, "VALOR"))
             totalValorCastigado += GetSafeDecimal(DataBinder.Eval(e.Row.DataItem, "VALOR_CERRADO"))
             totalOtrosIngresos += GetSafeDecimal(DataBinder.Eval(e.Row.DataItem, "OTROS_INGRESOS"))
-
             ' ===== Datos de la fila =====
             Dim estado As String = DataBinder.Eval(e.Row.DataItem, "ESTADO_PROCESO_INICIAL").ToString().Trim().ToUpper()
             Dim origen As String = DataBinder.Eval(e.Row.DataItem, "ORIGEN").ToString().Trim().ToUpper()
             Dim esOrigenExcel As Boolean = (origen = "EXCEL")
-
             ' ===== Saber si es un estado de cierre/procesado =====
             Dim esCerrado As Boolean = (estado = "CASTIGADA" OrElse
                                 estado = "CIERRE PERIODO 2024" OrElse
@@ -775,7 +758,6 @@ Public Class IncapacidadesHusi
                     Exit For
                 End If
             Next
-
             If indexEstado >= 0 Then
                 Dim colorFondo As String = ""
                 Select Case estado
@@ -793,7 +775,6 @@ Public Class IncapacidadesHusi
                 e.Row.Cells(indexEstado).Attributes("style") =
             $"background-color:{colorFondo}; color:black; font-weight:bold; text-align:center; border-radius:20px; padding:4px 8px; border:1px solid #ccc;"
             End If
-
             ' ===== Mostrar VALOR_CERRADO solo si está en estado de cierre (excluye CXC PARCIAL) =====
             Dim indexValorCastigado As Integer = -1
             For i As Integer = 0 To gvContabilidad.Columns.Count - 1
@@ -802,7 +783,6 @@ Public Class IncapacidadesHusi
                     Exit For
                 End If
             Next
-
             If indexValorCastigado >= 0 Then
                 If esCerrado AndAlso estado <> "CXC PARCIAL" Then
                     Dim valorCastigado As Decimal = GetSafeDecimal(DataBinder.Eval(e.Row.DataItem, "VALOR_CERRADO"))
@@ -813,7 +793,6 @@ Public Class IncapacidadesHusi
                     e.Row.Cells(indexValorCastigado).Text = ""
                 End If
             End If
-
             ' ===== Mostrar OTROS_INGRESOS =====
             Dim indexOtrosIngresos As Integer = -1
             For i As Integer = 0 To gvContabilidad.Columns.Count - 1
@@ -822,7 +801,6 @@ Public Class IncapacidadesHusi
                     Exit For
                 End If
             Next
-
             If indexOtrosIngresos >= 0 Then
                 Dim valOtros As Decimal = GetSafeDecimal(DataBinder.Eval(e.Row.DataItem, "OTROS_INGRESOS"))
                 If valOtros > 0 Then

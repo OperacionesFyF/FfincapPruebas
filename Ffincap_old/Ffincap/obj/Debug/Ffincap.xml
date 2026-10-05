@@ -9820,6 +9820,18 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="M:Ffincap.GestionarFormWeb.ObtenerPdfDesdeAzureFormWeb(System.String,System.String,System.String)">
+ <summary>
+ Obtiene el PDF de una radicación desde Azure File Share.
+ Estructura: pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}/
+ Busca primero {numRadicacion}.pdf, si no, cualquier PDF en la carpeta.
+ </summary>
+</member>
+<member name="M:Ffincap.GestionarFormWeb.FusionarPdfs(System.Byte[],System.Byte[])">
+ <summary>
+ Fusiona dos PDFs: primero el existente (carta), luego el nuevo (PDF de Azure).
+ </summary>
+</member>
 <member name="F:Ffincap.GestorEmpresas._lblEMPRESA">
 <summary>
 Control lblEMPRESA.
@@ -22405,9 +22417,18 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ProcesoDriveFundacion._ddlDocumentoAnexo">
+<member name="F:Ffincap.ProcesoDriveFundacion._lstDocumentosAnexo">
 <summary>
-Control ddlDocumentoAnexo.
+Control lstDocumentosAnexo.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ProcesoDriveFundacion._lstCorreosNotificacion">
+<summary>
+Control lstCorreosNotificacion.
 </summary>
 <remarks>
 Campo generado automáticamente.
@@ -22422,6 +22443,11 @@ Control btnGenerarCarta.
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
+</member>
+<member name="M:Ffincap.ProcesoDriveFundacion.ObtenerPdfSoporteAzure(System.String,System.String,System.String)">
+ <summary>
+ Busca y descarga el PDF soporte en Azure (ya desbloqueado). Devuelve Nothing si no existe.
+ </summary>
 </member>
 <member name="F:Ffincap.ProcesoDriveOMNITEMPUS._tblExcepcion">
 <summary>

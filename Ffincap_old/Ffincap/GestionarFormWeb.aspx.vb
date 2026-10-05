@@ -720,14 +720,14 @@ Public Class GestionarFormWeb
                 End Using
 
                 If String.IsNullOrEmpty(nombreEmpresaReal) Then
-                    nombreEmpresaReal = nombreEps ' Respaldo
+                    nombreEmpresaReal = nombreEps
                 End If
                 nombreEmpresa = nombreEmpresaReal
 
             End Using
 
             ' ================== TEXTOS SEGÚN TIPO CONTINGENCIA ==================
-            Dim tituloAsunto As String = "Alcance a radicación de incapacidad"
+            Dim tituloAsunto As String = $"{nombreEmpresa} - Alcance a radicación de incapacidad"
             Dim tituloDetalle As String = "A continuación, se detallan la(s) incapacidades objeto de la radicación:"
             Dim tituloTrabajador As String = "incapacidad médica del trabajador"
 
@@ -913,15 +913,48 @@ Public Class GestionarFormWeb
 
             document.Close()
 
-            Dim pdfBytes As Byte() = ms.ToArray()
+            document.Add(New Paragraph("INCAPACIDADES").SetFont(fontBold).SetFontSize(10))
 
-            ' ================== ENVIAR CORREO CON ADJUNTO ==================
+            document.Close()
+
+            Dim pdfCartaBytes As Byte() = ms.ToArray()
+
+            ' ================== BUSCAR Y FUSIONAR CON PDF DE AZURE ==================
+            Dim pdfFinalBytes As Byte() = pdfCartaBytes ' Por defecto, solo la carta
+
+            Try
+                Dim pdfAzureBytes As Byte() = ObtenerPdfDesdeAzureFormWeb(nit, numeroIdent, noRadicacion)
+
+                If pdfAzureBytes IsNot Nothing AndAlso pdfAzureBytes.Length > 0 Then
+                    ' Desbloquear si tiene contraseña (la contraseña es la cédula)
+                    Try
+                        pdfAzureBytes = DesbloquearPdfParaFusion(pdfAzureBytes, numeroIdent, noRadicacion & ".pdf")
+                    Catch ex As Exception
+                        RegistrarLog($"No se pudo desbloquear PDF de Azure para fusión: {ex.Message}",
+                                 "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
+                    End Try
+
+                    ' Fusionar: primero la carta, luego el PDF de Azure
+                    pdfFinalBytes = FusionarPdfs(pdfCartaBytes, pdfAzureBytes)
+                    RegistrarLog($"Carta fusionada con PDF de Azure. Tamaño final: {pdfFinalBytes.Length} bytes",
+                             "INFO", Session("usuario"), "CartaAlcance", noRadicacion)
+                Else
+                    RegistrarLog($"No se encontró PDF en Azure para radicación {noRadicacion}. Se envía solo la carta.",
+                             "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
+                End If
+            Catch ex As Exception
+                RegistrarLog($"Error buscando/fusionando PDF de Azure: {ex.Message}",
+                         "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
+                ' pdfFinalBytes queda como solo la carta
+            End Try
+
+            ' ================== ENVIAR CORREO CON ADJUNTO (PDF FUSIONADO) ==================
             If correosSeleccionados.Count > 0 Then
                 Try
                     Await EnviarCorreoConAdjunto(
                     String.Join(";", correosSeleccionados),
                     tituloAsunto & " - " & numeroRadicacionMostrar,
-                    pdfBytes,
+                    pdfFinalBytes,
                     $"Carta_Alcance_{noRadicacion}.pdf")
 
                     RegistrarLog($"Carta enviada a: {String.Join(", ", correosSeleccionados)}",
@@ -929,18 +962,17 @@ Public Class GestionarFormWeb
                 Catch ex As Exception
                     RegistrarLog("Error enviando correo de carta: " & ex.Message & " | " & ex.StackTrace,
                              "ERROR", Session("usuario"), "CartaAlcance", noRadicacion)
-                    ' No detenemos el flujo; igual se descarga el PDF
                 End Try
             Else
                 RegistrarLog("No se seleccionaron correos para notificar la carta.",
                          "INFO", Session("usuario"), "CartaAlcance", noRadicacion)
             End If
 
-            ' ================== DESCARGAR PDF ==================
+            ' ================== DESCARGAR PDF FUSIONADO ==================
             Response.Clear()
             Response.ContentType = "application/pdf"
             Response.AddHeader("Content-Disposition", $"attachment; filename=Carta_Alcance_{noRadicacion}.pdf")
-            Response.BinaryWrite(pdfBytes)
+            Response.BinaryWrite(pdfFinalBytes)
             Response.Flush()
             Response.SuppressContent = True
             HttpContext.Current.ApplicationInstance.CompleteRequest()
@@ -950,6 +982,88 @@ Public Class GestionarFormWeb
             RegistrarLog("Error generando carta: " & ex.Message & " | " & ex.StackTrace, "ERROR", Session("usuario"), "CartaAlcance", "")
         End Try
     End Sub
+
+    ''' <summary>
+    ''' Obtiene el PDF de una radicación desde Azure File Share.
+    ''' Estructura: pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}/
+    ''' Busca primero {numRadicacion}.pdf, si no, cualquier PDF en la carpeta.
+    ''' </summary>
+    Private Function ObtenerPdfDesdeAzureFormWeb(nit As String, numeroIdent As String, numRadicacion As String) As Byte()
+        Try
+            Dim remoteDir As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
+            Dim share As New ShareClient(connectionStringAzure, shareName)
+            Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
+
+            If Not dirClient.Exists().Value Then
+                RegistrarLog($"No existe la carpeta en Azure: {remoteDir}",
+                         "WARNING", Session("usuario"), "ObtenerPdfDesdeAzureFormWeb", numRadicacion)
+                Return Nothing
+            End If
+
+            Dim nombreArchivoPdf As String = $"{numRadicacion}.pdf"
+            Dim fileClient = dirClient.GetFileClient(nombreArchivoPdf)
+
+            If fileClient.Exists().Value Then
+                Using tmp As New MemoryStream()
+                    Dim download = fileClient.Download()
+                    Using stream As Stream = download.Value.Content
+                        stream.CopyTo(tmp)
+                    End Using
+                    Return tmp.ToArray()
+                End Using
+            End If
+
+            ' Si no existe con ese nombre, buscar cualquier PDF en la carpeta
+            RegistrarLog($"No se encontró {nombreArchivoPdf} en {remoteDir}. Buscando otros PDFs...",
+                     "INFO", Session("usuario"), "ObtenerPdfDesdeAzureFormWeb", numRadicacion)
+            For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
+                If Not item.IsDirectory AndAlso
+                   item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+
+                    Dim fileAlt = dirClient.GetFileClient(item.Name)
+                    Using tmp As New MemoryStream()
+                        Dim download = fileAlt.Download()
+                        Using stream As Stream = download.Value.Content
+                            stream.CopyTo(tmp)
+                        End Using
+                        RegistrarLog($"Usando PDF alternativo: {item.Name} en {remoteDir}",
+                                 "INFO", Session("usuario"), "ObtenerPdfDesdeAzureFormWeb", numRadicacion)
+                        Return tmp.ToArray()
+                    End Using
+                End If
+            Next
+
+            Return Nothing
+        Catch ex As Exception
+            RegistrarLog($"Error obteniendo PDF desde Azure ({nit}/{numeroIdent}/{numRadicacion}): {ex.Message}",
+                     "ERROR", Session("usuario"), "ObtenerPdfDesdeAzureFormWeb", numRadicacion)
+            Return Nothing
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Fusiona dos PDFs: primero el existente (carta), luego el nuevo (PDF de Azure).
+    ''' </summary>
+    Private Function FusionarPdfs(pdfExistente As Byte(), pdfNuevo As Byte()) As Byte()
+        Using msSalida As New MemoryStream()
+            Using pdfDocSalida As New PdfDocument(New PdfWriter(msSalida))
+                Dim merger As New PdfMerger(pdfDocSalida)
+
+                Using msExistente As New MemoryStream(pdfExistente)
+                    Using pdfDocExistente As New PdfDocument(New PdfReader(msExistente))
+                        merger.Merge(pdfDocExistente, 1, pdfDocExistente.GetNumberOfPages())
+                    End Using
+                End Using
+
+                Using msNuevo As New MemoryStream(pdfNuevo)
+                    Using pdfDocNuevo As New PdfDocument(New PdfReader(msNuevo))
+                        merger.Merge(pdfDocNuevo, 1, pdfDocNuevo.GetNumberOfPages())
+                    End Using
+                End Using
+            End Using
+            Return msSalida.ToArray()
+        End Using
+    End Function
 
     Protected Sub AbrirModalEdicion(noRadicacion As String, numeroIdent As String)
         Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
