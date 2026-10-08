@@ -778,6 +778,7 @@ Public Class GestionarFormWeb
             ' ================== GENERAR PDF ==================
             Dim ms As New MemoryStream()
             Dim writer As New PdfWriter(ms)
+            writer.SetCloseStream(False)
             Dim pdfDoc As New PdfDocument(writer)
             Dim document As New Document(pdfDoc)
             document.SetMargins(40, 40, 40, 40)
@@ -863,7 +864,8 @@ Public Class GestionarFormWeb
             tabla.AddCell(cell4)
 
             Dim cell5 As New Cell()
-            cell5.Add(New Paragraph(fechaRadicacionEps.ToString("dd/MM/yyyy")).SetFont(fontNormal).SetFontSize(9))
+            Dim textoFechaRadEps As String = If(fechaRadicacionEps = DateTime.MinValue, "N/A", fechaRadicacionEps.ToString("dd/MM/yyyy"))
+            cell5.Add(New Paragraph(textoFechaRadEps).SetFont(fontNormal).SetFontSize(9))
             cell5.SetTextAlignment(TextAlignment.CENTER)
             tabla.AddCell(cell5)
 
@@ -911,10 +913,7 @@ Public Class GestionarFormWeb
 
             document.Add(New Paragraph("INCAPACIDADES").SetFont(fontBold).SetFontSize(10))
 
-            document.Close()
-
-            document.Add(New Paragraph("INCAPACIDADES").SetFont(fontBold).SetFontSize(10))
-
+            ' Un solo Close(): después de esto el documento ya no admite más Add()
             document.Close()
 
             Dim pdfCartaBytes As Byte() = ms.ToArray()
@@ -982,7 +981,6 @@ Public Class GestionarFormWeb
             RegistrarLog("Error generando carta: " & ex.Message & " | " & ex.StackTrace, "ERROR", Session("usuario"), "CartaAlcance", "")
         End Try
     End Sub
-
     ''' <summary>
     ''' Obtiene el PDF de una radicación desde Azure File Share.
     ''' Estructura: pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}/

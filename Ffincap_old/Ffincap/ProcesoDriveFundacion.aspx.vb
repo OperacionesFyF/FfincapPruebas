@@ -1834,24 +1834,66 @@ Public Class ProcesoDriveFundacion
             reportarError("Error al generar Excel: " & ex.Message)
         End Try
     End Sub
+
+
     Private Function FusionarPdfs(pdfExistente As Byte(), pdfNuevo As Byte()) As Byte()
-        Using msSalida As New MemoryStream()
-            Using pdfDocSalida As New PdfDocument(New PdfWriter(msSalida))
-                Dim merger As New PdfMerger(pdfDocSalida)
-
-                Using msExistente As New MemoryStream(pdfExistente)
-                    Using pdfDocExistente As New PdfDocument(New PdfReader(msExistente))
-                        merger.Merge(pdfDocExistente, 1, pdfDocExistente.GetNumberOfPages())
-                    End Using
-                End Using
-
+        Try
+            Using msExistente As New MemoryStream(pdfExistente)
                 Using msNuevo As New MemoryStream(pdfNuevo)
-                    Using pdfDocNuevo As New PdfDocument(New PdfReader(msNuevo))
-                        merger.Merge(pdfDocNuevo, 1, pdfDocNuevo.GetNumberOfPages())
+                    ' Los documentos de ORIGEN se abren primero y se cierran al final
+                    Using docExistente As New PdfDocument(New PdfReader(msExistente))
+                        Using docNuevo As New PdfDocument(New PdfReader(msNuevo))
+                            Using msSalida As New MemoryStream()
+                                Dim writer As New PdfWriter(msSalida)
+                                writer.SetCloseStream(False)
+
+                                ' El documento de SALIDA se cierra primero (mientras los orígenes siguen abiertos)
+                                Using docSalida As New PdfDocument(writer)
+                                    Dim merger As New PdfMerger(docSalida)
+
+                                    Dim pagsExistente As Integer = docExistente.GetNumberOfPages()
+                                    If pagsExistente > 0 Then
+                                        merger.Merge(docExistente, 1, pagsExistente)
+                                    End If
+
+                                    Dim pagsNuevo As Integer = docNuevo.GetNumberOfPages()
+                                    If pagsNuevo > 0 Then
+                                        merger.Merge(docNuevo, 1, pagsNuevo)
+                                    End If
+
+                                    merger.Close()
+                                End Using
+
+                                Return msSalida.ToArray()
+                            End Using
+                        End Using
                     End Using
                 End Using
             End Using
-            Return msSalida.ToArray()
+        Catch ex As Exception
+            RegistrarLog($"FusionarPdfs (iText) falló, se intenta con PdfSharp: {ex.Message}",
+                     "WARNING", Session("usuario"), "FusionarPdfs", "")
+            Return FusionarPdfsPdfSharp(pdfExistente, pdfNuevo)
+        End Try
+    End Function
+
+    Private Function FusionarPdfsPdfSharp(pdfExistente As Byte(), pdfNuevo As Byte()) As Byte()
+        Using msA As New MemoryStream(pdfExistente)
+            Using msB As New MemoryStream(pdfNuevo)
+                Dim docA = PdfSharp.Pdf.IO.PdfReader.Open(msA, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
+                Dim docB = PdfSharp.Pdf.IO.PdfReader.Open(msB, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
+                Using msSalida As New MemoryStream()
+                    Dim salida As New PdfSharp.Pdf.PdfDocument()
+                    For i = 0 To docA.PageCount - 1
+                        salida.AddPage(docA.Pages(i))
+                    Next
+                    For i = 0 To docB.PageCount - 1
+                        salida.AddPage(docB.Pages(i))
+                    Next
+                    salida.Save(msSalida, False)
+                    Return msSalida.ToArray()
+                End Using
+            End Using
         End Using
     End Function
     Protected Sub btnAzure_Click(sender As Object, e As EventArgs) Handles btnAzure.Click
@@ -2767,9 +2809,8 @@ Public Class ProcesoDriveFundacion
                     End Using
                 End Using
 
-
-
                 correoColaborador = "incapacidades.fs@foreroconsultores.com, incapacidades@fgs.co"
+
                 ' 2.c) Número y fecha de radicación desde RADICACIONES
                 Dim sqlRadic As String = "SELECT TOP 1 TXTNUMINCEPS, FECINCEPS, TIPO_CONTINGENCIA FROM RADICACIONES " &
                                      "WHERE NUMERO_IDENTIFICACION = @ID AND NIT = @NIT " &
@@ -2860,7 +2901,6 @@ Public Class ProcesoDriveFundacion
                     nombreEmpresaReal = nombreEps
                 End If
                 nombreEmpresa = nombreEmpresaReal
-
             End Using
 
             ' ================== TEXTOS SEGÚN TIPO CONTINGENCIA ==================
@@ -2879,9 +2919,10 @@ Public Class ProcesoDriveFundacion
                     tituloTrabajador = "licencia de paternidad del trabajador"
             End Select
 
-            ' ================== NÚMERO DE RADICACIÓN A MOSTRAR ==================
+            ' ================== NÚMERO Y FECHA DE RADICACIÓN A MOSTRAR ==================
             Dim numeroRadicacionMostrar As String = If(Not String.IsNullOrWhiteSpace(numRadicacionEps),
-                                                numRadicacionEps, noRadicacion)
+                                                   numRadicacionEps, noRadicacion)
+            Dim fechaEfectuada As DateTime = If(fechaRadicacionEps <> DateTime.MinValue, fechaRadicacionEps, fechaRecepcion)
 
             ' ================== DESCARGAR FIRMA DESDE AZURE ==================
             Dim firmaBytes As Byte() = Nothing
@@ -2906,169 +2947,165 @@ Public Class ProcesoDriveFundacion
                         End If
                     Next
                 Else
-                    RegistrarLog("No existe la carpeta FIRMAS/MARCE en el File Share", "WARNING", Session("usuario"), "
-", noRadicacion)
+                    RegistrarLog("No existe la carpeta FIRMAS/MARCE en el File Share", "WARNING",
+                             Session("usuario"), "CartaAlcance", noRadicacion)
                 End If
             Catch ex As Exception
                 RegistrarLog("Error descargando firma: " & ex.Message, "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
             End Try
 
-            ' ================== GENERAR PDF ==================
-            Dim ms As New MemoryStream()
-            Dim writer As New PdfWriter(ms)
-            Dim pdfDoc As New PdfDocument(writer)
-            Dim document As New Document(pdfDoc)
-            document.SetMargins(40, 40, 40, 40)
+            ' ================== GENERAR PDF DE LA CARTA ==================
+            Dim pdfBytes As Byte()
 
-            Dim fontBold As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
-            Dim fontNormal As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
+            Using ms As New MemoryStream()
+                Dim writer As New PdfWriter(ms)
+                writer.SetCloseStream(False)
 
-            Dim cultureEs As New System.Globalization.CultureInfo("es-CO")
-            Dim fechaTexto As String = DateTime.Now.ToString("MMMM 'de' yyyy", cultureEs)
-            fechaTexto = Char.ToUpper(fechaTexto(0)) & fechaTexto.Substring(1)
+                Using pdfDoc As New PdfDocument(writer)
+                    Using document As New Document(pdfDoc)
+                        document.SetMargins(40, 40, 40, 40)
 
-            document.Add(New Paragraph("Bogotá, D.C., " & fechaTexto).SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph(" ").SetFontSize(4))
+                        Dim fontBold As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
+                        Dim fontNormal As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
 
-            document.Add(New Paragraph("Señores").SetFont(fontBold).SetFontSize(10))
-            document.Add(New Paragraph("EPS " & nombreEps).SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph("Área de Prestaciones Económicas").SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph("Ciudad").SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph(" ").SetFontSize(4))
+                        Dim cultureEs As New System.Globalization.CultureInfo("es-CO")
+                        Dim fechaTexto As String = DateTime.Now.ToString("MMMM 'de' yyyy", cultureEs)
+                        fechaTexto = Char.ToUpper(fechaTexto(0)) & fechaTexto.Substring(1)
 
-            document.Add(New Paragraph("Asunto: " & tituloAsunto).SetFont(fontBold).SetFontSize(10))
-            document.Add(New Paragraph(" ").SetFontSize(4))
+                        document.Add(New Paragraph("Bogotá, D.C., " & fechaTexto).SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph(" ").SetFontSize(4))
 
-            document.Add(New Paragraph("Trabajador: " & nombreTrabajador & " – C.C. " & numeroIdent).SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph("Empresa: " & nombreEmpresa & " – NIT " & nit).SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph(" ").SetFontSize(4))
+                        document.Add(New Paragraph("Señores").SetFont(fontBold).SetFontSize(10))
+                        document.Add(New Paragraph("EPS " & nombreEps).SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph("Área de Prestaciones Económicas").SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph("Ciudad").SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph(" ").SetFontSize(4))
 
-            ' "efectuada el día" usa FECINCEPS con respaldo en FECHA_RECEPCION
-            Dim fechaEfectuada As DateTime = If(fechaRadicacionEps <> DateTime.MinValue, fechaRadicacionEps, fechaRecepcion)
-            Dim pCuerpo As New Paragraph("Mediante el presente escrito, la empresa " & nombreEmpresa &
-                                 ", en calidad de empleador, se permite dar alcance a la radicación efectuada el día " &
-                                 fechaEfectuada.ToString("dd/MM/yyyy") &
-                                 ", con número de radicación " & numeroRadicacionMostrar &
-                                 ", relacionada con la " & tituloTrabajador & " " & nombreTrabajador & ".")
-            pCuerpo.SetFont(fontNormal).SetFontSize(10)
-            pCuerpo.SetTextAlignment(TextAlignment.JUSTIFIED)
-            document.Add(pCuerpo)
+                        document.Add(New Paragraph("Asunto: " & tituloAsunto).SetFont(fontBold).SetFontSize(10))
+                        document.Add(New Paragraph(" ").SetFontSize(4))
 
-            document.Add(New Paragraph(" ").SetFontSize(4))
-            document.Add(New Paragraph("Con el fin de completar los requisitos exigidos para el trámite correspondiente, se allegan los siguientes documentos soporte:").SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph(" ").SetFontSize(4))
+                        document.Add(New Paragraph("Trabajador: " & nombreTrabajador & " – C.C. " & numeroIdent).SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph("Empresa: " & nombreEmpresa & " – NIT " & nit).SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph(" ").SetFontSize(4))
 
-            ' Listar TODOS los documentos seleccionados
-            For Each desc In docsDescripcion
-                document.Add(New Paragraph("• " & desc).SetFont(fontNormal).SetFontSize(10))
-            Next
-            document.Add(New Paragraph(" ").SetFontSize(4))
+                        Dim pCuerpo As New Paragraph("Mediante el presente escrito, la empresa " & nombreEmpresa &
+                                                 ", en calidad de empleador, se permite dar alcance a la radicación efectuada el día " &
+                                                 fechaEfectuada.ToString("dd/MM/yyyy") &
+                                                 ", con número de radicación " & numeroRadicacionMostrar &
+                                                 ", relacionada con la " & tituloTrabajador & " " & nombreTrabajador & ".")
+                        pCuerpo.SetFont(fontNormal).SetFontSize(10)
+                        pCuerpo.SetTextAlignment(TextAlignment.JUSTIFIED)
+                        document.Add(pCuerpo)
 
-            document.Add(New Paragraph(tituloDetalle).SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph(" ").SetFontSize(4))
+                        document.Add(New Paragraph(" ").SetFontSize(4))
+                        document.Add(New Paragraph("Con el fin de completar los requisitos exigidos para el trámite correspondiente, se allegan los siguientes documentos soporte:").SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph(" ").SetFontSize(4))
 
-            ' Tabla con TXTNUMINCEPS y FECINCEPS
-            Dim anchosColumnas As Single() = New Single() {2.0F, 2.0F, 1.0F, 2.5F, 2.5F}
-            Dim tabla As New iText.Layout.Element.Table(UnitValue.CreatePercentArray(anchosColumnas))
-            tabla.SetWidth(UnitValue.CreatePercentValue(100))
-            Dim headers As String() = {"Fecha Inicio", "Fecha Fin", "Días", "Número Radicación", "Fecha Radicación"}
-            For Each h In headers
-                Dim cell As New Cell()
-                cell.Add(New Paragraph(h).SetFont(fontBold).SetFontSize(9))
-                cell.SetBackgroundColor(iText.Kernel.Colors.ColorConstants.LIGHT_GRAY)
-                cell.SetTextAlignment(TextAlignment.CENTER)
-                tabla.AddHeaderCell(cell)
-            Next
+                        For Each desc In docsDescripcion
+                            document.Add(New Paragraph("• " & desc).SetFont(fontNormal).SetFontSize(10))
+                        Next
+                        document.Add(New Paragraph(" ").SetFontSize(4))
 
-            Dim cell1 As New Cell()
-            cell1.Add(New Paragraph(fechaIni.ToString("dd/MM/yyyy")).SetFont(fontNormal).SetFontSize(9))
-            cell1.SetTextAlignment(TextAlignment.CENTER)
-            tabla.AddCell(cell1)
+                        document.Add(New Paragraph(tituloDetalle).SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph(" ").SetFontSize(4))
 
-            Dim cell2 As New Cell()
-            cell2.Add(New Paragraph(fechaFin.ToString("dd/MM/yyyy")).SetFont(fontNormal).SetFontSize(9))
-            cell2.SetTextAlignment(TextAlignment.CENTER)
-            tabla.AddCell(cell2)
+                        ' ---- Tabla ----
+                        Dim anchosColumnas As Single() = New Single() {2.0F, 2.0F, 1.0F, 2.5F, 2.5F}
+                        Dim tabla As New iText.Layout.Element.Table(UnitValue.CreatePercentArray(anchosColumnas))
+                        tabla.SetWidth(UnitValue.CreatePercentValue(100))
 
-            Dim cell3 As New Cell()
-            cell3.Add(New Paragraph(dias.ToString()).SetFont(fontNormal).SetFontSize(9))
-            cell3.SetTextAlignment(TextAlignment.CENTER)
-            tabla.AddCell(cell3)
+                        Dim headers As String() = {"Fecha Inicio", "Fecha Fin", "Días", "Número Radicación", "Fecha Radicación"}
+                        For Each h In headers
+                            Dim cellH As New Cell()
+                            cellH.Add(New Paragraph(h).SetFont(fontBold).SetFontSize(9))
+                            cellH.SetBackgroundColor(iText.Kernel.Colors.ColorConstants.LIGHT_GRAY)
+                            cellH.SetTextAlignment(TextAlignment.CENTER)
+                            tabla.AddHeaderCell(cellH)
+                        Next
 
-            Dim cell4 As New Cell()
-            cell4.Add(New Paragraph(numeroRadicacionMostrar).SetFont(fontNormal).SetFontSize(9))
-            cell4.SetTextAlignment(TextAlignment.CENTER)
-            tabla.AddCell(cell4)
+                        Dim valoresFila As String() = {
+                        fechaIni.ToString("dd/MM/yyyy"),
+                        fechaFin.ToString("dd/MM/yyyy"),
+                        dias.ToString(),
+                        numeroRadicacionMostrar,
+                        fechaEfectuada.ToString("dd/MM/yyyy")
+                    }
+                        For Each v In valoresFila
+                            Dim cellV As New Cell()
+                            cellV.Add(New Paragraph(v).SetFont(fontNormal).SetFontSize(9))
+                            cellV.SetTextAlignment(TextAlignment.CENTER)
+                            tabla.AddCell(cellV)
+                        Next
 
-            Dim cell5 As New Cell()
-            cell5.Add(New Paragraph(fechaRadicacionEps.ToString("dd/MM/yyyy")).SetFont(fontNormal).SetFontSize(9))
-            cell5.SetTextAlignment(TextAlignment.CENTER)
-            tabla.AddCell(cell5)
+                        document.Add(tabla)
+                        document.Add(New Paragraph(" ").SetFontSize(4))
 
-            document.Add(tabla)
-            document.Add(New Paragraph(" ").SetFontSize(4))
+                        document.Add(New Paragraph("En consideración a lo anterior, solicitamos:").SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph(" ").SetFontSize(4))
 
-            document.Add(New Paragraph("En consideración a lo anterior, solicitamos:").SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph(" ").SetFontSize(4))
+                        Dim pSolicitud2 As New Paragraph("Dar continuidad al proceso de reconocimiento económico y efectuar el pago correspondiente a la incapacidad detallada con anterioridad, a favor de la empresa " & nombreEmpresa & ", conforme a la normatividad vigente sobre la materia.")
+                        pSolicitud2.SetFont(fontNormal).SetFontSize(10)
+                        pSolicitud2.SetTextAlignment(TextAlignment.JUSTIFIED)
+                        document.Add(pSolicitud2)
 
-            Dim pSolicitud2 As New Paragraph("Dar continuidad al proceso de reconocimiento económico y efectuar el pago correspondiente a la incapacidad detallada con anterioridad, a favor de la empresa " & nombreEmpresa & ", conforme a la normatividad vigente sobre la materia.")
-            pSolicitud2.SetFont(fontNormal).SetFontSize(10)
-            pSolicitud2.SetTextAlignment(TextAlignment.JUSTIFIED)
-            document.Add(pSolicitud2)
+                        document.Add(New Paragraph(" ").SetFontSize(4))
+                        document.Add(New Paragraph("Solicitamos remitir cualquier comunicación o respuesta a los siguientes correos:").SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph(" ").SetFontSize(4))
+                        document.Add(New Paragraph("Correo electrónico: " & correoColaborador).SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph(" ").SetFontSize(4))
 
-            document.Add(New Paragraph(" ").SetFontSize(4))
-            document.Add(New Paragraph("Solicitamos remitir cualquier comunicación o respuesta a los siguientes correos:").SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph(" ").SetFontSize(4))
-            document.Add(New Paragraph("Correo electrónico: " & correoColaborador).SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph(" ").SetFontSize(4))
+                        Dim pCierre As New Paragraph("Agradecemos la atención prestada y quedamos atentos a su pronta gestión y respuesta dentro de los términos legales.")
+                        pCierre.SetFont(fontNormal).SetFontSize(10)
+                        pCierre.SetTextAlignment(TextAlignment.JUSTIFIED)
+                        document.Add(pCierre)
 
-            Dim pCierre As New Paragraph("Agradecemos la atención prestada y quedamos atentos a su pronta gestión y respuesta dentro de los términos legales.")
-            pCierre.SetFont(fontNormal).SetFontSize(10)
-            pCierre.SetTextAlignment(TextAlignment.JUSTIFIED)
-            document.Add(pCierre)
+                        document.Add(New Paragraph(" ").SetFontSize(4))
+                        document.Add(New Paragraph("Cordialmente,").SetFont(fontNormal).SetFontSize(10))
+                        document.Add(New Paragraph(" ").SetFontSize(4))
 
-            document.Add(New Paragraph(" ").SetFontSize(4))
-            document.Add(New Paragraph("Cordialmente,").SetFont(fontNormal).SetFontSize(10))
-            document.Add(New Paragraph(" ").SetFontSize(4))
+                        ' ---- Firma PNG ----
+                        Dim firmaInsertada As Boolean = False
+                        If firmaBytes IsNot Nothing AndAlso firmaBytes.Length > 0 Then
+                            Try
+                                Dim firmaImage As New iText.Layout.Element.Image(
+                                iText.IO.Image.ImageDataFactory.Create(firmaBytes))
+                                firmaImage.SetWidth(100)
+                                firmaImage.SetMarginTop(5)
+                                document.Add(firmaImage)
+                                firmaInsertada = True
+                            Catch ex As Exception
+                                RegistrarLog("Error insertando firma en PDF: " & ex.Message, "WARNING",
+                                         Session("usuario"), "CartaAlcance", noRadicacion)
+                            End Try
+                        End If
 
-            ' Firma PNG
-            If firmaBytes IsNot Nothing AndAlso firmaBytes.Length > 0 Then
-                Try
-                    Dim firmaImage As New iText.Layout.Element.Image(
-                    iText.IO.Image.ImageDataFactory.Create(firmaBytes))
-                    firmaImage.SetWidth(100)
-                    firmaImage.SetMarginTop(5)
-                    document.Add(firmaImage)
-                Catch ex As Exception
-                    RegistrarLog("Error insertando firma en PDF: " & ex.Message, "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
-                End Try
-            Else
-                document.Add(New Paragraph(" ").SetFontSize(4))
-                document.Add(New Paragraph(" ").SetFontSize(4))
-            End If
+                        If Not firmaInsertada Then
+                            document.Add(New Paragraph(" ").SetFontSize(4))
+                            document.Add(New Paragraph(" ").SetFontSize(4))
+                        End If
 
-            document.Add(New Paragraph("INCAPACIDADES").SetFont(fontBold).SetFontSize(10))
+                        document.Add(New Paragraph("INCAPACIDADES").SetFont(fontBold).SetFontSize(10))
+                    End Using ' cierra Document (y el PdfDocument)
+                End Using
 
-            document.Close()
-
-            Dim pdfBytes As Byte() = ms.ToArray()
+                pdfBytes = ms.ToArray()
+            End Using
 
             ' ================== UNIR CARTA + PDF SOPORTE DE AZURE ==================
             Dim pdfSoporte As Byte() = ObtenerPdfSoporteAzure(nit, numeroIdent, noRadicacion)
             If pdfSoporte IsNot Nothing AndAlso pdfSoporte.Length > 0 Then
                 Try
-                    ' Carta primero, soporte después
-                    pdfBytes = FusionarPdfs(pdfBytes, pdfSoporte)
+                    pdfBytes = FusionarPdfs(pdfBytes, pdfSoporte)   ' carta primero, soporte después
                     RegistrarLog("Carta unida con PDF soporte de Azure", "INFO",
-                     Session("usuario"), "CartaAlcance", noRadicacion)
+                             Session("usuario"), "CartaAlcance", noRadicacion)
                 Catch ex As Exception
                     RegistrarLog("Error fusionando carta con soporte: " & ex.Message, "ERROR",
-                     Session("usuario"), "CartaAlcance", noRadicacion)
+                             Session("usuario"), "CartaAlcance", noRadicacion)
                     ' Se continúa solo con la carta
                 End Try
             Else
                 RegistrarLog("No se encontró PDF soporte en Azure para unir a la carta.", "WARNING",
-                 Session("usuario"), "CartaAlcance", noRadicacion)
+                         Session("usuario"), "CartaAlcance", noRadicacion)
             End If
 
             ' ================== ENVIAR CORREO CON ADJUNTO ==================
@@ -3103,13 +3140,11 @@ Public Class ProcesoDriveFundacion
 
         Catch ex As Exception
             reportarError("Error generando carta: " & ex.Message)
-            RegistrarLog("Error generando carta: " & ex.Message & " | " & ex.StackTrace, "ERROR", Session("usuario"), "CartaAlcance", "")
+            RegistrarLog("Error generando carta: " & ex.Message & " | " & ex.StackTrace,
+                     "ERROR", Session("usuario"), "CartaAlcance", "")
         End Try
     End Sub
 
-    ''' <summary>
-    ''' Busca y descarga el PDF soporte en Azure (ya desbloqueado). Devuelve Nothing si no existe.
-    ''' </summary>
     Private Function ObtenerPdfSoporteAzure(nit As String, numeroIdent As String, noRadicacion As String) As Byte()
         Try
             Dim share As New ShareClient(connectionStringAzure, shareName)

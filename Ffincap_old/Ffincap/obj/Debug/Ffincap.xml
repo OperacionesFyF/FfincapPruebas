@@ -22444,11 +22444,6 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="M:Ffincap.ProcesoDriveFundacion.ObtenerPdfSoporteAzure(System.String,System.String,System.String)">
- <summary>
- Busca y descarga el PDF soporte en Azure (ya desbloqueado). Devuelve Nothing si no existe.
- </summary>
-</member>
 <member name="F:Ffincap.ProcesoDriveOMNITEMPUS._tblExcepcion">
 <summary>
 Control tblExcepcion.

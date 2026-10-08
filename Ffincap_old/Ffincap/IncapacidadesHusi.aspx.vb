@@ -611,16 +611,19 @@ Public Class IncapacidadesHusi
             Dim dsRadicaciones As DataSet = cls.CrearDS(sqlRadicaciones)
             If dsRadicaciones IsNot Nothing AndAlso dsRadicaciones.Tables.Count > 0 AndAlso dsRadicaciones.Tables(0).Rows.Count > 0 Then
                 Dim numrad As String = dsRadicaciones.Tables(0).Rows(0)("numrad").ToString()
-                Dim sqlRtaEps As String = "SELECT 
-                                    h.NUMRAD,
-                                    h.NUMDIAREC,
-                                    h.OBSERV,
-                                    h.NUMCOMPAG,
-                                    h.VALAPR,
-                                    c.FECHA_PAGO
-                                    FROM HISPAGOS h
-                                    left join cartera c on h.NUMCOMPAG=c.RECIBO_CAJA
-                                    WHERE h.numrad ='" & numrad & "'"
+                Dim sqlRtaEps As String = "SELECT " &
+    "h.NUMRAD, " &
+    "h.NUMDIAREC, " &
+    "h.OBSERV, " &
+    "h.NUMCOMPAG, " &
+    "h.VALAPR, " &
+    "CASE WHEN h.FECPAG > '20241231' AND c.FECHA_PAGO IS NOT NULL " &
+    "     THEN c.FECHA_PAGO " &
+    "     ELSE h.FECPAG " &
+    "END AS FECHA_PAGO " &
+    "FROM HISPAGOS h " &
+    "LEFT JOIN CARTERA c ON c.RECIBO_CAJA = h.NUMCOMPAG " &
+    "WHERE h.numrad = '" & numrad & "'"
                 Dim dsRtaEps As DataSet = cls.CrearDS(sqlRtaEps)
                 If dsRtaEps IsNot Nothing AndAlso dsRtaEps.Tables.Count > 0 AndAlso dsRtaEps.Tables(0).Rows.Count > 0 Then
                     Dim valAprobado As Decimal = 0

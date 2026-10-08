@@ -222,12 +222,23 @@ Public Class CierreContable
             sINCO = If(IsDBNull(dsoSincCO.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsoSincCO.Tables(0).Rows(0)(0)))
         End If
 
-        ' ========== VALORES CONTEMPLADOS CIERRE 2024 (aplica para cualquier a?o) ==========
+
+
+        ' ========== TOTAL CXC PARCIAL (CONTABILIDAD) ==========
+        Dim sqlCXC_Parcial As String = $"
+            SELECT SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS TOTAL_CXC_PARCIAL
+            FROM {database}..CONTABILIDAD
+            WHERE ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'"
+        Dim dsCXC_Parcial = cls.CrearDS(sqlCXC_Parcial)
+        Dim totalCXC_Parcial As Decimal = If(IsDBNull(dsCXC_Parcial.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC_Parcial.Tables(0).Rows(0)(0)))
+
+        ' ========== Cierre periodo 2024 (aplica para cualquier a?o) ==========
         Dim sqlContemplados As String = $"
         SELECT ISNULL(SUM(TRY_CAST(VALOR AS DECIMAL(18,2))), 0) AS Total
-        FROM {database}..CONTABILIDAD
-        WHERE ESTADO_PROCESO_INICIAL = 'Registr? contemplado cierre 2024'
-          AND CAST(FECHA_ACUMULA AS DATE) = '{fechaCierre:yyyy-MM-dd}'"
+        FROM {database}..CONTABILIDAD C
+              left join historial_husi h on c.secuencial_incapacidad=h.secuencial_kactus
+            WHERE C.ESTADO_PROCESO_INICIAL = 'Cierre periodo 2024'
+              AND h.FECHA_ACUMULA   BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
         Dim dsContemplados = cls.CrearDS(sqlContemplados)
         totalContempladosCierre2024 = If(IsDBNull(dsContemplados.Tables(0).Rows(0)(0)), 0D,
                                      Convert.ToDecimal(dsContemplados.Tables(0).Rows(0)(0)))
@@ -277,10 +288,11 @@ Public Class CierreContable
 
             Dim tablaResumen = CrearTablaGerencial(2, {"Concepto", "Valor"})
             AgregarFila(tablaResumen, {"CXC", totalCXC.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
+            AgregarFila(tablaResumen, {"CXC PARCIAL", totalCXC_Parcial.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
             AgregarFila(tablaResumen, {"Valor Husi+Ajuste", totaHusi.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
 
-            ' ===== NUEVO: Valores contemplados cierre 2024 =====
-            AgregarFila(tablaResumen, {"Valores contemplados cierre 2024", totalContempladosCierre2024.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
+            ' ===== NUEVO: Cierre periodo 2024 =====
+            AgregarFila(tablaResumen, {"Cierre periodo 2024", totalContempladosCierre2024.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
 
             ' ---  TOTAL PAGADOS ---
             Dim fontCellBold = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
@@ -937,11 +949,12 @@ Public Class CierreContable
                 C.MAYOR,
                 C.VALOR_CERRADO
             FROM {database}..CONTABILIDAD C
-            WHERE C.ESTADO_PROCESO_INICIAL = 'Registr? contemplado cierre 2024'
-              AND CAST(C.FECHA_ACUMULA AS DATE) = '{fechaCierre:yyyy-MM-dd}'"
+              left join historial_husi h on c.secuencial_incapacidad=h.secuencial_kactus
+            WHERE C.ESTADO_PROCESO_INICIAL = 'Cierre periodo 2024'
+              AND h.FECHA_ACUMULA   BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
             Dim dtContemplados As DataTable = cls.CrearDS(sqlContemplados).Tables(0)
             If dtContemplados.Rows.Count > 0 Then
-                Dim wsContemplados = wb.Worksheets.Add("Registr? contemplado cierre 2024")
+                Dim wsContemplados = wb.Worksheets.Add("Cierre periodo 2024")
                 AgregarDatosAHoja(wsContemplados, dtContemplados)
             End If
 
@@ -962,7 +975,7 @@ Public Class CierreContable
                 AgregarDatosAHoja(wsMENORc, dtMENORc)
             End If
 
-            ' ====================== HOJA 9: PAGADAS ======================
+            ' ====================== HOJA 10: PAGADAS ======================
             Dim dtPagadas As DataTable
             If fechaFinPagadas.Year <= 2024 Then
                 Dim sqlPagadas As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION,APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,
