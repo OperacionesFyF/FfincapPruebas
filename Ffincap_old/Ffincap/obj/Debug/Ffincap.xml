@@ -3853,6 +3853,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.CargarIncapacidad._filaNoCargados">
+<summary>
+Control filaNoCargados.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.CargarIncapacidad._lblNumRadCargaError">
 <summary>
 Control lblNumRadCargaError.
@@ -3862,9 +3871,9 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.CargarIncapacidad._txtNumRadCargaError">
+<member name="F:Ffincap.CargarIncapacidad._gvNoCargados">
 <summary>
-Control txtNumRadCargaError.
+Control gvNoCargados.
 </summary>
 <remarks>
 Campo generado automáticamente.

@@ -95,6 +95,24 @@ Partial Public Class CargarIncapacidad
     Protected WithEvents txtNumCargaExitosa As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control lblNumNoOk.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblNumNoOk As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtNumNoOk.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtNumNoOk As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
     '''Control lblNumCargaError.
     '''</summary>
     '''<remarks>
@@ -113,6 +131,15 @@ Partial Public Class CargarIncapacidad
     Protected WithEvents txtNumCargaError As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
+    '''Control filaNoCargados.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents filaNoCargados As Global.System.Web.UI.HtmlControls.HtmlTableRow
+
+    '''<summary>
     '''Control lblNumRadCargaError.
     '''</summary>
     '''<remarks>
@@ -122,13 +149,13 @@ Partial Public Class CargarIncapacidad
     Protected WithEvents lblNumRadCargaError As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control txtNumRadCargaError.
+    '''Control gvNoCargados.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents txtNumRadCargaError As Global.System.Web.UI.WebControls.TextBox
+    Protected WithEvents gvNoCargados As Global.System.Web.UI.WebControls.GridView
 
     '''<summary>
     '''Control btnCargar.

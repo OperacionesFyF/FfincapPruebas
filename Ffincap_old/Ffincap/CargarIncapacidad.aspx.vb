@@ -1,8 +1,10 @@
 ﻿Imports System.Data.SqlClient
 Imports System.Globalization
 Imports System.IO
+
 Public Class CargarIncapacidad
     Inherits System.Web.UI.Page
+
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
@@ -49,7 +51,7 @@ Public Class CargarIncapacidad
                 Case Else : Return
             End Select
 
-            Dim sqlAud As String = $"
+            Dim sqlAud As String = $" 
                 IF EXISTS (SELECT 1 FROM AUDITORIA_ACCIONES_USUARIO 
                            WHERE USUARIO = @usuario AND FECHA = @fecha)
                 BEGIN
@@ -80,17 +82,22 @@ Public Class CargarIncapacidad
         End Try
     End Sub
 #End Region
+
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
-            inicializarAdvertencia()
-            inicializarError()
-            inicializarExito()
+            If Not IsPostBack Then
+                inicializarAdvertencia()
+                inicializarError()
+                inicializarExito()
+                Me.gvNoCargados.Visible = False
+            End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
 #End Region
+
 #Region "Acciones objetos"
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
         Try
@@ -99,6 +106,7 @@ Public Class CargarIncapacidad
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub btnResultado_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnResultado.Click
         Try
             Response.Redirect("~/ListadoCargaIncapacidad.aspx", False)
@@ -107,6 +115,7 @@ Public Class CargarIncapacidad
         End Try
     End Sub
 #End Region
+
 #Region "Funciones usuario"
     Private Sub CargarArchivo()
         Try
@@ -117,10 +126,10 @@ Public Class CargarIncapacidad
             Dim fechaActual As Date
             Dim totalIncapLeidas As Integer = 0
             Dim incapCargaExitosas As Integer = 0
+            Dim incapNoOk As Integer = 0
             Dim incapNoCargas As Integer = 0
             Dim cantiRadiConsul As Integer
             Dim cantiRadiTempConsul As Integer
-            Dim numRadIncapNoCargas As String = ""
             Dim fechaInicio As DateTime
             Dim fechaFinal As DateTime
             Dim fechaEmpresa As DateTime
@@ -128,6 +137,11 @@ Public Class CargarIncapacidad
             Dim fechaCausacion As DateTime
             Dim formatoFecha As String = "yyyyMMdd"
             Dim existioDato As Boolean = False
+
+            ' ── DataTable para los rechazados ──
+            Dim dtNoCargados As New DataTable()
+            dtNoCargados.Columns.Add("NO_RADICACION", GetType(String))
+            dtNoCargados.Columns.Add("ESTADO_CARGA", GetType(String))
 
             sql = "DELETE FROM " & database & "..RADICACIONES_RESULTADO_CARGA WHERE USUARIO_CARGA = '" & Session("usuario") & "'"
             cls.Ejecutar(sql)
@@ -161,11 +175,11 @@ Public Class CargarIncapacidad
 
                     If dataParts Is Nothing OrElse dataParts.Length < 24 Then
                         cls.Ejecutar(
-                    "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES (" &
-                    "'Línea CSV con columnas incompletas. Columnas: " & If(dataParts Is Nothing, 0, dataParts.Length) & "'," &
-                    "'" & Date.Now.ToString("yyyy-MM-dd HH:mm:ss") & "','ERROR','" & Session("usuario") &
-                    "','CargaRadicacion','CSV')"
-                )
+                            "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) VALUES (" &
+                            "'Línea CSV con columnas incompletas. Columnas: " & If(dataParts Is Nothing, 0, dataParts.Length) & "'," &
+                            "'" & Date.Now.ToString("yyyy-MM-dd HH:mm:ss") & "','ERROR','" & Session("usuario") &
+                            "','CargaRadicacion','CSV')"
+                        )
                         Continue While
                     End If
 
@@ -181,7 +195,7 @@ Public Class CargarIncapacidad
                         cantiDiagConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
 
                         sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..EMPLEADO WHERE NUMERO_IDENTIFICACION = '" &
-                      dataParts(2).Trim() & "' AND NIT_EMPRESA = '" & dataParts(1).Trim() & "'"
+                              dataParts(2).Trim() & "' AND NIT_EMPRESA = '" & dataParts(1).Trim() & "'"
                         cantiEmpleConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
 
                         If Not DateTime.TryParseExact(dataParts(5).Trim(), formatoFecha, CultureInfo.InvariantCulture, DateTimeStyles.None, fechaInicio) _
@@ -193,16 +207,16 @@ Public Class CargarIncapacidad
                         End If
 
                         sql = "SELECT COUNT(*) CANTIDAD FROM " & database & "..RADICACIONES WHERE NIT='" & dataParts(1).Trim() &
-                      "' AND NUMERO_IDENTIFICACION='" & dataParts(2).Trim() & "' AND FECHA_INICIO_INCAPACIDAD='" &
-                      fechaInicio.ToString("yyyy-MM-dd") & "'"
+                              "' AND NUMERO_IDENTIFICACION='" & dataParts(2).Trim() & "' AND FECHA_INICIO_INCAPACIDAD='" &
+                              fechaInicio.ToString("yyyy-MM-dd") & "'"
                         cantiRadiConsul = Integer.Parse(cls.CrearDS(sql).Tables(0).Rows(0)("CANTIDAD").ToString())
 
-                        ' ── NUEVA VALIDACIÓN: mismo NUMERO_IDENTIFICACION + NO_RADICACION, sin importar fechas ──
+                        ' ── VALIDACIÓN: mismo NUMERO_IDENTIFICACION + NO_RADICACION, sin importar fechas ──
                         Dim sqlRadicadoMismaPersona As String =
-                        "SELECT COUNT(*) CANTIDAD FROM " & database & "..RADICACIONES WHERE NO_RADICACION = '" &
-                        dataParts(0).Trim() & "' AND NUMERO_IDENTIFICACION = '" & dataParts(2).Trim() & "'"
+                            "SELECT COUNT(*) CANTIDAD FROM " & database & "..RADICACIONES WHERE NO_RADICACION = '" &
+                            dataParts(0).Trim() & "' AND NUMERO_IDENTIFICACION = '" & dataParts(2).Trim() & "'"
                         Dim cantiRadicadoMismaPersona As Integer =
-                        Integer.Parse(cls.CrearDS(sqlRadicadoMismaPersona).Tables(0).Rows(0)("CANTIDAD").ToString())
+                            Integer.Parse(cls.CrearDS(sqlRadicadoMismaPersona).Tables(0).Rows(0)("CANTIDAD").ToString())
 
                         Dim diferenciaEnDias As Integer = (fechaFinal - fechaInicio).Days + 1
                         Dim tipoTramite As String = DeterminarTipoTramite(dataParts)
@@ -224,36 +238,48 @@ Public Class CargarIncapacidad
                         End If
 
                         sql =
-                    "INSERT INTO RADICACIONES_RESULTADO_CARGA " &
-                    "(NO_RADICACION,NIT,NUMERO_IDENTIFICACION,FECRECEMP,FECHA_RECEPCION,FECHA_INICIO_INCAPACIDAD," &
-                    "FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,DIAGNOSTICO,ORIGEN_ENFERMEDAD,TIPO_CONTINGENCIA," &
-                    "TIPO_ATENCION,TRAMITE,DOCUMENTO_ANEXO,TOTAL_DOCUMENTOS_ENTREGADOS,PRORGA,OBSERV," &
-                    "TXTMEDNUMIDE,TXTMEDNOM,TXTMEDRM,TXTMEDTELCTO,TXTNUMINCEPS,FLGREL,FECCAU,VALINC,ESTADO_CARGA," &
-                    "FECUSUARIOCARGA,USUARIO_CARGA) VALUES (" &
-                    "'" & dataParts(0).Trim() & "','" & dataParts(1).Trim() & "','" & dataParts(2).Trim() & "','" &
-                    fechaEmpresa.ToString("yyyy-MM-dd") & "','" & fechaFF.ToString("yyyy-MM-dd") & "','" &
-                    fechaInicio.ToString("yyyy-MM-dd") & "','" & fechaFinal.ToString("yyyy-MM-dd") & "'," &
-                    dataParts(7).Trim() & ",'" & dataParts(8).Trim() & "'," & dataParts(9).Trim() & "," &
-                    dataParts(10).Trim() & "," & dataParts(11).Trim() & "," & dataParts(12).Trim() & ",'" &
-                    dataParts(13).Trim() & "'," & dataParts(14).Trim() & ",'N','" & dataParts(15).Trim() & "','" &
-                    dataParts(16).Trim() & "','" & dataParts(17).Trim() & "','" & dataParts(18).Trim() & "','" &
-                    dataParts(19).Trim() & "','" & dataParts(20).Trim() & "','" & dataParts(21).Trim() & "','" &
-                    fechaCausacion.ToString("yyyy-MM-dd") & "'," & dataParts(23).Trim() & ",'" &
-                    estadoIncapacidad & "','" & fechaActual.ToString("yyyy-MM-dd") & "','" &
-                    Session("usuario") & "')"
+                            "INSERT INTO RADICACIONES_RESULTADO_CARGA " &
+                            "(NO_RADICACION,NIT,NUMERO_IDENTIFICACION,FECRECEMP,FECHA_RECEPCION,FECHA_INICIO_INCAPACIDAD," &
+                            "FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,DIAGNOSTICO,ORIGEN_ENFERMEDAD,TIPO_CONTINGENCIA," &
+                            "TIPO_ATENCION,TRAMITE,DOCUMENTO_ANEXO,TOTAL_DOCUMENTOS_ENTREGADOS,PRORGA,OBSERV," &
+                            "TXTMEDNUMIDE,TXTMEDNOM,TXTMEDRM,TXTMEDTELCTO,TXTNUMINCEPS,FLGREL,FECCAU,VALINC,ESTADO_CARGA," &
+                            "FECUSUARIOCARGA,USUARIO_CARGA) VALUES (" &
+                            "'" & dataParts(0).Trim() & "','" & dataParts(1).Trim() & "','" & dataParts(2).Trim() & "','" &
+                            fechaEmpresa.ToString("yyyy-MM-dd") & "','" & fechaFF.ToString("yyyy-MM-dd") & "','" &
+                            fechaInicio.ToString("yyyy-MM-dd") & "','" & fechaFinal.ToString("yyyy-MM-dd") & "'," &
+                            dataParts(7).Trim() & ",'" & dataParts(8).Trim() & "'," & dataParts(9).Trim() & "," &
+                            dataParts(10).Trim() & "," & dataParts(11).Trim() & "," & dataParts(12).Trim() & ",'" &
+                            dataParts(13).Trim() & "'," & dataParts(14).Trim() & ",'N','" & dataParts(15).Trim() & "','" &
+                            dataParts(16).Trim() & "','" & dataParts(17).Trim() & "','" & dataParts(18).Trim() & "','" &
+                            dataParts(19).Trim() & "','" & dataParts(20).Trim() & "','" & dataParts(21).Trim() & "','" &
+                            fechaCausacion.ToString("yyyy-MM-dd") & "'," & dataParts(23).Trim() & ",'" &
+                            estadoIncapacidad & "','" & fechaActual.ToString("yyyy-MM-dd") & "','" &
+                            Session("usuario") & "')"
                         cls.Ejecutar(sql)
 
-                        incapCargaExitosas += 1
+                        ' ── Separar contadores ──
+                        ' "Ok"              -> cargados exitosamente
+                        ' Cualquier otro    -> No OK
+                        ' El detalle de "No cargados" SOLO se llena en el Catch (excepciones técnicas)
+                        If estadoIncapacidad = "Ok" Then
+                            incapCargaExitosas += 1
+                        Else
+                            incapNoOk += 1
+                        End If
                         existioDato = True
 
                     Catch exLinea As Exception
+                        ' Error técnico: cuenta como No OK y como No cargado
+                        incapNoOk += 1
                         incapNoCargas += 1
+                        dtNoCargados.Rows.Add(dataParts(0).Trim(), "Excepción: " & exLinea.Message.Replace("'", ""))
+
                         cls.Ejecutar(
-                    "INSERT INTO logs (log_message,Fecha,Nivel,USUARIO,PROCESO,IDENTIFICADOR) VALUES (" &
-                    "'Error NO_RADICACION " & dataParts(0).Trim() & ": " & exLinea.Message.Replace("'", "") & "'," &
-                    "'" & Date.Now.ToString("yyyy-MM-dd HH:mm:ss") & "','ERROR','" & Session("usuario") &
-                    "','CargaRadicacion','" & dataParts(0).Trim() & "')"
-                )
+                            "INSERT INTO logs (log_message,Fecha,Nivel,USUARIO,PROCESO,IDENTIFICADOR) VALUES (" &
+                            "'Error NO_RADICACION " & dataParts(0).Trim() & ": " & exLinea.Message.Replace("'", "") & "'," &
+                            "'" & Date.Now.ToString("yyyy-MM-dd HH:mm:ss") & "','ERROR','" & Session("usuario") &
+                            "','CargaRadicacion','" & dataParts(0).Trim() & "')"
+                        )
                     End Try
                 End While
             End Using
@@ -262,11 +288,11 @@ Public Class CargarIncapacidad
 
             If Not existioDato Then
                 cls.Ejecutar(
-            "INSERT INTO logs (log_message,Fecha,Nivel,USUARIO,PROCESO,IDENTIFICADOR) VALUES (" &
-            "'Archivo CSV sin registros válidos'," &
-            "'" & Date.Now.ToString("yyyy-MM-dd HH:mm:ss") & "','WARN','" & Session("usuario") &
-            "','CargaRadicacion','CSV')"
-        )
+                    "INSERT INTO logs (log_message,Fecha,Nivel,USUARIO,PROCESO,IDENTIFICADOR) VALUES (" &
+                    "'Archivo CSV sin registros válidos'," &
+                    "'" & Date.Now.ToString("yyyy-MM-dd HH:mm:ss") & "','WARN','" & Session("usuario") &
+                    "','CargaRadicacion','CSV')"
+                )
                 reportarAdvertencia("Deben existir datos en el archivo a cargar.")
             Else
                 reportarExito("Archivo cargado correctamente.")
@@ -276,28 +302,41 @@ Public Class CargarIncapacidad
                 RegistrarAccionUsuario("CARGA_INCAP", totalIncapLeidas)
             End If
 
-            ocultarProcesamientoOk()
-            reportarExito("Archivo: " & FileUploader.FileName & " fue cargado exitosamente.")
-
+            ' ── Asignar resultados a los controles ANTES de ocultar ──
             Me.txtTotalLeidas.Text = totalIncapLeidas
             Me.txtNumCargaExitosa.Text = incapCargaExitosas
+            Me.txtNumNoOk.Text = incapNoOk
             Me.txtNumCargaError.Text = incapNoCargas
-            Me.txtNumRadCargaError.Text = numRadIncapNoCargas
+
+            ' ── GridView de rechazados (solo excepciones técnicas) ──
+            If dtNoCargados.Rows.Count > 0 Then
+                Me.gvNoCargados.DataSource = dtNoCargados
+                Me.gvNoCargados.DataBind()
+                Me.gvNoCargados.Visible = True
+            Else
+                Me.gvNoCargados.Visible = False
+            End If
 
             Me.lblTotalLeidas.Visible = True
             Me.lblNumCargaExitosa.Visible = True
+            Me.lblNumNoOk.Visible = True
             Me.lblNumCargaError.Visible = True
             Me.lblNumRadCargaError.Visible = True
             Me.txtTotalLeidas.Visible = True
             Me.txtNumCargaExitosa.Visible = True
+            Me.txtNumNoOk.Visible = True
             Me.txtNumCargaError.Visible = True
-            Me.txtNumRadCargaError.Visible = True
             Me.btnResultado.Visible = True
+
+            ocultarProcesamientoOk()
+
+            reportarExito("Archivo: " & FileUploader.FileName & " fue cargado exitosamente.")
 
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Function DeterminarTipoTramite(dataParts As String()) As String
         Dim origen As String = dataParts(9).Trim()
         Dim contingencia As String = dataParts(10).Trim()
@@ -350,10 +389,13 @@ Public Class CargarIncapacidad
         End Select
     End Function
 #End Region
+
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
         Try
-            Dim prefijos As String() = {"lbl", "txt", "img", "tbl", "btn", "ddl", "gv", "mvi", "check"}
+            ' ⚠️ NO ocultamos gvNoCargados porque debe verse el detalle de rechazados.
+            ' Excluimos su ID explícitamente.
+            Dim prefijos As String() = {"lbl", "txt", "img", "tbl", "btn", "ddl", "mvi", "check"}
             Dim content As Control = Page.FindControl("ContentPlaceHolder2")
             If content IsNot Nothing Then
                 OcultarControles(content.Controls, prefijos)
@@ -362,22 +404,30 @@ Public Class CargarIncapacidad
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub OcultarControles(ByVal controls As ControlCollection, ByVal prefijos As String())
         For Each ctrl As Control In controls
             If ctrl.ID IsNot Nothing Then
-                For Each prefijo As String In prefijos
-                    If ctrl.ID.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) Then
-                        ctrl.Visible = False
-                        Exit For
-                    End If
-                Next
+                ' Excluir explícitamente el GridView de rechazados
+                If ctrl.ID.Equals("gvNoCargados", StringComparison.OrdinalIgnoreCase) Then
+                    ctrl.Visible = True
+                Else
+                    For Each prefijo As String In prefijos
+                        If ctrl.ID.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) Then
+                            ctrl.Visible = False
+                            Exit For
+                        End If
+                    Next
+                End If
             End If
+
             If ctrl.HasControls() Then
                 OcultarControles(ctrl.Controls, prefijos)
             End If
         Next
     End Sub
 #End Region
+
 #Region "Control Error - Advertencia"
     Private Sub reportarError(ByVal pi_sError As String)
         Try
@@ -390,6 +440,7 @@ Public Class CargarIncapacidad
             Me.imgError.Visible = True
         End Try
     End Sub
+
     Private Sub inicializarError()
         Try
             Me.lblError.Visible = False
@@ -400,6 +451,7 @@ Public Class CargarIncapacidad
             Me.imgError.Visible = True
         End Try
     End Sub
+
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje
@@ -411,6 +463,7 @@ Public Class CargarIncapacidad
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
+
     Private Sub inicializarAdvertencia()
         Try
             Me.lblAdvertencia.Visible = False
@@ -421,6 +474,7 @@ Public Class CargarIncapacidad
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
+
     Private Sub reportarExito(ByVal pi_sMensaje As String)
         Try
             Me.lblExito.Text = pi_sMensaje
@@ -432,6 +486,7 @@ Public Class CargarIncapacidad
             Me.imgExito.Visible = True
         End Try
     End Sub
+
     Private Sub inicializarExito()
         Try
             Me.lblExito.Visible = False
@@ -443,6 +498,8 @@ Public Class CargarIncapacidad
         End Try
     End Sub
 #End Region
+
 #Region "Control Log"
 #End Region
+
 End Class

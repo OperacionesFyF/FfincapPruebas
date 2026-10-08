@@ -2773,9 +2773,9 @@ Public Class ProcesoDriveFundacion
 
                 ' 1) Datos de la radicación desde RADICACIONES_RESULTADO_CARGA
                 Dim sqlRad As String = "SELECT TOP 1 NIT, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD, " &
-                                   "FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD " &
-                                   "FROM RADICACIONES_RESULTADO_CARGA " &
-                                   "WHERE NO_RADICACION = @NR AND NUMERO_IDENTIFICACION = @ID"
+                               "FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD " &
+                               "FROM RADICACIONES_RESULTADO_CARGA " &
+                               "WHERE NO_RADICACION = @NR AND NUMERO_IDENTIFICACION = @ID"
                 Using cmd As New SqlCommand(sqlRad, cn)
                     cmd.Parameters.AddWithValue("@NR", noRadicacion)
                     cmd.Parameters.AddWithValue("@ID", numeroIdent)
@@ -2797,7 +2797,7 @@ Public Class ProcesoDriveFundacion
 
                 ' 2) Nombre del trabajador y correo
                 Dim sqlEmp As String = "SELECT TOP 1 APELLIDOS_NOMBRES, EMAIL FROM EMPLEADO " &
-                                   "WHERE NUMERO_IDENTIFICACION = @ID AND NIT_EMPRESA = @NIT"
+                               "WHERE NUMERO_IDENTIFICACION = @ID AND NIT_EMPRESA = @NIT"
                 Using cmd As New SqlCommand(sqlEmp, cn)
                     cmd.Parameters.AddWithValue("@ID", numeroIdent)
                     cmd.Parameters.AddWithValue("@NIT", nit)
@@ -2813,8 +2813,8 @@ Public Class ProcesoDriveFundacion
 
                 ' 2.c) Número y fecha de radicación desde RADICACIONES
                 Dim sqlRadic As String = "SELECT TOP 1 TXTNUMINCEPS, FECINCEPS, TIPO_CONTINGENCIA FROM RADICACIONES " &
-                                     "WHERE NUMERO_IDENTIFICACION = @ID AND NIT = @NIT " &
-                                     "  AND FECHA_INICIO_INCAPACIDAD = @FI AND FECHA_FIN_INCAPACIDAD = @FF"
+                                 "WHERE NUMERO_IDENTIFICACION = @ID AND NIT = @NIT " &
+                                 "  AND FECHA_INICIO_INCAPACIDAD = @FI AND FECHA_FIN_INCAPACIDAD = @FF"
                 Using cmd As New SqlCommand(sqlRadic, cn)
                     cmd.Parameters.AddWithValue("@ID", numeroIdent)
                     cmd.Parameters.AddWithValue("@NIT", nit)
@@ -2823,9 +2823,18 @@ Public Class ProcesoDriveFundacion
                     Using rdr = cmd.ExecuteReader()
                         If rdr.Read() Then
                             If Not IsDBNull(rdr("TXTNUMINCEPS")) Then
-                                numRadicacionEps = rdr("TXTNUMINCEPS").ToString()
+                                numRadicacionEps = rdr("TXTNUMINCEPS").ToString().Trim()
                                 If numRadicacionEps.Contains("_") Then
-                                    numRadicacionEps = numRadicacionEps.Split("_"c)(0)
+                                    ' Se filtran los segmentos vacíos para casos como "_P17007755_IT-151036"
+                                    ' y se toma el primer segmento con contenido real (ej: P17007755)
+                                    Dim partes As String() = numRadicacionEps.Split("_"c) _
+                                                             .Where(Function(p) Not String.IsNullOrWhiteSpace(p)) _
+                                                             .ToArray()
+                                    If partes.Length > 0 Then
+                                        numRadicacionEps = partes(0).Trim()
+                                    Else
+                                        numRadicacionEps = ""
+                                    End If
                                 End If
                             End If
                             If Not IsDBNull(rdr("FECINCEPS")) Then fechaRadicacionEps = Convert.ToDateTime(rdr("FECINCEPS"))
@@ -2837,9 +2846,9 @@ Public Class ProcesoDriveFundacion
                 ' 3) CODEPS vigente para la fecha de la incapacidad
                 Dim codeEps As String = ""
                 Dim sqlCodeEps As String = "SELECT TOP 1 CODEPS FROM HISTORICO_EPSS " &
-                                       "WHERE NUM_IDENTIFICACION_EMPLEADO = @ID AND ESTADO = 1 " &
-                                       "  AND @FechaIni >= FECHA_INICIAL AND @FechaIni <= FECHA_FINAL " &
-                                       "ORDER BY FECHA_INICIAL DESC"
+                                   "WHERE NUM_IDENTIFICACION_EMPLEADO = @ID AND ESTADO = 1 " &
+                                   "  AND @FechaIni >= FECHA_INICIAL AND @FechaIni <= FECHA_FINAL " &
+                                   "ORDER BY FECHA_INICIAL DESC"
                 Using cmd As New SqlCommand(sqlCodeEps, cn)
                     cmd.Parameters.AddWithValue("@ID", numeroIdent)
                     cmd.Parameters.AddWithValue("@FechaIni", fechaIni)
@@ -2849,9 +2858,9 @@ Public Class ProcesoDriveFundacion
 
                 If String.IsNullOrEmpty(codeEps) Then
                     Dim sqlCodeEps2 As String = "SELECT TOP 1 CODEPS FROM HISTORICO_EPSS " &
-                                            "WHERE NUM_IDENTIFICACION_EMPLEADO = @ID AND ESTADO = 1 " &
-                                            "  AND @FechaFin >= FECHA_INICIAL AND @FechaFin <= FECHA_FINAL " &
-                                            "ORDER BY FECHA_INICIAL DESC"
+                                        "WHERE NUM_IDENTIFICACION_EMPLEADO = @ID AND ESTADO = 1 " &
+                                        "  AND @FechaFin >= FECHA_INICIAL AND @FechaFin <= FECHA_FINAL " &
+                                        "ORDER BY FECHA_INICIAL DESC"
                     Using cmd As New SqlCommand(sqlCodeEps2, cn)
                         cmd.Parameters.AddWithValue("@ID", numeroIdent)
                         cmd.Parameters.AddWithValue("@FechaFin", fechaFin)
@@ -2862,9 +2871,9 @@ Public Class ProcesoDriveFundacion
 
                 If String.IsNullOrEmpty(codeEps) Then
                     Dim sqlCodeEps3 As String = "SELECT TOP 1 CODEPS FROM HISTORICO_EPSS " &
-                                            "WHERE NUM_IDENTIFICACION_EMPLEADO = @ID AND ESTADO = 1 " &
-                                            "  AND FECHA_INICIAL <= @FechaFin AND FECHA_FINAL >= @FechaIni " &
-                                            "ORDER BY FECHA_INICIAL DESC"
+                                        "WHERE NUM_IDENTIFICACION_EMPLEADO = @ID AND ESTADO = 1 " &
+                                        "  AND FECHA_INICIAL <= @FechaFin AND FECHA_FINAL >= @FechaIni " &
+                                        "ORDER BY FECHA_INICIAL DESC"
                     Using cmd As New SqlCommand(sqlCodeEps3, cn)
                         cmd.Parameters.AddWithValue("@ID", numeroIdent)
                         cmd.Parameters.AddWithValue("@FechaIni", fechaIni)
@@ -2921,19 +2930,19 @@ Public Class ProcesoDriveFundacion
 
             ' ================== NÚMERO Y FECHA DE RADICACIÓN A MOSTRAR ==================
             Dim numeroRadicacionMostrar As String = If(Not String.IsNullOrWhiteSpace(numRadicacionEps),
-                                                   numRadicacionEps, noRadicacion)
+                                               numRadicacionEps, noRadicacion)
             Dim fechaEfectuada As DateTime = If(fechaRadicacionEps <> DateTime.MinValue, fechaRadicacionEps, fechaRecepcion)
 
             ' ================== DESCARGAR FIRMA DESDE AZURE ==================
             Dim firmaBytes As Byte() = Nothing
             Try
                 Dim shareFirma As New ShareClient(connectionStringAzure, shareName)
-                Dim dirFirma As ShareDirectoryClient = shareFirma.GetDirectoryClient("FIRMAS/MARCE")
+                Dim dirFirma As ShareDirectoryClient = shareFirma.GetDirectoryClient("FIRMAS/FUNDACION")
                 If dirFirma.Exists().Value Then
                     For Each item As ShareFileItem In dirFirma.GetFilesAndDirectories()
                         If Not item.IsDirectory AndAlso
-                       item.Name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) AndAlso
-                       item.Name.ToUpper().Contains("FIRMA") Then
+                   item.Name.EndsWith(".png", StringComparison.OrdinalIgnoreCase) AndAlso
+                   item.Name.ToUpper().Contains("FIRMA") Then
 
                             Dim fileFirma = dirFirma.GetFileClient(item.Name)
                             Using tmp As New MemoryStream()
@@ -2948,7 +2957,7 @@ Public Class ProcesoDriveFundacion
                     Next
                 Else
                     RegistrarLog("No existe la carpeta FIRMAS/MARCE en el File Share", "WARNING",
-                             Session("usuario"), "CartaAlcance", noRadicacion)
+                         Session("usuario"), "CartaAlcance", noRadicacion)
                 End If
             Catch ex As Exception
                 RegistrarLog("Error descargando firma: " & ex.Message, "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
@@ -2989,10 +2998,10 @@ Public Class ProcesoDriveFundacion
                         document.Add(New Paragraph(" ").SetFontSize(4))
 
                         Dim pCuerpo As New Paragraph("Mediante el presente escrito, la empresa " & nombreEmpresa &
-                                                 ", en calidad de empleador, se permite dar alcance a la radicación efectuada el día " &
-                                                 fechaEfectuada.ToString("dd/MM/yyyy") &
-                                                 ", con número de radicación " & numeroRadicacionMostrar &
-                                                 ", relacionada con la " & tituloTrabajador & " " & nombreTrabajador & ".")
+                                             ", en calidad de empleador, se permite dar alcance a la radicación efectuada el día " &
+                                             fechaEfectuada.ToString("dd/MM/yyyy") &
+                                             ", con número de radicación " & numeroRadicacionMostrar &
+                                             ", relacionada con la " & tituloTrabajador & " " & nombreTrabajador & ".")
                         pCuerpo.SetFont(fontNormal).SetFontSize(10)
                         pCuerpo.SetTextAlignment(TextAlignment.JUSTIFIED)
                         document.Add(pCuerpo)
@@ -3024,12 +3033,12 @@ Public Class ProcesoDriveFundacion
                         Next
 
                         Dim valoresFila As String() = {
-                        fechaIni.ToString("dd/MM/yyyy"),
-                        fechaFin.ToString("dd/MM/yyyy"),
-                        dias.ToString(),
-                        numeroRadicacionMostrar,
-                        fechaEfectuada.ToString("dd/MM/yyyy")
-                    }
+                    fechaIni.ToString("dd/MM/yyyy"),
+                    fechaFin.ToString("dd/MM/yyyy"),
+                    dias.ToString(),
+                    numeroRadicacionMostrar,
+                    fechaEfectuada.ToString("dd/MM/yyyy")
+                }
                         For Each v In valoresFila
                             Dim cellV As New Cell()
                             cellV.Add(New Paragraph(v).SetFont(fontNormal).SetFontSize(9))
@@ -3068,14 +3077,14 @@ Public Class ProcesoDriveFundacion
                         If firmaBytes IsNot Nothing AndAlso firmaBytes.Length > 0 Then
                             Try
                                 Dim firmaImage As New iText.Layout.Element.Image(
-                                iText.IO.Image.ImageDataFactory.Create(firmaBytes))
+                            iText.IO.Image.ImageDataFactory.Create(firmaBytes))
                                 firmaImage.SetWidth(100)
                                 firmaImage.SetMarginTop(5)
                                 document.Add(firmaImage)
                                 firmaInsertada = True
                             Catch ex As Exception
                                 RegistrarLog("Error insertando firma en PDF: " & ex.Message, "WARNING",
-                                         Session("usuario"), "CartaAlcance", noRadicacion)
+                                     Session("usuario"), "CartaAlcance", noRadicacion)
                             End Try
                         End If
 
@@ -3097,36 +3106,36 @@ Public Class ProcesoDriveFundacion
                 Try
                     pdfBytes = FusionarPdfs(pdfBytes, pdfSoporte)   ' carta primero, soporte después
                     RegistrarLog("Carta unida con PDF soporte de Azure", "INFO",
-                             Session("usuario"), "CartaAlcance", noRadicacion)
+                         Session("usuario"), "CartaAlcance", noRadicacion)
                 Catch ex As Exception
                     RegistrarLog("Error fusionando carta con soporte: " & ex.Message, "ERROR",
-                             Session("usuario"), "CartaAlcance", noRadicacion)
+                         Session("usuario"), "CartaAlcance", noRadicacion)
                     ' Se continúa solo con la carta
                 End Try
             Else
                 RegistrarLog("No se encontró PDF soporte en Azure para unir a la carta.", "WARNING",
-                         Session("usuario"), "CartaAlcance", noRadicacion)
+                     Session("usuario"), "CartaAlcance", noRadicacion)
             End If
 
             ' ================== ENVIAR CORREO CON ADJUNTO ==================
             If correosSeleccionados.Count > 0 Then
                 Try
                     Await EnviarCorreoConAdjunto(
-                    String.Join(";", correosSeleccionados),
-                    tituloAsunto & " - " & numeroRadicacionMostrar,
-                    pdfBytes,
-                    $"Carta_Alcance_{noRadicacion}.pdf")
+                String.Join(";", correosSeleccionados),
+                tituloAsunto & " - " & numeroRadicacionMostrar,
+                pdfBytes,
+                $"Carta_Alcance_{noRadicacion}.pdf")
 
                     RegistrarLog($"Carta enviada a: {String.Join(", ", correosSeleccionados)}",
-                             "INFO", Session("usuario"), "CartaAlcance", noRadicacion)
+                         "INFO", Session("usuario"), "CartaAlcance", noRadicacion)
                 Catch ex As Exception
                     RegistrarLog("Error enviando correo de carta: " & ex.Message & " | " & ex.StackTrace,
-                             "ERROR", Session("usuario"), "CartaAlcance", noRadicacion)
+                         "ERROR", Session("usuario"), "CartaAlcance", noRadicacion)
                     ' No detenemos el flujo; igual se descarga el PDF
                 End Try
             Else
                 RegistrarLog("No se seleccionaron correos para notificar la carta.",
-                         "INFO", Session("usuario"), "CartaAlcance", noRadicacion)
+                     "INFO", Session("usuario"), "CartaAlcance", noRadicacion)
             End If
 
             ' ================== DESCARGAR PDF ==================
@@ -3141,7 +3150,7 @@ Public Class ProcesoDriveFundacion
         Catch ex As Exception
             reportarError("Error generando carta: " & ex.Message)
             RegistrarLog("Error generando carta: " & ex.Message & " | " & ex.StackTrace,
-                     "ERROR", Session("usuario"), "CartaAlcance", "")
+                 "ERROR", Session("usuario"), "CartaAlcance", "")
         End Try
     End Sub
 
