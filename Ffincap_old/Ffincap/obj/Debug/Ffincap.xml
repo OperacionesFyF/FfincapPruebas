@@ -3835,6 +3835,24 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.CargarIncapacidad._lblNumNoOk">
+<summary>
+Control lblNumNoOk.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CargarIncapacidad._txtNumNoOk">
+<summary>
+Control txtNumNoOk.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.CargarIncapacidad._lblNumCargaError">
 <summary>
 Control lblNumCargaError.

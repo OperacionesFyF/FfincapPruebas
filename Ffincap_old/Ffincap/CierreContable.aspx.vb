@@ -48,7 +48,9 @@ Public Class CierreContable
                           fechaInicioDP As Date, fechaFinDP As Date,
                           empresa As String, nit As String) As Byte()
 
-        ' ========== TOTAL CXC (para a?os > 2024) ==========
+        Dim co = CultureInfo.CreateSpecificCulture("es-CO")
+
+        ' ========== CXC COMPLETA (HISTORIAL_HUSI) ==========
         Dim sqlCXC_Historial As String = $"
             SELECT SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS TOTAL_CXC
             FROM {database}..HISTORIAL_HUSI 
@@ -56,18 +58,9 @@ Public Class CierreContable
             AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'"
         Dim dsCXC_Historial = cls.CrearDS(sqlCXC_Historial)
         Dim totalCXC_Historial As Decimal = If(IsDBNull(dsCXC_Historial.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC_Historial.Tables(0).Rows(0)(0)))
-        Dim totalCXC_Contabilidad As Decimal = 0D
-        If fechaCierre > New Date(2024, 12, 31) Then
-            Dim sqlCXC_Contabilidad As String = $"
-            SELECT SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS TOTAL_FALTANTE
-            FROM {database}..CONTABILIDAD
-            WHERE  ESTADO_PROCESO_INICIAL = 'cxc parcial'"
-            Dim dsCXC_Contabilidad = cls.CrearDS(sqlCXC_Contabilidad)
-            totalCXC_Contabilidad = If(IsDBNull(dsCXC_Contabilidad.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC_Contabilidad.Tables(0).Rows(0)(0)))
-        End If
-        Dim totalCXC As Decimal = totalCXC_Historial + totalCXC_Contabilidad
+        Dim totalCXC As Decimal = 0D   ' se calcula después de la CXC parcial
 
-        ' ========== CONDICIONAL SEG?N A?O ==========
+        ' ========== CONDICIONAL SEGÚN AÑO ==========
         Dim totalPagado As Decimal = 0D
         Dim mayoresValores As Decimal = 0D
         Dim menoresValores As Decimal = 0D
@@ -82,7 +75,7 @@ Public Class CierreContable
         Dim totalContempladosCierre2024 As Decimal = 0D
 
         If fechaFinPagadas.Year <= 2024 Then
-            ' ================= CONSULTAS PARA A?O 2024 O MENOR =================
+            ' ================= CONSULTAS PARA AÑO 2024 O MENOR =================
             Dim sqlPagadas As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18,2))) AS total_valor_aprobado
                                 FROM {database}..HISTORIAL_HUSI
                                 WHERE ESTADO_FINAL_PROCESO = 'PAGADA'
@@ -118,7 +111,7 @@ Public Class CierreContable
             Dim dsHusi = cls.CrearDS(sqlHuA)
             totaHusi = If(IsDBNull(dsHusi.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsHusi.Tables(0).Rows(0)(0)))
         Else
-            ' ================= CONSULTAS PARA A?OS POSTERIORES A 2024 =================
+            ' ================= CONSULTAS PARA AÑOS POSTERIORES A 2024 =================
             Dim sqlPagadas As String = "
             SELECT 
                 ISNULL(SUM(CASE 
@@ -222,9 +215,7 @@ Public Class CierreContable
             sINCO = If(IsDBNull(dsoSincCO.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsoSincCO.Tables(0).Rows(0)(0)))
         End If
 
-
-
-        ' ========== TOTAL CXC PARCIAL (CONTABILIDAD) ==========
+        ' ========== CXC PARCIAL (CONTABILIDAD) ==========
         Dim sqlCXC_Parcial As String = $"
             SELECT SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS TOTAL_CXC_PARCIAL
             FROM {database}..CONTABILIDAD
@@ -232,9 +223,12 @@ Public Class CierreContable
         Dim dsCXC_Parcial = cls.CrearDS(sqlCXC_Parcial)
         Dim totalCXC_Parcial As Decimal = If(IsDBNull(dsCXC_Parcial.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC_Parcial.Tables(0).Rows(0)(0)))
 
-        ' ========== Cierre periodo 2024 (aplica para cualquier a?o) ==========
+        ' ========== CXC TOTAL = completa + parcial ==========
+        totalCXC = totalCXC_Historial + totalCXC_Parcial
+
+        ' ========== Cierre periodo 2024 (valor cerrado) ==========
         Dim sqlContemplados As String = $"
-        SELECT ISNULL(SUM(TRY_CAST(VALOR AS DECIMAL(18,2))), 0) AS Total
+        SELECT ISNULL(SUM(TRY_CAST(C.VALOR_CERRADO AS DECIMAL(18,2))), 0) AS Total
         FROM {database}..CONTABILIDAD C
               left join historial_husi h on c.secuencial_incapacidad=h.secuencial_kactus
             WHERE C.ESTADO_PROCESO_INICIAL = 'Cierre periodo 2024'
@@ -286,88 +280,40 @@ Public Class CierreContable
             document.Add(info)
             document.Add(New Paragraph(" "))
 
-            Dim tablaResumen = CrearTablaGerencial(2, {"Concepto", "Valor"})
-            AgregarFila(tablaResumen, {"CXC", totalCXC.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"CXC PARCIAL", totalCXC_Parcial.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"Valor Husi+Ajuste", totaHusi.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-
-            ' ===== NUEVO: Cierre periodo 2024 =====
-            AgregarFila(tablaResumen, {"Cierre periodo 2024", totalContempladosCierre2024.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-
-            ' ---  TOTAL PAGADOS ---
-            Dim fontCellBold = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
-            Dim fontCell = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
-            Dim colorSubtitulo = New DeviceRgb(200, 220, 240)
-            Dim colorSubtotal = New DeviceRgb(230, 230, 230)
-
-            Dim celdaSubtitulo1 As New iText.Layout.Element.Cell()
-            celdaSubtitulo1.Add(New Paragraph("PAGOS").SetFont(fontCellBold).SetFontSize(8))
-            celdaSubtitulo1.SetBackgroundColor(colorSubtitulo)
-            celdaSubtitulo1.SetPadding(3)
-            celdaSubtitulo1.SetTextAlignment(iText.Layout.Properties.TextAlignment.LEFT)
-            tablaResumen.AddCell(celdaSubtitulo1)
-
-            Dim celdaSubtitulo2 As New iText.Layout.Element.Cell()
-            celdaSubtitulo2.Add(New Paragraph("").SetFont(fontCellBold).SetFontSize(8))
-            celdaSubtitulo2.SetBackgroundColor(colorSubtitulo)
-            celdaSubtitulo2.SetPadding(3)
-            tablaResumen.AddCell(celdaSubtitulo2)
-
-            Dim celdaDetalle1 As New iText.Layout.Element.Cell()
-            celdaDetalle1.Add(New Paragraph("    Recibos de caja Aplicados").SetFont(fontCell).SetFontSize(8))
-            celdaDetalle1.SetPadding(3)
-            celdaDetalle1.SetPaddingLeft(15)
-            celdaDetalle1.SetTextAlignment(iText.Layout.Properties.TextAlignment.LEFT)
-            tablaResumen.AddCell(celdaDetalle1)
-
-            Dim celdaValor1 As New iText.Layout.Element.Cell()
-            celdaValor1.Add(New Paragraph(totalPagado.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))).SetFont(fontCell).SetFontSize(8))
-            celdaValor1.SetPadding(3)
-            celdaValor1.SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER)
-            tablaResumen.AddCell(celdaValor1)
-
-            Dim celdaDetalle2 As New iText.Layout.Element.Cell()
-            celdaDetalle2.Add(New Paragraph("    Recibos de caja por aplicar").SetFont(fontCell).SetFontSize(8))
-            celdaDetalle2.SetPadding(3)
-            celdaDetalle2.SetPaddingLeft(15)
-            celdaDetalle2.SetTextAlignment(iText.Layout.Properties.TextAlignment.LEFT)
-            tablaResumen.AddCell(celdaDetalle2)
-
-            Dim celdaValor2 As New iText.Layout.Element.Cell()
-            celdaValor2.Add(New Paragraph(RCIM.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))).SetFont(fontCell).SetFontSize(8))
-            celdaValor2.SetPadding(3)
-            celdaValor2.SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER)
-            tablaResumen.AddCell(celdaValor2)
-
+            ' ====================== RESUMEN ======================
             Dim subtotalPagados As Decimal = totalPagado + RCIM
+            Dim tablaResumen = CrearTablaGerencial(2, {"Concepto", "Valor"})
 
-            Dim celdaSubtotal1 As New iText.Layout.Element.Cell()
-            celdaSubtotal1.Add(New Paragraph("    Total Pagados").SetFont(fontCellBold).SetFontSize(8))
-            celdaSubtotal1.SetBackgroundColor(colorSubtotal)
-            celdaSubtotal1.SetPadding(3)
-            celdaSubtotal1.SetPaddingLeft(15)
-            celdaSubtotal1.SetTextAlignment(iText.Layout.Properties.TextAlignment.LEFT)
-            tablaResumen.AddCell(celdaSubtotal1)
+            ' ---------- CXC ----------
+            AgregarSubtitulo(tablaResumen, "CXC")
+            AgregarFilaDetalle(tablaResumen, "CXC completa", totalCXC_Historial.ToString("C0", co))
+            AgregarFilaDetalle(tablaResumen, "CXC parcial", totalCXC_Parcial.ToString("C0", co))
+            AgregarFilaDetalle(tablaResumen, "CXC total", totalCXC.ToString("C0", co), True)
+            AgregarFilaDetalle(tablaResumen, "Cierre periodo 2024 (valor cerrado)", totalContempladosCierre2024.ToString("C0", co))
 
-            Dim celdaSubtotal2 As New iText.Layout.Element.Cell()
-            celdaSubtotal2.Add(New Paragraph(subtotalPagados.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))).SetFont(fontCellBold).SetFontSize(8))
-            celdaSubtotal2.SetBackgroundColor(colorSubtotal)
-            celdaSubtotal2.SetPadding(3)
-            celdaSubtotal2.SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER)
-            tablaResumen.AddCell(celdaSubtotal2)
+            ' ---------- RECIBOS DE CAJA ----------
+            AgregarSubtitulo(tablaResumen, "RECIBOS DE CAJA")
+            AgregarFilaDetalle(tablaResumen, "Recibos de caja reportados (total pagados)", subtotalPagados.ToString("C0", co), True)
+            AgregarFilaDetalle(tablaResumen, "Recibos aplicados", totalPagado.ToString("C0", co))
+            AgregarFilaDetalle(tablaResumen, "Descuadre recibos de caja", RCIM.ToString("C0", co))
 
-            AgregarFila(tablaResumen, {"Dobles pagos", totalDP.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"Mayores Valores", mayoresValores.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"Menores Valores", menoresValores.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"Castigo Menores Valores Pagados(-100.000)", castigoMenoresValores.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"Anticipo", Anticipos.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"Incapacidades Sin registro ", SRK.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"Otros ingresos", TROg.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
-            AgregarFila(tablaResumen, {"Incapacidades Sin contabilizacion ", sINCO.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))})
+            ' ---------- DIFERENCIAS ----------
+            AgregarSubtitulo(tablaResumen, "DIFERENCIAS Y AJUSTES")
+            AgregarFilaDetalle(tablaResumen, "Dobles pagos", totalDP.ToString("C0", co))
+            AgregarFilaDetalle(tablaResumen, "Mayores valores pagados", mayoresValores.ToString("C0", co))
+            AgregarFilaDetalle(tablaResumen, "Castigo Menores Valores Pagados (-100.000)", castigoMenoresValores.ToString("C0", co))
+
+            ' ---------- OTROS ----------
+            AgregarSubtitulo(tablaResumen, "OTROS CONCEPTOS")
+            AgregarFilaDetalle(tablaResumen, "Anticipos por licencia de maternidad", Anticipos.ToString("C0", co))
+            AgregarFilaDetalle(tablaResumen, "Otros ingresos", TROg.ToString("C0", co))
+            AgregarFilaDetalle(tablaResumen, "Incapacidades sin contabilización", sINCO.ToString("C0", co))
+            AgregarFilaDetalle(tablaResumen, "Incapacidades sin registro", SRK.ToString("C0", co))
 
             document.Add(tablaResumen)
             document.Add(New Paragraph(" "))
 
+            ' ====================== CONSULTAS DE DETALLE ======================
             Dim sqlCXCporEPS As String = $"SELECT 
   CASE 
       WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
@@ -422,8 +368,9 @@ Public Class CierreContable
             ORDER BY Anio DESC"
             Dim dsCXCporAnio = cls.CrearDS(sqlCXCporAnio)
 
+            ' ====================== 1) DETALLE CXC COMPLETA POR EPS ======================
             If dsCXCporEPS.Tables(0).Rows.Count > 0 Then
-                document.Add(New Paragraph("DETALLE CXC POR EPS").
+                document.Add(New Paragraph("DETALLE CXC COMPLETA POR EPS").
                SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
                 document.Add(New Paragraph(" "))
 
@@ -435,7 +382,7 @@ Public Class CierreContable
                     AgregarFila(tablaCXCporEPS, {
                    eps,
                    cantidad,
-                   total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+                   total.ToString("C0", co)
                })
                 Next
 
@@ -447,38 +394,75 @@ Public Class CierreContable
                 AgregarFilaTotales(tablaCXCporEPS, {
                "TOTAL",
                totalRegistros.ToString(),
-               totalCXC.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+               totalCXC_Historial.ToString("C0", co)
            })
                 document.Add(tablaCXCporEPS)
                 document.Add(New Paragraph(" "))
             End If
 
+            ' ====================== 2) DETALLE CXC COMPLETA POR AÑO ======================
             If dsCXCporAnio.Tables(0).Rows.Count > 0 Then
-                document.Add(New Paragraph("DETALLE CXC POR A?O").
+                document.Add(New Paragraph("DETALLE CXC COMPLETA POR AÑO").
                SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
                 document.Add(New Paragraph(" "))
 
-                Dim tablaCXCporAnio = CrearTablaGerencial(3, {"A?o", "Cantidad Registros", "Valor Total"})
+                Dim tablaCXCporAnio = CrearTablaGerencial(3, {"Año", "Cantidad Registros", "Valor Total"})
                 For Each row As DataRow In dsCXCporAnio.Tables(0).Rows
-                    Dim anio As String = If(IsDBNull(row("Anio")), "SIN A?O", row("Anio").ToString())
+                    Dim anio As String = If(IsDBNull(row("Anio")), "SIN AÑO", row("Anio").ToString())
                     Dim cantidad As String = If(IsDBNull(row("Cantidad")), "0", row("Cantidad").ToString())
                     Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
                     AgregarFila(tablaCXCporAnio, {
                    anio,
                    cantidad,
-                   total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+                   total.ToString("C0", co)
                })
                 Next
                 Dim totalRegistrosAnio As Integer = dsCXCporAnio.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
                 AgregarFilaTotales(tablaCXCporAnio, {
                "TOTAL",
                totalRegistrosAnio.ToString(),
-               totalCXC.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+               totalCXC_Historial.ToString("C0", co)
            })
                 document.Add(tablaCXCporAnio)
                 document.Add(New Paragraph(" "))
             End If
 
+            ' ====================== 3) DETALLE CXC PARCIAL POR EPS ======================
+            Dim sqlParcialEPS As String = $"
+                SELECT ISNULL(UPPER(LTRIM(RTRIM(H.EPS))), 'SIN EPS') AS EPS,
+                       COUNT(*) AS Cantidad,
+                       SUM(TRY_CAST(C.FALTANTE AS DECIMAL(18,2))) AS Total
+                FROM {database}..CONTABILIDAD C
+                LEFT JOIN {database}..HISTORIAL_HUSI H ON C.SECUENCIAL_INCAPACIDAD = H.SECUENCIAL_KACTUS
+                WHERE C.ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'
+                GROUP BY ISNULL(UPPER(LTRIM(RTRIM(H.EPS))), 'SIN EPS')
+                ORDER BY Total DESC"
+            Dim dsParcialEPS = cls.CrearDS(sqlParcialEPS)
+            If dsParcialEPS IsNot Nothing AndAlso
+               dsParcialEPS.Tables.Count > 0 AndAlso
+               dsParcialEPS.Tables(0).Rows.Count > 0 Then
+                document.Add(New Paragraph("DETALLE CXC PARCIAL POR EPS").
+                    SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
+                document.Add(New Paragraph(" "))
+
+                Dim tablaParcial = CrearTablaGerencial(3, {"EPS", "Cantidad Registros", "Valor Total"})
+                For Each row As DataRow In dsParcialEPS.Tables(0).Rows
+                    Dim eps As String = If(IsDBNull(row("EPS")), "SIN EPS", row("EPS").ToString())
+                    Dim cantidad As String = If(IsDBNull(row("Cantidad")), "0", row("Cantidad").ToString())
+                    Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
+                    AgregarFila(tablaParcial, {eps, cantidad, total.ToString("C0", co)})
+                Next
+                Dim totalRegistrosParcial As Integer = dsParcialEPS.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
+                AgregarFilaTotales(tablaParcial, {
+                    "TOTAL",
+                    totalRegistrosParcial.ToString(),
+                    totalCXC_Parcial.ToString("C0", co)
+                })
+                document.Add(tablaParcial)
+                document.Add(New Paragraph(" "))
+            End If
+
+            ' ====================== 4) PAGADAS (APLICADOS) ======================
             Dim dsPagadasPorEPS As DataSet
             If fechaFinPagadas.Year <= 2024 Then
                 Dim sqlPagadasPorEPS As String = $"
@@ -548,10 +532,10 @@ Public Class CierreContable
              AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
              AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
         )
-    WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
-                        AND '{fechaFinPagadas:yyyy-MM-dd}'
-      AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
-      AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
+    WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                                           AND '{fechaFinPagadas:yyyy-MM-dd}'
+      AND H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'DP')
+      AND (H.ESTADO_FINAL_PROCESO <> 'PAGADA' OR H.SECUENCIAL_KACTUS NOT LIKE '%-%')
     GROUP BY 
         CASE 
             WHEN UPPER(LTRIM(RTRIM(H.EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
@@ -623,10 +607,10 @@ Public Class CierreContable
                          AND H.SECUENCIAL_KACTUS IS NOT NULL AND H.SECUENCIAL_KACTUS <> ''
                          AND R.TXTMEDTELCTO = H.SECUENCIAL_KACTUS)
                     )
-                WHERE HI.FECPAG BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
-                                    AND '{fechaFinPagadas:yyyy-MM-dd}'
-                  AND H.ESTADO_FINAL_PROCESO = 'PAGADA'
-                  AND H.SECUENCIAL_KACTUS NOT LIKE '%-%'
+                WHERE H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                                           AND '{fechaFinPagadas:yyyy-MM-dd}'
+      AND H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'DP')
+      AND (H.ESTADO_FINAL_PROCESO <> 'PAGADA' OR H.SECUENCIAL_KACTUS NOT LIKE '%-%')
                 GROUP BY 
                     CASE 
                         WHEN H.ANO_RECEPCION = 2024 AND UPPER(H.ORIGEN) = 'EXCEL' THEN 2024
@@ -640,7 +624,7 @@ Public Class CierreContable
             If dsPagadasPorEPS IsNot Nothing AndAlso
               dsPagadasPorEPS.Tables.Count > 0 AndAlso
               dsPagadasPorEPS.Tables(0).Rows.Count > 0 Then
-                document.Add(New Paragraph("DETALLE PAGADA POR EPS").
+                document.Add(New Paragraph("DETALLE PAGADA POR EPS (RECIBOS APLICADOS)").
             SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
                 document.Add(New Paragraph(" "))
 
@@ -654,7 +638,7 @@ Public Class CierreContable
                     AgregarFila(tablaPagadasPorEPS, {
                    eps,
                    cantidad.ToString(),
-                   total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+                   total.ToString("C0", co)
                })
                 Next
                 Dim totalRegistrosPagadas As Integer =
@@ -662,7 +646,7 @@ Public Class CierreContable
                 AgregarFilaTotales(tablaPagadasPorEPS, {
                "TOTAL",
                totalRegistrosPagadas.ToString(),
-               totalPagadoEPS.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+               totalPagadoEPS.ToString("C0", co)
            })
                 document.Add(tablaPagadasPorEPS)
                 document.Add(New Paragraph(" "))
@@ -671,21 +655,21 @@ Public Class CierreContable
             If dsPagadasPorAnio IsNot Nothing AndAlso
               dsPagadasPorAnio.Tables.Count > 0 AndAlso
               dsPagadasPorAnio.Tables(0).Rows.Count > 0 Then
-                document.Add(New Paragraph("DETALLE PAGADA POR A?O").
+                document.Add(New Paragraph("DETALLE PAGADA POR AÑO (RECIBOS APLICADOS)").
                SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
                 document.Add(New Paragraph(" "))
 
-                Dim tablaPagadasPorAnio = CrearTablaGerencial(3, {"A?o", "Cantidad Registros", "Valor Total"})
+                Dim tablaPagadasPorAnio = CrearTablaGerencial(3, {"Año", "Cantidad Registros", "Valor Total"})
                 Dim totalPagadoAnio As Decimal = 0D
                 For Each row As DataRow In dsPagadasPorAnio.Tables(0).Rows
-                    Dim anio As String = If(IsDBNull(row("Anio")), "SIN A?O", row("Anio").ToString())
+                    Dim anio As String = If(IsDBNull(row("Anio")), "SIN AÑO", row("Anio").ToString())
                     Dim cantidad As Integer = If(IsDBNull(row("Cantidad")), 0, Convert.ToInt32(row("Cantidad")))
                     Dim total As Decimal = If(IsDBNull(row("Total")), 0D, Convert.ToDecimal(row("Total")))
                     totalPagadoAnio += total
                     AgregarFila(tablaPagadasPorAnio, {
                    anio,
                    cantidad.ToString(),
-                   total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+                   total.ToString("C0", co)
                })
                 Next
                 Dim totalRegistrosPagadasAnio As Integer =
@@ -693,12 +677,56 @@ Public Class CierreContable
                 AgregarFilaTotales(tablaPagadasPorAnio, {
                "TOTAL",
                totalRegistrosPagadasAnio.ToString(),
-               totalPagadoAnio.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+               totalPagadoAnio.ToString("C0", co)
            })
                 document.Add(tablaPagadasPorAnio)
                 document.Add(New Paragraph(" "))
             End If
 
+            ' ====================== 5) RECIBOS DE CAJA POR APLICAR (DESCUADRE) ======================
+            If fechaFinPagadas.Year > 2024 AndAlso RCIM > 0 Then
+                Dim sqlRCSinAplicar As String = $"
+            SELECT 
+                NO_IDENTIFICACION,
+                EPS,
+                    rc_husi,
+                VALOR_APROBADO
+            FROM {database}..HISTORIAL_HUSI_NOENCONTRADAS
+            ORDER BY EPS, NO_IDENTIFICACION"
+                Dim dsRCSinAplicar = cls.CrearDS(sqlRCSinAplicar)
+                If dsRCSinAplicar IsNot Nothing AndAlso
+               dsRCSinAplicar.Tables.Count > 0 AndAlso
+               dsRCSinAplicar.Tables(0).Rows.Count > 0 Then
+                    document.Add(New Paragraph("DETALLE RECIBOS DE CAJA POR APLICAR (DESCUADRE)").
+                   SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
+                    document.Add(New Paragraph(" "))
+                    Dim tablaRCSinAplicar = CrearTablaGerencial(4, {"IDENTIFICACION", "EPS", "RECIBO CAJA", "VALOR"})
+                    Dim totalRCSinAplicar As Decimal = 0D
+                    For Each row As DataRow In dsRCSinAplicar.Tables(0).Rows
+                        Dim identificacion As String = If(IsDBNull(row("NO_IDENTIFICACION")), "", row("NO_IDENTIFICACION").ToString())
+                        Dim eps As String = If(IsDBNull(row("EPS")), "", row("EPS").ToString())
+                        Dim RC As String = If(IsDBNull(row("rc_husi")), "", row("rc_husi").ToString())
+                        Dim valor As Decimal = If(IsDBNull(row("VALOR_APROBADO")), 0D, Convert.ToDecimal(row("VALOR_APROBADO")))
+                        totalRCSinAplicar += valor
+                        AgregarFila(tablaRCSinAplicar, {
+                       identificacion,
+                       eps,
+                       RC,
+                       valor.ToString("C0", co)
+                   })
+                    Next
+                    AgregarFilaTotales(tablaRCSinAplicar, {
+                   "",
+                   "",
+                   "TOTAL",
+                   totalRCSinAplicar.ToString("C0", co)
+               })
+                    document.Add(tablaRCSinAplicar)
+                    document.Add(New Paragraph(" "))
+                End If
+            End If
+
+            ' ====================== 6) ANTICIPOS ======================
             If fechaFinPagadas.Year > 2024 AndAlso Anticipos > 0 Then
                 Dim sqlAnticiposPorEPS As String = $"
                 SELECT
@@ -720,7 +748,7 @@ Public Class CierreContable
                 If dsAnticiposPorEPS IsNot Nothing AndAlso
                dsAnticiposPorEPS.Tables.Count > 0 AndAlso
                dsAnticiposPorEPS.Tables(0).Rows.Count > 0 Then
-                    document.Add(New Paragraph("DETALLE ANTICIPOS POR EPS").SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
+                    document.Add(New Paragraph("DETALLE ANTICIPOS POR LICENCIA DE MATERNIDAD").SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
                     document.Add(New Paragraph(" "))
                     Dim tablaAnticiposPorEPS = CrearTablaGerencial(3, {
                         "Documento",
@@ -736,19 +764,20 @@ Public Class CierreContable
                         AgregarFila(tablaAnticiposPorEPS, {
             documento,
             eps,
-            valor.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+            valor.ToString("C0", co)
         })
                     Next
                     AgregarFilaTotales(tablaAnticiposPorEPS, {
         "TOTAL",
         "",
-        totalAnticiposEPS.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+        totalAnticiposEPS.ToString("C0", co)
     })
                     document.Add(tablaAnticiposPorEPS)
                     document.Add(New Paragraph(" "))
                 End If
             End If
 
+            ' ====================== 7) DOBLES PAGOS ======================
             Dim sqlDPporEPS As String = $"
             SELECT 
                 ISNULL(EPS, 'SIN EPS') AS EPS,
@@ -772,62 +801,20 @@ Public Class CierreContable
                     AgregarFila(tablaDPporEPS, {
                 eps,
                 cantidad,
-                total.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+                total.ToString("C0", co)
             })
                 Next
                 Dim totalRegistrosDP As Integer = dsDPporEPS.Tables(0).AsEnumerable().Sum(Function(r) Convert.ToInt32(r("Cantidad")))
                 AgregarFilaTotales(tablaDPporEPS, {
             "TOTAL",
             totalRegistrosDP.ToString(),
-            totalDP.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
+            totalDP.ToString("C0", co)
              })
                 document.Add(tablaDPporEPS)
                 document.Add(New Paragraph(" "))
             End If
 
-            If fechaFinPagadas.Year > 2024 AndAlso RCIM > 0 Then
-                Dim sqlRCSinAplicar As String = $"
-            SELECT 
-                NO_IDENTIFICACION,
-                EPS,
-                    rc_husi,
-                VALOR_APROBADO
-            FROM {database}..HISTORIAL_HUSI_NOENCONTRADAS
-            ORDER BY EPS, NO_IDENTIFICACION"
-                Dim dsRCSinAplicar = cls.CrearDS(sqlRCSinAplicar)
-                If dsRCSinAplicar IsNot Nothing AndAlso
-               dsRCSinAplicar.Tables.Count > 0 AndAlso
-               dsRCSinAplicar.Tables(0).Rows.Count > 0 Then
-                    document.Add(New Paragraph("RECIBOS DE CAJA POR APLICAR").
-                   SetFont(titleFont).SetFontSize(10).SetFontColor(azulOscuro))
-                    document.Add(New Paragraph(" "))
-                    Dim tablaRCSinAplicar = CrearTablaGerencial(4, {"IDENTIFICACION", "EPS", "RECIBO CAJA", "VALOR"})
-                    Dim totalRCSinAplicar As Decimal = 0D
-                    For Each row As DataRow In dsRCSinAplicar.Tables(0).Rows
-                        Dim identificacion As String = If(IsDBNull(row("NO_IDENTIFICACION")), "", row("NO_IDENTIFICACION").ToString())
-                        Dim eps As String = If(IsDBNull(row("EPS")), "", row("EPS").ToString())
-                        Dim RC As String = If(IsDBNull(row("rc_husi")), "", row("rc_husi").ToString())
-                        Dim valor As Decimal = If(IsDBNull(row("VALOR_APROBADO")), 0D, Convert.ToDecimal(row("VALOR_APROBADO")))
-                        totalRCSinAplicar += valor
-                        AgregarFila(tablaRCSinAplicar, {
-                       identificacion,
-                       eps,
-                       RC,
-                       valor.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
-                   })
-                    Next
-                    AgregarFilaTotales(tablaRCSinAplicar, {
-                   "",
-                   "",
-                   "TOTAL",
-                   totalRCSinAplicar.ToString("C0", CultureInfo.CreateSpecificCulture("es-CO"))
-               })
-                    document.Add(tablaRCSinAplicar)
-                    document.Add(New Paragraph(" "))
-                End If
-            End If
-
-            document.Add(New Paragraph("Reporte generado autom?ticamente por el sistema FFincap.").
+            document.Add(New Paragraph("Reporte generado automáticamente por el sistema FFincap.").
             SetFont(normalFont).SetFontSize(8).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER))
 
             document.Close()
@@ -835,6 +822,39 @@ Public Class CierreContable
         End Using
     End Function
 
+    ' ====================== HELPERS NUEVOS (pegar junto a AgregarFila) ======================
+    Private Sub AgregarSubtitulo(ByRef tabla As iText.Layout.Element.Table, ByVal texto As String)
+        Dim fBold = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
+        Dim color = New DeviceRgb(200, 220, 240)
+        Dim c1 As New iText.Layout.Element.Cell()
+        c1.Add(New Paragraph(texto).SetFont(fBold).SetFontSize(8))
+        c1.SetBackgroundColor(color).SetPadding(3).SetTextAlignment(iText.Layout.Properties.TextAlignment.LEFT)
+        tabla.AddCell(c1)
+        Dim c2 As New iText.Layout.Element.Cell()
+        c2.Add(New Paragraph("").SetFontSize(8))
+        c2.SetBackgroundColor(color).SetPadding(3)
+        tabla.AddCell(c2)
+    End Sub
+
+    Private Sub AgregarFilaDetalle(ByRef tabla As iText.Layout.Element.Table, ByVal concepto As String,
+                                   ByVal valor As String, Optional ByVal destacado As Boolean = False)
+        Dim fNormal = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
+        Dim fBold = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
+        Dim f = If(destacado, fBold, fNormal)
+        Dim c1 As New iText.Layout.Element.Cell()
+        c1.Add(New Paragraph(concepto).SetFont(f).SetFontSize(8))
+        c1.SetPadding(3).SetPaddingLeft(15).SetTextAlignment(iText.Layout.Properties.TextAlignment.LEFT)
+        Dim c2 As New iText.Layout.Element.Cell()
+        c2.Add(New Paragraph(valor).SetFont(f).SetFontSize(8))
+        c2.SetPadding(3).SetTextAlignment(iText.Layout.Properties.TextAlignment.CENTER)
+        If destacado Then
+            Dim gris = New DeviceRgb(230, 230, 230)
+            c1.SetBackgroundColor(gris)
+            c2.SetBackgroundColor(gris)
+        End If
+        tabla.AddCell(c1)
+        tabla.AddCell(c2)
+    End Sub
     Private Function GenerarExcel(fechaCierre As Date, fechaInicioPagadas As Date, fechaFinPagadas As Date,
                      fechaInicioDP As Date, fechaFinDP As Date) As Byte()
         Using wb As New XLWorkbook()
@@ -928,7 +948,10 @@ Public Class CierreContable
                 AgregarDatosAHoja(wsCXCParcial, dtCXCParcial)
             End If
 
-            ' ====================== HOJA 7: REGISTR? CONTEMPLADO CIERRE 2024 ======================
+            ' ====================== HOJA 7: CIERRE PERIODO 2024 ======================
+            ' Reemplaza el bloque completo de la hoja 7 en GenerarExcel.
+            ' Agrega VALOR_NUEVO_CXC_PARCIAL (despues de VALOR_CERRADO): lo que quedo en
+            ' CXC PARCIAL (FALTANTE) para la misma incapacidad, posible castigo.
             Dim sqlContemplados As String = $"
             SELECT 
                 C.SECUENCIAL_INCAPACIDAD,
@@ -947,17 +970,25 @@ Public Class CierreContable
                 C.ANTICIPO,
                 C.FALTANTE,
                 C.MAYOR,
-                C.VALOR_CERRADO
+                C.VALOR_CERRADO,
+                ISNULL(P.VALOR_NUEVO_CXC_PARCIAL, 0) AS VALOR_NUEVO_CXC_PARCIAL
             FROM {database}..CONTABILIDAD C
-              left join historial_husi h on c.secuencial_incapacidad=h.secuencial_kactus
+            LEFT JOIN {database}..HISTORIAL_HUSI H 
+                ON C.SECUENCIAL_INCAPACIDAD = H.SECUENCIAL_KACTUS
+            LEFT JOIN (
+                SELECT SECUENCIAL_INCAPACIDAD,
+                       SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS VALOR_NUEVO_CXC_PARCIAL
+                FROM {database}..CONTABILIDAD
+                WHERE ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'
+                GROUP BY SECUENCIAL_INCAPACIDAD
+            ) P ON P.SECUENCIAL_INCAPACIDAD = C.SECUENCIAL_INCAPACIDAD
             WHERE C.ESTADO_PROCESO_INICIAL = 'Cierre periodo 2024'
-              AND h.FECHA_ACUMULA   BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+              AND H.FECHA_ACUMULA BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
             Dim dtContemplados As DataTable = cls.CrearDS(sqlContemplados).Tables(0)
             If dtContemplados.Rows.Count > 0 Then
                 Dim wsContemplados = wb.Worksheets.Add("Cierre periodo 2024")
                 AgregarDatosAHoja(wsContemplados, dtContemplados)
             End If
-
             ' ====================== HOJA 8: MENOR -100000 ======================
             Dim sqlMENORc As String = $" SELECT 
                    EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION,APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,
