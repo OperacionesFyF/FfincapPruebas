@@ -405,8 +405,6 @@ Public Class GestionarFormWeb
             lstDocumentosAnexo.DataTextField = "DESCRIPCION_DOCUMENTO_ANEXO"
             lstDocumentosAnexo.DataValueField = "DOCUMENTO_ANEXO"
             lstDocumentosAnexo.DataBind()
-
-            ' Correos de notificación
             Dim dtCorreos As New DataTable()
             Dim sqlCorreos As String = "SELECT email FROM usuarios WHERE idperfil <> '7' AND email IS NOT NULL AND email <> '' ORDER BY email"
             Using cn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
@@ -416,13 +414,11 @@ Public Class GestionarFormWeb
                     End Using
                 End Using
             End Using
-
             lstCorreosNotificacion.Items.Clear()
             lstCorreosNotificacion.DataSource = dtCorreos
             lstCorreosNotificacion.DataTextField = "email"
             lstCorreosNotificacion.DataValueField = "email"
             lstCorreosNotificacion.DataBind()
-
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalCarta",
         "document.getElementById('modalCarta').style.display='flex';", True)
         Catch ex As Exception
@@ -432,12 +428,10 @@ Public Class GestionarFormWeb
     Private Function ObtenerMetodoCorreoPorNit(nit As String) As String
         Return "Operaciones"
     End Function
-
     Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
         Try
             Dim nit As String = If(Session("nit") IsNot Nothing, Session("nit").ToString(), "")
             If String.IsNullOrWhiteSpace(nit) Then
-                ' Fallback: obtener el NIT de la empresa desde EMPRESAS
                 Using cn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
                     cn.Open()
                     Using cmd As New SqlCommand("SELECT NIT FROM EMPRESAS WHERE CODEMP=@CODEMP", cn)
@@ -447,17 +441,14 @@ Public Class GestionarFormWeb
                     End Using
                 End Using
             End If
-
             Dim metodo As String = ObtenerMetodoCorreoPorNit(nit)
             Dim sql As String = "SELECT TOP 1 * FROM ConfiguracionCorreo WHERE METODO=@metodo"
             Dim parametros As New List(Of SqlParameter)()
             parametros.Add(New SqlParameter("@metodo", metodo))
             Dim ds As DataSet = cls.CrearDSParametros(sql, parametros)
-
             Dim tenantId As String = ""
             Dim clientId As String = ""
             Dim clientSecret As String = ""
-
             If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = ds.Tables(0).Rows(0)
                 tenantId = row("tenantId").ToString()
@@ -467,7 +458,6 @@ Public Class GestionarFormWeb
             Else
                 Throw New Exception($"No se encontró configuración de correo para el método '{metodo}' (NIT: {nit})")
             End If
-
             Dim clientSecretCredential As New ClientSecretCredential(tenantId, clientId, clientSecret)
             Dim graphClient As New GraphServiceClient(clientSecretCredential, {"https://graph.microsoft.com/.default"})
             Return graphClient
@@ -476,8 +466,6 @@ Public Class GestionarFormWeb
             Throw
         End Try
     End Function
-
-    ' ================== ENVIAR CORREO CON ADJUNTO ==================
     Private Async Function EnviarCorreoConAdjunto(destinatarios As String,
                                               asunto As String,
                                               archivoBytes As Byte(),
@@ -485,7 +473,6 @@ Public Class GestionarFormWeb
         Try
             Dim graphClient As GraphServiceClient = Await GetGraphClient()
 
-            ' Destinatarios
             Dim listaDestinatarios As New List(Of Recipient)
             For Each email In destinatarios.Split(";"c)
                 If Not String.IsNullOrWhiteSpace(email) Then
@@ -494,12 +481,9 @@ Public Class GestionarFormWeb
                 })
                 End If
             Next
-
             If listaDestinatarios.Count = 0 Then
                 Throw New Exception("No hay destinatarios válidos para enviar el correo.")
             End If
-
-            ' Mensaje
             Dim mensaje As New Message With {
             .Subject = asunto,
             .Body = New ItemBody With {
@@ -510,8 +494,6 @@ Public Class GestionarFormWeb
             },
             .ToRecipients = listaDestinatarios
         }
-
-            ' Adjunto
             Dim adjunto As New FileAttachment With {
             .Name = nombreArchivo,
             .ContentBytes = archivoBytes,
@@ -520,9 +502,9 @@ Public Class GestionarFormWeb
             mensaje.Attachments = New List(Of Attachment) From {adjunto}
 
             Dim saveRequest As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
-    .Message = mensaje,
-    .SaveToSentItems = True
-}
+                        .Message = mensaje,
+                        .SaveToSentItems = True
+                    }
             Await graphClient.Users(_correoRemitente).SendMail.PostAsync(saveRequest)
 
             RegistrarLog($"Correo enviado a: {destinatarios} | Remitente: {_correoRemitente}",
@@ -533,7 +515,6 @@ Public Class GestionarFormWeb
             Throw
         End Try
     End Function
-
     Protected Async Sub btnGenerarCarta_Click(sender As Object, e As EventArgs) Handles btnGenerarCarta.Click
         Try
             ' ================== VALIDACIONES INICIALES ==================
@@ -610,7 +591,6 @@ Public Class GestionarFormWeb
                     Return
                 End If
 
-                ' 2) Nombre del trabajador y correo
                 Dim sqlEmp As String = "SELECT TOP 1 APELLIDOS_NOMBRES, EMAIL FROM EMPLEADO " &
                                    "WHERE NUMERO_IDENTIFICACION = @ID AND NIT_EMPRESA = @NIT"
                 Using cmd As New SqlCommand(sqlEmp, cn)
@@ -623,8 +603,6 @@ Public Class GestionarFormWeb
                         End If
                     End Using
                 End Using
-
-                ' 2.b) Correo según NIT
                 If nit = "860015536" Then
                     correoColaborador = "Auxiliar1@foreroconsultores.com, fyf@foreroconsultores.com"
                 Else
@@ -633,7 +611,6 @@ Public Class GestionarFormWeb
                     End If
                 End If
 
-                ' 2.c) Número y fecha de radicación desde RADICACIONES
                 Dim sqlRadic As String = "SELECT TOP 1 TXTNUMINCEPS, FECINCEPS, TIPO_CONTINGENCIA FROM RADICACIONES " &
                                      "WHERE NUMERO_IDENTIFICACION = @ID AND NIT = @NIT " &
                                      "  AND FECHA_INICIO_INCAPACIDAD = @FI AND FECHA_FIN_INCAPACIDAD = @FF"
@@ -655,8 +632,6 @@ Public Class GestionarFormWeb
                         End If
                     End Using
                 End Using
-
-                ' 3) CODEPS vigente para la fecha de la incapacidad
                 Dim codeEps As String = ""
                 Dim sqlCodeEps As String = "SELECT TOP 1 CODEPS FROM HISTORICO_EPSS " &
                                        "WHERE NUM_IDENTIFICACION_EMPLEADO = @ID AND ESTADO = 1 " &
@@ -696,7 +671,6 @@ Public Class GestionarFormWeb
                     End Using
                 End If
 
-                ' 4) Nombre de la EPS
                 If Not String.IsNullOrEmpty(codeEps) Then
                     Dim sqlNombreEps As String = "SELECT TOP 1 NOMBRE_EPS FROM EPSS WHERE EPS = @EPS"
                     Using cmd As New SqlCommand(sqlNombreEps, cn)
@@ -709,8 +683,6 @@ Public Class GestionarFormWeb
                 If String.IsNullOrEmpty(nombreEps) Then
                     nombreEps = "NIT " & nit
                 End If
-
-                ' 5) Nombre de la EMPRESA (desde EMPRESAS por NIT)
                 Dim nombreEmpresaReal As String = ""
                 Dim sqlEmpresa As String = "SELECT TOP 1 EMPRESA FROM EMPRESAS WHERE NIT = @NIT"
                 Using cmd As New SqlCommand(sqlEmpresa, cn)
@@ -806,7 +778,7 @@ Public Class GestionarFormWeb
             document.Add(New Paragraph("Empresa: " & nombreEmpresa & " – NIT " & nit).SetFont(fontNormal).SetFontSize(10))
             document.Add(New Paragraph(" ").SetFontSize(4))
 
-            ' "efectuada el día" usa FECINCEPS con respaldo en FECHA_RECEPCION
+
             Dim fechaEfectuada As DateTime = If(fechaRadicacionEps <> DateTime.MinValue, fechaRadicacionEps, fechaRecepcion)
             Dim pCuerpo As New Paragraph("Mediante el presente escrito, la empresa " & nombreEmpresa &
                                  ", en calidad de empleador, se permite dar alcance a la radicación efectuada el día " &
@@ -821,7 +793,6 @@ Public Class GestionarFormWeb
             document.Add(New Paragraph("Con el fin de completar los requisitos exigidos para el trámite correspondiente, se allegan los siguientes documentos soporte:").SetFont(fontNormal).SetFontSize(10))
             document.Add(New Paragraph(" ").SetFontSize(4))
 
-            ' Listar TODOS los documentos seleccionados
             For Each desc In docsDescripcion
                 document.Add(New Paragraph("• " & desc).SetFont(fontNormal).SetFontSize(10))
             Next
@@ -829,8 +800,6 @@ Public Class GestionarFormWeb
 
             document.Add(New Paragraph(tituloDetalle).SetFont(fontNormal).SetFontSize(10))
             document.Add(New Paragraph(" ").SetFontSize(4))
-
-            ' Tabla con TXTNUMINCEPS y FECINCEPS
             Dim anchosColumnas As Single() = New Single() {2.0F, 2.0F, 1.0F, 2.5F, 2.5F}
             Dim tabla As New iText.Layout.Element.Table(UnitValue.CreatePercentArray(anchosColumnas))
             tabla.SetWidth(UnitValue.CreatePercentValue(100))
@@ -895,7 +864,6 @@ Public Class GestionarFormWeb
             document.Add(New Paragraph("Cordialmente,").SetFont(fontNormal).SetFontSize(10))
             document.Add(New Paragraph(" ").SetFontSize(4))
 
-            ' Firma PNG
             If firmaBytes IsNot Nothing AndAlso firmaBytes.Length > 0 Then
                 Try
                     Dim firmaImage As New iText.Layout.Element.Image(
@@ -910,30 +878,22 @@ Public Class GestionarFormWeb
                 document.Add(New Paragraph(" ").SetFontSize(4))
                 document.Add(New Paragraph(" ").SetFontSize(4))
             End If
-
             document.Add(New Paragraph("INCAPACIDADES").SetFont(fontBold).SetFontSize(10))
-
-            ' Un solo Close(): después de esto el documento ya no admite más Add()
             document.Close()
-
             Dim pdfCartaBytes As Byte() = ms.ToArray()
 
             ' ================== BUSCAR Y FUSIONAR CON PDF DE AZURE ==================
-            Dim pdfFinalBytes As Byte() = pdfCartaBytes ' Por defecto, solo la carta
+            Dim pdfFinalBytes As Byte() = pdfCartaBytes
 
             Try
                 Dim pdfAzureBytes As Byte() = ObtenerPdfDesdeAzureFormWeb(nit, numeroIdent, noRadicacion)
-
                 If pdfAzureBytes IsNot Nothing AndAlso pdfAzureBytes.Length > 0 Then
-                    ' Desbloquear si tiene contraseña (la contraseña es la cédula)
                     Try
                         pdfAzureBytes = DesbloquearPdfParaFusion(pdfAzureBytes, numeroIdent, noRadicacion & ".pdf")
                     Catch ex As Exception
                         RegistrarLog($"No se pudo desbloquear PDF de Azure para fusión: {ex.Message}",
                                  "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
                     End Try
-
-                    ' Fusionar: primero la carta, luego el PDF de Azure
                     pdfFinalBytes = FusionarPdfs(pdfCartaBytes, pdfAzureBytes)
                     RegistrarLog($"Carta fusionada con PDF de Azure. Tamaño final: {pdfFinalBytes.Length} bytes",
                              "INFO", Session("usuario"), "CartaAlcance", noRadicacion)
@@ -944,7 +904,6 @@ Public Class GestionarFormWeb
             Catch ex As Exception
                 RegistrarLog($"Error buscando/fusionando PDF de Azure: {ex.Message}",
                          "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
-                ' pdfFinalBytes queda como solo la carta
             End Try
 
             ' ================== ENVIAR CORREO CON ADJUNTO (PDF FUSIONADO) ==================
@@ -981,14 +940,10 @@ Public Class GestionarFormWeb
             RegistrarLog("Error generando carta: " & ex.Message & " | " & ex.StackTrace, "ERROR", Session("usuario"), "CartaAlcance", "")
         End Try
     End Sub
-    ''' <summary>
-    ''' Obtiene el PDF de una radicación desde Azure File Share.
-    ''' Estructura: pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}/
-    ''' Busca primero {numRadicacion}.pdf, si no, cualquier PDF en la carpeta.
-    ''' </summary>
+
     Private Function ObtenerPdfDesdeAzureFormWeb(nit As String, numeroIdent As String, numRadicacion As String) As Byte()
         Try
-            Dim remoteDir As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
+            Dim remoteDir As String = $"{nit}/{numeroIdent}"
             Dim share As New ShareClient(connectionStringAzure, shareName)
             Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
 
@@ -1039,20 +994,15 @@ Public Class GestionarFormWeb
         End Try
     End Function
 
-    ''' <summary>
-    ''' Fusiona dos PDFs: primero el existente (carta), luego el nuevo (PDF de Azure).
-    ''' </summary>
     Private Function FusionarPdfs(pdfExistente As Byte(), pdfNuevo As Byte()) As Byte()
         Using msSalida As New MemoryStream()
             Using pdfDocSalida As New PdfDocument(New PdfWriter(msSalida))
                 Dim merger As New PdfMerger(pdfDocSalida)
-
                 Using msExistente As New MemoryStream(pdfExistente)
                     Using pdfDocExistente As New PdfDocument(New PdfReader(msExistente))
                         merger.Merge(pdfDocExistente, 1, pdfDocExistente.GetNumberOfPages())
                     End Using
                 End Using
-
                 Using msNuevo As New MemoryStream(pdfNuevo)
                     Using pdfDocNuevo As New PdfDocument(New PdfReader(msNuevo))
                         merger.Merge(pdfDocNuevo, 1, pdfDocNuevo.GetNumberOfPages())
@@ -1062,7 +1012,6 @@ Public Class GestionarFormWeb
             Return msSalida.ToArray()
         End Using
     End Function
-
     Protected Sub AbrirModalEdicion(noRadicacion As String, numeroIdent As String)
         Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
         Using cn As New SqlConnection(connectionString)
@@ -1432,17 +1381,26 @@ Public Class GestionarFormWeb
         End If
     End Sub
     Private Function DesbloquearPdfParaFusion(pdfBytes As Byte(), password As String, nombreArchivo As String) As Byte()
+
+
         Try
             Using msTest As New MemoryStream(pdfBytes)
                 Dim testReader As New iText.Kernel.Pdf.PdfReader(msTest)
                 Using testDoc As New iText.Kernel.Pdf.PdfDocument(testReader)
                     If Not testDoc.GetReader().IsEncrypted() Then
+                        RegistrarLog($"PDF {nombreArchivo} no está encriptado. Se devuelve sin cambios.",
+                             "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
                         Return pdfBytes
                     End If
                 End Using
             End Using
-        Catch
+        Catch ex As Exception
+
+            RegistrarLog($"No se pudo verificar encriptación de {nombreArchivo}: {ex.Message}. Se intentará desbloquear.",
+                 "WARNING", Session("usuario"), "DesbloquearPDF", nombreArchivo)
         End Try
+
+
         Try
             Using msInput As New MemoryStream(pdfBytes)
                 Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
@@ -1451,12 +1409,14 @@ Public Class GestionarFormWeb
                     Using msOutput As New MemoryStream()
                         Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
                             pdfWriter.SetCloseStream(False)
-                            Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
-                                Dim numPages = pdfDoc.GetNumberOfPages()
-                                For i = 1 To numPages
-                                    Dim page = pdfDoc.GetPage(i)
-                                    Dim resources = page.GetResources()
-                                Next
+                            Using pdfDocSalida As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
+                                Dim merger As New iText.Kernel.Utils.PdfMerger(pdfDocSalida)
+                                Using pdfDocEntrada As New iText.Kernel.Pdf.PdfDocument(pdfReader)
+                                    Dim numPaginas As Integer = pdfDocEntrada.GetNumberOfPages()
+                                    merger.Merge(pdfDocEntrada, 1, numPaginas)
+                                    RegistrarLog($"Método 1 OK para {nombreArchivo}: {numPaginas} páginas copiadas.",
+                                         "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
+                                End Using
                             End Using
                         End Using
                         Return msOutput.ToArray()
@@ -1464,48 +1424,89 @@ Public Class GestionarFormWeb
                 End Using
             End Using
         Catch ex As Exception
-            RegistrarLog($"Método 2 falló para {nombreArchivo}: {ex.Message}",
-                   "WARNING", Session("usuario"), "DesbloquearPDF", password)
+            RegistrarLog($"Método 1 (iText+PdfMerger) falló para {nombreArchivo}: {ex.Message}",
+                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
+
         Try
             Using msInput As New MemoryStream(pdfBytes)
                 Dim inputDoc = PdfSharp.Pdf.IO.PdfReader.Open(msInput,
-                password,
-                PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
+                                                          password,
+                                                          PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
                 Using msOutput As New MemoryStream()
                     Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
                     For i = 0 To inputDoc.PageCount - 1
                         outputDoc.AddPage(inputDoc.Pages(i))
                     Next
                     outputDoc.Save(msOutput, False)
+                    RegistrarLog($"Método 2 (PdfSharp) OK para {nombreArchivo}: {inputDoc.PageCount} páginas copiadas.",
+                         "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
                     Return msOutput.ToArray()
                 End Using
             End Using
         Catch ex As Exception
-            RegistrarLog($"Método 3 (PdfSharp) falló para {nombreArchivo}: {ex.Message}",
-                   "WARNING", Session("usuario"), "DesbloquearPDF", password)
+            RegistrarLog($"Método 2 (PdfSharp) falló para {nombreArchivo}: {ex.Message}",
+                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
+
+
         Try
             Using msInput As New MemoryStream(pdfBytes)
                 Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
-                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(""))
+                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(password))
                 Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
-                    Using msOutput As New MemoryStream()
-                        Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
-                            pdfWriter.SetCloseStream(False)
-                            Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
+                    Using pdfDocEntrada As New iText.Kernel.Pdf.PdfDocument(pdfReader)
+                        Using msOutput As New MemoryStream()
+                            Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
+                                pdfWriter.SetCloseStream(False)
+                                Using pdfDocSalida As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
+                                    Dim numPaginas As Integer = pdfDocEntrada.GetNumberOfPages()
+                                    pdfDocEntrada.CopyPagesTo(1, numPaginas, pdfDocSalida)
+                                    RegistrarLog($"Método 3 (CopyPagesTo) OK para {nombreArchivo}: {numPaginas} páginas copiadas.",
+                                         "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
+                                End Using
                             End Using
+                            Return msOutput.ToArray()
                         End Using
-                        Return msOutput.ToArray()
                     End Using
                 End Using
             End Using
         Catch ex As Exception
-            RegistrarLog($"Método 4 falló para {nombreArchivo}: {ex.Message}",
-                   "WARNING", Session("usuario"), "DesbloquearPDF", password)
+            RegistrarLog($"Método 3 (CopyPagesTo) falló para {nombreArchivo}: {ex.Message}",
+                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
-        Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible")
+
+
+        Try
+            Using msInput As New MemoryStream(pdfBytes)
+                Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
+                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(password))
+                Dim pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
+                Using msOutput As New MemoryStream()
+                    Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
+                        pdfWriter.SetCloseStream(False)
+                        Using pdfDocSalida As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
+                            Dim merger As New iText.Kernel.Utils.PdfMerger(pdfDocSalida)
+                            Dim pdfDocEntrada As New iText.Kernel.Pdf.PdfDocument(pdfReader)
+                            Dim numPaginas As Integer = pdfDocEntrada.GetNumberOfPages()
+                            merger.Merge(pdfDocEntrada, 1, numPaginas)
+                            pdfDocEntrada.Close()
+                            RegistrarLog($"Método 4 OK para {nombreArchivo}: {numPaginas} páginas copiadas.",
+                                 "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
+                        End Using
+                    End Using
+                    Return msOutput.ToArray()
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistrarLog($"Método 4 falló para {nombreArchivo}: {ex.Message}",
+                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
+        End Try
+
+
+        Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible (contraseña: {password})")
     End Function
+
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
         Try
             Dim sql As String = "SELECT NIT FROM [" & databaseo & "]..EMPRESAS WHERE CODEMP = '" & Session("empresa") & "'"

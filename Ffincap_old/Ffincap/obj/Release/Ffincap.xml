@@ -9847,13 +9847,6 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="M:Ffincap.GestionarFormWeb.ObtenerPdfDesdeAzureFormWeb(System.String,System.String,System.String)">
- <summary>
- Obtiene el PDF de una radicación desde Azure File Share.
- Estructura: pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}/
- Busca primero {numRadicacion}.pdf, si no, cualquier PDF en la carpeta.
- </summary>
-</member>
 <member name="M:Ffincap.GestionarFormWeb.FusionarPdfs(System.Byte[],System.Byte[])">
  <summary>
  Fusiona dos PDFs: primero el existente (carta), luego el nuevo (PDF de Azure).

@@ -2825,8 +2825,7 @@ Public Class ProcesoDriveFundacion
                             If Not IsDBNull(rdr("TXTNUMINCEPS")) Then
                                 numRadicacionEps = rdr("TXTNUMINCEPS").ToString().Trim()
                                 If numRadicacionEps.Contains("_") Then
-                                    ' Se filtran los segmentos vacíos para casos como "_P17007755_IT-151036"
-                                    ' y se toma el primer segmento con contenido real (ej: P17007755)
+
                                     Dim partes As String() = numRadicacionEps.Split("_"c) _
                                                              .Where(Function(p) Not String.IsNullOrWhiteSpace(p)) _
                                                              .ToArray()
@@ -3159,9 +3158,7 @@ Public Class ProcesoDriveFundacion
             Dim share As New ShareClient(connectionStringAzure, shareName)
             Dim nombrePdf As String = $"{noRadicacion}.pdf"
 
-            ' Orden de búsqueda: carpeta de proceso y luego carpeta destino (la que llena btnAzure)
             Dim carpetas As String() = {
-            $"{RUTA_AZURE_BASE}{nit}/{numeroIdent}",
             $"{nit}/{numeroIdent}"
         }
 
@@ -3197,7 +3194,7 @@ Public Class ProcesoDriveFundacion
                             bytes = DesbloquearPdfParaFusion(bytes, numeroIdent, nombreEncontrado)
                         Catch ex As Exception
                             LogWarning($"No se pudo desbloquear {nombreEncontrado}: {ex.Message}")
-                            Return Nothing   ' no se puede fusionar un PDF bloqueado
+                            Return Nothing
                         End Try
                     End If
                     Return bytes
@@ -3275,18 +3272,25 @@ Public Class ProcesoDriveFundacion
             RegistrarLog(ex.Message, "ERROR", Session("usuario"), "DescargarPDF", numRadicacion)
         End Try
     End Sub
+
     Private Function DesbloquearPdfParaFusion(pdfBytes As Byte(), password As String, nombreArchivo As String) As Byte()
+
         Try
             Using msTest As New MemoryStream(pdfBytes)
                 Dim testReader As New iText.Kernel.Pdf.PdfReader(msTest)
                 Using testDoc As New iText.Kernel.Pdf.PdfDocument(testReader)
                     If Not testDoc.GetReader().IsEncrypted() Then
+                        RegistrarLog($"PDF {nombreArchivo} no está encriptado. Se devuelve sin cambios.",
+                             "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
                         Return pdfBytes
                     End If
                 End Using
             End Using
-        Catch
+        Catch ex As Exception
+            RegistrarLog($"No se pudo verificar encriptación de {nombreArchivo}: {ex.Message}. Se intentará desbloquear.",
+                 "WARNING", Session("usuario"), "DesbloquearPDF", nombreArchivo)
         End Try
+
         Try
             Using msInput As New MemoryStream(pdfBytes)
                 Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
@@ -3295,12 +3299,14 @@ Public Class ProcesoDriveFundacion
                     Using msOutput As New MemoryStream()
                         Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
                             pdfWriter.SetCloseStream(False)
-                            Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
-                                Dim numPages = pdfDoc.GetNumberOfPages()
-                                For i = 1 To numPages
-                                    Dim page = pdfDoc.GetPage(i)
-                                    Dim resources = page.GetResources()
-                                Next
+                            Using pdfDocSalida As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
+                                Dim merger As New iText.Kernel.Utils.PdfMerger(pdfDocSalida)
+                                Using pdfDocEntrada As New iText.Kernel.Pdf.PdfDocument(pdfReader)
+                                    Dim numPaginas As Integer = pdfDocEntrada.GetNumberOfPages()
+                                    merger.Merge(pdfDocEntrada, 1, numPaginas)
+                                    RegistrarLog($"Método 1 OK para {nombreArchivo}: {numPaginas} páginas copiadas.",
+                                         "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
+                                End Using
                             End Using
                         End Using
                         Return msOutput.ToArray()
@@ -3308,27 +3314,60 @@ Public Class ProcesoDriveFundacion
                 End Using
             End Using
         Catch ex As Exception
-            RegistrarLog($"Método 2 falló para {nombreArchivo}: {ex.Message}",
-                   "WARNING", Session("usuario"), "DesbloquearPDF", password)
+            RegistrarLog($"Método 1 (iText+PdfMerger) falló para {nombreArchivo}: {ex.Message}",
+                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
+
+
         Try
             Using msInput As New MemoryStream(pdfBytes)
                 Dim inputDoc = PdfSharp.Pdf.IO.PdfReader.Open(msInput,
-                password,
-                PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
+                                                          password,
+                                                          PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
                 Using msOutput As New MemoryStream()
                     Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
                     For i = 0 To inputDoc.PageCount - 1
                         outputDoc.AddPage(inputDoc.Pages(i))
                     Next
                     outputDoc.Save(msOutput, False)
+                    RegistrarLog($"Método 2 (PdfSharp) OK para {nombreArchivo}: {inputDoc.PageCount} páginas copiadas.",
+                         "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
                     Return msOutput.ToArray()
                 End Using
             End Using
         Catch ex As Exception
-            RegistrarLog($"Método 3 (PdfSharp) falló para {nombreArchivo}: {ex.Message}",
-                   "WARNING", Session("usuario"), "DesbloquearPDF", password)
+            RegistrarLog($"Método 2 (PdfSharp) falló para {nombreArchivo}: {ex.Message}",
+                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
+
+
+        Try
+            Using msInput As New MemoryStream(pdfBytes)
+                Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
+                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(password))
+                Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
+                    Using pdfDocEntrada As New iText.Kernel.Pdf.PdfDocument(pdfReader)
+                        Using msOutput As New MemoryStream()
+                            Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
+                                pdfWriter.SetCloseStream(False)
+                                Using pdfDocSalida As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
+                                    Dim numPaginas As Integer = pdfDocEntrada.GetNumberOfPages()
+                                    pdfDocEntrada.CopyPagesTo(1, numPaginas, pdfDocSalida)
+                                    RegistrarLog($"Método 3 (CopyPagesTo) OK para {nombreArchivo}: {numPaginas} páginas copiadas.",
+                                         "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
+                                End Using
+                            End Using
+                            Return msOutput.ToArray()
+                        End Using
+                    End Using
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistrarLog($"Método 3 (CopyPagesTo) falló para {nombreArchivo}: {ex.Message}",
+                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
+        End Try
+
+
         Try
             Using msInput As New MemoryStream(pdfBytes)
                 Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
@@ -3337,7 +3376,14 @@ Public Class ProcesoDriveFundacion
                     Using msOutput As New MemoryStream()
                         Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
                             pdfWriter.SetCloseStream(False)
-                            Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
+                            Using pdfDocSalida As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
+                                Dim merger As New iText.Kernel.Utils.PdfMerger(pdfDocSalida)
+                                Using pdfDocEntrada As New iText.Kernel.Pdf.PdfDocument(pdfReader)
+                                    Dim numPaginas As Integer = pdfDocEntrada.GetNumberOfPages()
+                                    merger.Merge(pdfDocEntrada, 1, numPaginas)
+                                    RegistrarLog($"Método 4 OK para {nombreArchivo}: {numPaginas} páginas copiadas.",
+                                         "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
+                                End Using
                             End Using
                         End Using
                         Return msOutput.ToArray()
@@ -3346,10 +3392,13 @@ Public Class ProcesoDriveFundacion
             End Using
         Catch ex As Exception
             RegistrarLog($"Método 4 falló para {nombreArchivo}: {ex.Message}",
-                   "WARNING", Session("usuario"), "DesbloquearPDF", password)
+                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
         End Try
-        Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible")
+
+
+        Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible (contraseña: {password})")
     End Function
+
     Protected Sub btnActualizarModal_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim noRad As String = hfNoRadicacion.Value

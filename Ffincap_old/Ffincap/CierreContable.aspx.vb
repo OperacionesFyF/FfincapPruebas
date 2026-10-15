@@ -58,7 +58,7 @@ Public Class CierreContable
             AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'"
         Dim dsCXC_Historial = cls.CrearDS(sqlCXC_Historial)
         Dim totalCXC_Historial As Decimal = If(IsDBNull(dsCXC_Historial.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC_Historial.Tables(0).Rows(0)(0)))
-        Dim totalCXC As Decimal = 0D   ' se calcula después de la CXC parcial
+        Dim totalCXC As Decimal = 0D
 
         ' ========== CONDICIONAL SEGÚN AÑO ==========
         Dim totalPagado As Decimal = 0D

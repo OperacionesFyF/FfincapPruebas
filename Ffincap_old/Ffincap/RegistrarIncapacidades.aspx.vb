@@ -168,7 +168,7 @@ Public Class RegistrarIncapacidades
                     If inicioOk AndAlso finalOk Then
                         Me.txtDiasInc.Text = ((dtFinal - dtInicio).Days + 1).ToString()
                     End If
-                    ' ── Número de radicado: últimos 4 dígitos SIN ceros a la izquierda ──
+
                     If Me.txtNumIdentificacion.Text.Length >= 4 AndAlso inicioOk Then
                         Dim ultimos4Raw As String = Me.txtNumIdentificacion.Text.Substring(
                                                         Me.txtNumIdentificacion.Text.Length - 4, 4)
@@ -1048,27 +1048,36 @@ Public Class RegistrarIncapacidades
                     reportarAdvertencia("Todos los campos deben estar completos.")
                 Else
                     sql = "SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
-                                " WHERE NO_RADICACION = '" & Me.txtNumRadicado.Text.ToString().Trim() & "' AND " &
-                                " NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
-                                " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
-                                " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "' ORDER BY FECHA_FIN_INCAPACIDAD DESC "
+      " WHERE NO_RADICACION = '" & Me.txtNumRadicado.Text.ToString().Trim() & "' AND " &
+      " NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
+      " NIT = '" & nitEmpresa & "' AND " &
+      " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
+      " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "' ORDER BY FECHA_FIN_INCAPACIDAD DESC "
                     ds = cls.CrearDS(sql)
                     If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                         reportarAdvertencia("La incapacidad con número de radicado: " & Me.txtNumRadicado.Text & ", ya existe.")
                     Else
-                        Dim sqlRadicadoMismaPersona As String =
-                            "SELECT TOP 1 NUMRAD, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD " &
-                            "FROM " & database & "..RADICACIONES " &
-                            "WHERE NO_RADICACION = '" & Me.txtNumRadicado.Text.ToString().Trim() & "' " &
-                            "AND NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text.Trim() & "' "
-                        Dim dsRadicadoMismaPersona As DataSet = cls.CrearDS(sqlRadicadoMismaPersona)
 
-                        If dsRadicadoMismaPersona IsNot Nothing AndAlso
-                           dsRadicadoMismaPersona.Tables.Count > 0 AndAlso
-                           dsRadicadoMismaPersona.Tables(0).Rows.Count > 0 Then
+                        Dim sqlDuplicadoFechas As String =
+    "SELECT TOP 1 NO_RADICACION, NUMRAD " &
+    "FROM " & database & "..RADICACIONES " &
+    "WHERE NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text.Trim() & "' AND " &
+    "NIT = '" & nitEmpresa & "' AND " &
+    "FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
+    "FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "' " &
+    "ORDER BY FECHA_FIN_INCAPACIDAD DESC "
+                        Dim dsDuplicadoFechas As DataSet = cls.CrearDS(sqlDuplicadoFechas)
 
-                            reportarAdvertencia("El número de radicación " & Me.txtNumRadicado.Text.Trim() &
-                                                 " ya existe para esta persona con fechas diferentes. Digite otro número de radicación.")
+                        If dsDuplicadoFechas IsNot Nothing AndAlso
+   dsDuplicadoFechas.Tables.Count > 0 AndAlso
+   dsDuplicadoFechas.Tables(0).Rows.Count > 0 Then
+
+                            Dim radicadoExistente As String = dsDuplicadoFechas.Tables(0).Rows(0)("NO_RADICACION").ToString()
+                            reportarAdvertencia("El trabajador con identificación " & Me.txtNumIdentificacion.Text.Trim() &
+                        " ya tiene registrada una incapacidad con las mismas fechas (" &
+                        Me.txtFecInicia.Text & " al " & Me.txtFecFinal.Text &
+                        ") bajo el radicado: " & radicadoExistente &
+                        ". No se permite registrar nuevamente.")
                         Else
                             Dim fecRecEmpValid As DateTime
                             Dim fecCausalValid As DateTime
@@ -1842,6 +1851,8 @@ Public Class RegistrarIncapacidades
             reportarError(ex.Message)
         End Try
     End Sub
+
+
     Private Function ObtenerCodigoRechazo() As String
         Dim sql As String = "SELECT CODREC FROM " & database & "..TIPOSREC" &
                         " WHERE DESREC = '" & Me.ddlCausalRechazo.SelectedValue.Trim() & "'"
