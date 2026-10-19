@@ -296,6 +296,7 @@ Public Class ListadoCargaPagos
             Session("cargaNumIdentificacion") = filaSeleccionar.Cells(3).Text
             Session("cargaFecInicia") = filaSeleccionar.Cells(4).Text
             Session("cargaFecFinal") = filaSeleccionar.Cells(5).Text
+            Session("cargaEntidad") = filaSeleccionar.Cells(11).Text
 
             Dim fechaPagoText As String = filaSeleccionar.Cells(10).Text
             Dim fechaPago As DateTime
@@ -351,26 +352,20 @@ Public Class ListadoCargaPagos
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
                 Exit Sub
             End If
+
             If estado = "Pago ya reportado" Then
                 Dim nit As String = fila.Cells(1).Text
                 Dim observacion As String = fila.Cells(11).Text
+                ' 1. Buscamos el conflicto en Tesorería SIN validar fechas y aceptando ACTIVO = NULL
                 sql = $"SELECT TOP 1 TC.RECIBO_CAJA, TC.VALOR_PAGADO, TC.FECHA_PAGO, TC.NOMBRE_ENTIDAD " &
-                        $"FROM {database}..TESORERIA_CONFLICTO TC " &
-                        $"WHERE TC.ACTIVO = 1 " &
-                        $"AND TC.NIT = {nit} " &
-                        $"AND TC.NOMBRE_ENTIDAD = '{observacion}' " &
-                        $"AND ABS(DATEDIFF(DAY, TC.FECHA_PAGO, " &
-                        $"    (SELECT MAX(CAST(P.FECHA_PAGO AS DATE)) " &
-                        $"     FROM {database}..PAGOS_RESULTADO_CARGA P " &
-                        $"     WHERE P.NIT = '{nit}' " &
-                        $"     AND P.OBSERVACION_EPS_ARL = '{observacion}'))) <= 10 " &
-                        $"ORDER BY ABS(DATEDIFF(DAY, TC.FECHA_PAGO, " &
-                        $"    (SELECT MAX(CAST(P.FECHA_PAGO AS DATE)) " &
-                        $"     FROM {database}..PAGOS_RESULTADO_CARGA P " &
-                        $"     WHERE P.NIT = '{nit}' " &
-                        $"     AND P.OBSERVACION_EPS_ARL = '{observacion}'))) ASC "
+                      $"FROM {database}..TESORERIA_CONFLICTO TC " &
+                      $"WHERE (TC.ACTIVO = 1 OR TC.ACTIVO IS NULL) " &
+                      $"AND TC.NIT = {nit} " &
+                      $"AND TC.NOMBRE_ENTIDAD = '{observacion}' " &
+                      $"ORDER BY TC.FECHA_PAGO DESC"
                 ds = cls.CrearDS(sql)
                 Dim infoTesoreria As String = ""
+
                 If ds.Tables(0).Rows.Count > 0 Then
                     Dim row = ds.Tables(0).Rows(0)
                     hdfReciboTesoreria.Value = row("RECIBO_CAJA").ToString()
@@ -389,9 +384,11 @@ Public Class ListadoCargaPagos
                         $"<td style='padding:6px;border:1px solid #ccc;'>{CDate(row("FECHA_PAGO")):dd/MM/yyyy}</td>" &
                         "</tr></table>"
                 Else
+
                     infoTesoreria = "<p style='color:red;'> No se encontró registro activo en Tesorería para este NIT y entidad.</p>"
                     hdfReciboTesoreria.Value = ""
                 End If
+
                 hdfNumRadicado.Value = numRadicacion
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
                 hdfNit.Value = nit
@@ -589,15 +586,12 @@ Public Class ListadoCargaPagos
             Dim numeroIdentificacion As String = filaSeleccionar.Cells(3).Text
             Dim fecInicio As String = filaSeleccionar.Cells(4).Text
             Dim fecFinal As String = filaSeleccionar.Cells(5).Text
-
             Dim sqlBuscarNumRad As String =
             "SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
             "WHERE NO_RADICACION = '" & noRadicacion.Trim() & "'"
             Dim dsBuscar As DataSet = cls.CrearDS(sqlBuscarNumRad)
-
             If dsBuscar.Tables(0).Rows.Count > 0 Then
                 Dim numRad As String = dsBuscar.Tables(0).Rows(0)("NUMRAD").ToString()
-
                 Session("numRadicado") = numRad
                 Session("nitSel") = Nit
                 Session("ID") = id
@@ -605,7 +599,6 @@ Public Class ListadoCargaPagos
                 Session("identificacion") = numeroIdentificacion
                 Session("fecInicio") = fecInicio
                 Session("fecFinal") = fecFinal
-
                 Response.Redirect("~/DetalleCargaPagos.aspx", False)
             Else
                 reportarError("No se encontró la radicación en la base de datos.")
@@ -740,7 +733,6 @@ Public Class ListadoCargaPagos
                 reportarAdvertencia("No hay pagos en estado 'Ok' para cargar")
                 Exit Sub
             End If
-
             sql = "SELECT * " &
           "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
           "WHERE (ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria')"
@@ -749,14 +741,12 @@ Public Class ListadoCargaPagos
             Dim exitosos As Integer = 0
             Dim errores As Integer = 0
             Dim mensajesError As New List(Of String)
-
             For Each row As DataRow In dataTable.Rows
                 Try
                     Dim fechaInicio As DateTime
                     Dim fechaFin As DateTime
                     Dim fechaCobro As DateTime
                     Dim fechaPago As DateTime
-
                     If Not DateTime.TryParse(row("FECHA_INICIO").ToString(), fechaInicio) Then
                         mensajesError.Add("Error en fecha inicio para ID " & row("ID").ToString())
                         errores += 1
@@ -777,10 +767,8 @@ Public Class ListadoCargaPagos
                         errores += 1
                         Continue For
                     End If
-
                     Dim numDiasReconocidos As Integer = 0
                     Dim valorPagado As Decimal = 0
-
                     If Not Integer.TryParse(row("DIAS_RECONOCIDOS").ToString().Trim(), numDiasReconocidos) Then
                         mensajesError.Add("Error en días reconocidos para ID " & row("ID").ToString())
                         errores += 1
@@ -791,7 +779,6 @@ Public Class ListadoCargaPagos
                         errores += 1
                         Continue For
                     End If
-
                     Dim parametros As New List(Of SqlParameter)()
                     parametros.Add(New SqlParameter("@Id", row("ID").ToString()))
                     parametros.Add(New SqlParameter("@Identificacion", row("NUMERO_IDENTIFICACION").ToString().Trim()))
@@ -807,20 +794,15 @@ Public Class ListadoCargaPagos
                     parametros.Add(New SqlParameter("@NumComprobante", row("RC_NO_COMPROBANTE_PAGO").ToString().Trim()))
                     parametros.Add(New SqlParameter("@Usuario", Session("usuario").ToString()))
                     parametros.Add(New SqlParameter("@NO_RADICACION", row("NO_RADICACION").ToString().Trim()))
-
                     Dim paramMensaje As New SqlParameter("@Mensaje", SqlDbType.VarChar, 500)
                     paramMensaje.Direction = ParameterDirection.Output
                     parametros.Add(paramMensaje)
-
                     Dim paramExito As New SqlParameter("@Exito", SqlDbType.Bit)
                     paramExito.Direction = ParameterDirection.Output
                     parametros.Add(paramExito)
-
                     cls.EjecutarSP("sp_CargarPagoIncapacidad", parametros)
-
                     Dim exito As Boolean = If(paramExito.Value IsNot DBNull.Value,
                                   Convert.ToBoolean(paramExito.Value), False)
-
                     If exito Then
                         exitosos += 1
                     Else
@@ -829,20 +811,16 @@ Public Class ListadoCargaPagos
                         mensajesError.Add("ID " & row("ID").ToString() & ": " & mensaje)
                         errores += 1
                     End If
-
                 Catch ex As Exception
                     mensajesError.Add("ID " & row("ID").ToString() & ": " & ex.Message)
                     errores += 1
                 End Try
             Next
-
             If exitosos > 0 Then
                 RegistrarAccionUsuario("PAGOS_PROCESADOS_OK", exitosos)
             End If
-
             vertificarCorrecciones()
             cargarListado()
-
             If exitosos > 0 AndAlso errores = 0 Then
                 reportarExito("Se cargaron exitosamente " & exitosos & " pago(s)")
             ElseIf exitosos > 0 AndAlso errores > 0 Then
@@ -854,7 +832,6 @@ Public Class ListadoCargaPagos
             Else
                 reportarError("No se pudo cargar ningún pago. Errores: " & String.Join(" | ", mensajesError))
             End If
-
         Catch ex As Exception
             reportarError("Error general al cargar pagos: " & ex.Message)
         End Try
@@ -1106,7 +1083,6 @@ Public Class ListadoCargaPagos
                     wsConsolidado.Cell(fila, 7).Style.Font.FontColor = ClosedXML.Excel.XLColor.Red
                     wsConsolidado.Cell(fila, 7).Style.Font.Bold = True
                 End If
-
                 fila += 1
             Next
             wsConsolidado.Cell(fila, 1).Value = "TOTAL"
@@ -1129,12 +1105,10 @@ Public Class ListadoCargaPagos
             Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
             Response.TransmitFile(filePath)
             Response.End()
-
             Try
                 File.Delete(filePath)
             Catch exClean As Exception
             End Try
-
         Catch ex As Exception
             reportarError("Error al generar Excel: " & ex.Message)
         End Try

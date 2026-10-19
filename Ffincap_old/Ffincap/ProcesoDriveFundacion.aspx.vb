@@ -143,11 +143,8 @@ Public Class ProcesoDriveFundacion
             cls.EjecutarConParametros(sqlAud, parametros)
 
         Catch ex As Exception
-            ' Log silencioso
         End Try
     End Sub
-
-
     Private ReadOnly diccionarioAusencias As New Dictionary(Of String, (origen As String, contingencia As String, tramite As String)) From {
         {"ENFERMEDAD GENERAL", ("1", "1", "1")},
         {"PRORROGA", ("1", "1", "1")},
@@ -162,11 +159,9 @@ Public Class ProcesoDriveFundacion
         {"CASO MÉDICO-INCAPACIDAD MAYOR 180 DIAS", ("1", "1", "1")},
         {"CASO MEDICO-INCAPACIDAD MAYOR 180 DIAS", ("1", "1", "1")}
     }
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not IsPostBack Then
             OcultarMensajes()
-
             If Request.QueryString("desde") = "RegistrarEmpleados" Then
                 If Session("fechaDesde") IsNot Nothing Then
                     txtFecDesde.Text = Session("fechaDesde").ToString()
@@ -176,7 +171,6 @@ Public Class ProcesoDriveFundacion
                 End If
                 Dim fechaIni As Date
                 Dim fechaFin As Date
-                '' btnDescargarBD_Click()
                 If Date.TryParse(txtFecDesde.Text, fechaIni) Then
                     If Not Date.TryParse(txtFecHasta.Text, fechaFin) Then
                         fechaFin = fechaIni
@@ -226,13 +220,10 @@ Public Class ProcesoDriveFundacion
             MostrarAdvertencia("Error al consultar: " & ex.Message)
         End Try
     End Sub
-
     Protected Async Function ProcesoFundacionAsync(fechaSeleccionada As Date) As Task
-
         Server.ScriptTimeout = 1800
         OcultarMensajes()
         OfficeOpenXml.ExcelPackage.License.SetNonCommercialPersonal("Ffincap")
-
         pdfDescargado = 0
         pdfSinContra = 0
         pdfConContra = 0
@@ -242,44 +233,32 @@ Public Class ProcesoDriveFundacion
         personasExcel = 0
         noPdfsCarpetas.Clear()
         noPdfsNoCarpetas.Clear()
-
         LogProceso($"INICIO DEL PROCESO PARA FECHA: {fechaSeleccionada:dd/MM/yyyy}")
-
         Try
-
-            ' ── 1. Obtener configuración y cliente Graph ──────────────────────────
             Dim cfg = Await ObtenerConfiguracionFundacion()
             Dim graphClient As GraphServiceClient = cfg.GraphClient
             Dim correo As String = cfg.Correo
-
-            ' ── 2. Buscar carpeta GESTIONADOS ────────────────────────────────────
             Dim carpetas = Await graphClient.Users(correo) _
             .MailFolders _
             .GetAsync(
                 Sub(req)
                     req.QueryParameters.Filter = "displayName eq 'GESTIONADOS'"
                 End Sub)
-
             Dim folderId As String = ""
             If carpetas IsNot Nothing AndAlso
            carpetas.Value IsNot Nothing AndAlso
            carpetas.Value.Count > 0 Then
                 folderId = carpetas.Value(0).Id
             End If
-
             If String.IsNullOrEmpty(folderId) Then
                 MostrarError("No se encontró la carpeta GESTIONADOS")
                 Return
             End If
-
-            ' ── 3. Construir patrón de búsqueda por fecha ────────────────────────
             Dim dia As String = fechaSeleccionada.Day.ToString("00")
             Dim mesTexto As String = ObtenerMesTexto(fechaSeleccionada.Month)
             Dim ano As String = fechaSeleccionada.Year.ToString()
             Dim patronBase As String = $"Incapacidades {dia} de {mesTexto} de {ano}"
             LogInfo($"Buscando correos con patrón: {patronBase}")
-
-            ' ── 4. Buscar mensajes en la carpeta GESTIONADOS ─────────────────────
             Dim mensajes = Await graphClient.Users(correo) _
             .MailFolders(folderId) _
             .Messages _
@@ -289,7 +268,6 @@ Public Class ProcesoDriveFundacion
                     req.QueryParameters.Select = New String() {"id", "subject", "hasAttachments"}
                     req.QueryParameters.Top = 50
                 End Sub)
-
             If mensajes Is Nothing OrElse
            mensajes.Value Is Nothing OrElse
            mensajes.Value.Count = 0 Then
@@ -297,83 +275,57 @@ Public Class ProcesoDriveFundacion
                 MostrarAdvertencia($"No se encontraron correos para la fecha: {fechaSeleccionada:dd/MM/yyyy}")
                 Return
             End If
-
             LogInfo($"Se encontraron {mensajes.Value.Count} correos")
-
-            ' ── 5. Clasificar adjuntos por tipo ──────────────────────────────────
             Dim archivosZIP As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
             Dim archivosExcel As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
             Dim archivosSoloPDF As New List(Of (asunto As String, stream As MemoryStream, nombre As String))()
-
             Dim patronCorreoElectronico As String = "-Correo electrónico"
             Dim patronCorrespondenciaFisica As String = "-Correspondencia física"
-
             For Each mensaje In mensajes.Value
-
                 Dim subject As String = mensaje.Subject
                 If String.IsNullOrEmpty(subject) Then Continue For
-
                 Dim esCorreoElectronico As Boolean =
                 subject.IndexOf(patronCorreoElectronico, StringComparison.OrdinalIgnoreCase) >= 0
                 Dim esCorrespondenciaFisica As Boolean =
                 subject.IndexOf(patronCorrespondenciaFisica, StringComparison.OrdinalIgnoreCase) >= 0
-
                 If Not esCorreoElectronico AndAlso Not esCorrespondenciaFisica Then
                     LogInfo($"Ignorando mensaje: {subject}")
                     Continue For
                 End If
-
                 LogInfo($"Procesando mensaje: {subject}")
-
                 Dim adjuntos = Await graphClient.Users(correo) _
                 .Messages(mensaje.Id) _
                 .Attachments _
-                .GetAsync()
-
+               .GetAsync()
                 If adjuntos Is Nothing OrElse adjuntos.Value Is Nothing Then
                     Continue For
                 End If
-
                 For Each adjunto In adjuntos.Value
-
                     If Not TypeOf adjunto Is FileAttachment Then Continue For
-
                     Dim fileAtt = CType(adjunto, FileAttachment)
                     Dim nombreArchivo As String = fileAtt.Name
                     Dim ms As New MemoryStream(fileAtt.ContentBytes)
                     ms.Position = 0
-
                     If nombreArchivo.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) Then
                         archivosZIP.Add((subject, ms, nombreArchivo))
                         zipDescargado += 1
-
                     ElseIf nombreArchivo.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) OrElse
                        nombreArchivo.EndsWith(".xlsm", StringComparison.OrdinalIgnoreCase) Then
                         archivosExcel.Add((subject, ms, nombreArchivo))
                         excelLeido += 1
-
                     ElseIf nombreArchivo.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
                         archivosSoloPDF.Add((subject, ms, nombreArchivo))
                         pdfSoloLeido += 1
                     End If
-
                 Next
-
             Next
-
-            ' ── 6. Validar que exista al menos un Excel ──────────────────────────
             If archivosExcel.Count = 0 Then
                 LogWarning("No se encontró archivo Excel en los adjuntos")
                 MostrarAdvertencia("No se encontró archivo Excel en los adjuntos del correo.")
                 Return
             End If
-
-            ' ── 7. Cargar IBC desde Azure ────────────────────────────────────────
             Dim ibcDatosGlobal As Dictionary(Of String, Integer) = CargarIbcDesdeAzure()
-
-            ' ── 8. Procesar todos los Excels y combinar registros ────────────────
             Dim registrosExcel As New List(Of Dictionary(Of String, String))()
-
             For Each excelArchivo In archivosExcel
                 LogInfo($"Procesando Excel: {excelArchivo.nombre}")
                 Dim registrosDelExcel = ProcesarExcelFundacion(
@@ -381,26 +333,19 @@ Public Class ProcesoDriveFundacion
                 LogInfo($"Excel '{excelArchivo.nombre}' aportó {registrosDelExcel.Count} registros")
                 registrosExcel.AddRange(registrosDelExcel)
             Next
-
             LogProceso($"Total registros combinados: {registrosExcel.Count}")
-
             If registrosExcel.Count = 0 Then
                 LogWarning("Ningún Excel contenía filas válidas")
                 MostrarAdvertencia("Los archivos Excel no contenían filas con datos válidos.")
                 Return
             End If
-
-            ' ── 9. Insertar en base de datos ─────────────────────────────────────
             InsertarRegistrosEnBD(registrosExcel)
             RegistrarAccionUsuario("CANT_CARGA_INCAP", registrosExcel.Count)
-            ' ── 10. Construir índices para búsqueda rápida de PDFs ───────────────
             Dim idxCedula As New Dictionary(Of String, Dictionary(Of String, String))()
             Dim idxRadicado As New Dictionary(Of String, Dictionary(Of String, String))()
-
             For Each r In registrosExcel
                 Dim ced = LimpiarNumero(r("NUMERO_IDENTIFICACION"))
                 Dim rad = LimpiarNumero(r("NO_RADICACION"))
-
                 If Not String.IsNullOrEmpty(ced) AndAlso Not idxCedula.ContainsKey(ced) Then
                     idxCedula(ced) = r
                 End If
@@ -408,8 +353,6 @@ Public Class ProcesoDriveFundacion
                     idxRadicado(rad) = r
                 End If
             Next
-
-            ' ── 11. Procesar ZIPs ────────────────────────────────────────────────
             If archivosZIP.Count > 0 Then
                 For Each zip In archivosZIP
                     ProcesarZipFundacion(
@@ -418,8 +361,6 @@ Public Class ProcesoDriveFundacion
                     fechaSeleccionada)
                 Next
             End If
-
-            ' ── 12. Procesar PDFs sueltos ────────────────────────────────────────
             If archivosSoloPDF.Count > 0 Then
                 For Each pdf In archivosSoloPDF
                     ProcesarPDFSueltoFundacion(
@@ -428,15 +369,9 @@ Public Class ProcesoDriveFundacion
                     fechaSeleccionada)
                 Next
             End If
-
-            ' ── 13. Recargar grilla y mostrar botones ────────────────────────────
             CargarGridFormularios(fechaSeleccionada, fechaSeleccionada)
             MostrarBotones()
-
-            ' ── 14. Enviar correo de feedback ────────────────────────────────────
             EnviarCorreoFeedback(fechaSeleccionada)
-
-            ' ── 15. Log final ────────────────────────────────────────────────────
             LogProceso("PROCESO COMPLETADO")
             LogInfo($"PDFs descargados     : {pdfDescargado}")
             LogInfo($"PDFs desbloqueados   : {pdfSinContra}")
@@ -445,22 +380,18 @@ Public Class ProcesoDriveFundacion
             LogInfo($"PDFs sueltos         : {pdfSoloLeido}")
             LogInfo($"Excels leídos        : {excelLeido}")
             LogInfo($"Personas en Excel    : {personasExcel}")
-
             If noPdfsNoCarpetas.Count > 0 Then
                 LogWarning($"PDFs sin coincidencia: {noPdfsNoCarpetas.Count}")
                 For Each item In noPdfsNoCarpetas
                     LogInfo($" - {item}")
                 Next
             End If
-
             MostrarExito($"Proceso de Fundación completado para la fecha: {fechaSeleccionada:dd/MM/yyyy}")
-
         Catch ex As Exception
             LogError("Error en el proceso de Fundación", ex)
             MostrarError("Error en el proceso de Fundación: " & ex.Message)
             RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "ProcesoFundacion", "")
         End Try
-
     End Function
 
     Private Async Function ObtenerConfiguracionFundacion() As Task(Of (GraphClient As GraphServiceClient, Correo As String))
@@ -493,7 +424,6 @@ Public Class ProcesoDriveFundacion
             Throw
         End Try
     End Function
-
     Private Async Function VerificarYEnviarResumenSiFinalizado(fechaIni As Date, fechaFin As Date) As Task
         Try
             Dim listaNITs As String() = {
@@ -506,19 +436,14 @@ Public Class ProcesoDriveFundacion
             Dim nitSet As New HashSet(Of String)(listaNITs)
             Dim nitUnicos As String() = nitSet.ToArray()
             Dim nitPlaceholders As String = String.Join(",", nitUnicos.Select(Function(n, index) "@NIT" & index))
-
             Dim quedanPendientes As Boolean = True
             Dim dtResumen As New DataTable()
-
             Using conn As New SqlConnection(databaseO)
                 conn.Open()
-
-                ' 1. Verificar si quedan registros pendientes en RADICACIONES_RESULTADO_CARGA
                 Dim sqlCheck As String =
                 "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
                 "WHERE CONVERT(DATE, FECHA_RECEPCION) BETWEEN @FechaIni AND @FechaFin " &
                 "AND NIT IN (" & nitPlaceholders & ")"
-
                 Using cmdCheck As New SqlCommand(sqlCheck, conn)
                     cmdCheck.Parameters.AddWithValue("@FechaIni", fechaIni)
                     cmdCheck.Parameters.AddWithValue("@FechaFin", fechaFin)
@@ -528,13 +453,10 @@ Public Class ProcesoDriveFundacion
                     Dim count As Integer = Convert.ToInt32(cmdCheck.ExecuteScalar())
                     quedanPendientes = (count > 0)
                 End Using
-
                 If quedanPendientes Then
                     LogInfo("Aún quedan registros pendientes en RADICACIONES_RESULTADO_CARGA. No se envía correo resumen todavía.")
                     Return
                 End If
-
-                ' 2. Ya no quedan registros pendientes -> construir el resumen consultando RADICACIONES
                 Dim sqlResumen As String =
                 "SELECT R.NIT, ISNULL(E.EMPRESA, R.NIT) AS NOMBRE_EMPRESA, COUNT(*) AS TOTAL " &
                 "FROM RADICACIONES R " &
@@ -543,7 +465,6 @@ Public Class ProcesoDriveFundacion
                 "AND R.NIT IN (" & nitPlaceholders & ") " &
                 "GROUP BY R.NIT, E.EMPRESA " &
                 "ORDER BY NOMBRE_EMPRESA"
-
                 Using cmdResumen As New SqlCommand(sqlResumen, conn)
                     cmdResumen.Parameters.AddWithValue("@FechaIni", fechaIni)
                     cmdResumen.Parameters.AddWithValue("@FechaFin", fechaFin)
@@ -555,30 +476,25 @@ Public Class ProcesoDriveFundacion
                     End Using
                 End Using
             End Using
-
             Await EnviarCorreoResumenFinalizacionGraph(fechaIni, fechaFin, dtResumen)
-
         Catch ex As Exception
             LogError("Error al verificar/enviar resumen de finalización", ex)
             RegistrarLog($"Error al verificar/enviar resumen de finalización: {ex.Message}",
             "ERROR", Session("usuario"), "VerificarYEnviarResumenSiFinalizado", "")
         End Try
     End Function
-
     Private Async Function EnviarCorreoResumenFinalizacionGraph(fechaIni As Date, fechaFin As Date, dtResumen As DataTable) As Task
         Try
             Dim totalCargados As Integer = 0
             For Each fila As DataRow In dtResumen.Rows
                 totalCargados += Convert.ToInt32(fila("TOTAL"))
             Next
-
             Dim htmlBody As New System.Text.StringBuilder()
             htmlBody.AppendLine("<html><body style='font-family: Arial;'>")
             htmlBody.AppendLine($"<h2 style='color:#217aad;'>Resumen final de carga - Fundación</h2>")
             htmlBody.AppendLine($"<p>Se ha finalizado el procesamiento de todos los registros pendientes para el rango " &
             $"<strong>{fechaIni:dd/MM/yyyy}</strong> a <strong>{fechaFin:dd/MM/yyyy}</strong>.</p>")
             htmlBody.AppendLine($"<p><strong>Total de radicaciones cargadas exitosamente:</strong> {totalCargados}</p>")
-
             If dtResumen.Rows.Count > 0 Then
                 htmlBody.AppendLine("<table border='1' style='border-collapse: collapse; width: 100%;'>")
                 htmlBody.AppendLine("<tr><th style='background-color:#217aad; color:white; padding:8px;'>EMPRESA</th>" &
@@ -593,41 +509,34 @@ Public Class ProcesoDriveFundacion
             Else
                 htmlBody.AppendLine("<p><em>No se encontraron radicaciones cargadas en este rango.</em></p>")
             End If
-
             htmlBody.AppendLine("<br><p style='color:#777; font-size:12px;'>Correo generado automáticamente por el módulo de Incapacidades.</p>")
             htmlBody.AppendLine("</body></html>")
-
-            ' Reutiliza la misma configuración/credenciales de Graph que el proceso de Fundación
             Dim cfg = Await ObtenerConfiguracionFundacion()
             Dim graphClient As GraphServiceClient = cfg.GraphClient
             Dim correoRemitente As String = cfg.Correo
-
             Dim mensaje As New Message With {
-    .Subject = $"Resumen final de carga Fundación - {fechaIni:dd/MM/yyyy} a {fechaFin:dd/MM/yyyy}",
-    .Body = New ItemBody With {
-        .ContentType = BodyType.Html,
-        .Content = htmlBody.ToString()
-    },
-    .ToRecipients = New List(Of Recipient) From {
-        New Recipient With {
-            .EmailAddress = New EmailAddress With {.Address = CORREO_RESUMEN_DESTINO}
-        },
-        New Recipient With {
-            .EmailAddress = New EmailAddress With {.Address = CORREO_RESUMEN_DESTINO1}
-        },
-         New Recipient With {
-            .EmailAddress = New EmailAddress With {.Address = CORREO_RESUMEN_DESTINO2}
-        }
-    }
-}
-
+                    .Subject = $"Resumen final de carga Fundación - {fechaIni:dd/MM/yyyy} a {fechaFin:dd/MM/yyyy}",
+                    .Body = New ItemBody With {
+                        .ContentType = BodyType.Html,
+                        .Content = htmlBody.ToString()
+                    },
+                    .ToRecipients = New List(Of Recipient) From {
+                        New Recipient With {
+                            .EmailAddress = New EmailAddress With {.Address = CORREO_RESUMEN_DESTINO}
+                        },
+                        New Recipient With {
+                            .EmailAddress = New EmailAddress With {.Address = CORREO_RESUMEN_DESTINO1}
+                        },
+                         New Recipient With {
+                            .EmailAddress = New EmailAddress With {.Address = CORREO_RESUMEN_DESTINO2}
+                        }
+                    }
+                }
             Dim requestBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
-            .Message = mensaje,
-            .SaveToSentItems = True
-        }
-
+                    .Message = mensaje,
+                    .SaveToSentItems = True
+                }
             Await graphClient.Users(correoRemitente).SendMail.PostAsync(requestBody)
-
             LogProceso($"Correo resumen final enviado a {CORREO_RESUMEN_DESTINO} vía Graph")
             RegistrarLog($"Correo resumen final enviado a {CORREO_RESUMEN_DESTINO} vía Graph. Total cargados: {totalCargados}",
             "INFO", Session("usuario"), "EnviarCorreoResumenFinalizacionGraph", "")
@@ -674,7 +583,6 @@ Public Class ProcesoDriveFundacion
             archivosExcel.Add((asuntoCorreo, ms, fileName))
             excelLeido += 1
             LogArchivo("EXCEL", fileName, asuntoCorreo, "ENCONTRADO")
-
         ElseIf fileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
             archivosSoloPDF.Add((asuntoCorreo, ms, fileName))
             pdfSoloLeido += 1

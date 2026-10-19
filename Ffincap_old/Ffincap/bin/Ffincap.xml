@@ -9847,11 +9847,6 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="M:Ffincap.GestionarFormWeb.FusionarPdfs(System.Byte[],System.Byte[])">
- <summary>
- Fusiona dos PDFs: primero el existente (carta), luego el nuevo (PDF de Azure).
- </summary>
-</member>
 <member name="F:Ffincap.GestorEmpresas._lblEMPRESA">
 <summary>
 Control lblEMPRESA.

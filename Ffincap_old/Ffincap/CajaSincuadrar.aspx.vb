@@ -178,12 +178,10 @@ Public Class CajaSincuadrar
     Private Sub GuardarCaja()
         Try
             If Not ValidarCamposObligatorios() Then Return
-
             Dim fechaPago As String = ParseFecha(txtFechaPago.Text.Trim())
             Dim valor As Decimal = Decimal.Parse(txtValor.Text.Trim())
             Dim recibo As String = Me.txtRecibocaja.Text.Trim()
             Dim nit As Long = Long.Parse(ddlEMPRESA.SelectedValue.Trim())
-
             ' Determina cuál está seleccionado: EPS o ARL
             Dim nombreEntidad As String = ""
             If ddlEPS.SelectedValue <> "" AndAlso ddlARL.SelectedValue <> "" Then
@@ -197,19 +195,14 @@ Public Class CajaSincuadrar
                 reportarError("Debe seleccionar una EPS o una ARL.")
                 Return
             End If
-
             Dim sqlInsert As String =
             $"INSERT INTO {database}..TESORERIA_CONFLICTO " &
             "(RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO, ACTIVO, FECHA_RESUELTA) " &
             $"VALUES ('{recibo}', {nit}, '{fechaPago}', '{nombreEntidad}', {valor}, 1, NULL)"
-
             cls.Ejecutar(sqlInsert)
-
             txtTotalLeidas.Text = recibo
             txtNumCargaExitosa.Text = valor.ToString("N2")
-
             reportarExito("Registro guardado correctamente.")
-
             InsertarLog("INFO",
                     $"INSERT caja - Recibo: {recibo} | NIT: {nit} | Entidad: {nombreEntidad} | Valor: {valor}",
                     Session("usuario"),
@@ -219,8 +212,6 @@ Public Class CajaSincuadrar
             reportarError("Error al guardar en caja: " & ex.Message)
         End Try
     End Sub
-
-
     Private Sub InsertarLog(nivel As String,
                         mensaje As String,
                         usuario As String,

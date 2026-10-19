@@ -374,7 +374,7 @@ Public Class Correo
                 Case "incompletoAnalista"
                     Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeAnalista, "")
                 Case "segundoContactoAnalista"
-                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeSegundoContacto, $"{correoJefe};mquintana@husi.org.co")
+                    Await EnviarConGraph(correoDestinatario, asuntoEmpleado, mensajeSegundoContacto, $"{correoJefe};mquintana@husi.org.co;{correoHusi}")
             End Select
         Catch ex As Exception
             Debug.WriteLine("Error al enviar el correo: " & ex.Message)

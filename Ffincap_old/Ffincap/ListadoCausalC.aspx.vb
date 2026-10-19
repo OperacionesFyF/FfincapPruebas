@@ -1,18 +1,12 @@
 Public Class ListadoCausalC
     Inherits System.Web.UI.Page
-
-
 #Region "Propiedades Forma"
-
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
-
 #End Region
-
 #Region "Acciones Forma"
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         Try
             inicializarAdvertencia()
@@ -25,11 +19,8 @@ Public Class ListadoCausalC
             reportarError(ex.Message)
         End Try
     End Sub
-
 #End Region
-
 #Region "Acciones objetos"
-
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try
             cargarBusqueda()
@@ -37,7 +28,6 @@ Public Class ListadoCausalC
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
             Me.grdConfi.PageIndex = e.NewPageIndex
@@ -46,7 +36,6 @@ Public Class ListadoCausalC
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub imgbttDetalleSeleccion_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = sender
@@ -59,11 +48,8 @@ Public Class ListadoCausalC
             reportarError(ex.Message)
         End Try
     End Sub
-
 #End Region
-
 #Region "Funciones usuario"
-
     Private Sub cargarListado()
         Try
             sql = "SELECT *" &
@@ -78,7 +64,6 @@ Public Class ListadoCausalC
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub cargarBusqueda()
         Try
             sql = "SELECT *" &
@@ -87,7 +72,6 @@ Public Class ListadoCausalC
             " (CODSINTR like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' " &
             " OR DESCRIPCIONSIT like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' )"
             ds = cls.CrearDS(sql)
-
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe ningún tipo de identificación que cumpla las condiciones de busqueda.")
             End If
@@ -97,11 +81,8 @@ Public Class ListadoCausalC
             reportarError(ex.Message)
         End Try
     End Sub
-
 #End Region
-
 #Region "Procesamiento OK"
-
 
     Private Sub ocultarProcesamientoOk()
         Try
@@ -129,12 +110,8 @@ Public Class ListadoCausalC
             End If
         Next
     End Sub
-
-
 #End Region
-
 #Region "Control Error - Advertencia"
-
     Private Sub reportarError(ByVal pi_sError As String)
         Try
             Me.lblError.Text = pi_sError
@@ -146,7 +123,6 @@ Public Class ListadoCausalC
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarError()
         Try
             Me.lblError.Visible = False
@@ -157,7 +133,6 @@ Public Class ListadoCausalC
             Me.imgError.Visible = True
         End Try
     End Sub
-
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje
@@ -169,7 +144,6 @@ Public Class ListadoCausalC
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarAdvertencia()
         Try
             Me.lblAdvertencia.Visible = False
@@ -180,7 +154,6 @@ Public Class ListadoCausalC
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
-
     Private Sub reportarExito(ByVal pi_sMensaje As String)
         Try
             Me.lblExito.Text = pi_sMensaje
@@ -192,7 +165,6 @@ Public Class ListadoCausalC
             Me.imgExito.Visible = True
         End Try
     End Sub
-
     Private Sub inicializarExito()
         Try
             Me.lblExito.Visible = False
@@ -203,7 +175,5 @@ Public Class ListadoCausalC
             Me.imgExito.Visible = True
         End Try
     End Sub
-
 #End Region
-
 End Class
