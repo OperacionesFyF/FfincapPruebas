@@ -220,20 +220,20 @@ Public Class ListadoCargaPagos
                 End If
             End If
             queryInicio = "SELECT " &
-    "P.ID, P.NIT, P.NO_RADICACION, P.NUMERO_IDENTIFICACION, " &
-    "P.FECHA_INICIO, P.FECHA_FIN, P.DIAS_RECONOCIDOS, P.NO_AUTORIZADOR, " &
-    "P.VALOR_PAGADO, P.FECHA_PAGO, P.OBSERVACION_EPS_ARL, " &
-    "P.RC_NO_COMPROBANTE_PAGO, P.ESTADO_CARGA, " &
-    "R.ORIGEN_ENFERMEDAD, R.ESTADO_INCAPACIDAD " &
-    "FROM " & database & "..PAGOS_RESULTADO_CARGA P " &
-    "LEFT JOIN " & database & "..RADICACIONES R " &
-    "ON R.NO_RADICACION = P.NO_RADICACION " &
-    "AND R.FECHA_INICIO_INCAPACIDAD = TRY_CAST(P.FECHA_INICIO AS DATE) " &
-    "AND R.FECHA_FIN_INCAPACIDAD = TRY_CAST(P.FECHA_FIN AS DATE) " &
-    "AND P.NIT = R.NIT " &
-    "AND P.NUMERO_IDENTIFICACION = R.NUMERO_IDENTIFICACION " &
-    "WHERE 1=1 " &
-    "AND (R.ESTADO_INCAPACIDAD NOT IN (8,6) OR R.ESTADO_INCAPACIDAD IS NULL) "
+                "P.ID, P.NIT, P.NO_RADICACION, P.NUMERO_IDENTIFICACION, " &
+                "P.FECHA_INICIO, P.FECHA_FIN, P.DIAS_RECONOCIDOS, P.NO_AUTORIZADOR, " &
+                "P.VALOR_PAGADO, P.FECHA_PAGO, P.OBSERVACION_EPS_ARL, " &
+                "P.RC_NO_COMPROBANTE_PAGO, P.ESTADO_CARGA, " &
+                "R.ORIGEN_ENFERMEDAD, R.ESTADO_INCAPACIDAD " &
+                "FROM " & database & "..PAGOS_RESULTADO_CARGA P " &
+                "LEFT JOIN " & database & "..RADICACIONES R " &
+                "ON R.NO_RADICACION = P.NO_RADICACION " &
+                "AND R.FECHA_INICIO_INCAPACIDAD = TRY_CAST(P.FECHA_INICIO AS DATE) " &
+                "AND R.FECHA_FIN_INCAPACIDAD = TRY_CAST(P.FECHA_FIN AS DATE) " &
+                "AND P.NIT = R.NIT " &
+                "AND P.NUMERO_IDENTIFICACION = R.NUMERO_IDENTIFICACION " &
+                "WHERE 1=1 " &
+                "AND (R.ESTADO_INCAPACIDAD NOT IN (8,6) OR R.ESTADO_INCAPACIDAD IS NULL) "
             queryInicioBase = queryInicio
             If nitEmpresa <> "" Then
                 queryInicio = queryInicio & palabraAnd & " P.NIT = '" & nitEmpresa & "' "
@@ -291,25 +291,21 @@ Public Class ListadoCargaPagos
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
             Dim estadoCarga As String = filaSeleccionar.Cells(14).Text
-
             Session("nitempresaC") = filaSeleccionar.Cells(1).Text
             Session("cargaNumIdentificacion") = filaSeleccionar.Cells(3).Text
             Session("cargaFecInicia") = filaSeleccionar.Cells(4).Text
             Session("cargaFecFinal") = filaSeleccionar.Cells(5).Text
             Session("cargaEntidad") = filaSeleccionar.Cells(11).Text
-
             Dim fechaPagoText As String = filaSeleccionar.Cells(10).Text
             Dim fechaPago As DateTime
             Dim formatos() As String = {"dd/MM/yyyy", "yyyy-MM-dd", "d/MM/yyyy"}
             Dim cultura As Globalization.CultureInfo = Globalization.CultureInfo.InvariantCulture
-
             If DateTime.TryParseExact(fechaPagoText, formatos, cultura,
                                    Globalization.DateTimeStyles.None, fechaPago) Then
                 Session("FecPago") = fechaPago.ToString("yyyy-MM-dd")
             Else
                 Session("FecPago") = fechaPagoText
             End If
-
             If estadoCarga = "No existe incap" OrElse estadoCarga = "Doble Pago" Then
                 Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=listadoCargaPagosN", False)
             End If
@@ -356,7 +352,7 @@ Public Class ListadoCargaPagos
             If estado = "Pago ya reportado" Then
                 Dim nit As String = fila.Cells(1).Text
                 Dim observacion As String = fila.Cells(11).Text
-                ' 1. Buscamos el conflicto en Tesorería SIN validar fechas y aceptando ACTIVO = NULL
+
                 sql = $"SELECT TOP 1 TC.RECIBO_CAJA, TC.VALOR_PAGADO, TC.FECHA_PAGO, TC.NOMBRE_ENTIDAD " &
                       $"FROM {database}..TESORERIA_CONFLICTO TC " &
                       $"WHERE (TC.ACTIVO = 1 OR TC.ACTIVO IS NULL) " &
@@ -388,7 +384,6 @@ Public Class ListadoCargaPagos
                     infoTesoreria = "<p style='color:red;'> No se encontró registro activo en Tesorería para este NIT y entidad.</p>"
                     hdfReciboTesoreria.Value = ""
                 End If
-
                 hdfNumRadicado.Value = numRadicacion
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
                 hdfNit.Value = nit

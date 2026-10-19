@@ -63,38 +63,33 @@ Public Class ListadoSeguimientoCumplimiento
             Dim fila As GridViewRow
             Dim estado As String
             If obtenerFilaEstado(sender, fila) Then
-
                 Session("numRadicado") = fila.Cells(2).Text
                 Dim noRadicacion As String = Session("numRadicado").ToString()
-
                 Me.hdfNumRadicado.Value = noRadicacion
                 Session("tipoCorreoModal") = "segundo"
-
                 sql = $"SELECT
-c.FechaSegundoC, 
-c.No_radicacion,
-e.EMAIL_JEFE,
-e.EMAIL,
-rf.DOC_INCAP_MEDICA,
-rf.DOC_RESUMEN_ATENCION,
-rf.DOC_FOTO_CEDULA,
-rf.DOC_REG_CIV_NACIMIENTO,
-rf.DOC_FURIPS,
-rf.DOC_INCAP_MEDICA_MADRE,
-rf.OBSERVACIONES_DOCS,
-rf.TIPO_CONTINGENCIA,
-rf.FEC_RADICACION_SIST
-            FROM {database}..SeguimientoCumplimiento  c
-left join radicaciones_formularios rf
-on c.no_radicacion=rf.NUM_RADICACION_WEB
-left join empleados_form e
-on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
-            WHERE No_radicacion = '{noRadicacion}'"
+                    c.FechaSegundoC, 
+                    c.No_radicacion,
+                    e.EMAIL_JEFE,
+                    e.EMAIL,
+                    rf.DOC_INCAP_MEDICA,
+                    rf.DOC_RESUMEN_ATENCION,
+                    rf.DOC_FOTO_CEDULA,
+                    rf.DOC_REG_CIV_NACIMIENTO,
+                    rf.DOC_FURIPS,
+                    rf.DOC_INCAP_MEDICA_MADRE,
+                    rf.OBSERVACIONES_DOCS,
+                    rf.TIPO_CONTINGENCIA,
+                    rf.FEC_RADICACION_SIST
+                                FROM {database}..SeguimientoCumplimiento  c
+                    left join radicaciones_formularios rf
+                    on c.no_radicacion=rf.NUM_RADICACION_WEB
+                    left join empleados_form e
+                    on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
+                                WHERE No_radicacion = '{noRadicacion}'"
                 ds = cls.CrearDS(sql)
-
                 If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                     Dim reg As DataRow = ds.Tables(0).Rows(0)
-
                     Dim docIncMed As String = reg("DOC_INCAP_MEDICA").ToString().Trim()
                     Dim email As String = reg("EMAIL").ToString().Trim()
                     Dim emailJefe As String = reg("EMAIL_JEFE").ToString().Trim()
@@ -107,7 +102,6 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
                     Dim tipoConti As Integer = Convert.ToInt32(reg("TIPO_CONTINGENCIA"))
                     Dim tipo As String = convertirConting(tipoConti)
                     Dim fecRadicSis As String = If(IsDBNull(reg("FEC_RADICACION_SIST")), "", Convert.ToDateTime(reg("FEC_RADICACION_SIST")).ToString("yyyy-MM-dd"))
-
                     Dim docsFaltan As New List(Of String)
                     Select Case tipo
                         Case "GENERAL", "ACCITRABAJO", "ENFERPROF"
@@ -130,20 +124,15 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
                             If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
                             If docFurips = "N" Then docsFaltan.Add("Furips (Accidente de tránsito)")
                     End Select
-
                     Dim fechaPrimerC As String = ""
-
                     If Not IsDBNull(ds.Tables(0).Rows(0)("FechaSegundoC")) Then
                         fechaPrimerC = Convert.ToDateTime(ds.Tables(0).Rows(0)("FechaSegundoC")).ToString("dd/MM/yyyy")
                     End If
-
                     Dim textoDocsFaltan As String = If(docsFaltan.Count > 0, String.Join(", ", docsFaltan), "Ninguno")
-
                     Dim contenidoModal As String =
-    $"El correo de incumplimiento se envió el día {fechaPrimerC} al correo del colaborador {email} y del jefe inmediato {emailJefe}" &
-    $" solicitando  los documentos faltantes: {textoDocsFaltan}. " &
-    $"La incapacidad fue enviada por el colaborador el día {fecRadicSis}."
-
+                        $"El correo de incumplimiento se envió el día {fechaPrimerC} al correo del colaborador {email} y del jefe inmediato {emailJefe}" &
+                        $" solicitando  los documentos faltantes: {textoDocsFaltan}. " &
+                        $"La incapacidad fue enviada por el colaborador el día {fecRadicSis}."
                     mostrarModal("El Correo de incumplimiento Enviado de Cumplimiento", contenidoModal)
                 Else
                     mostrarModal(
@@ -156,47 +145,38 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
             Throw New Exception("Error al generar el PDF: " & ex.ToString())
         End Try
     End Sub
-
-
-
-
     Protected Sub imgbttPrimerC_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim fila As GridViewRow
             Dim estado As String
             If obtenerFilaEstado(sender, fila) Then
-
                 Session("numRadicado") = fila.Cells(2).Text
                 Dim noRadicacion As String = Session("numRadicado").ToString()
-
                 Me.hdfNumRadicado.Value = noRadicacion
                 Session("tipoCorreoModal") = "segundo"
-
                 sql = $"SELECT
-c.FechaPrimerC, 
-c.No_radicacion,
-e.EMAIL_JEFE,
-e.EMAIL,
-rf.DOC_INCAP_MEDICA,
-rf.DOC_RESUMEN_ATENCION,
-rf.DOC_FOTO_CEDULA,
-rf.DOC_REG_CIV_NACIMIENTO,
-rf.DOC_FURIPS,
-rf.DOC_INCAP_MEDICA_MADRE,
-rf.OBSERVACIONES_DOCS,
-rf.TIPO_CONTINGENCIA,
-rf.FEC_RADICACION_SIST
-            FROM {database}..SeguimientoCumplimiento  c
-left join radicaciones_formularios rf
-on c.no_radicacion=rf.NUM_RADICACION_WEB
-left join empleados_form e
-on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
-            WHERE No_radicacion = '{noRadicacion}'"
+                    c.FechaPrimerC, 
+                    c.No_radicacion,
+                    e.EMAIL_JEFE,
+                    e.EMAIL,
+                    rf.DOC_INCAP_MEDICA,
+                    rf.DOC_RESUMEN_ATENCION,
+                    rf.DOC_FOTO_CEDULA,
+                    rf.DOC_REG_CIV_NACIMIENTO,
+                    rf.DOC_FURIPS,
+                    rf.DOC_INCAP_MEDICA_MADRE,
+                    rf.OBSERVACIONES_DOCS,
+                    rf.TIPO_CONTINGENCIA,
+                    rf.FEC_RADICACION_SIST
+                                FROM {database}..SeguimientoCumplimiento  c
+                    left join radicaciones_formularios rf
+                    on c.no_radicacion=rf.NUM_RADICACION_WEB
+                    left join empleados_form e
+                    on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
+                                WHERE No_radicacion = '{noRadicacion}'"
                 ds = cls.CrearDS(sql)
-
                 If ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                     Dim reg As DataRow = ds.Tables(0).Rows(0)
-
                     Dim docIncMed As String = reg("DOC_INCAP_MEDICA").ToString().Trim()
                     Dim email As String = reg("EMAIL").ToString().Trim()
                     Dim emailJefe As String = reg("EMAIL_JEFE").ToString().Trim()
@@ -209,7 +189,6 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
                     Dim tipoConti As Integer = Convert.ToInt32(reg("TIPO_CONTINGENCIA"))
                     Dim tipo As String = convertirConting(tipoConti)
                     Dim fecRadicSis As String = If(IsDBNull(reg("FEC_RADICACION_SIST")), "", Convert.ToDateTime(reg("FEC_RADICACION_SIST")).ToString("yyyy-MM-dd"))
-
                     Dim docsFaltan As New List(Of String)
                     Select Case tipo
                         Case "GENERAL", "ACCITRABAJO", "ENFERPROF"
@@ -232,20 +211,15 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
                             If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
                             If docFurips = "N" Then docsFaltan.Add("Furips (Accidente de tránsito)")
                     End Select
-
                     Dim fechaPrimerC As String = ""
-
                     If Not IsDBNull(ds.Tables(0).Rows(0)("FechaPrimerC")) Then
                         fechaPrimerC = Convert.ToDateTime(ds.Tables(0).Rows(0)("FechaPrimerC")).ToString("dd/MM/yyyy")
                     End If
-
                     Dim textoDocsFaltan As String = If(docsFaltan.Count > 0, String.Join(", ", docsFaltan), "Ninguno")
-
                     Dim contenidoModal As String =
-    $"El primer correo se envió el día {fechaPrimerC} al correo del colaborador {email}" &
-    $" solicitando  los documentos faltantes: {textoDocsFaltan}. " &
-    $"La incapacidad fue enviada por el colaborador el día {fecRadicSis}."
-
+                        $"El primer correo se envió el día {fechaPrimerC} al correo del colaborador {email}" &
+                        $" solicitando  los documentos faltantes: {textoDocsFaltan}. " &
+                        $"La incapacidad fue enviada por el colaborador el día {fecRadicSis}."
                     mostrarModal("primer Correo Enviado de Cumplimiento", contenidoModal)
                 Else
                     mostrarModal(
@@ -280,37 +254,29 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
         Try
             Dim boton As ImageButton = CType(sender, ImageButton)
             Dim fila As GridViewRow = CType(boton.NamingContainer, GridViewRow)
-
             Dim noRadicacion As String = fila.Cells(2).Text.Trim()
             Dim nit As String = fila.Cells(3).Text.Trim()
             Dim numeroIdent As String = fila.Cells(4).Text.Trim()
-
             sql = $"SELECT Id, FechaPrimerC, FechaSegundoC FROM {database}..SeguimientoCumplimiento 
                 WHERE No_radicacion = '{noRadicacion}' AND nit = '{nit}'"
             ds = cls.CrearDS(sql)
-
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No existe registro de seguimiento para esta radicación.")
                 Return
             End If
-
             Dim idSeguimiento As Integer = Convert.ToInt32(ds.Tables(0).Rows(0)("Id"))
-
             If Not IsDBNull(ds.Tables(0).Rows(0)("FechaSegundoC")) Then
                 reportarAdvertencia("El segundo contacto ya fue enviado el " &
                 Convert.ToDateTime(ds.Tables(0).Rows(0)("FechaSegundoC")).ToString("dd/MM/yyyy") & ".")
                 Return
             End If
-
             sql = $"SELECT * FROM {database}..RADICACIONES_FORMULARIOS 
                 WHERE NUM_RADICACION_WEB = '{noRadicacion}' AND NIT = '{nit}'"
             Dim dsRad As DataSet = cls.CrearDS(sql)
-
             If dsRad.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No se encontró información de la radicación.")
                 Return
             End If
-
             Dim reg As DataRow = dsRad.Tables(0).Rows(0)
             Dim docIncMed As String = reg("DOC_INCAP_MEDICA").ToString().Trim()
             Dim docResAte As String = reg("DOC_RESUMEN_ATENCION").ToString().Trim()
@@ -322,7 +288,6 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
             Dim tipoConti As Integer = Convert.ToInt32(reg("TIPO_CONTINGENCIA"))
             Dim tipo As String = convertirConting(tipoConti)
             Dim fecRadicSis As String = If(IsDBNull(reg("FEC_RADICACION_SIST")), "", Convert.ToDateTime(reg("FEC_RADICACION_SIST")).ToString("yyyy-MM-dd"))
-
             Dim docsFaltan As New List(Of String)
             Select Case tipo
                 Case "GENERAL", "ACCITRABAJO", "ENFERPROF"
@@ -345,7 +310,6 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
                     If docFotCed = "N" Then docsFaltan.Add("Fotocopia cédula")
                     If docFurips = "N" Then docsFaltan.Add("Furips (Accidente de tránsito)")
             End Select
-
             Dim correoColaborador As String = ""
             sql = $"SELECT TOP 1 EMAIL FROM {database}..EMPLEADOS_FORM 
                 WHERE NUMERO_IDENTIFICACION = '{numeroIdent}' AND NIT_EMPRESA = '{nit}'"
@@ -353,16 +317,12 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
             If dsEmail.Tables(0).Rows.Count > 0 Then
                 correoColaborador = dsEmail.Tables(0).Rows(0)("EMAIL").ToString().Trim()
             End If
-
             If String.IsNullOrEmpty(correoColaborador) Then
                 reportarAdvertencia("No se encontró correo electrónico para el colaborador.")
                 Return
             End If
-
             Dim notaObservDocs As String = If(String.IsNullOrWhiteSpace(observDocs), "", "Nota: " & observDocs)
-
             Dim correoSvc As New Correo()
-
             Dim correoJefeColaborador As String = ""
             sql = $"SELECT TOP 1 EMAIL_JEFE FROM {database}..EMPLEADOS_FORM 
               WHERE NUMERO_IDENTIFICACION = '{numeroIdent}' AND NIT_EMPRESA = '{nit}'"
@@ -370,7 +330,6 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
             If dsJefe.Tables(0).Rows.Count > 0 Then
                 correoJefeColaborador = dsJefe.Tables(0).Rows(0)("EMAIL_JEFE").ToString().Trim()
             End If
-
             Await correoSvc.enviarCorreoHusiOutlook(
             correoColaborador, correoJefeColaborador, "", "", "", "segundoContactoAnalista",
              noRadicacion, fecRadicSis, "", "", String.Join(", ", docsFaltan), notaObservDocs)
@@ -384,32 +343,26 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
                     cmd.ExecuteNonQuery()
                 End Using
             End Using
-
             reportarExito("El correo de incumplimiento enviado correctamente.")
             cargarBusqueda()
-
         Catch ex As Exception
             reportarError("Error al enviar el correo de incumplimiento: " & ex.Message)
         End Try
     End Sub
-
     Private Sub mostrarModal(titulo As String, contenido As String)
         myModal.Style("display") = "block"
         tituloModal.InnerText = titulo
         textoContenModal.InnerText = contenido
     End Sub
-
     Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
         Try
             sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo WHERE METODO=@metodo"
             Dim parametros As New List(Of SqlParameter)()
             parametros.Add(New SqlParameter("@metodo", "Husi"))
             Dim dsConfig As DataSet = cls.CrearDSParametros(sql, parametros)
-
             Dim tenantId As String = ""
             Dim clientId As String = ""
             Dim clientSecret As String = ""
-
             If dsConfig IsNot Nothing AndAlso dsConfig.Tables.Count > 0 AndAlso dsConfig.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = dsConfig.Tables(0).Rows(0)
                 tenantId = row("tenantId").ToString()
@@ -418,19 +371,13 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
             Else
                 Throw New Exception("No se encontró configuración de correo.")
             End If
-
             Dim credential As New ClientSecretCredential(tenantId, clientId, clientSecret)
             Dim graphClient As New GraphServiceClient(credential, {"https://graph.microsoft.com/.default"})
             Return graphClient
-
         Catch ex As Exception
             Throw New Exception("Error obteniendo GraphClient: " & ex.Message)
         End Try
     End Function
-
-
-
-
     Protected Sub btnCerrarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCerrarModal.Click
         myModal.Style("display") = "none"
     End Sub
@@ -439,11 +386,10 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
     Private Sub cargarListado()
         Try
             sql = "SELECT NIT " &
-    " FROM " & database & "..EMPRESAS " &
-    " WHERE CODEMP = '" & Session("empresa") & "'"
+            " FROM " & database & "..EMPRESAS " &
+            " WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             Dim nit = ds.Tables(0).Rows(0)("NIT").ToString()
-
             sql = "SELECT TOP 100 R.* " &
           " FROM " & database & "..RADICACIONES R " &
           " INNER JOIN " & database & "..SeguimientoCumplimiento SC " &
@@ -461,28 +407,23 @@ on rf.NUMERO_IDENTIFICACION=e.NUMERO_IDENTIFICACION
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub cargarBusqueda()
         Try
             sql = "SELECT NIT " &
-    " FROM " & database & "..EMPRESAS " &
-    " WHERE CODEMP = '" & Session("empresa") & "'"
+                " FROM " & database & "..EMPRESAS " &
+                " WHERE CODEMP = '" & Session("empresa") & "'"
             ds = cls.CrearDS(sql)
             Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
-
             Dim queryBase As String =
-" FROM " & database & "..RADICACIONES R " &
-" INNER JOIN " & database & "..SeguimientoCumplimiento SC " &
-"   ON CAST(SC.No_radicacion AS VARCHAR(20)) = R.NO_RADICACION " &
-"   AND CAST(SC.nit AS VARCHAR(20)) = R.NIT " &
-" WHERE R.NIT = '" & nit & "' "
-
+            " FROM " & database & "..RADICACIONES R " &
+            " INNER JOIN " & database & "..SeguimientoCumplimiento SC " &
+            "   ON CAST(SC.No_radicacion AS VARCHAR(20)) = R.NO_RADICACION " &
+            "   AND CAST(SC.nit AS VARCHAR(20)) = R.NIT " &
+            " WHERE R.NIT = '" & nit & "' "
             Dim filtros As String = ""
-
             If Me.txtBusNumRad.Text.Trim() <> "" Then
                 filtros &= " AND R.NO_RADICACION = '" & Me.txtBusNumRad.Text.Trim() & "' "
             End If
-
             If Me.txtBusNumIdent.Text.Trim() <> "" Then
                 filtros &= " AND R.NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
             End If

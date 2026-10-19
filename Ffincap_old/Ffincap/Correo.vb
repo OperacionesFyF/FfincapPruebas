@@ -5,7 +5,6 @@ Imports System.Threading.Tasks
 Imports Azure.Identity
 Imports Microsoft.Graph
 Public Class Correo
-
     Private connectionString As String
     Dim cls As New clsDatos
     Dim sql As String
@@ -14,10 +13,7 @@ Public Class Correo
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Protected LiteralControl1 As Literal
     Public Sub New()
-
     End Sub
-
-
     Private Async Function GetGraphClient() As Task(Of GraphServiceClient)
         Try
             sql = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo WHERE METODO=@metodo"
@@ -70,7 +66,6 @@ Public Class Correo
           "AND R.FECHA_INICIA_INCAP = @fechaIni " &
           "AND R.FECHA_FINAL_INCAP = @fechaFin " &
           "ORDER BY R.NUM_RADICACION_WEB DESC"
-
                 Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
                     Using cmd As New SqlCommand(sql, conn)
                         cmd.Parameters.AddWithValue("@numIdenti", numIdenti)
@@ -81,11 +76,9 @@ Public Class Correo
                         da.Fill(ds)
                     End Using
                 End Using
-
                 If ds.Tables(0).Rows.Count = 0 Then
                     Return
                 End If
-
                 Dim NOMBRES As String = ds.Tables(0).Rows(0)("NOMBRES").ToString().Trim()
                 Dim tipoConting As String = ds.Tables(0).Rows(0)("TIPO_CONTINGENCIA").ToString().Trim()
                 Dim docIncap As String = ds.Tables(0).Rows(0)("DOC_INCAP_MEDICA").ToString().Trim()
@@ -111,7 +104,6 @@ Public Class Correo
                                                               docsFaltan &= ", " & nombreDoc
                                                           End If
                                                       End Sub
-
                 If tipoConting = "1" OrElse tipoConting = "0" Then
                     If docIncap <> "S" Then AgregarDoc("Incapacidad médica")
                     If docFotoCed <> "S" Then AgregarDoc("Fotocopia cédula")
@@ -145,7 +137,6 @@ Public Class Correo
                     Dim da As New SqlDataAdapter(cmd)
                     ds = New DataSet()
                     da.Fill(ds)
-
                     If ds.Tables(0).Rows.Count > 0 Then
                         NOMBRESa = ds.Tables(0).Rows(0)("NOMBRES").ToString().Trim()
                         FechaInicioI = Convert.ToDateTime(ds.Tables(0).Rows(0)("FECHA_INICIA_INCAP")).ToString("yyyy-MM-dd")
@@ -195,7 +186,6 @@ Public Class Correo
                     <div class='footer'>Hospital Universitario San Ignacio</div>
                 </div>
             </body></html>"
-
             Dim mensajeIncomplPrimeroEmpl As String = $"
             <html>
             <head><style>
@@ -229,7 +219,6 @@ Public Class Correo
                 <p class='footer'><em>Nota: Este correo ha sido generado automáticamente. Si requiere ayuda, puede comunicarse con la Extensión 1075 o 1084.</em></p>
             </div>
             </body></html>"
-
             Dim mensajeAnalista As String = $"
             <html>
             <head><style>
@@ -267,7 +256,6 @@ Public Class Correo
                     <div class='footer'>Hospital Universitario San Ignacio</div>
                 </div>
             </body></html>"
-
             Dim mensajeAdjuntosAdici As String = $"
             <html><body style='font-family:Arial,sans-serif;line-height:1.6;color:#333;'>
             <p>Buen día {NOMBRESa}</p>
@@ -313,7 +301,6 @@ Public Class Correo
         <div class='footer'>Hospital Universitario San Ignacio</div>
     </div>
 </body></html>"
-
             Dim BuildMessage As Func(Of String, String, String, String, Microsoft.Graph.Models.Message) =
     Function(destinatario As String, asunto As String, cuerpoHtml As String, cc As String) As Microsoft.Graph.Models.Message
         Dim msg As New Microsoft.Graph.Models.Message With {
@@ -330,7 +317,6 @@ Public Class Correo
                 }
             }
         }
-
         If Not String.IsNullOrWhiteSpace(cc) Then
             Dim ccList As New List(Of Microsoft.Graph.Models.Recipient)
             For Each correoCc In cc.Split(";"c)
@@ -344,22 +330,17 @@ Public Class Correo
             Next
             msg.CcRecipients = ccList
         End If
-
         Return msg
     End Function
-
-            ' ── 7. Función auxiliar para enviar con Graph ────────────────────────
             Dim EnviarConGraph As Func(Of String, String, String, String, Task) =
-    Async Function(destinatario As String, asunto As String, cuerpoHtml As String, cc As String) As Task
-        Dim msg = BuildMessage(destinatario, asunto, cuerpoHtml, cc)
-        Dim sendRequest = New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
+        Async Function(destinatario As String, asunto As String, cuerpoHtml As String, cc As String) As Task
+            Dim msg = BuildMessage(destinatario, asunto, cuerpoHtml, cc)
+            Dim sendRequest = New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
             .Message = msg,
             .SaveToSentItems = True
         }
-        Await graphClient.Users(correoHusi).SendMail.PostAsync(sendRequest)
-    End Function
-
-            ' ── 8. Envío según tipoMensaje ───────────────────────────────────────
+            Await graphClient.Users(correoHusi).SendMail.PostAsync(sendRequest)
+        End Function
             Select Case tipoMensaje
                 Case "correoPrimeroCompl"
                     Await EnviarConGraph(correoJefe, asuntoJefe, mensajePrimeroJefe, "")

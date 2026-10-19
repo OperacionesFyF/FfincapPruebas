@@ -334,13 +334,13 @@ Public Class ConsolaAdministracion
 
     Private Sub CargarCaudevBusqueda()
         Using con As New SqlConnection(connectionString)
-            Dim sql As String = "SELECT CODDEV, DESDEV FROM TIPOSCAUST ORDER BY DESDEV"
+            Dim sql As String = "SELECT CODSINTR, DESCRIPCIONSIT FROM TIPOSCAUST ORDER BY DESCRIPCIONSIT"
             Dim cmd As New SqlCommand(sql, con)
             con.Open()
             Dim reader As SqlDataReader = cmd.ExecuteReader()
             ddlBusCaudev.DataSource = reader
-            ddlBusCaudev.DataTextField = "DESDEV"
-            ddlBusCaudev.DataValueField = "CODDEV"
+            ddlBusCaudev.DataTextField = "DESCRIPCIONSIT"
+            ddlBusCaudev.DataValueField = "CODSINTR"
             ddlBusCaudev.DataBind()
         End Using
         ddlBusCaudev.Items.Insert(0, New ListItem("Todos", ""))
@@ -931,16 +931,16 @@ Public Class ConsolaAdministracion
             grdPagosEdit.DataBind()
 
             ' --- Cargar los tres combos de causal ---
-            CargarComboConNoCambiar(ddlEdCaudev, $"SELECT DESDEV FROM {database}..TIPOSCAUST", "DESDEV")
+            CargarComboConNoCambiar(ddlEdCaudev, $"SELECT DESCRIPCIONSIT FROM {database}..TIPOSCAUST", "DESCRIPCIONSIT")
             CargarComboConNoCambiar(ddlEdCaurec, $"SELECT DESREC FROM {database}..TIPOSREC", "DESREC")
             CargarComboConNoCambiar(ddlEdCaupag, $"SELECT DESCRIPCION_CAUPAG FROM {database}..TIPOSPAG", "DESCRIPCION_CAUPAG")
 
             ' --- Traer RTAEPS con las descripciones de la causal que tenga cargada ---
             Dim dsRt As DataSet = cls.CrearDS(
                 $"SELECT RT.NUMAUTPAG, RT.FECCOB, RT.FECPAG, RT.OBSERV, " &
-                $"DV.DESDEV, RC.DESREC, PG.DESCRIPCION_CAUPAG " &
+                $"DV.DESCRIPCIONSIT, RC.DESREC, PG.DESCRIPCION_CAUPAG " &
                 $"FROM {database}..RTAEPS RT " &
-                $"LEFT JOIN {database}..TIPOSCAUST DV ON DV.CODDEV = RT.CAUDEV " &
+                $"LEFT JOIN {database}..TIPOSCAUST DV ON DV.CODSINTR = RT.CAUDEV " &
                 $"LEFT JOIN {database}..TIPOSREC RC ON RC.CODREC = RT.CAUDEV " &
                 $"LEFT JOIN {database}..TIPOSPAG PG ON PG.CAUPAG = RT.CAUDEV " &
                 $"WHERE RT.NUMRAD = '{numrad}'")
@@ -951,8 +951,6 @@ Public Class ConsolaAdministracion
                 txtRtEdFecCob.Text = If(IsDBNull(row("FECCOB")), "", CDate(row("FECCOB")).ToString("yyyy-MM-dd"))
                 txtRtEdFecPag.Text = If(IsDBNull(row("FECPAG")), "", CDate(row("FECPAG")).ToString("yyyy-MM-dd"))
                 txtRtEdObserv.Text = row("OBSERV").ToString()
-
-                ' Solo uno de los tres va a tener match; los otros dos quedan en blanco
                 If Not IsDBNull(row("DESDEV")) Then SetDdlPorTexto(ddlEdCaudev, row("DESDEV").ToString())
                 If Not IsDBNull(row("DESREC")) Then SetDdlPorTexto(ddlEdCaurec, row("DESREC").ToString())
                 If Not IsDBNull(row("DESCRIPCION_CAUPAG")) Then SetDdlPorTexto(ddlEdCaupag, row("DESCRIPCION_CAUPAG").ToString())
@@ -961,22 +959,18 @@ Public Class ConsolaAdministracion
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub grdPagosEdit_RowEditing(sender As Object, e As GridViewEditEventArgs)
         grdPagosEdit.EditIndex = e.NewEditIndex
         CargarPagosYRtaeps(ddlNumRadPago.SelectedValue)
     End Sub
-
     Protected Sub grdPagosEdit_RowCancelingEdit(sender As Object, e As GridViewCancelEditEventArgs)
         grdPagosEdit.EditIndex = -1
         CargarPagosYRtaeps(ddlNumRadPago.SelectedValue)
     End Sub
-
     Protected Sub grdPagosEdit_RowUpdating(sender As Object, e As GridViewUpdateEventArgs)
         Try
             Dim numrad As String = ddlNumRadPago.SelectedValue
             Dim idPago As String = grdPagosEdit.DataKeys(e.RowIndex)("IDPAGO").ToString()
-
             Dim numDiaRec As String = Convert.ToString(e.NewValues("NUMDIAREC")).Trim()
             Dim valApr As String = Convert.ToString(e.NewValues("VALAPR")).Trim()
             Dim numAutPag As String = Convert.ToString(e.NewValues("NUMAUTPAG")).Trim()
@@ -985,10 +979,8 @@ Public Class ConsolaAdministracion
             Dim numCompag As String = Convert.ToString(e.NewValues("NUMCOMPAG")).Trim()
             Dim fecPagTxt As String = Convert.ToString(e.NewValues("FECPAG")).Trim()
 
-            ' --- Parseo robusto de fechas, sin depender de la cultura del servidor ---
             Dim fecCobValue As Object = ParsearFechaSegura(fecCobTxt)
             Dim fecPagValue As Object = ParsearFechaSegura(fecPagTxt)
-
             Dim paramsUpd As New List(Of SqlParameter) From {
             New SqlParameter("@NUMDIAREC", numDiaRec),
             New SqlParameter("@VALAPR", valApr),
@@ -1002,10 +994,8 @@ Public Class ConsolaAdministracion
             cls.EjecutarConParametros(
             $"UPDATE {database}..HISPAGOS SET NUMDIAREC=@NUMDIAREC, VALAPR=@VALAPR, NUMAUTPAG=@NUMAUTPAG, FECCOB=@FECCOB, OBSERV=@OBSERV, NUMCOMPAG=@NUMCOMPAG, FECPAG=@FECPAG WHERE IDPAGO=@IDPAGO",
             paramsUpd)
-
             Dim sumaValapr As Double = Convert.ToDouble(cls.EjecutarScalar($"SELECT COALESCE(SUM(VALAPR),0) FROM {database}..HISPAGOS WHERE NUMRAD='{numrad}'"))
             Dim sumaDias As Double = Convert.ToDouble(cls.EjecutarScalar($"SELECT COALESCE(SUM(NUMDIAREC),0) FROM {database}..HISPAGOS WHERE NUMRAD='{numrad}'"))
-
             Dim paramsRt As New List(Of SqlParameter) From {
             New SqlParameter("@VALAPR", sumaValapr),
             New SqlParameter("@NUMDIAREC", sumaDias),
@@ -1018,7 +1008,6 @@ Public Class ConsolaAdministracion
             cls.EjecutarConParametros(
             $"UPDATE {database}..RTAEPS SET VALAPR=@VALAPR, NUMDIAREC=@NUMDIAREC, ULTVALAPR=@ULTVALAPR, ULTNUMDIAREC=@ULTNUMDIAREC, NUMCOMPAG=@NUMCOMPAG, FECPAG=@FECPAG WHERE NUMRAD=@NUMRAD",
             paramsRt)
-
             If chkActualizarEstadoPago.Checked Then
                 Dim valinc As Double = Convert.ToDouble(cls.EjecutarScalar($"SELECT VALINC FROM {database}..RADICACIONES WHERE NUMRAD='{numrad}'"))
                 Dim variacion5 As Double = valinc * 0.05
@@ -1027,9 +1016,7 @@ Public Class ConsolaAdministracion
                 $"UPDATE {database}..RADICACIONES SET ESTADO_INCAPACIDAD=@ESTADO WHERE NUMRAD=@NUMRAD",
                 New List(Of SqlParameter) From {New SqlParameter("@ESTADO", nuevoEstado), New SqlParameter("@NUMRAD", numrad)})
             End If
-
             mdIncap.ActualizarFecRtaeps(numrad)
-
             Dim logParams As New List(Of SqlParameter) From {
             New SqlParameter("@mensaje", $"Edición de pago IDPAGO={idPago} en NUMRAD={numrad}. Nuevo VALAPR={valApr}, NUMDIAREC={numDiaRec}. RTAEPS recalculado: VALAPR total={sumaValapr}, NUMDIAREC total={sumaDias}"),
             New SqlParameter("@nivel", "INFO"),
@@ -1038,11 +1025,9 @@ Public Class ConsolaAdministracion
             New SqlParameter("@identificador", numrad)
         }
             cls.EjecutarConParametros("INSERT INTO logs (log_message, Nivel, USUARIO, PROCESO, IDENTIFICADOR, Fecha) VALUES (@mensaje, @nivel, @usuario, @proceso, @identificador, GETDATE())", logParams)
-
             grdPagosEdit.EditIndex = -1
             CargarPagosYRtaeps(numrad)
             reportarExito("Pago actualizado y RTAEPS recalculado correctamente.")
-
             ModalAbierto = True
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "mantenerModal", "mostrarModalEdicion();", True)
         Catch ex As Exception
@@ -1051,28 +1036,20 @@ Public Class ConsolaAdministracion
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "mantenerModalError", "mostrarModalEdicion();", True)
         End Try
     End Sub
-
     Private Function ParsearFechaSegura(texto As String) As Object
         If String.IsNullOrWhiteSpace(texto) Then Return DBNull.Value
-
         Dim fecha As DateTime
         Dim formatos As String() = {"yyyy-MM-dd", "dd/MM/yyyy", "dd/MM/yyyy HH:mm:ss", "M/d/yyyy h:mm:ss tt"}
-
         If DateTime.TryParseExact(texto, formatos, System.Globalization.CultureInfo.InvariantCulture,
                                System.Globalization.DateTimeStyles.None, fecha) Then
             Return fecha.Date
         End If
-
-        ' Último recurso: intento genérico
         If DateTime.TryParse(texto, System.Globalization.CultureInfo.CurrentCulture,
                           System.Globalization.DateTimeStyles.None, fecha) Then
             Return fecha.Date
         End If
-
-        Return DBNull.Value ' Si no se puede parsear, mejor NULL que reventar el UPDATE
+        Return DBNull.Value
     End Function
-
-
     Protected Sub btnGuardarRtaeps_Click(sender As Object, e As EventArgs)
         Try
             Dim seleccionados As List(Of String) = TryCast(Session("EdicionMasiva_NumRads"), List(Of String))
@@ -1080,25 +1057,19 @@ Public Class ConsolaAdministracion
                 reportarAdvertencia("No hay radicados seleccionados.")
                 Exit Sub
             End If
-
-            ' --- Validar que solo una causal esté seleccionada ---
             Dim seleccionCausales As Integer = 0
             If ddlEdCaudev.SelectedValue <> "" Then seleccionCausales += 1
             If ddlEdCaurec.SelectedValue <> "" Then seleccionCausales += 1
             If ddlEdCaupag.SelectedValue <> "" Then seleccionCausales += 1
-
             If seleccionCausales > 1 Then
                 reportarAdvertencia("Solo puedes seleccionar una causal: devolución, rechazo o pago (no varias a la vez).")
                 ModalAbierto = True
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "mantenerModal", "mostrarModalEdicion();", True)
                 Exit Sub
             End If
-
-            ' --- Obtener el código de la causal seleccionada ---
             Dim codigoCausal As Object = DBNull.Value
-
             If ddlEdCaudev.SelectedValue <> "" Then
-                Dim dsCau = cls.CrearDS($"SELECT CODDEV FROM {database}..TIPOSCAUST WHERE DESDEV = '{ddlEdCaudev.SelectedValue.Replace("'", "''")}'")
+                Dim dsCau = cls.CrearDS($"SELECT CODSINTR FROM {database}..TIPOSCAUST WHERE DESCRIPCIONSIT = '{ddlEdCaudev.SelectedValue.Replace("'", "''")}'")
                 If dsCau.Tables(0).Rows.Count > 0 Then codigoCausal = dsCau.Tables(0).Rows(0)(0)
             ElseIf ddlEdCaurec.SelectedValue <> "" Then
                 Dim dsCau = cls.CrearDS($"SELECT CODREC FROM {database}..TIPOSREC WHERE DESREC = '{ddlEdCaurec.SelectedValue.Replace("'", "''")}'")
@@ -1107,39 +1078,22 @@ Public Class ConsolaAdministracion
                 Dim dsCau = cls.CrearDS($"SELECT CAUPAG FROM {database}..TIPOSPAG WHERE DESCRIPCION_CAUPAG = '{ddlEdCaupag.SelectedValue.Replace("'", "''")}'")
                 If dsCau.Tables(0).Rows.Count > 0 Then codigoCausal = dsCau.Tables(0).Rows(0)(0)
             End If
-
             Dim actualizados As Integer = 0
             Dim errores As New List(Of String)
-
-            ' --- Obtener valores del formulario ---
             Dim numAutPago As String = txtRtEdNumAutPago.Text.Trim()
             Dim fecCob As Object = If(String.IsNullOrWhiteSpace(txtRtEdFecCob.Text), DBNull.Value, txtRtEdFecCob.Text.Trim())
             Dim fecPag As Object = If(String.IsNullOrWhiteSpace(txtRtEdFecPag.Text), DBNull.Value, txtRtEdFecPag.Text.Trim())
             Dim observ As String = txtRtEdObserv.Text.Trim()
-
             For Each numrad As String In seleccionados
                 Try
-                    ' ========================================
-                    ' 1. ACTUALIZAR O INSERTAR EN HISPAGOS
-                    ' ========================================
-
-                    ' Verificar si ya existe un pago para este radicado
                     Dim existePago As Object = cls.EjecutarScalar($"SELECT COUNT(*) FROM {database}..HISPAGOS WHERE NUMRAD = '{numrad}'")
-
                     If Convert.ToInt32(existePago) > 0 Then
-                        ' --- ACTUALIZAR el último pago existente ---
                         Dim idPago As Object = cls.EjecutarScalar($"SELECT TOP 1 IDPAGO FROM {database}..HISPAGOS WHERE NUMRAD = '{numrad}' ORDER BY IDPAGO DESC")
-
                         If idPago IsNot Nothing AndAlso idPago IsNot DBNull.Value Then
-                            ' Obtener el VALAPR actual del pago
                             Dim valAprObj As Object = cls.EjecutarScalar($"SELECT VALAPR FROM {database}..HISPAGOS WHERE IDPAGO = '{idPago}'")
                             Dim valApr As String = If(valAprObj IsNot Nothing AndAlso valAprObj IsNot DBNull.Value, valAprObj.ToString(), "0")
-
-                            ' Obtener NUMDIAREC actual
                             Dim numDiaRecObj As Object = cls.EjecutarScalar($"SELECT NUMDIAREC FROM {database}..HISPAGOS WHERE IDPAGO = '{idPago}'")
                             Dim numDiaRec As String = If(numDiaRecObj IsNot Nothing AndAlso numDiaRecObj IsNot DBNull.Value, numDiaRecObj.ToString(), "0")
-
-                            ' ACTUALIZAR HISPAGOS con los nuevos valores
                             Dim paramsPago As New List(Of SqlParameter) From {
                             New SqlParameter("@NUMAUTPAG", numAutPago),
                             New SqlParameter("@FECCOB", fecCob),
@@ -1147,11 +1101,8 @@ Public Class ConsolaAdministracion
                             New SqlParameter("@OBSERV", observ),
                             New SqlParameter("@IDPAGO", idPago)
                         }
-
                             Dim sqlPago As String = $"UPDATE {database}..HISPAGOS SET NUMAUTPAG=@NUMAUTPAG, FECCOB=@FECCOB, FECPAG=@FECPAG, OBSERV=@OBSERV WHERE IDPAGO=@IDPAGO"
                             cls.EjecutarConParametros(sqlPago, paramsPago)
-
-                            ' Si NUMCOMPAG está vacío, usar NUMAUTPAG
                             Dim numCompagObj As Object = cls.EjecutarScalar($"SELECT NUMCOMPAG FROM {database}..HISPAGOS WHERE IDPAGO = '{idPago}'")
                             If numCompagObj Is Nothing OrElse numCompagObj Is DBNull.Value OrElse String.IsNullOrEmpty(numCompagObj.ToString()) Then
                                 If Not String.IsNullOrEmpty(numAutPago) Then
@@ -1258,7 +1209,7 @@ Public Class ConsolaAdministracion
                         Dim valinc As Double = Convert.ToDouble(cls.EjecutarScalar($"SELECT VALINC FROM {database}..RADICACIONES WHERE NUMRAD='{numrad}'"))
                         sumaValapr = Convert.ToDouble(sumaValapr)
                         Dim variacion5 As Double = valinc * 0.05
-                        Dim nuevoEstado As String = If(sumaValApr >= (valinc - variacion5), "7", "11") ' 7 = Pagada, 11 = Pago parcial
+                        Dim nuevoEstado As String = If(sumaValapr >= (valinc - variacion5), "7", "11") ' 7 = Pagada, 11 = Pago parcial
 
                         cls.EjecutarConParametros(
                         $"UPDATE {database}..RADICACIONES SET ESTADO_INCAPACIDAD=@ESTADO WHERE NUMRAD=@NUMRAD",
