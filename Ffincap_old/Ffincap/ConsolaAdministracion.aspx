@@ -1,5 +1,4 @@
 ﻿<%@ Page Language="vb" AutoEventWireup="false" MasterPageFile="~/Maestra.Master" CodeBehind="ConsolaAdministracion.aspx.vb" Inherits="Ffincap.ConsolaAdministracion" %>
-
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css" />
     <style type="text/css">
@@ -51,7 +50,6 @@
             border-right: none !important;
             border-top: none !important;
         }
-
         /* === NUEVO DISEÑO DE FILTROS === */
         .filtros-container {
             background: #f8fafc;
@@ -195,12 +193,10 @@
         <tr>
             <td>&nbsp;</td>
         </tr>
-
         <!-- FILTROS -->
         <tr class="filtrosBusqueda">
             <td align="center">
                 <div class="filtros-container" style="width: 95%; max-width: 1200px;">
-
                     <!-- PRIMERA FILA DE FILTROS -->
                     <div class="fila-filtros">
                         <!-- Núm radicado -->
@@ -208,37 +204,31 @@
                             <label for="txtBusNumRad">Núm radicado</label>
                             <asp:TextBox ID="txtBusNumRad" runat="server" CssClass="textBoxDatosIngreso" Width="110px" />
                         </div>
-
                         <!-- Radicado EPS -->
                         <div class="grupo-filtro">
                             <label for="txtNEps">Radicado EPS</label>
                             <asp:TextBox ID="txtNEps" runat="server" CssClass="textBoxDatosIngreso" Width="100px" />
                         </div>
-
                         <!-- Núm identificación -->
                         <div class="grupo-filtro">
                             <label for="txtBusNumIdent">Núm identificación</label>
                             <asp:TextBox ID="txtBusNumIdent" runat="server" CssClass="textBoxDatosIngreso" Width="110px" />
                         </div>
-
                         <!-- Fecha inicio -->
                         <div class="grupo-filtro">
                             <label for="txtBusFecIni">Fecha inicio</label>
                             <asp:TextBox ID="txtBusFecIni" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="110px" />
                         </div>
-
                         <!-- Fecha F&F -->
                         <div class="grupo-filtro">
                             <label for="txtBusFecFF">Fecha F&F</label>
                             <asp:TextBox ID="txtBusFecFF" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="110px" />
                         </div>
-
                         <!-- Fecha fin -->
                         <div class="grupo-filtro">
                             <label for="txtBusFecFin">Fecha fin</label>
                             <asp:TextBox ID="txtBusFecFin" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="110px" />
                         </div>
-
                         <!-- Botones -->
                         <div class="grupo-filtro" style="gap: 4px;">
                             <asp:Button ID="btnBusqueda" runat="server" Text="Buscar" CssClass="myButton" />
@@ -248,7 +238,6 @@
                             </button>
                         </div>
                     </div>
-
                     <!-- SEGUNDA FILA - Filtros adicionales (ocultos) -->
                     <div id="filaFiltrosAdicionales" class="filtros-adicionales">
                         <div class="fila-filtros-adicionales">
@@ -257,90 +246,69 @@
                                 <label for="txtBusNIT">NIT</label>
                                 <asp:TextBox ID="txtBusNIT" runat="server" CssClass="textBoxDatosIngreso" Width="100px" />
                             </div>
-
-                            <span class="separador-filtros">|</span>
-
+                           <span class="separador-filtros">|</span>
                             <!-- Diagnóstico -->
                             <div class="grupo-filtro">
                                 <label for="ddlBusDiag">Diagnóstico</label>
                                 <asp:DropDownList ID="ddlBusDiag" runat="server" CssClass="textBoxDatosIngreso" Width="100px" />
                             </div>
-
                             <span class="separador-filtros">|</span>
-
                             <!-- Origen -->
                             <div class="grupo-filtro">
                                 <label for="ddlBusOrigen">Origen</label>
                                 <asp:DropDownList ID="ddlBusOrigen" runat="server" CssClass="textBoxDatosIngreso" Width="100px" />
                             </div>
-
                             <span class="separador-filtros">|</span>
-
                             <!-- Tipo Contingencia -->
                             <div class="grupo-filtro">
                                 <label for="ddlBusTipoCont">Tipo Contingencia</label>
                                 <asp:DropDownList ID="ddlBusTipoCont" runat="server" CssClass="textBoxDatosIngreso" Width="110px" />
                             </div>
-
                             <span class="separador-filtros">|</span>
-
                             <!-- Estado -->
                             <div class="grupo-filtro">
                                 <label for="ddlBusEstado">Estado</label>
                                 <asp:DropDownList ID="ddlBusEstado" runat="server" CssClass="textBoxDatosIngreso" Width="100px" />
                             </div>
-
                             <span class="separador-filtros">|</span>
-
                             <!-- EPS -->
                             <div class="grupo-filtro">
                                 <label for="ddlBusEPS">EPS</label>
                                 <asp:DropDownList ID="ddlBusEPS" runat="server" CssClass="textBoxDatosIngreso" Width="100px" />
                             </div>
-
                             <span class="separador-filtros">|</span>
-
                             <!-- Entidad pago -->
                             <div class="grupo-filtro">
                                 <label for="txtBusObsPago">Entidad pago</label>
                                 <asp:TextBox ID="txtBusObsPago" runat="server" CssClass="textBoxDatosIngreso" Width="90px" />
                             </div>
-
                             <span class="separador-filtros">|</span>
-
                             <!-- Comprobante -->
                             <div class="grupo-filtro">
                                 <label for="txtBusNumCompag">Comprobante</label>
                                 <asp:TextBox ID="txtBusNumCompag" runat="server" CssClass="textBoxDatosIngreso" Width="90px" />
                             </div>
-
                             <span class="separador-filtros">|</span>
-
                             <!-- Fecha pago -->
                             <div class="grupo-filtro">
                                 <label for="txtBusFecPag">Fecha pago</label>
                                 <asp:TextBox ID="txtBusFecPag" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="110px" />
-                            </div>
-
+                           </div>
                             <span class="separador-filtros">|</span>
-
                             <!-- Causa devolución -->
                             <div class="grupo-filtro">
                                 <label for="ddlBusCaudev">Causa devolución</label>
                                 <asp:DropDownList ID="ddlBusCaudev" runat="server" CssClass="textBoxDatosIngreso" Width="110px" />
                             </div>
-
                             <span class="separador-filtros">|</span>
-
                              <!-- Causa devolución -->
                              <div class="grupo-filtro">
                                  <label for="ddlBusPag">Causa Pago</label>
                                  <asp:DropDownList ID="ddlBusPag" runat="server" CssClass="textBoxDatosIngreso" Width="110px" />
                              </div>
-
                              <span class="separador-filtros">|</span>
 
-                             <!-- Causa devolución -->
+                   |         <!-- Causa devolución -->
                          <div class="grupo-filtro">
                              <label for="ddlBusRec">Causa Rechazo</label>
                              <asp:DropDownList ID="ddlBusRec" runat="server" CssClass="textBoxDatosIngreso" Width="110px" />
@@ -504,8 +472,6 @@
     </div>
 
     <asp:HiddenField ID="hdfModoEdicionRad" runat="server" Value="masivo" />
-
-    <!-- MODAL EDICIÓN (sin cambios) -->
     <div id="modalEdicionMasiva" class="modal-overlay-edicion">
         <div class="modal-box-edicion">
             <div class="modal-header-edicion">

@@ -1,15 +1,12 @@
 ﻿Imports System.Data.SqlClient
 Public Class RegistrarPerfiles
     Inherits System.Web.UI.Page
-
 #Region "Propiedades Forma"
-
     Dim cls As New clsDatos
     Dim sql As String
     Dim ds As DataSet
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim databaseO As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
-
 #End Region
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
@@ -27,14 +24,12 @@ Public Class RegistrarPerfiles
                     Session.Remove("tipo")
                 End If
             End If
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
 #End Region
 #Region "Acciones objetos"
-
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
             ' Validar campos obligatorios básicos
@@ -44,7 +39,6 @@ Public Class RegistrarPerfiles
                 reportarAdvertencia("Todos los campos deben estar completos.")
                 Exit Sub
             End If
-
             ' Validar que al menos un día esté seleccionado
             If Not chkLunes.Checked AndAlso Not chkMartes.Checked AndAlso
            Not chkMiercoles.Checked AndAlso Not chkJueves.Checked AndAlso
@@ -53,18 +47,15 @@ Public Class RegistrarPerfiles
                 reportarAdvertencia("Debe seleccionar al menos un día de la semana.")
                 Exit Sub
             End If
-
             ' Validar horas
             If String.IsNullOrWhiteSpace(txtHoraInicio.Text) Then
                 reportarAdvertencia("Debe ingresar la hora de inicio.")
                 Exit Sub
             End If
-
             If String.IsNullOrWhiteSpace(txtHoraFin.Text) Then
                 reportarAdvertencia("Debe ingresar la hora de fin.")
                 Exit Sub
             End If
-
             ' Validar que hora fin sea mayor que hora inicio
             Dim horaInicioTime As TimeSpan = TimeSpan.Parse(txtHoraInicio.Text)
             Dim horaFinTime As TimeSpan = TimeSpan.Parse(txtHoraFin.Text)
@@ -73,13 +64,11 @@ Public Class RegistrarPerfiles
                 reportarAdvertencia("La hora fin debe ser mayor que la hora inicio.")
                 Exit Sub
             End If
-
             Dim idPerfil As String = Me.txtCodPerfil.Text
             Dim descripcion As String = Me.txtPerfil.Text.ToUpper()
             Dim estado As String = Me.txtEstado.Text
             Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "desconocido")
             Dim fechaSql As String = "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time')"
-
             If Me.hdfPerfil.Value = "0" OrElse String.IsNullOrEmpty(Me.hdfPerfil.Value) Then
                 RegistrarPerfil(idPerfil, descripcion, estado, usuario, fechaSql)
                 reportarExito("Se registró correctamente")
@@ -92,7 +81,6 @@ Public Class RegistrarPerfiles
                 ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay",
                 "setTimeout(function() { window.location.href = 'ListadoPerfiles.aspx'; }, 3000);", True)
             End If
-
             ocultarProcesamientoOk()
         Catch ex As Exception
             reportarError(ex.Message)
@@ -100,23 +88,19 @@ Public Class RegistrarPerfiles
     End Sub
     Private Sub RegistrarPerfil(id As String, descripcion As String, estado As String,
                            usuario As String, fechaSql As String)
-
         Using conn As New SqlConnection(databaseO)
             conn.Open()
             Dim transaction As SqlTransaction = conn.BeginTransaction()
-
             Try
                 ' 1. Insertar en PERFILES
                 Dim sqlInsert As String = "INSERT INTO PERFILES (IDPERFIL, DESCRIPCION, ESTADO) " &
                                   "VALUES (@id, @descripcion, @estado)"
-
                 Using cmd As New SqlCommand(sqlInsert, conn, transaction)
                     cmd.Parameters.AddWithValue("@id", id)
                     cmd.Parameters.AddWithValue("@descripcion", descripcion)
                     cmd.Parameters.AddWithValue("@estado", estado)
                     cmd.ExecuteNonQuery()
                 End Using
-
                 ' 2. Insertar en HorariosAcceso
                 Dim sqlInsertH As String = "
             INSERT INTO HorariosAcceso (
@@ -144,7 +128,6 @@ Public Class RegistrarPerfiles
                 @domingo, 
                 @activo
             )"
-
                 Using cmd As New SqlCommand(sqlInsertH, conn, transaction)
                     cmd.Parameters.AddWithValue("@id", id)
                     cmd.Parameters.AddWithValue("@horaInicio", txtHoraInicio.Text)
@@ -159,26 +142,20 @@ Public Class RegistrarPerfiles
                     cmd.Parameters.AddWithValue("@activo", estado)
                     cmd.ExecuteNonQuery()
                 End Using
-
                 ' 3. Insertar las opciones seleccionadas
                 GuardarOpcionesSeleccionadasEnTransaccion(id, usuario, fechaSql, conn, transaction)
-
                 ' 4. Log de la operación
                 Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
                                "VALUES (@mensaje, " & fechaSql & ", 'INFO', @usuario, 'RegistrarPerfil')"
-
                 Using cmd As New SqlCommand(logSql, conn, transaction)
                     Dim diasTexto As String = ObtenerDiasSeleccionadosTexto()
                     Dim mensaje As String = $"Nuevo perfil creado: IDPERFIL={id}, DESCRIPCION={descripcion}, " &
                                    $"ESTADO={estado}, HORARIO={txtHoraInicio.Text}-{txtHoraFin.Text}, DIAS={diasTexto}"
-
                     cmd.Parameters.AddWithValue("@mensaje", mensaje)
                     cmd.Parameters.AddWithValue("@usuario", usuario)
                     cmd.ExecuteNonQuery()
                 End Using
-
                 transaction.Commit()
-
             Catch ex As Exception
                 transaction.Rollback()
                 Throw
@@ -188,27 +165,22 @@ Public Class RegistrarPerfiles
 
     Private Sub ActualizarPerfil(id As String, descripcion As String, estado As String,
                             usuario As String, fechaSql As String)
-
         Using conn As New SqlConnection(databaseO)
             conn.Open()
             Dim transaction As SqlTransaction = conn.BeginTransaction()
-
             Try
                 ' 1. Actualizar PERFILES
                 Dim sqlUpdate As String = "UPDATE PERFILES SET DESCRIPCION = @descripcion, ESTADO = @estado " &
                                   "WHERE IDPERFIL = @id"
-
                 Using cmd As New SqlCommand(sqlUpdate, conn, transaction)
                     cmd.Parameters.AddWithValue("@id", id)
                     cmd.Parameters.AddWithValue("@descripcion", descripcion)
                     cmd.Parameters.AddWithValue("@estado", estado)
                     cmd.ExecuteNonQuery()
                 End Using
-
                 ' 2. Verificar si ya existe un horario para este perfil
                 Dim sqlCheck As String = "SELECT COUNT(*) FROM HorariosAcceso WHERE IDPERFIL = @id"
                 Dim existeHorario As Integer = 0
-
                 Using cmd As New SqlCommand(sqlCheck, conn, transaction)
                     cmd.Parameters.AddWithValue("@id", id)
                     existeHorario = CInt(cmd.ExecuteScalar())
@@ -272,42 +244,32 @@ Public Class RegistrarPerfiles
                         cmd.ExecuteNonQuery()
                     End Using
                 End If
-
                 ' 3. Actualizar las opciones seleccionadas
-                ' Primero eliminar todas las opciones actuales del perfil
                 Dim sqlDeleteOpciones As String = "DELETE FROM OPCIONESXPERFILES WHERE IDPERFIL = @id"
                 Using cmd As New SqlCommand(sqlDeleteOpciones, conn, transaction)
                     cmd.Parameters.AddWithValue("@id", id)
                     cmd.ExecuteNonQuery()
                 End Using
-
                 ' Luego insertar las nuevas opciones seleccionadas
                 GuardarOpcionesSeleccionadasEnTransaccion(id, usuario, fechaSql, conn, transaction)
-
                 ' 4. Log de la operación
                 Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
                                "VALUES (@mensaje, " & fechaSql & ", 'INFO', @usuario, 'ActualizarPerfil')"
-
                 Using cmd As New SqlCommand(logSql, conn, transaction)
                     Dim diasTexto As String = ObtenerDiasSeleccionadosTexto()
                     Dim mensaje As String = $"Perfil actualizado: IDPERFIL={id}, DESCRIPCION={descripcion}, " &
                                    $"ESTADO={estado}, HORARIO={txtHoraInicio.Text}-{txtHoraFin.Text}, DIAS={diasTexto}"
-
                     cmd.Parameters.AddWithValue("@mensaje", mensaje)
                     cmd.Parameters.AddWithValue("@usuario", usuario)
                     cmd.ExecuteNonQuery()
                 End Using
-
                 transaction.Commit()
-
             Catch ex As Exception
                 transaction.Rollback()
                 Throw
             End Try
         End Using
     End Sub
-
-    ' Nuevo método para guardar opciones usando transacción
     Private Sub GuardarOpcionesSeleccionadasEnTransaccion(idPerfil As String, usuario As String,
                                                       fechaSql As String, conn As SqlConnection,
                                                       transaction As SqlTransaction)
@@ -316,17 +278,13 @@ Public Class RegistrarPerfiles
                 Dim idOpcion As String = item.Value
                 Dim sqlInsert As String = "INSERT INTO OPCIONESXPERFILES (IDPERFIL, IDOPCION, ESTADO) " &
                                      "VALUES (@idPerfil, @idOpcion, '1')"
-
                 Using cmd As New SqlCommand(sqlInsert, conn, transaction)
                     cmd.Parameters.AddWithValue("@idPerfil", idPerfil)
                     cmd.Parameters.AddWithValue("@idOpcion", idOpcion)
                     cmd.ExecuteNonQuery()
                 End Using
-
-                ' Insertar log para cada opción
                 Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
                                   "VALUES (@mensaje, " & fechaSql & ", 'INFO', @usuario, 'GuardarOpcionesSeleccionadas')"
-
                 Using cmd As New SqlCommand(logSql, conn, transaction)
                     cmd.Parameters.AddWithValue("@mensaje", $"Asociada opción IDOPCION={idOpcion} a IDPERFIL={idPerfil}")
                     cmd.Parameters.AddWithValue("@usuario", usuario)
@@ -335,11 +293,8 @@ Public Class RegistrarPerfiles
             End If
         Next
     End Sub
-
-
     Private Function ObtenerDiasSeleccionadosTexto() As String
         Dim dias As New List(Of String)
-
         If chkLunes.Checked Then dias.Add("L")
         If chkMartes.Checked Then dias.Add("M")
         If chkMiercoles.Checked Then dias.Add("X")
@@ -347,12 +302,8 @@ Public Class RegistrarPerfiles
         If chkViernes.Checked Then dias.Add("V")
         If chkSabado.Checked Then dias.Add("S")
         If chkDomingo.Checked Then dias.Add("D")
-
         Return String.Join(",", dias)
     End Function
-
-
-
     Protected Sub btnEliminar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEliminar.Click
         Try
             sql = "DELETE FROM " & database & "..PERFILES" &
@@ -373,15 +324,12 @@ Public Class RegistrarPerfiles
             Dim idPerfil As Integer
             Dim nombrePerfil As String
             Dim estado As Integer
-
-
             sql = "SELECT * FROM " & database & "..PERFILES " &
               " WHERE IDPERFIL = '" & Me.hdfPerfil.Value & "'"
             ds = cls.CrearDS(sql)
             idPerfil = CInt(ds.Tables(0).Rows(0).Item("IDPERFIL"))
             nombrePerfil = ds.Tables(0).Rows(0).Item("DESCRIPCION").ToString
             estado = CInt(ds.Tables(0).Rows(0).Item("ESTADO"))
-
             Me.txtCodPerfil.Text = idPerfil
             Me.txtPerfil.Text = nombrePerfil
             Me.txtEstado.Text = estado
@@ -395,7 +343,6 @@ Public Class RegistrarPerfiles
             CargarOpciones()
             Dim sqlOpcionesPerfil As String = $"SELECT IDOPCION FROM OPCIONESXPERFILES WHERE IDPERFIL = '{idPerfil}'"
             Dim dsOpcionesPerfil As DataSet = cls.CrearDS(sqlOpcionesPerfil)
-
             For Each row As DataRow In dsOpcionesPerfil.Tables(0).Rows
                 Dim idOpcion As String = row("IDOPCION").ToString()
                 For Each item As ListItem In chkOpciones.Items
@@ -408,7 +355,6 @@ Public Class RegistrarPerfiles
             Dim sqlHorario As String = "SELECT HoraInicio, HoraFin, Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo " &
                                  "FROM HorariosAcceso WHERE IDPERFIL = '" & idPerfil & "'"
             Dim dsHorario As DataSet = cls.CrearDS(sqlHorario)
-
             If dsHorario IsNot Nothing AndAlso dsHorario.Tables.Count > 0 AndAlso dsHorario.Tables(0).Rows.Count > 0 Then
                 Dim rowH As DataRow = dsHorario.Tables(0).Rows(0)
 
@@ -434,7 +380,6 @@ Public Class RegistrarPerfiles
         Dim sql As String = "SELECT CONCAT (CAST (IDOPCION AS VARCHAR (5)),' - ',DESCRIPCION) AS LINK,IDOPCION  FROM OPCIONES ORDER BY IDOPCION"
         Dim ds As DataSet = cls.CrearDS(sql)
         Dim dt As DataTable = ds.Tables(0)
-
         chkOpciones.Items.Clear()
         For Each row As DataRow In dt.Rows
             Dim texto As String = If(String.IsNullOrWhiteSpace(row("LINK").ToString()), row("DESCRIPCION").ToString(), row("LINK").ToString())
@@ -442,8 +387,6 @@ Public Class RegistrarPerfiles
             chkOpciones.Items.Add(item)
         Next
     End Sub
-
-
     Private Sub GuardarOpcionesSeleccionadas(idPerfil As String, usuario As String, fechaSql As String)
         For Each item As ListItem In chkOpciones.Items
             If item.Selected Then
@@ -454,7 +397,6 @@ Public Class RegistrarPerfiles
                 If cantidad = 0 Then
                     Dim sqlInsert As String = $"INSERT INTO OPCIONESXPERFILES (IDPERFIL, IDOPCION, ESTADO) VALUES ('{idPerfil}', '{idOpcion}', '1')"
                     cls.Ejecutar(sqlInsert)
-
                     Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
                                        $"VALUES ('Asociada opción IDOPCION={idOpcion} a IDPERFIL={idPerfil}', " &
                                        $"{fechaSql}, 'INFO', '{usuario}', 'GuardarOpcionesSeleccionadas')"
@@ -463,9 +405,6 @@ Public Class RegistrarPerfiles
             End If
         Next
     End Sub
-
-
-
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()

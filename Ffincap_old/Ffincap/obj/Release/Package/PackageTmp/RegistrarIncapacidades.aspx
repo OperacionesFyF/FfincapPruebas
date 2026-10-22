@@ -5,11 +5,6 @@
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/formsDos.css"/>
     <script type="text/javascript">
-
-        /*window.onload = function () {
-            filtrarOriEnfermedad();
-        };*/
-
         function validarVacio(inputElement, labelError, mensaje) {
             const errorElement = document.getElementById(labelError);
             const inputValue = inputElement.value.trim();
@@ -20,11 +15,9 @@
                 errorElement.textContent = mensaje;
             }
         }
-
         function validarNumeros(inputElement, labelError, mensajeUno, mensajeDos) {
             const errorElement = document.getElementById(labelError);
             const inputValue = inputElement.value.trim();
-
             if (inputValue === "") {
                 errorElement.textContent = mensajeUno;
             } else if (!/^[0-9]+$/.test(inputValue)) {
@@ -33,7 +26,6 @@
                 errorElement.textContent = '';
             }
         }
-
         function filtrarOriEnfermedad() {
 
             var ddlOriEnfermedad = document.getElementById("<%= ddlOriEnfermedad.ClientID %>");
@@ -169,8 +161,7 @@
     <div class="SegundaCajaOpaca">
         <div class="fila-completa" id="titulo-caja">
             <h2 class="titulo-form">&nbsp;INCAPACIDAD</h2>
-        </div>
-    
+        </div> 
         <table id="tblExcepcion"  runat="server" width="100%">
             <tr >
                 <td class="primeraColumna" width="13%">

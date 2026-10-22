@@ -12,11 +12,8 @@ Public Class ConsolaAdministracion
     Dim mdIncap As New ModelIncapacidad
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
-
 #End Region
 #Region "Acciones Forma"
-
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Request.QueryString("vistaPDF") = "true" Then
             MostrarPdfDesdeAzure()
@@ -37,9 +34,7 @@ Public Class ConsolaAdministracion
                 CargartipospagBusqueda()
                 CargartiposrecBusqueda()
             Else
-                ' Si el modal estaba abierto y es un postback, restaurarlo
                 If ModalAbierto Then
-                    ' Verificar que los datos de sesión aún existan
                     Dim seleccionados As List(Of String) = TryCast(Session("EdicionMasiva_NumRads"), List(Of String))
                     If seleccionados IsNot Nothing AndAlso seleccionados.Count > 0 Then
                         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "restaurarModal", "mostrarModalEdicion();", True)
@@ -54,7 +49,6 @@ Public Class ConsolaAdministracion
     End Sub
 #End Region
 #Region "Acciones objetos"
-
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try
             cargarBusqueda()
@@ -124,24 +118,19 @@ Public Class ConsolaAdministracion
             Dim celda As TableCell = lbttEditar.Parent
             Dim filaSeleccionar As GridViewRow = celda.Parent
             Dim numRad As String = grdConfi.DataKeys(filaSeleccionar.RowIndex)("NUMRAD").ToString()
-
             Session("EdicionMasiva_NumRads") = New List(Of String) From {numRad}
             Me.hdfModoEdicionRad.Value = "individual"
             lblCantidadSeleccionados.Text = "Editando radicado NUMRAD " & numRad & " (todos los campos)"
-
             CargarCombosEdicionMasiva()
             CargarDetalleIndividualRadicacion(numRad)
-
             ddlNumRadPago.Items.Clear()
             ddlNumRadPago.Items.Add(New ListItem(numRad, numRad))
             CargarPagosYRtaeps(numRad)
-
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal", "mostrarModalEdicion();", True)
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub CargarDetalleIndividualRadicacion(numrad As String)
         Try
             Dim dsDet As DataSet = cls.CrearDS(
@@ -154,14 +143,11 @@ Public Class ConsolaAdministracion
             $"LEFT JOIN {database}..TIPOS_ATENCION TA ON TA.TIPO_ATENCION = R.TIPO_ATENCION " &
             $"LEFT JOIN {database}..TRAMITES TR ON TR.TRAMITE = R.TRAMITE " &
             $"WHERE R.NUMRAD = '{numrad}'")
-
             If dsDet.Tables(0).Rows.Count = 0 Then
                 reportarAdvertencia("No se encontró el radicado.")
                 Exit Sub
             End If
-
             Dim row As DataRow = dsDet.Tables(0).Rows(0)
-
             ddlEdEstado.SelectedValue = row("ESTADO_INCAPACIDAD").ToString()
             SetDdlPorTexto(ddlEdDiagnostico, row("DIADES").ToString())
             SetDdlPorTexto(ddlEdOrigen, row("DESCRIPCION_ORIGEN_ENFERMEDAD").ToString())
@@ -169,14 +155,12 @@ Public Class ConsolaAdministracion
             SetDdlPorTexto(ddlEdTipoAte, row("DESCRIPCION_TIPO_ATENCION").ToString())
             SetDdlPorTexto(ddlEdTramite, row("DESCRIPCION_TRAMITE").ToString())
             ddlEdProrroga.SelectedValue = row("PRORGA").ToString()
-
             txtEdValInc.Text = row("VALINC").ToString()
             txtEdFecIncEps.Text = If(IsDBNull(row("FECINCEPS")), "", CDate(row("FECINCEPS")).ToString("yyyy-MM-dd"))
             txtEdNumIncEps.Text = row("TXTNUMINCEPS").ToString()
             txtEdNomMedico.Text = row("TXTMEDNOM").ToString()
             txtEdTelMedico.Text = row("TXTMEDTELCTO").ToString()
             txtEdObserv.Text = row("OBSERV").ToString()
-
             txtEdNumIdentificacion.Text = row("NUMERO_IDENTIFICACION").ToString()
             txtEdFecInicia.Text = CDate(row("FECHA_INICIO_INCAPACIDAD")).ToString("yyyy-MM-dd")
             txtEdFecFinal.Text = CDate(row("FECHA_FIN_INCAPACIDAD")).ToString("yyyy-MM-dd")
@@ -189,16 +173,12 @@ Public Class ConsolaAdministracion
             reportarError("Error cargando el detalle: " & ex.Message)
         End Try
     End Sub
-
     Private Sub SetDdlPorTexto(ddl As DropDownList, texto As String)
         Dim item As ListItem = ddl.Items.FindByText(texto)
         If item IsNot Nothing Then
             ddl.SelectedValue = item.Value
         End If
     End Sub
-
-
-
 #End Region
 #Region "Funciones usuario"
     Protected Sub grdConfi_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
@@ -207,11 +187,9 @@ Public Class ConsolaAdministracion
                 Dim nit As String = DataBinder.Eval(e.Row.DataItem, "NIT").ToString()
                 Dim numeroIdent As String = DataBinder.Eval(e.Row.DataItem, "NUMERO_IDENTIFICACION").ToString()
                 Dim numeroRadicacion As String = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
-
                 Dim shareClient As New ShareClient(connectionStringAzure, shareName)
                 Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
                 Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
-
                 Dim btnUnirYDescargarPdfs As ImageButton = CType(e.Row.FindControl("UnirYDescargarPdfs"), ImageButton)
                 If btnUnirYDescargarPdfs IsNot Nothing Then
                     Try
@@ -224,7 +202,6 @@ Public Class ConsolaAdministracion
             End Try
         End If
     End Sub
-
     Private Sub ConfigurarColumnaCondicional(ByRef query As String, ByVal nit As String)
         If nit = "860015536" Then
             query = query.Replace("R.NIT,", "R.TXTMEDTELCTO AS VALOR_DINAMICO,")
@@ -289,7 +266,6 @@ Public Class ConsolaAdministracion
         End Using
         ddlBusOrigen.Items.Insert(0, New ListItem("Todos", ""))
     End Sub
-
     Private Sub CargarTiposContingenciaBusqueda()
         Using con As New SqlConnection(connectionString)
             Dim sql As String = "SELECT TIPO_CONTINGENCIA, DESCRIPCION_TIPO_CONTINGENCIA FROM TIPOS_CONTINGENCIAS ORDER BY DESCRIPCION_TIPO_CONTINGENCIA"
@@ -303,7 +279,6 @@ Public Class ConsolaAdministracion
         End Using
         ddlBusTipoCont.Items.Insert(0, New ListItem("Todos", ""))
     End Sub
-
     Private Sub CargarEstadosBusqueda()
         Using con As New SqlConnection(connectionString)
             Dim sql As String = "SELECT ESTADO_INCAPACIDAD, DESCIPCION_ESTADO_INCAPACIDAD FROM ESTADOS_INCAPACIDAD ORDER BY DESCIPCION_ESTADO_INCAPACIDAD"
@@ -317,7 +292,6 @@ Public Class ConsolaAdministracion
         End Using
         ddlBusEstado.Items.Insert(0, New ListItem("Todos", ""))
     End Sub
-
     Private Sub CargarEPSBusqueda()
         Using con As New SqlConnection(connectionString)
             Dim sql As String = "SELECT NOMBRE_EPS FROM EPSS ORDER BY NOMBRE_EPS"
@@ -331,7 +305,6 @@ Public Class ConsolaAdministracion
         End Using
         ddlBusEPS.Items.Insert(0, New ListItem("Todos", ""))
     End Sub
-
     Private Sub CargarCaudevBusqueda()
         Using con As New SqlConnection(connectionString)
             Dim sql As String = "SELECT CODSINTR, DESCRIPCIONSIT FROM TIPOSCAUST ORDER BY DESCRIPCIONSIT"
@@ -345,7 +318,6 @@ Public Class ConsolaAdministracion
         End Using
         ddlBusCaudev.Items.Insert(0, New ListItem("Todos", ""))
     End Sub
-
     Private Sub CargartipospagBusqueda()
         Using con As New SqlConnection(connectionString)
             Dim sql As String = "SELECT CAUPAG, DESCRIPCION_CAUPAG FROM tipospag "
@@ -359,7 +331,6 @@ Public Class ConsolaAdministracion
         End Using
         ddlBusPag.Items.Insert(0, New ListItem("Todos", ""))
     End Sub
-
     Private Sub CargartiposrecBusqueda()
         Using con As New SqlConnection(connectionString)
             Dim sql As String = "SELECT CODREC, DESREC FROM tiposrec ORDER BY DESREC"
@@ -373,8 +344,6 @@ Public Class ConsolaAdministracion
         End Using
         ddlBusRec.Items.Insert(0, New ListItem("Todos", ""))
     End Sub
-
-
     Private Sub cargarBusqueda()
         Try
             Using conn As New SqlConnection(connectionString)
@@ -386,50 +355,41 @@ Public Class ConsolaAdministracion
                     Else
                         cmd.Parameters.AddWithValue("@NumeroRadicacion", DBNull.Value)
                     End If
-
                     If Me.txtNEps.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@RadicadoEPS", Me.txtNEps.Text.Trim())
                     Else
                         cmd.Parameters.AddWithValue("@RadicadoEPS", DBNull.Value)
                     End If
-
                     If Me.txtBusNumIdent.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@NumeroIdentificacion", Me.txtBusNumIdent.Text.Trim())
                     Else
                         cmd.Parameters.AddWithValue("@NumeroIdentificacion", DBNull.Value)
                     End If
-
                     If Me.txtBusFecIni.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@FechaInicioIncapacidad", Convert.ToDateTime(Me.txtBusFecIni.Text.Trim()))
                     Else
                         cmd.Parameters.AddWithValue("@FechaInicioIncapacidad", DBNull.Value)
                     End If
-
                     If Me.txtBusFecFF.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@FechaRecepcion", Convert.ToDateTime(Me.txtBusFecFF.Text.Trim()))
                     Else
                         cmd.Parameters.AddWithValue("@FechaRecepcion", DBNull.Value)
                     End If
-
-                    ' --- NUEVOS FILTROS ---
                     If Me.txtBusFecFin.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@FechaFinIncapacidad", Convert.ToDateTime(Me.txtBusFecFin.Text.Trim()))
                     Else
                         cmd.Parameters.AddWithValue("@FechaFinIncapacidad", DBNull.Value)
                     End If
-
                     If Me.txtBusNIT.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@NIT", Me.txtBusNIT.Text.Trim())
                     Else
                         cmd.Parameters.AddWithValue("@NIT", DBNull.Value)
                     End If
-
                     If ddlBusDiag.SelectedValue <> "" Then
                         cmd.Parameters.AddWithValue("@Diagnostico", ddlBusDiag.SelectedValue)
                     Else
                         cmd.Parameters.AddWithValue("@Diagnostico", DBNull.Value)
                     End If
-
                     If ddlBusOrigen.SelectedValue <> "" Then
                         cmd.Parameters.AddWithValue("@OrigenEnfermedad", Convert.ToInt32(ddlBusOrigen.SelectedValue))
                     Else
@@ -441,31 +401,26 @@ Public Class ConsolaAdministracion
                     Else
                         cmd.Parameters.AddWithValue("@TipoContingencia", DBNull.Value)
                     End If
-
                     If ddlBusEstado.SelectedValue <> "" Then
                         cmd.Parameters.AddWithValue("@EstadoIncapacidad", Convert.ToInt32(ddlBusEstado.SelectedValue))
                     Else
                         cmd.Parameters.AddWithValue("@EstadoIncapacidad", DBNull.Value)
                     End If
-
                     If ddlBusEPS.SelectedValue <> "" Then
                         cmd.Parameters.AddWithValue("@NombreEPS", ddlBusEPS.SelectedValue)
                     Else
                         cmd.Parameters.AddWithValue("@NombreEPS", DBNull.Value)
                     End If
-
                     If txtBusObsRad.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@ObservacionRad", txtBusObsRad.Text.Trim())
                     Else
                         cmd.Parameters.AddWithValue("@ObservacionRad", DBNull.Value)
                     End If
-
                     If txtBusObsPago.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@ObservacionPago", txtBusObsPago.Text.Trim())
                     Else
                         cmd.Parameters.AddWithValue("@ObservacionPago", DBNull.Value)
                     End If
-
                     If txtBusNumCompag.Text.Trim() <> "" Then
                         cmd.Parameters.AddWithValue("@NumeroComprobante", txtBusNumCompag.Text.Trim())
                     Else
@@ -496,7 +451,6 @@ Public Class ConsolaAdministracion
                         cmd.Parameters.AddWithValue("@CausaRechazo", DBNull.Value)
                     End If
 
-                    ' --- NO incluir ddlEstados, ddlEPS, ddlOrigen porque NO existen ---
 
                     Dim adapter As New SqlDataAdapter(cmd)
                     ds = New DataSet()
@@ -547,7 +501,6 @@ Public Class ConsolaAdministracion
             reportarError("Error al limpiar filtros: " & ex.Message)
         End Try
     End Sub
-
     Private Sub ConfigurarEncabezadoDinamico(ByVal nit As String)
         If grdConfi.HeaderRow IsNot Nothing Then
             Dim lblHeader As Label = CType(grdConfi.HeaderRow.FindControl("lblHeaderDinamico"), Label)
@@ -571,7 +524,6 @@ Public Class ConsolaAdministracion
             ViewState("ModalAbierto") = value
         End Set
     End Property
-
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()

@@ -2,8 +2,6 @@
 Imports System.IO
 Public Class ListadoCargaPagos
     Inherits System.Web.UI.Page
-
-
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
     Dim sql As String
@@ -348,7 +346,6 @@ Public Class ListadoCargaPagos
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
                 Exit Sub
             End If
-
             If estado = "Pago ya reportado" Then
                 Dim nit As String = fila.Cells(1).Text
                 Dim observacion As String = fila.Cells(11).Text
@@ -361,7 +358,6 @@ Public Class ListadoCargaPagos
                       $"ORDER BY TC.FECHA_PAGO DESC"
                 ds = cls.CrearDS(sql)
                 Dim infoTesoreria As String = ""
-
                 If ds.Tables(0).Rows.Count > 0 Then
                     Dim row = ds.Tables(0).Rows(0)
                     hdfReciboTesoreria.Value = row("RECIBO_CAJA").ToString()
@@ -442,7 +438,6 @@ Public Class ListadoCargaPagos
                 textoContenModal.InnerText = $"¿Acepta que este  pago con numero de radicacion {numRadicacion} sea Mayores dias pagados?"
                 hdfNumRadicado.Value = numRadicacion
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
-
                 Exit Sub
             End If
             If estado = "Prevaladicacion" Then
@@ -451,7 +446,6 @@ Public Class ListadoCargaPagos
                 textoContenModal.InnerText = $"¿Acepta que este  pago con numero de radicacion {numRadicacion} este en Prevaladicacion?"
                 hdfNumRadicado.Value = numRadicacion
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
-
                 Exit Sub
             End If
         Catch ex As Exception

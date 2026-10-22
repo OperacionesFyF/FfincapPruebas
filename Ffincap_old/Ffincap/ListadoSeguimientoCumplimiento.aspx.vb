@@ -168,7 +168,7 @@ Public Class ListadoSeguimientoCumplimiento
                     rf.OBSERVACIONES_DOCS,
                     rf.TIPO_CONTINGENCIA,
                     rf.FEC_RADICACION_SIST
-                                FROM {database}..SeguimientoCumplimiento  c
+                    FROM {database}..SeguimientoCumplimiento  c
                     left join radicaciones_formularios rf
                     on c.no_radicacion=rf.NUM_RADICACION_WEB
                     left join empleados_form e
@@ -454,7 +454,6 @@ Public Class ListadoSeguimientoCumplimiento
             If Session("perfilUsuario") IsNot Nothing Then
                 perfil = Convert.ToInt32(Session("perfilUsuario"))
             End If
-
             sql = $"SELECT No_radicacion, FechaPrimerC, FechaSegundoC FROM {database}..SeguimientoCumplimiento"
             Dim dsSeg As DataSet = cls.CrearDS(sql)
             Dim seguimientos As New Dictionary(Of String, DataRow)()
@@ -464,17 +463,13 @@ Public Class ListadoSeguimientoCumplimiento
                     seguimientos(key) = row
                 End If
             Next
-
             For Each fila As GridViewRow In grdConfi.Rows
                 Dim btnPdf As ImageButton = CType(fila.FindControl("UnirYDescargarPdfs"), ImageButton)
                 If btnPdf IsNot Nothing Then btnPdf.Visible = True
-
                 Dim noRad As String = fila.Cells(2).Text.Trim()
-
                 Dim btnSegundoCorreo As ImageButton = CType(fila.FindControl("imgbttSegundorCorreo"), ImageButton)
                 If btnSegundoCorreo IsNot Nothing Then
                     btnSegundoCorreo.Visible = False
-
                     If seguimientos.ContainsKey(noRad) Then
                         Dim segRowCorreo As DataRow = seguimientos(noRad)
                         If Not IsDBNull(segRowCorreo("FechaSegundoC")) Then
@@ -482,15 +477,12 @@ Public Class ListadoSeguimientoCumplimiento
                         End If
                     End If
                 End If
-
                 Dim btnSegundo As ImageButton = CType(fila.FindControl("imgbttSegundoC"), ImageButton)
                 If btnSegundo IsNot Nothing Then
                     btnSegundo.Visible = False
-
                     If seguimientos.ContainsKey(noRad) Then
                         Dim segRow As DataRow = seguimientos(noRad)
                         Dim yaEnvioSegundo As Boolean = Not IsDBNull(segRow("FechaSegundoC"))
-
                         If Not yaEnvioSegundo AndAlso Not IsDBNull(segRow("FechaPrimerC")) Then
                             Dim fechaPrimer As Date = Convert.ToDateTime(segRow("FechaPrimerC"))
                             Dim diasHabiles As Integer = ContarDiasHabiles(fechaPrimer, DateTime.Today)
@@ -500,23 +492,20 @@ Public Class ListadoSeguimientoCumplimiento
                         End If
                     End If
                 End If
-
                 If perfil = 4 Then
                     For Each col As DataControlField In grdConfi.Columns
                         If col.HeaderText = "Rechazada" OrElse
-           col.HeaderText = "Autoriza pago" OrElse
-           col.HeaderText = "Autoriza sin pago" Then
+                               col.HeaderText = "Autoriza pago" OrElse
+                               col.HeaderText = "Autoriza sin pago" Then
                             col.Visible = True
                         End If
                     Next
                 End If
             Next
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Function ContarDiasHabiles(fechaInicio As Date, fechaFin As Date) As Integer
         Dim dias As Integer = 0
         Dim fecha As Date = fechaInicio.Date
@@ -534,65 +523,50 @@ Public Class ListadoSeguimientoCumplimiento
             Dim nit As String = Request.QueryString("nit")
             Dim numeroIdent As String = Request.QueryString("numeroIdent")
             Dim numeroRadicacion As String = Request.QueryString("radicacion")
-
             If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroIdent) OrElse String.IsNullOrEmpty(numeroRadicacion) Then
                 Throw New Exception("Parámetros inválidos.")
             End If
-
             Dim connectionString As String = "DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net"
             Dim shareName As String = "soportes"
-
             Dim shareClient As New ShareClient(connectionString, shareName)
             Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
             Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
-
             If fileClient.Exists() Then
                 Dim downloadResponse = fileClient.Download()
-
                 Response.Clear()
                 Response.ContentType = "application/pdf"
                 Response.AddHeader("Content-Disposition", $"inline; filename={numeroRadicacion}.pdf")
-
                 Using stream As IO.Stream = downloadResponse.Value.Content
                     stream.CopyTo(Response.OutputStream)
                 End Using
-
                 Response.Flush()
                 HttpContext.Current.ApplicationInstance.CompleteRequest()
             Else
                 Response.Write("<script>alert('El archivo PDF no se encontró.'); window.close();</script>")
             End If
-
         Catch ex As Exception
             Response.Write("<script>alert('Error al mostrar el PDF: " & ex.Message.Replace("'", "\'") & "'); window.close();</script>")
         End Try
     End Sub
-
     Protected Sub UnirYDescargarPdfs_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim boton As ImageButton = CType(sender, ImageButton)
             Dim fila As GridViewRow = CType(boton.NamingContainer, GridViewRow)
-
             If fila.RowIndex < 0 OrElse grdConfi.DataKeys Is Nothing OrElse grdConfi.DataKeys.Count <= fila.RowIndex Then
                 Throw New Exception("No se pudo obtener la fila seleccionada o los DataKeys.")
             End If
-
             Dim nit As String = fila.Cells(3).Text.Trim()
             Dim numeroRadicacion As String = fila.Cells(2).Text.Trim()
             Dim numeroIdent As String = fila.Cells(4).Text.Trim()
-
             If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroRadicacion) OrElse String.IsNullOrEmpty(numeroIdent) Then
                 Throw New Exception("Los valores NIT, NUM_RADICACION o NUMERO_IDENTIFICACION están vacíos o nulos.")
             End If
-
             Dim url As String = $"{Request.Url.AbsolutePath}?vistaPDF=true&nit={nit}&numeroIdent={numeroIdent}&radicacion={numeroRadicacion}"
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirPDF", $"window.open('{url}', '_blank');", True)
-
         Catch ex As Exception
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", $"alert('Error al abrir el PDF: {ex.Message.Replace("'", "\'")}');", True)
         End Try
     End Sub
-
 #End Region
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
