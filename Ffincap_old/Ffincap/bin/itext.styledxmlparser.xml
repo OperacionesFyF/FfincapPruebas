@@ -46,6 +46,9 @@
         <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.ALIGN_SELF">
             <summary>The Constant ALIGN_SELF.</summary>
         </member>
+        <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.ALL">
+            <summary>The Constant ALL.</summary>
+        </member>
         <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.ATTRIBUTE">
             <summary>The constant ATTRIBUTE.</summary>
         </member>
@@ -373,6 +376,9 @@
         <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.HARD_LIGHT">
             <summary>The Constant HARD_LIGHT.</summary>
         </member>
+        <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.HORIZONTAL_TB">
+            <summary>The Constant HORIZONTAL_TB.</summary>
+        </member>
         <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.HUE">
             <summary>The Constant HUE.</summary>
         </member>
@@ -549,6 +555,15 @@
         </member>
         <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.UNICODE_BIDI">
             <summary>The Constant UNICODE_BIDI.</summary>
+        </member>
+        <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.UPRIGHT">
+            <summary>The Constant UPRIGHT.</summary>
+        </member>
+        <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.VERTICAL_LR">
+            <summary>The Constant VERTICAL_LR.</summary>
+        </member>
+        <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.VERTICAL_RL">
+            <summary>The Constant VERTICAL_RL.</summary>
         </member>
         <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.VISIBILITY">
             <summary>The Constant VISIBILITY.</summary>
@@ -1083,6 +1098,12 @@
         </member>
         <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.HAS">
             <summary>The Constant HAS.</summary>
+        </member>
+        <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.IS">
+            <summary>The Constant IS.</summary>
+        </member>
+        <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.WHERE">
+            <summary>The Constant WHERE.</summary>
         </member>
         <member name="F:iText.StyledXmlParser.Css.CommonCssConstants.DISABLED">
             <summary>The Constant DISABLED.</summary>
@@ -2815,7 +2836,7 @@
         <member name="T:iText.StyledXmlParser.Css.Parse.CssRuleSetParser">
             <summary>Utilities class to parse CSS rule sets.</summary>
         </member>
-        <member name="F:iText.StyledXmlParser.Css.Parse.CssRuleSetParser.logger">
+        <member name="F:iText.StyledXmlParser.Css.Parse.CssRuleSetParser.LOGGER">
             <summary>The logger.</summary>
         </member>
         <member name="M:iText.StyledXmlParser.Css.Parse.CssRuleSetParser.#ctor">
@@ -4428,6 +4449,14 @@
             implementation for attribute selectors.
             </summary>
         </member>
+        <member name="F:iText.StyledXmlParser.Css.Selector.Item.CssAttributeSelectorItem.SPECIAL_CHARACTERS">
+            <summary>Special characters that needs to be escaped when used as literal value in a pattern.</summary>
+            <remarks>
+            Special characters that needs to be escaped when used as literal value in a pattern.
+            White space and '#' characters are included as they are dotnet special characters.
+            Java allows to escape such (but not all) non-special characters and treats them as literal value.
+            </remarks>
+        </member>
         <member name="F:iText.StyledXmlParser.Css.Selector.Item.CssAttributeSelectorItem.property">
             <summary>The property.</summary>
         </member>
@@ -4444,6 +4473,26 @@
             instance.
             </summary>
             <param name="attrSelector">the attribute</param>
+        </member>
+        <member name="M:iText.StyledXmlParser.Css.Selector.Item.CssAttributeSelectorItem.EscapeSpecialCharacters(System.String)">
+            <summary>
+            Escapes special characters determined by
+            <see cref="F:iText.StyledXmlParser.Css.Selector.Item.CssAttributeSelectorItem.SPECIAL_CHARACTERS"/>
+            in provided
+            <see cref="T:System.String"/>
+            in order to be used as literal value in a pattern.
+            </summary>
+            <remarks>
+            Escapes special characters determined by
+            <see cref="F:iText.StyledXmlParser.Css.Selector.Item.CssAttributeSelectorItem.SPECIAL_CHARACTERS"/>
+            in provided
+            <see cref="T:System.String"/>
+            in order to be used as literal value in a pattern.
+            Note that special characters contain white space and '#' characters to match dotnet special characters.
+            Java allows to escape such (but not all) non-special characters and treats them as literal characters.
+            </remarks>
+            <param name="input">String to escape special characters in</param>
+            <returns>string with special characters escaped</returns>
         </member>
         <member name="T:iText.StyledXmlParser.Css.Selector.Item.CssClassSelectorItem">
             <summary>
@@ -4534,6 +4583,9 @@
             <param name="node">the child node</param>
             <returns>the sibling nodes with the type of a child node</returns>
         </member>
+        <member name="T:iText.StyledXmlParser.Css.Selector.Item.CssPseudoClassForgivingSelectorListSelectorItem">
+            <summary>Base class for pseudo-classes that accept a forgiving selector list (e.g. :is(), :where()).</summary>
+        </member>
         <member name="T:iText.StyledXmlParser.Css.Selector.Item.CssPseudoClassHasSelectorItem">
             <summary>A class representing a CSS pseudo-class selector item for the ":has()" CSS pseudo-class.</summary>
             <remarks>
@@ -4621,6 +4673,19 @@
             or
             <see langword="null"/>
             </returns>
+        </member>
+        <member name="M:iText.StyledXmlParser.Css.Selector.Item.CssPseudoClassSelectorItem.ParseSelectorListWithoutPseudoElements(System.String,System.Boolean)">
+            <summary>Parses a selector list.</summary>
+            <remarks>Parses a selector list. Whether parsing is supposed to be forgiving can be configured.</remarks>
+            <param name="arguments">selector list as written inside parentheses</param>
+            <param name="forgiving">
+            
+            <see langword="true"/>
+            if parsing is supposed to be forgiving,
+            <see langword="false"/>
+            otherwise
+            </param>
+            <returns>list of valid selectors (possibly empty), or null if arguments are syntactically incorrect</returns>
         </member>
         <member name="M:iText.StyledXmlParser.Css.Selector.Item.CssPseudoClassSelectorItem.GetPseudoClass">
             <summary>Gets the selector pseudo class name.</summary>
@@ -10395,7 +10460,7 @@
         <member name="T:iText.StyledXmlParser.Node.Impl.Jsoup.JsoupHtmlParser">
             <summary>Class that uses JSoup to parse HTML.</summary>
         </member>
-        <member name="F:iText.StyledXmlParser.Node.Impl.Jsoup.JsoupHtmlParser.logger">
+        <member name="F:iText.StyledXmlParser.Node.Impl.Jsoup.JsoupHtmlParser.LOGGER">
             <summary>The logger.</summary>
         </member>
         <member name="M:iText.StyledXmlParser.Node.Impl.Jsoup.JsoupHtmlParser.WrapJsoupHierarchy(iText.StyledXmlParser.Jsoup.Nodes.Node)">
@@ -10414,7 +10479,7 @@
         <member name="T:iText.StyledXmlParser.Node.Impl.Jsoup.JsoupXmlParser">
             <summary>Class that uses JSoup to parse HTML.</summary>
         </member>
-        <member name="F:iText.StyledXmlParser.Node.Impl.Jsoup.JsoupXmlParser.logger">
+        <member name="F:iText.StyledXmlParser.Node.Impl.Jsoup.JsoupXmlParser.LOGGER">
             <summary>The logger.</summary>
         </member>
         <member name="M:iText.StyledXmlParser.Node.Impl.Jsoup.JsoupXmlParser.WrapJsoupHierarchy(iText.StyledXmlParser.Jsoup.Nodes.Node)">

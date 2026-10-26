@@ -35,6 +35,12 @@
         <member name="M:UglyToad.PdfPig.Tokens.ArrayToken.ToString">
             <inheritdoc />
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.ArrayToken.GetHashCode">
+            <inheritdoc />
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.ArrayToken.Equals(System.Object)">
+            <inheritdoc />
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.ArrayToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
         </member>
@@ -70,6 +76,9 @@
         <member name="M:UglyToad.PdfPig.Tokens.BooleanToken.ToString">
             <inheritdoc />
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.BooleanToken.Equals(System.Object)">
+            <inheritdoc />
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.BooleanToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
         </member>
@@ -93,6 +102,12 @@
         <member name="M:UglyToad.PdfPig.Tokens.CommentToken.ToString">
             <inheritdoc />
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.CommentToken.GetHashCode">
+            <inheritdoc />
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.CommentToken.Equals(System.Object)">
+            <inheritdoc />
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.CommentToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
         </member>
@@ -105,6 +120,11 @@
         <member name="P:UglyToad.PdfPig.Tokens.DictionaryToken.Data">
             <summary>
             The key value pairs in this dictionary.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Tokens.DictionaryToken.Empty">
+            <summary>
+            Empty DictionaryToken instance
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Tokens.DictionaryToken.#ctor(System.Collections.Generic.IReadOnlyDictionary{UglyToad.PdfPig.Tokens.NameToken,UglyToad.PdfPig.Tokens.IToken})">
@@ -173,6 +193,12 @@
             </summary>
             <param name="data">The data this dictionary will contain.</param>
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.DictionaryToken.GetHashCode">
+            <inheritdoc />
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.DictionaryToken.Equals(System.Object)">
+            <inheritdoc />
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.DictionaryToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
         </member>
@@ -191,6 +217,12 @@
             <summary>
             The instance of the end of line token.
             </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.EndOfLineToken.GetHashCode">
+            <inheritdoc />
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.EndOfLineToken.Equals(System.Object)">
+            <inheritdoc />
         </member>
         <member name="M:UglyToad.PdfPig.Tokens.EndOfLineToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
@@ -236,6 +268,12 @@
             <param name="token">The token containing the data to convert.</param>
             <returns>The integer corresponding to the bytes.</returns>
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.HexToken.GetHashCode">
+            <inheritdoc />
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.HexToken.Equals(System.Object)">
+            <inheritdoc />
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.HexToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
         </member>
@@ -272,6 +310,9 @@
             </summary>
             <param name="data">The identifier for the object this references.</param>
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.IndirectReferenceToken.Equals(System.Object)">
+            <inheritdoc />
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.IndirectReferenceToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
         </member>
@@ -292,6 +333,12 @@
             </summary>
             <param name="data"></param>
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.InlineImageDataToken.GetHashCode">
+            <inheritdoc />
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.InlineImageDataToken.Equals(System.Object)">
+            <inheritdoc />
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.InlineImageDataToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
         </member>
@@ -306,6 +353,14 @@
             A name object is an atomic symbol uniquely defined by a sequence of characters.
             Each name is considered identical if it has the same sequence of characters. Names are used in
             PDF documents to identify dictionary keys and other elements of a PDF document.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Tokens.NameToken.DpLower">
+            <summary>
+            Disambiguation with <see cref="F:UglyToad.PdfPig.Tokens.NameToken.Dp"/>.
+            <para>
+            This maps to '<c>Dp</c>'. <see cref="F:UglyToad.PdfPig.Tokens.NameToken.Dp"/> maps to '<c>DP</c>'.
+            </para>
             </summary>
         </member>
         <member name="F:UglyToad.PdfPig.Tokens.NameToken.Off">
@@ -334,13 +389,13 @@
         <member name="M:UglyToad.PdfPig.Tokens.NameToken.Equals(System.Object)">
             <inheritdoc />
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.NameToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
+            <inheritdoc />
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.NameToken.Equals(UglyToad.PdfPig.Tokens.NameToken)">
             <summary>
             Are these names identical?
             </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Tokens.NameToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
-            <inheritdoc />
         </member>
         <member name="M:UglyToad.PdfPig.Tokens.NameToken.GetHashCode">
             <inheritdoc />
@@ -561,11 +616,20 @@
             </summary>
             <param name="value">The number to represent.</param>
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.NumericToken.#ctor(System.Int64)">
+            <summary>
+            Create a <see cref="T:UglyToad.PdfPig.Tokens.NumericToken"/>.
+            </summary>
+            <param name="value">The number to represent.</param>
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.NumericToken.#ctor(System.Double)">
             <summary>
             Create a <see cref="T:UglyToad.PdfPig.Tokens.NumericToken"/>.
             </summary>
             <param name="value">The number to represent.</param>
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.NumericToken.Equals(System.Object)">
+            <inheritdoc />
         </member>
         <member name="M:UglyToad.PdfPig.Tokens.NumericToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
@@ -604,6 +668,12 @@
             <param name="position">The offset in bytes from the start of the file for this object.</param>
             <param name="number">The identifier for this object.</param>
             <param name="data">The data contained in this object.</param>
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.ObjectToken.GetHashCode">
+            <inheritdoc />
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.ObjectToken.Equals(System.Object)">
+            <inheritdoc />
         </member>
         <member name="M:UglyToad.PdfPig.Tokens.ObjectToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
@@ -735,6 +805,9 @@
             Create a new <see cref="T:UglyToad.PdfPig.Tokens.OperatorToken"/>.
             </summary>
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.OperatorToken.Equals(System.Object)">
+            <inheritdoc />
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.OperatorToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
         </member>
@@ -774,6 +847,12 @@
             <param name="streamDictionary">The stream dictionary.</param>
             <param name="data">The stream data.</param>
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.StreamToken.GetHashCode">
+            <inheritdoc />
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.StreamToken.Equals(System.Object)">
+            <inheritdoc />
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.StreamToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />
         </member>
@@ -803,10 +882,24 @@
             <param name="data">The string data for the token to contain.</param>
             <param name="encodedWith">The encoding used to generate the <see cref="P:UglyToad.PdfPig.Tokens.StringToken.Data"/>.</param>
         </member>
+        <member name="M:UglyToad.PdfPig.Tokens.StringToken.#ctor(System.String,UglyToad.PdfPig.Tokens.StringToken.Encoding,System.Byte[])">
+            <summary>
+            Create a new <see cref="T:UglyToad.PdfPig.Tokens.StringToken"/> with preserved raw bytes.
+            </summary>
+            <param name="data">The string data for the token to contain.</param>
+            <param name="encodedWith">The encoding used to generate the <see cref="P:UglyToad.PdfPig.Tokens.StringToken.Data"/>.</param>
+            <param name="rawBytes">The original raw bytes from the PDF file.</param>
+        </member>
         <member name="M:UglyToad.PdfPig.Tokens.StringToken.GetBytes">
             <summary>
             Convert the <see langword="string"/> in <see cref="P:UglyToad.PdfPig.Tokens.StringToken.Data"/> back to bytes.
             </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.StringToken.GetHashCode">
+            <inheritdoc />
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokens.StringToken.Equals(System.Object)">
+            <inheritdoc />
         </member>
         <member name="M:UglyToad.PdfPig.Tokens.StringToken.Equals(UglyToad.PdfPig.Tokens.IToken)">
             <inheritdoc />

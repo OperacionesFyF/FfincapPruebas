@@ -1611,6 +1611,37 @@
             Create a new <see cref="T:UglyToad.PdfPig.Fonts.Encodings.MacRomanEncoding"/>
             </summary>
         </member>
+        <member name="T:UglyToad.PdfPig.Fonts.Encodings.PdfDocEncoding">
+            <summary>
+            PDFDocEncoding.
+            </summary>
+            <remarks>
+            <para>
+            PDFDocEncoding is defined by the specification for text strings appearing outside content streams
+            (document information, outlines, annotation and form field values, and so on). It is <b>not</b> a
+            valid value for a font's <c>/Encoding</c> or an encoding dictionary's <c>/BaseEncoding</c>, which
+            are restricted to MacRomanEncoding, MacExpertEncoding and WinAnsiEncoding.
+            </para>
+            <para>
+            It is exposed here as a code to glyph name mapping. Use
+            <see cref="T:UglyToad.PdfPig.Core.PdfDocEncoding"/> for decoding text strings.
+            </para>
+            </remarks>
+        </member>
+        <member name="F:UglyToad.PdfPig.Fonts.Encodings.PdfDocEncoding.EncodingTable">
+            <summary>
+            The encoding table is taken from Annex D of the specification.
+            These codes are in octal.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Fonts.Encodings.PdfDocEncoding.Instance">
+            <summary>
+            The single instance of the PDFDocEncoding.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Fonts.Encodings.PdfDocEncoding.EncodingName">
+            <inheritdoc />
+        </member>
         <member name="T:UglyToad.PdfPig.Fonts.Encodings.StandardEncoding">
             <summary>
             The standard PDF encoding.

@@ -99,6 +99,25 @@
             instance.
             </returns>
         </member>
+        <member name="M:iTextSharp.text.pdf.MemoryLimitsAwareHandler.IsMemoryLimitsAwarenessRequiredOnDecompression(iTextSharp.text.pdf.PRStream)">
+            <summary>
+            Performs a check if the
+            <see cref="T:iTextSharp.text.pdf.PRStream"/>
+            dictionary requires memory limits awareness during decompression.
+            </summary>
+            <param name="stream">
+            the
+            <see cref="T:iTextSharp.text.pdf.PRStream"/>
+            to check
+            </param>
+            <returns>
+            
+            <see langword="true"/>
+            if the stream is suspicious and
+            <see langword="false"/>
+            otherwise
+            </returns>
+        </member>
         <member name="M:iTextSharp.text.pdf.MemoryLimitsAwareHandler.ConsiderBytesOccupiedByDecompressedPdfStream(System.Int64)">
             <summary>Considers the number of bytes which are occupied by the decompressed pdf stream.</summary>
             <remarks>

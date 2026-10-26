@@ -344,7 +344,7 @@
             Throw helper class of PDFsharp.
             </summary>
         </member>
-        <member name="T:PdfSharp.Internal.Lock">
+        <member name="T:PdfSharp.Internal.Locks">
             <summary>
             Static locking functions to make PDFsharp thread save.
             POSSIBLE BUG_OLD: Having more than one lock can lead to a deadlock.
@@ -14273,14 +14273,9 @@
             Initializes a new instance from an existing dictionary. Used for object type transformation.
             </summary>
         </member>
-        <member name="M:PdfSharp.Pdf.Advanced.PdfObjectStream.ReadReferencesAndOffsets(PdfSharp.Pdf.Advanced.PdfCrossReferenceTable)">
+        <member name="M:PdfSharp.Pdf.Advanced.PdfObjectStream.ReadObjectIDsWithOffsets">
             <summary>
-            Reads all references inside the ObjectStream and returns all ObjectIDs and offsets for its objects.
-            </summary>
-        </member>
-        <member name="M:PdfSharp.Pdf.Advanced.PdfObjectStream.TryGetObjectOffset(PdfSharp.Pdf.PdfObjectID,System.Int64@,PdfSharp.Internal.SuppressExceptions)">
-            <summary>
-            Tries to get the position of the PdfObject inside this ObjectStream.
+            Returns all ObjectIDs and read positions for the objects inside this ObjectStream.
             </summary>
         </member>
         <member name="F:PdfSharp.Pdf.Advanced.PdfObjectStream._header">
@@ -14289,11 +14284,6 @@
             The first integer represents the object number of the compressed object.
             The second integer represents the absolute offset of that object in the decoded stream,
             i.e. the byte offset plus First entry.
-            </summary>
-        </member>
-        <member name="F:PdfSharp.Pdf.Advanced.PdfObjectStream._objectOffsets">
-            <summary>
-            Manages the read positions for all PdfObjects inside this ObjectStream.
             </summary>
         </member>
         <member name="T:PdfSharp.Pdf.Advanced.PdfObjectStream.Keys">
@@ -16939,7 +16929,8 @@
         </member>
         <member name="M:PdfSharp.Pdf.Content.CLexer.ScanComment">
             <summary>
-            Scans a comment line. (Not yet used, comments are skipped by lexer.)
+            Scans a comment line.
+            Not used, comments are skipped by lexer.
             </summary>
         </member>
         <member name="M:PdfSharp.Pdf.Content.CLexer.ScanInlineImage">
@@ -16997,9 +16988,9 @@
         </member>
         <member name="M:PdfSharp.Pdf.Content.CLexer.MoveToNonWhiteSpace">
             <summary>
-            If the current character is not a white space, the function immediately returns it.
-            Otherwise, the PDF cursor is moved forward to the first non-white space or EOF.
-            White spaces are NUL, HT, LF, FF, CR, and SP.
+            If the current character is not a white-space, the function immediately returns it.
+            Otherwise, the PDF cursor is moved forward to the first non-white-space or EOF.
+            White-spaces are NUL, HT, LF, FF, CR, and SP.
             </summary>
         </member>
         <member name="P:PdfSharp.Pdf.Content.CLexer.Symbol">
@@ -17668,6 +17659,15 @@
             Gets the UNICODE little-endian encoding.
             </summary>
         </member>
+        <member name="P:PdfSharp.Pdf.Internal.PdfEncoders.AnsiCodepageEncoding">
+            <summary>
+            Gets an encoding that corresponds to the ANSI code page of the current culture.
+            </summary>
+            <remarks>The returned encoding is determined by the ANSI code page associated with the current
+            thread's culture. If the current culture does not define an ANSI code page, a default encoding such as
+            Latin1 may be used. This property is useful for interoperability with legacy systems or file formats that
+            rely on culture-specific encodings.</remarks>
+        </member>
         <member name="M:PdfSharp.Pdf.Internal.PdfEncoders.ToStringLiteral(System.String,PdfSharp.Pdf.PdfStringEncoding,PdfSharp.Pdf.Security.PdfStandardSecurityHandler)">
             <summary>
             Converts a raw string into a raw string literal, possibly encrypted.
@@ -18187,8 +18187,8 @@
         </member>
         <member name="M:PdfSharp.Pdf.IO.Lexer.ScanHexadecimalString">
             <summary>
-            Scans a hex encoded literal string, contained between "&lt;" and "&gt;".
-            </summary>
+            Scans a hex encoded literal byte string, contained between "&lt;" and "&gt;".
+             </summary>
         </member>
         <member name="M:PdfSharp.Pdf.IO.Lexer.TryScanLiterally(System.String)">
             <summary>
@@ -18266,9 +18266,9 @@
         </member>
         <member name="M:PdfSharp.Pdf.IO.Lexer.MoveToNonWhiteSpace">
             <summary>
-            If the current character is not a white space, the function immediately returns it.
-            Otherwise, the PDF cursor is moved forward to the first non-white space or EOF.
-            White spaces are NUL, HT, LF, FF, CR, and SP.
+            If the current character is not a white-space, the function immediately returns it.
+            Otherwise, the PDF cursor is moved forward to the first non-white-space or EOF.
+            White-spaces are NUL, HT, LF, FF, CR, and SP.
             </summary>
         </member>
         <member name="M:PdfSharp.Pdf.IO.Lexer.DumpNeighborhoodOfPosition(System.Int64,System.Boolean,System.Int32)">
@@ -20284,31 +20284,41 @@
             The page index, zero-based, of the page showing the signature.
             </summary>
         </member>
-        <member name="T:PdfSharp.Pdf.Signatures.PdfArrayWithPadding">
+        <member name="T:PdfSharp.Pdf.Signatures.PdfPlaceholderObject">
             <summary>
-            Internal PDF array used for digital signatures.
-            For digital signatures, we have to add an array with four integers,
-            but at the time we add the array we cannot yet determine
-            how many digits those integers will have.
+            This object reserves space in the stream of the PdfWriter by adding spaces for objects that can not be written at this time.
+            It is used e.g. for digital signatures to reserve space for the ByteRange Array.
             </summary>
-            <param name="document">The document.</param>
-            <param name="paddingRight">The count of spaces added after the array.</param>
-            <param name="items">The contents of the array.</param>
+            <param name="length">The length of the reserved space.</param>
         </member>
-        <member name="M:PdfSharp.Pdf.Signatures.PdfArrayWithPadding.#ctor(PdfSharp.Pdf.PdfDocument,System.Int32,PdfSharp.Pdf.PdfItem[])">
+        <member name="M:PdfSharp.Pdf.Signatures.PdfPlaceholderObject.#ctor(System.Int32)">
             <summary>
-            Internal PDF array used for digital signatures.
-            For digital signatures, we have to add an array with four integers,
-            but at the time we add the array we cannot yet determine
-            how many digits those integers will have.
+            This object reserves space in the stream of the PdfWriter by adding spaces for objects that can not be written at this time.
+            It is used e.g. for digital signatures to reserve space for the ByteRange Array.
             </summary>
-            <param name="document">The document.</param>
-            <param name="paddingRight">The count of spaces added after the array.</param>
-            <param name="items">The contents of the array.</param>
+            <param name="length">The length of the reserved space.</param>
         </member>
-        <member name="P:PdfSharp.Pdf.Signatures.PdfArrayWithPadding.StartPosition">
+        <member name="M:PdfSharp.Pdf.Signatures.PdfPlaceholderObject.WriteObject(PdfSharp.Pdf.IO.PdfWriter)">
             <summary>
-            Position of the first byte of this string in PdfWriter’s stream.
+            This only writes spaces as placeholder for the actual object.
+            </summary>
+        </member>
+        <member name="M:PdfSharp.Pdf.Signatures.PdfPlaceholderObject.WriteActualObject(PdfSharp.Pdf.PdfObject,PdfSharp.Pdf.IO.PdfWriter)">
+            <summary>
+            Writes the object, the placeholder is used for.
+            </summary>
+            <param name="obj">The object to write.</param>
+            <param name="writer">The PDFWriter.</param>
+            <exception cref="T:System.Exception">Throws an exception, when the space reserved by the placeholder isn’t enough.</exception>
+        </member>
+        <member name="P:PdfSharp.Pdf.Signatures.PdfPlaceholderObject.StartPosition">
+            <summary>
+            Position of this object in PdfWriter’s stream.
+            </summary>
+        </member>
+        <member name="P:PdfSharp.Pdf.Signatures.PdfPlaceholderObject.Object">
+            <summary>
+            The object replacing the reserved space.
             </summary>
         </member>
         <member name="T:PdfSharp.Pdf.Signatures.PdfSignature2">
@@ -20332,9 +20342,9 @@
             Attaches a PKCS#7 signature digest to PdfDocument.
             </summary>
         </member>
-        <member name="F:PdfSharp.Pdf.Signatures.DigitalSignatureHandler.ByteRangePaddingLength">
+        <member name="F:PdfSharp.Pdf.Signatures.DigitalSignatureHandler.ByteRangePlaceholderLength">
             <summary>
-            Space ... big enough reserved space to replace ByteRange placeholder [0 0 0 0] with the actual computed value of the byte range to sign
+            Big enough space reserved by PdfPlaceholderObject to be replaced by the actual computed value of the byte range to sign
             Worst case: signature dictionary is near the end of an 10 GB PDF file.
             </summary>
         </member>
@@ -20366,6 +20376,14 @@
             Adds the PDF objects required for a digital signature.
             </summary>
             <exception cref="T:System.ArgumentOutOfRangeException"></exception>
+        </member>
+        <member name="M:PdfSharp.Pdf.Signatures.DigitalSignatureHandler.ChooseFieldName(PdfSharp.Pdf.AcroForms.PdfAcroForm)">
+            <summary>
+            Chooses the partial field name of the signature field to be created, e.g. “Signature1”, “Signature2”, …
+            Interactive form fields must have unique fully qualified names. If a document is signed more than once,
+            reusing a name leads to two fields with the same name, which validators either merge or reject.
+            Therefore, the first unused name is taken.
+            </summary>
         </member>
         <member name="T:PdfSharp.Pdf.Signatures.PdfSignaturePlaceholderItem">
             <summary>
@@ -22541,6 +22559,11 @@
             Dispatches PrepareForSave to the objects that need it.
             </summary>
         </member>
+        <member name="P:PdfSharp.Pdf.PdfDocument.PrepareForSaveCallback">
+            <summary>
+            Allows running external code on PrepareForSave.
+            </summary>
+        </member>
         <member name="M:PdfSharp.Pdf.PdfDocument.CanSave(System.String@)">
             <summary>
             Determines whether the document can be saved.
@@ -22924,6 +22947,11 @@
         <member name="P:PdfSharp.Pdf.PdfDocumentOptions.UseFlateDecoderForJpegImages">
             <summary>
             Gets or sets a value indicating whether to compress JPEG images with the FlateDecode filter.
+            </summary>
+        </member>
+        <member name="P:PdfSharp.Pdf.PdfDocumentOptions.Layout">
+            <summary>
+            Gets or sets a value used for the PdfWriterLayout in PdfWriter.
             </summary>
         </member>
         <member name="T:PdfSharp.Pdf.PdfDocumentSettings">
@@ -26078,6 +26106,38 @@
             </summary>
             <param name="message">The exception message.</param>
             <param name="innerException">The inner exception.</param>
+        </member>
+        <member name="T:PdfSharp.PdfSharpLicense">
+            <summary>
+            Static license manager for setting or loading the license keys.
+            </summary>
+        </member>
+        <member name="M:PdfSharp.PdfSharpLicense.LoadLicense(System.String)">
+            <summary>
+            Loads a license from a base64String.
+            For more information see https://docs.pdfsharp.net/link/license-loading.html
+            </summary>
+        </member>
+        <member name="M:PdfSharp.PdfSharpLicense.SetAgplLicense">
+            <summary>
+            Sets the AGPL license.
+            For more information see  https://docs.pdfsharp.net/link/license-loading.html
+            </summary>
+        </member>
+        <member name="M:PdfSharp.PdfSharpLicense.ResetLicense">
+            <summary>
+            Unloads the current license.
+            </summary>
+        </member>
+        <member name="M:PdfSharp.PdfSharpLicense.HasValidLicense">
+            <summary>
+            Returns true if the loaded license is valid for the current release line.
+            </summary>
+        </member>
+        <member name="M:PdfSharp.PdfSharpLicense.CheckLicense">
+            <summary>
+            Ensure that the current license is valid for the current release line.
+            </summary>
         </member>
         <member name="T:PdfSharp.UniversalAccessibility.Drawing.XGraphicsExtensions">
             <summary>

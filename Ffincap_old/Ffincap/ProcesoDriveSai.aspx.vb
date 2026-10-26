@@ -1302,6 +1302,7 @@ Public Class ProcesoDriveSai
                 txtModalDiagnostico.Text = row("DIAGNOSTICO").ToString()
                 txtModalDias.Text = row("DIAS_INCAPACIDAD").ToString()
                 txtFECCAU.Text = row("FECCAU").ToString()
+                txtrmMedico.Text = row("TXTMEDRM").ToString()
                 Dim fecIni As Date
                 If Date.TryParse(row("FECHA_INICIO_INCAPACIDAD").ToString(), fecIni) Then
                     txtModalFechaIni.Text = fecIni.ToString("yyyy-MM-dd")
@@ -1430,7 +1431,8 @@ Public Class ProcesoDriveSai
               $"TIPO_CONTINGENCIA = '{txtTIPO_CONTINGENCIA.Text}', " &
               $"TIPO_ATENCION = '{txtTIPO_ATENCION.Text}', " &
               $"TRAMITE = '{txtTRAMITE.Text}', " &
-              $"FECCAU = '{txtFECCAU.Text}' " &
+              $"FECCAU = '{txtFECCAU.Text}', " &
+               $"TXTMEDRM = '{txtrmMedico.Text}' " &
               $"WHERE NO_RADICACION = '{noRad}' AND NUMERO_IDENTIFICACION = '{numIdent}'"
 
             cls.Ejecutar(sql)
@@ -1544,9 +1546,6 @@ Public Class ProcesoDriveSai
                     resultadoCargados.Add(numRadicacion & " (" & numIdenti & ")")
                 End If
             Next
-
-
-
             Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
             Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
             CargarGridFormularios(fechaIniSelec, fechaFinSelec, nit)
@@ -1720,19 +1719,13 @@ Public Class ProcesoDriveSai
                                 errores.Add($"Faltan datos - Rad:{numRadicacion}")
                                 Continue While
                             End If
-
                             Dim fechaRecepcion As DateTime
                             DateTime.TryParse(rdr("FECHA_RECEPCION").ToString(), fechaRecepcion)
-
                             Dim fechaInicio As DateTime
                             DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicio)
-
                             Dim fechaFin As DateTime
                             DateTime.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin)
-
                             Dim fechaCausacion As DateTime = ObtenerFechaFECCAUSai(fechaRecepcion)
-
-
                             Dim fechaRadicacion As String = fechaInicio.ToString("ddMMyy")
                             Dim ultimos4 As String = If(numeroIdent.Length >= 4,
                         numeroIdent.Substring(numeroIdent.Length - 4), numeroIdent).TrimStart("0"c)

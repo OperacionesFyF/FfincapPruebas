@@ -62,6 +62,17 @@
             <param name="observabilityOptions">The observability options.</param>
             </summary>
         </member>
+        <member name="M:Microsoft.Kiota.Http.HttpClientLibrary.HttpClientRequestAdapter.#ctor(Microsoft.Kiota.Abstractions.Authentication.IAuthenticationProvider,Microsoft.Kiota.Abstractions.Serialization.IParseNodeFactory,Microsoft.Kiota.Abstractions.Serialization.ISerializationWriterFactory,System.Net.Http.HttpClient,Microsoft.Kiota.Http.HttpClientLibrary.ObservabilityOptions,System.Version)">
+            <summary>
+            Initializes a new instance of the <see cref="T:Microsoft.Kiota.Http.HttpClientLibrary.HttpClientRequestAdapter"/> class.
+            <param name="authenticationProvider">The authentication provider.</param>
+            <param name="parseNodeFactory">The parse node factory.</param>
+            <param name="serializationWriterFactory">The serialization writer factory.</param>
+            <param name="httpClient">The native HTTP client.</param>
+            <param name="observabilityOptions">The observability options.</param>
+            <param name="httpVersion">The HTTP version.</param>
+            </summary>
+        </member>
         <member name="P:Microsoft.Kiota.Http.HttpClientLibrary.HttpClientRequestAdapter.SerializationWriterFactory">
             <summary>Factory to use to get a serializer for payload serialization</summary>
         </member>
@@ -69,6 +80,14 @@
             <summary>
             The base url for every request.
             </summary>
+        </member>
+        <member name="M:Microsoft.Kiota.Http.HttpClientLibrary.HttpClientRequestAdapter.GetNormalizedHttpRoute(System.String)">
+            <summary>
+            Normalizes the URI template into an HTTP route for observability by removing
+            the base URL placeholder and prefix, ensuring the route starts with "/".
+            </summary>
+            <param name="telemetryPathValue">The URI template path to normalize.</param>
+            <returns>The normalized HTTP route.</returns>
         </member>
         <member name="M:Microsoft.Kiota.Http.HttpClientLibrary.HttpClientRequestAdapter.SendCollectionAsync``1(Microsoft.Kiota.Abstractions.RequestInformation,Microsoft.Kiota.Abstractions.Serialization.ParsableFactory{``0},System.Collections.Generic.Dictionary{System.String,Microsoft.Kiota.Abstractions.Serialization.ParsableFactory{Microsoft.Kiota.Abstractions.Serialization.IParsable}},System.Threading.CancellationToken)">
             <summary>
@@ -531,6 +550,24 @@
             A boolean value to determine if we redirects are allowed if the scheme changes(e.g. https to http). Defaults to false.
             </summary>
         </member>
+        <member name="P:Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options.RedirectHandlerOption.ScrubSensitiveHeaders">
+            <summary>
+            A callback that is invoked to scrub sensitive headers from the request before following a redirect.
+            This callback receives the request being modified, the original URI, the new redirect URI, and a proxy resolver function.
+            The proxy resolver returns the proxy URI for a given destination, or null if no proxy applies.
+            Defaults to <see cref="M:Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options.RedirectHandlerOption.DefaultScrubSensitiveHeaders(System.Net.Http.HttpRequestMessage,System.Uri,System.Func{System.Uri,System.Uri})"/>.
+            </summary>
+        </member>
+        <member name="M:Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options.RedirectHandlerOption.DefaultScrubSensitiveHeaders(System.Net.Http.HttpRequestMessage,System.Uri,System.Func{System.Uri,System.Uri})">
+            <summary>
+            The default implementation for scrubbing sensitive headers during redirects.
+            This method removes Authorization and Cookie headers when the host, scheme, or port changes,
+            and removes ProxyAuthorization headers when no proxy is configured or the proxy is bypassed for the new URI.
+            </summary>
+            <param name="newRequest">The HTTP request message to modify.</param>
+            <param name="originalUri">The original request URI.</param>
+            <param name="proxyResolver">A function that returns the proxy URI for a destination, or null if no proxy applies. Can be null if no proxy is configured.</param>
+        </member>
         <member name="T:Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options.RetryHandlerOption">
             <summary>
             The retry request option class
@@ -554,7 +591,8 @@
         <member name="P:Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options.RetryHandlerOption.ShouldRetry">
             <summary>
             A delegate that's called to determine whether a request should be retried or not.
-            The delegate method should accept a delay time in seconds of, number of retry attempts and <see cref="T:System.Net.Http.HttpResponseMessage"/> as it's parameters and return a <see cref="T:System.Boolean"/>. This defaults to false
+            The delegate method should accept a delay time in seconds of, number of retry attempts and <see cref="T:System.Net.Http.HttpResponseMessage"/> as its parameters and return a <see cref="T:System.Boolean"/>.
+            This defaults to a function that returns true for 503, 504, and 429 status codes and false otherwise.
             </summary>
         </member>
         <member name="T:Microsoft.Kiota.Http.HttpClientLibrary.Middleware.Options.TelemetryHandlerOption">
@@ -680,6 +718,18 @@
             <param name="statusCode">The <see cref="T:System.Net.HttpStatusCode"/>.</param>
             <returns>Bool value for redirection or not</returns>
         </member>
+        <member name="M:Microsoft.Kiota.Http.HttpClientLibrary.Middleware.RedirectHandler.GetProxyResolver">
+            <summary>
+            Gets a callback that resolves the proxy URI for a given destination URI.
+            </summary>
+            <returns>A function that takes a destination URI and returns the proxy URI, or null if no proxy is configured or the destination is bypassed.</returns>
+        </member>
+        <member name="M:Microsoft.Kiota.Http.HttpClientLibrary.Middleware.RedirectHandler.GetProxyFromFinalHandler">
+            <summary>
+            Traverses the handler chain to find the final handler and extract its proxy settings.
+            </summary>
+            <returns>The IWebProxy from the final handler, or null if not found.</returns>
+        </member>
         <member name="T:Microsoft.Kiota.Http.HttpClientLibrary.Middleware.RetryHandler">
             <summary>
             A <see cref="T:System.Net.Http.DelegatingHandler"/> implementation using standard .NET libraries.
@@ -740,13 +790,6 @@
             </summary>
             <param name="retryCount">The retry count</param>
             <param name="delay">The base to use as a delay</param>
-            <returns></returns>
-        </member>
-        <member name="M:Microsoft.Kiota.Http.HttpClientLibrary.Middleware.RetryHandler.ShouldRetry(System.Net.HttpStatusCode)">
-            <summary>
-            Check the HTTP status to determine whether it should be retried or not.
-            </summary>
-            <param name="statusCode">The <see cref="T:System.Net.HttpStatusCode"/>returned.</param>
             <returns></returns>
         </member>
         <member name="T:Microsoft.Kiota.Http.HttpClientLibrary.Middleware.TelemetryHandler">

@@ -87,7 +87,7 @@
             <para>
             Expect-continue will not be applied until specific errors are encountered from the
             service, at which point they will be applied until a period of time after the last
-            of those errors occured.
+            of those errors occurred.
             </para>
             <para>
             Response codes that trigger this behavior are 429, 500, and 503.
@@ -727,6 +727,18 @@
             issued to the user specified in this value.
             </summary>
         </member>
+        <member name="P:Azure.Storage.Sas.SasQueryParameters.RequestHeaders">
+            <summary>
+            Custom Request Header names to include in the SAS. Any usage of the SAS must
+            include these header names in the request.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Sas.SasQueryParameters.RequestQueryParameters">
+            <summary>
+            Custom Request Query Parameter names to include in the SAS. Any usage of the SAS must
+            include these query parameter names in the request.
+            </summary>
+        </member>
         <member name="P:Azure.Storage.Sas.SasQueryParameters.Signature">
             <summary>
             Gets the string-to-sign, a unique string constructed from the
@@ -753,6 +765,11 @@
             <paramref name="values" />.
             </summary>
             <param name="values">URI query parameters</param>
+        </member>
+        <member name="M:Azure.Storage.Sas.SasQueryParameters.#ctor(System.String,System.Nullable{Azure.Storage.Sas.AccountSasServices},System.Nullable{Azure.Storage.Sas.AccountSasResourceTypes},Azure.Storage.Sas.SasProtocol,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Sas.SasIPRange,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Nullable{System.Int32},System.String,System.String,System.Collections.Generic.List{System.String},System.Collections.Generic.List{System.String})">
+            <summary>
+            Creates a new SasQueryParameters instance.
+            </summary>
         </member>
         <member name="M:Azure.Storage.Sas.SasQueryParameters.#ctor(System.String,System.Nullable{Azure.Storage.Sas.AccountSasServices},System.Nullable{Azure.Storage.Sas.AccountSasResourceTypes},Azure.Storage.Sas.SasProtocol,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Sas.SasIPRange,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Nullable{System.Int32},System.String,System.String)">
             <summary>
@@ -782,6 +799,11 @@
             <paramref name="values" />.
             </summary>
             <param name="values">URI query parameters</param>
+        </member>
+        <member name="M:Azure.Storage.Sas.SasQueryParameters.Create(System.String,System.Nullable{Azure.Storage.Sas.AccountSasServices},System.Nullable{Azure.Storage.Sas.AccountSasResourceTypes},Azure.Storage.Sas.SasProtocol,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Sas.SasIPRange,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Nullable{System.Int32},System.String,System.String,System.Collections.Generic.List{System.String},System.Collections.Generic.List{System.String})">
+            <summary>
+            Creates a new SasQueryParameters instance.
+            </summary>
         </member>
         <member name="M:Azure.Storage.Sas.SasQueryParameters.Create(System.String,System.Nullable{Azure.Storage.Sas.AccountSasServices},System.Nullable{Azure.Storage.Sas.AccountSasResourceTypes},Azure.Storage.Sas.SasProtocol,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Sas.SasIPRange,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Nullable{System.Int32},System.String,System.String)">
             <summary>
@@ -1021,6 +1043,26 @@
              and properly sizing <see cref="P:Azure.Core.RetryOptions.NetworkTimeout" /> when configuring storage clients
              as prefered way of enforcing upper boundary of execution time.
              </remarks>
+        </member>
+        <member name="T:Azure.Storage.StorageResponseFormat">
+            <summary>
+            Specifies the format the service should use to return list results.
+            </summary>
+        </member>
+        <member name="F:Azure.Storage.StorageResponseFormat.Auto">
+            <summary>
+            Default. Currently maps to <see cref="F:Azure.Storage.StorageResponseFormat.Xml" />, but may be updated in future releases.
+            </summary>
+        </member>
+        <member name="F:Azure.Storage.StorageResponseFormat.Xml">
+            <summary>
+            Use XML to return list results.
+            </summary>
+        </member>
+        <member name="F:Azure.Storage.StorageResponseFormat.Arrow">
+            <summary>
+            Use Apache Arrow to return list results.
+            </summary>
         </member>
         <member name="T:Azure.Storage.StorageSharedKeyCredential">
             <summary>
@@ -1292,6 +1334,12 @@
             maximum blocks so we pad the size with up to 4 leading zeros.
             </summary>
         </member>
+        <member name="M:Azure.Storage.Constants.CreateDefaultScope(System.String)">
+            <summary>
+            Builds an OAuth scope from an audience value by trimming any trailing slash
+            and appending <see cref="F:Azure.Storage.Constants.DefaultScope" />.
+            </summary>
+        </member>
         <member name="T:Azure.Storage.Constants.Errors">
             <summary>
             Error string constant values.
@@ -1395,6 +1443,11 @@
         <member name="F:Azure.Storage.Constants.DataLake.DefaultConcurrentTransfersCount">
             <summary>
             Default concurrent transfers count.
+            </summary>
+        </member>
+        <member name="F:Azure.Storage.Constants.DataLake.LegacyDefaultConcurrentTransfersCount">
+            <summary>
+            Legacy default concurrent transfers count.
             </summary>
         </member>
         <member name="F:Azure.Storage.Constants.DataLake.Pre_2019_12_12_MaxAppendBytes">
@@ -1714,6 +1767,13 @@
             <param name="sasToken">The sas token; use <c>null</c> for default.</param>
             <returns>The default table endpoint.</returns>
         </member>
+        <member name="T:Azure.Storage.StorageClassifierPolicy">
+            <summary>
+            A per-call policy that wraps per-operation classifiers set by generated code
+            with <see cref="T:Azure.Storage.StorageRetriableClassifier" /> to preserve storage-specific
+            retry logic (e.g. 404 from secondary host is retriable).
+            </summary>
+        </member>
         <member name="P:Azure.Storage.StorageResponseClassifier.SecondaryStorageUri">
             <summary>
             The secondary URI to be used for retries on failed read requests
@@ -1729,6 +1789,12 @@
         <member name="M:Azure.Storage.StorageResponseClassifier.IsErrorResponse(Azure.Core.HttpMessage)">
             <summary>
             Specifies if the response contained in the <paramref name="message" /> is not successful.
+            </summary>
+        </member>
+        <member name="T:Azure.Storage.StorageRetriableClassifier">
+            <summary>
+            Wraps a per-operation <see cref="T:Azure.Core.ResponseClassifier" /> to preserve
+            <see cref="T:Azure.Storage.StorageResponseClassifier" /> retry logic / error handling.
             </summary>
         </member>
         <member name="T:Azure.Storage.StorageSharedKeyCredentialInternals">
@@ -1793,23 +1859,23 @@
             <param name="uri">The URI.</param>
             <returns>Dictionary mapping query parameters to values.</returns>
         </member>
-        <member name="M:Azure.Storage.UriExtensions.GetAccountNameFromDomain(System.Uri,System.String)">
+        <member name="M:Azure.Storage.UriExtensions.GetAccountNameFromHost(System.Uri,System.String)">
             <summary>
-            Get the account name from the domain portion of a Uri.
+            Get the account name from the host portion of a Uri.
             </summary>
             <param name="uri">The Uri.</param>
             <param name="serviceSubDomain">The service subdomain used to validate that the
-            domain is in the expected format. This should be "blob" for blobs, "file" for files,
+            host is in the expected format. This should be "blob" for blobs, "file" for files,
             "queue" for queues, "blob" and "dfs" for datalake.</param>
             <returns>Account name or null if not able to be parsed.</returns>
         </member>
-        <member name="M:Azure.Storage.UriExtensions.GetAccountNameFromDomain(System.String,System.String)">
+        <member name="M:Azure.Storage.UriExtensions.GetAccountNameFromHost(System.String,System.String)">
             <summary>
             Get the account name from the host.
             </summary>
             <param name="host">Host.</param>
             <param name="serviceSubDomain">The service subdomain used to validate that the
-            domain is in the expected format. This should be "blob" for blobs, "file" for files,
+            host is in the expected format. This should be "blob" for blobs, "file" for files,
             "queue" for queues, "blob" and "dfs" for datalake.</param>
             <returns>Account name or null if not able to be parsed.</returns>
         </member>

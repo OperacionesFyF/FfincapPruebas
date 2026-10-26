@@ -1127,7 +1127,7 @@
             </summary>
         </member>
         <member name="F:iText.Signatures.CRLVerifier.LOGGER">
-            <summary>The Logger instance</summary>
+            <summary>The Logger instance.</summary>
         </member>
         <member name="F:iText.Signatures.CRLVerifier.crls">
             <summary>The list of CRLs to check for revocation date.</summary>
@@ -1945,7 +1945,7 @@
             <summary>Verifies the signatures in an LTV document.</summary>
         </member>
         <member name="F:iText.Signatures.LtvVerifier.LOGGER">
-            <summary>The Logger instance</summary>
+            <summary>The Logger instance.</summary>
         </member>
         <member name="F:iText.Signatures.LtvVerifier.option">
             <summary>Option to specify level of verification; signing certificate only or the entire chain.</summary>
@@ -2304,7 +2304,7 @@
             </summary>
         </member>
         <member name="F:iText.Signatures.OCSPVerifier.LOGGER">
-            <summary>The Logger instance</summary>
+            <summary>The Logger instance.</summary>
         </member>
         <member name="F:iText.Signatures.OCSPVerifier.ocsps">
             <summary>
@@ -5054,11 +5054,37 @@
         </member>
         <member name="F:iText.Signatures.SignerProperties.IGNORED_ID">
             <summary>
-            This string could be used to create the
+            A placeholder string used as a parameter when creating a
             <see cref="T:iText.Forms.Form.Element.SignatureFieldAppearance"/>
-            instance which will be used for signing
-            since its ID will be ignored anyway in that case, and specified ID won't override the field name.
+            instance
+            for signing operations via
+            <see cref="M:iText.Signatures.SignerProperties.SetSignatureAppearance(iText.Forms.Form.Element.SignatureFieldAppearance)"/>.
             </summary>
+            <remarks>
+            A placeholder string used as a parameter when creating a
+            <see cref="T:iText.Forms.Form.Element.SignatureFieldAppearance"/>
+            instance
+            for signing operations via
+            <see cref="M:iText.Signatures.SignerProperties.SetSignatureAppearance(iText.Forms.Form.Element.SignatureFieldAppearance)"/>.
+            <para />
+            The ID parameter of
+            <see cref="M:iText.Forms.Form.Element.SignatureFieldAppearance.#ctor(System.String)"/>
+            is ignored
+            in signing contexts, as the actual form field name is set via
+            <see cref="M:iText.Signatures.SignerProperties.SetFieldName(System.String)"/>
+            or
+            generated automatically by
+            <see cref="M:iText.Signatures.PdfSigner.GetNewSigFieldName"/>.
+            <para />
+            This same constructor serves a dual purpose: when used via the layout module for creating new
+            interactive signature form fields (without embedding an actual signature), the ID parameter
+            serves as the form field name. However, when used for complete signature creation
+            (e.g., via
+            <see cref="T:iText.Signatures.PdfSigner"/>
+            ), the ID parameter is ignored.
+            <para />
+            The "IGNORED" in the constant name emphasizes that this parameter is intentionally ignored in signing contexts.
+            </remarks>
             <seealso cref="M:iText.Signatures.SignerProperties.SetSignatureAppearance(iText.Forms.Form.Element.SignatureFieldAppearance)"/>
         </member>
         <member name="M:iText.Signatures.SignerProperties.#ctor">
@@ -5080,12 +5106,21 @@
             <summary>Sets the signature field layout element to customize the appearance of the signature.</summary>
             <remarks>
             Sets the signature field layout element to customize the appearance of the signature.
-            ID specified for
-            <see cref="T:iText.Forms.Form.Element.SignatureFieldAppearance"/>
-            will be ignored and won't override field name, so
+            <para />
+            The ID parameter of
+            <see cref="M:iText.Forms.Form.Element.SignatureFieldAppearance.#ctor(System.String)"/>
+            is ignored
+            in signing contexts, as the actual form field name is set via
+            <see cref="M:iText.Signatures.SignerProperties.SetFieldName(System.String)"/>
+            or
+            generated automatically by
+            <see cref="M:iText.Signatures.PdfSigner.GetNewSigFieldName"/>
+            . So
             <see cref="F:iText.Signatures.SignerProperties.IGNORED_ID"/>
-            could be used. To specify signature name use
-            <see cref="M:iText.Signatures.SignerProperties.SetFieldName(System.String)"/>.
+            could be used
+            as a placeholder when creating a
+            <see cref="T:iText.Forms.Form.Element.SignatureFieldAppearance"/>
+            instance for this method.
             <para />
             Note that if
             <see cref="T:iText.Forms.Fields.Properties.SignedAppearanceText"/>
@@ -5695,14 +5730,14 @@
         <member name="M:iText.Signatures.Validation.Context.TimeBasedContexts.GetSet">
             <summary>
             Gets encapsulated
-            <see cref="!:Java.Util.EnumSet&lt;E&gt;"/>
+            <see cref="T:iText.Commons.Utils.Collections.EnumSet`1"/>
             containing
             <see cref="T:iText.Signatures.Validation.Context.TimeBasedContext"/>
             elements.
             </summary>
             <returns>
             encapsulated
-            <see cref="!:Java.Util.EnumSet&lt;E&gt;"/>
+            <see cref="T:iText.Commons.Utils.Collections.EnumSet`1"/>
             containing
             <see cref="T:iText.Signatures.Validation.Context.TimeBasedContext"/>
             elements
@@ -5987,14 +6022,14 @@
         <member name="M:iText.Signatures.Validation.Context.ValidatorContexts.GetSet">
             <summary>
             Gets encapsulated
-            <see cref="!:Java.Util.EnumSet&lt;E&gt;"/>
+            <see cref="T:iText.Commons.Utils.Collections.EnumSet`1"/>
             containing
             <see cref="T:iText.Signatures.Validation.Context.ValidatorContext"/>
             elements.
             </summary>
             <returns>
             encapsulated
-            <see cref="!:Java.Util.EnumSet&lt;E&gt;"/>
+            <see cref="T:iText.Commons.Utils.Collections.EnumSet`1"/>
             containing
             <see cref="T:iText.Signatures.Validation.Context.ValidatorContext"/>
             elements
@@ -10631,7 +10666,7 @@
             <summary>
             Sets the Continue after failure setting for the provided context.
             This parameter specifies if validation is expected to continue after first failure is encountered.
-            Only <see cref="!:ValidationResult#INVALID"/> is considered to be a failure.
+            Only <see cref="F:iText.Signatures.Validation.Report.ValidationReport.ValidationResult.INVALID"/> is considered to be a failure.
             </summary>
             <param name="validatorContexts">the validators for which to set the Continue after failure setting</param>
             <param name="certificateSources">the certificateSources for which to set the Continue after failure setting

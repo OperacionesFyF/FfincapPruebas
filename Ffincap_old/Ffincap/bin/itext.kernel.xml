@@ -548,6 +548,134 @@
             <param name="rgbColor">the DeviceRgb color to be made darker</param>
             <returns>darker color</returns>
         </member>
+        <member name="T:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1">
+            <summary>Base class for gradient builders implementations.</summary>
+        </member>
+        <member name="F:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.ZERO_EPSILON">
+            <summary>The epsilon value used for data creation</summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.AddStopColor(iText.Kernel.Colors.Gradients.GradientColorStop)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.SetSpread(iText.Kernel.Colors.Gradients.GradientSpreadMethod)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.SetSvgLuminanceMode(System.Boolean)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.GetStopColors">
+            <summary>Get the copy of current color stops list.</summary>
+            <remarks>Get the copy of current color stops list. Note that the stop colors are not copied here</remarks>
+            <returns>the copy of current stop colors list</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.GetSpread">
+            <summary>Get the current spread method</summary>
+            <returns>the current spread method</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.BuildColor(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform,iText.Kernel.Pdf.PdfDocument)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.GetGradientVectorWithTransform(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform)">
+            <summary>
+            Returns the base gradient vector in gradient vector space and the current space
+            to gradient vector space transformations that should be applied to the shading color.
+            </summary>
+            <remarks>
+            Returns the base gradient vector in gradient vector space and the current space
+            to gradient vector space transformations that should be applied to the shading color.
+            <para />
+            The vector would be set as shading coordinates vector and its length would be used
+            to translate all color stops absolute offsets into the relatives.
+            <para />
+            The transformation should be invertible as the current target
+            bounding box coordinates should be transformed into the resulted shading space coordinates.
+            </remarks>
+            <param name="targetBoundingBox">the rectangle to be covered by constructed color in current space</param>
+            <param name="contextTransform">the current canvas transformation</param>
+            <returns>
+            the pair of the vector, which is an array of exactly two elements specifying
+            the gradient coordinates vector, and the additional transformation to be concatenated to
+            the current for resulted shading or
+            <see langword="null"/>
+            if no additional transformation is specified
+            </returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.ComputeCoveringDomain(`0[],iText.Kernel.Geom.Rectangle)">
+            <summary>Computes the minimal domain that covers the box with vector normals.</summary>
+            <remarks>
+            Computes the minimal domain that covers the box with vector normals.
+            The domain corresponding to the initial vector is [0, 1].
+            </remarks>
+            <param name="coords">
+            the array of exactly two elements that describe
+            the base vector (corresponding to [0,1] domain, that need to be adjusted
+            to cover the box
+            </param>
+            <param name="toCover">the box that needs to be covered</param>
+            <returns>
+            the array of two elements in ascending order specifying the calculated covering
+            domain
+            </returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.CreateCoordsForNewDomain(System.Double[],`0[])">
+            <summary>Expand the base vector to cover the new domain</summary>
+            <param name="newDomain">
+            the array of exactly two elements that specifies the domain
+            that should be covered by the created vector
+            </param>
+            <param name="baseVector">
+            the array of exactly two elements that specifies the base vector
+            which corresponds to [0, 1] domain
+            </param>
+            <returns>the array of two</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.CreateCoveringCoordinates(iText.Kernel.Geom.Rectangle)">
+            <summary>Creates some gradient vector which would cover the target bounding box.</summary>
+            <param name="targetBoundingBox">the bounding box to cover</param>
+            <returns>constructed gradient vector</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.GetBaseVectorLength(`0[])">
+            <summary>Evaluates base vector length for future color stops spreading.</summary>
+            <param name="coordinates">the base vector</param>
+            <returns>base vector length</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.CreateCoordsDictEntry(`0[])">
+            <summary>Converts gradient vector into pdf coordinates array for shading.</summary>
+            <param name="coordinates">vector to convert</param>
+            <returns>constructed pdf array</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.CreatePdfShading(iText.Kernel.Pdf.Colorspace.PdfColorSpace,iText.Kernel.Pdf.PdfArray,iText.Kernel.Pdf.PdfArray,iText.Kernel.Pdf.Function.IPdfFunction)">
+            <summary>Creates the gradient shading object.</summary>
+            <param name="colorSpace">colorspace to use</param>
+            <param name="coordinates">gradient coordinates</param>
+            <param name="coordinatesDomain">gradient coordinates domain</param>
+            <param name="stopsFunction">color stops function</param>
+            <returns>constructed gradient shading</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.GetToIntervalTransform(iText.Kernel.Geom.Point,iText.Kernel.Geom.Point,System.Double)">
+            <summary>
+            Constructs
+            <see cref="T:iText.Kernel.Geom.AffineTransform"/>
+            which represents transformation from current coordinates
+            into the coordinates in which domainStart would be (0,0), domain end would be on X axes
+            (i.e. (X,0) coordinate) and the surface scaled both on X and Y by
+            <paramref name="scale"/>
+            factor.
+            </summary>
+            <param name="domainStart">the point to become (0,0)</param>
+            <param name="domainEnd">the point to be placed on X axes</param>
+            <param name="scale">the scale factor</param>
+            <returns>the constructed transformation</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractGradientBuilder`1.IsZero(System.Double)">
+            <summary>Checks whether the argument is close to 0</summary>
+            <param name="d">to check</param>
+            <returns>
+            
+            <see langword="true"/>
+            if the argument is close to 0
+            </returns>
+        </member>
         <member name="T:iText.Kernel.Colors.Gradients.AbstractLinearGradientBuilder">
             <summary>Base class for linear gradient builders implementations.</summary>
             <remarks>
@@ -573,6 +701,7 @@
             Adds the new color stop to the end (
             <see cref="T:iText.Kernel.Colors.Gradients.AbstractLinearGradientBuilder">more info</see>
             ).
+            <para />
             Note: if the previously added color stop's offset would have grater offset than the added
             one, then the new offset would be normalized to be equal to the previous one. (Comparison
             made between relative on coordinates vector offsets. If any of them has
@@ -594,36 +723,6 @@
         <member name="M:iText.Kernel.Colors.Gradients.AbstractLinearGradientBuilder.GetSpreadMethod">
             <summary>Get the current spread method</summary>
             <returns>the current spread method</returns>
-        </member>
-        <member name="M:iText.Kernel.Colors.Gradients.AbstractLinearGradientBuilder.BuildColor(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform,iText.Kernel.Pdf.PdfDocument)">
-            <summary>
-            Builds the
-            <see cref="T:iText.Kernel.Colors.Color"/>
-            object representing the linear gradient with specified configuration
-            that fills the target bounding box.
-            </summary>
-            <param name="targetBoundingBox">the bounding box to be filled in current space</param>
-            <param name="contextTransform">
-            the transformation from the base coordinates space into
-            the current space. The
-            <see langword="null"/>
-            value is valid and can be used
-            if there is no transformation from base coordinates to current space
-            specified, or it is equal to identity transformation.
-            </param>
-            <param name="document">
-            the
-            <see cref="T:iText.Kernel.Pdf.PdfDocument"/>
-            for which the linear gradient would be built.
-            </param>
-            <returns>
-            the constructed
-            <see cref="T:iText.Kernel.Colors.Color"/>
-            or
-            <see langword="null"/>
-            if no color to be applied
-            or base gradient vector has been specified
-            </returns>
         </member>
         <member name="M:iText.Kernel.Colors.Gradients.AbstractLinearGradientBuilder.GetGradientVector(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform)">
             <summary>Returns the base gradient vector in gradient vector space.</summary>
@@ -683,6 +782,45 @@
             which corresponds to [0, 1] domain
             </param>
             <returns>the array of two</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractLinearGradientBuilder.ComputeCoveringDomain(iText.Kernel.Geom.Point[],iText.Kernel.Geom.Rectangle)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractLinearGradientBuilder.CreateCoordsForNewDomain(System.Double[],iText.Kernel.Geom.Point[])">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractLinearGradientBuilder.CreateCoveringCoordinates(iText.Kernel.Geom.Rectangle)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractLinearGradientBuilder.GetBaseVectorLength(iText.Kernel.Geom.Point[])">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractLinearGradientBuilder.CreateCoordsDictEntry(iText.Kernel.Geom.Point[])">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractLinearGradientBuilder.CreatePdfShading(iText.Kernel.Pdf.Colorspace.PdfColorSpace,iText.Kernel.Pdf.PdfArray,iText.Kernel.Pdf.PdfArray,iText.Kernel.Pdf.Function.IPdfFunction)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="T:iText.Kernel.Colors.Gradients.AbstractRadialGradientBuilder">
+            <summary>Base class for radial gradient builders implementations.</summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractRadialGradientBuilder.CreateCoordsForNewDomain(System.Double[],iText.Kernel.Colors.Gradients.RadialGradientPoint[])">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractRadialGradientBuilder.CreateCoveringCoordinates(iText.Kernel.Geom.Rectangle)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractRadialGradientBuilder.GetBaseVectorLength(iText.Kernel.Colors.Gradients.RadialGradientPoint[])">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractRadialGradientBuilder.CreateCoordsDictEntry(iText.Kernel.Colors.Gradients.RadialGradientPoint[])">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractRadialGradientBuilder.CreatePdfShading(iText.Kernel.Pdf.Colorspace.PdfColorSpace,iText.Kernel.Pdf.PdfArray,iText.Kernel.Pdf.PdfArray,iText.Kernel.Pdf.Function.IPdfFunction)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.AbstractRadialGradientBuilder.ComputeCoveringDomain(iText.Kernel.Colors.Gradients.RadialGradientPoint[],iText.Kernel.Geom.Rectangle)">
+            <summary><inheritDoc/></summary>
         </member>
         <member name="T:iText.Kernel.Colors.Gradients.GradientColorStop">
             <summary>The gradient stop color structure representing the stop color configuration.</summary>
@@ -850,6 +988,47 @@
         <member name="F:iText.Kernel.Colors.Gradients.GradientColorStop.HintOffsetType.NONE">
             <summary>None hint offset specified</summary>
         </member>
+        <member name="T:iText.Kernel.Colors.Gradients.GradientPropertiesResolver">
+            <summary>This resolver is used during the layout process to prevent infinite loops.</summary>
+        </member>
+        <member name="F:iText.Kernel.Colors.Gradients.GradientPropertiesResolver.DEFAULT_MAX_COLOR_STOPS">
+            <summary>Default max color stops.</summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.GradientPropertiesResolver.#ctor">
+            <summary>
+            Creates default instance of
+            <see cref="T:iText.Kernel.Colors.Gradients.GradientPropertiesResolver"/>.
+            </summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.GradientPropertiesResolver.#ctor(System.Int32)">
+            <summary>
+            Creates
+            <see cref="T:iText.Kernel.Colors.Gradients.GradientPropertiesResolver"/>
+            instance.
+            </summary>
+            <remarks>
+            Creates
+            <see cref="T:iText.Kernel.Colors.Gradients.GradientPropertiesResolver"/>
+            instance.
+            <para />
+            This resolver is used for gradient creation.
+            </remarks>
+            <param name="maxColorStops">
+            max color stops for repeat and reflect
+            (see
+            <see cref="M:iText.Kernel.Colors.Gradients.GradientPropertiesResolver.GetMaxColorStops"/>
+            </param>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.GradientPropertiesResolver.GetMaxColorStops">
+            <summary>Gets maximum color stops for repeat and reflect spreading.</summary>
+            <remarks>
+            Gets maximum color stops for repeat and reflect spreading.
+            <para />
+            This property defines the maximum amount of color stops to be created for
+            repeat and reflect spreading of colors in gradients.
+            </remarks>
+            <returns>maximum color stops for repeat and reflect</returns>
+        </member>
         <member name="T:iText.Kernel.Colors.Gradients.GradientSpreadMethod">
             <summary>Represents possible spreading methods for gradient color outside of the coordinates vector</summary>
         </member>
@@ -864,6 +1043,83 @@
         </member>
         <member name="F:iText.Kernel.Colors.Gradients.GradientSpreadMethod.NONE">
             <summary>No coloring outside of the coordinates vector</summary>
+        </member>
+        <member name="T:iText.Kernel.Colors.Gradients.IGradientBuilder">
+            <summary>
+            Contract for gradient builders that can produce
+            <see cref="T:iText.Kernel.Colors.Color"/>
+            instances.
+            </summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.IGradientBuilder.AddStopColor(iText.Kernel.Colors.Gradients.GradientColorStop)">
+            <summary>
+            Adds the new color stop to the end (
+            <see cref="T:iText.Kernel.Colors.Gradients.IGradientBuilder">more info</see>
+            ).
+            </summary>
+            <remarks>
+            Adds the new color stop to the end (
+            <see cref="T:iText.Kernel.Colors.Gradients.IGradientBuilder">more info</see>
+            ).
+            <para />
+            Note: if the previously added color stop's offset would have greater offset than the added
+            one, then the new offset would be normalized to be equal to the previous one. (Comparison
+            made between relative on coordinates vector offsets. If any of them has
+            the absolute offset, then the absolute value would be converted to relative first.)
+            </remarks>
+            <param name="gradientColorStop">the gradient stop color to add</param>
+            <returns>the current builder instance</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.IGradientBuilder.SetSpread(iText.Kernel.Colors.Gradients.GradientSpreadMethod)">
+            <summary>Set the spread method to use for the gradient.</summary>
+            <param name="gradientSpreadMethod">the gradient spread method to set</param>
+            <returns>the current builder instance</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.IGradientBuilder.SetSvgLuminanceMode(System.Boolean)">
+            <summary>Sets whether to build a DeviceGray gradient using the SVG luminance coefficients.</summary>
+            <remarks>
+            Sets whether to build a DeviceGray gradient using the SVG luminance coefficients.
+            This method is SVG-specific because PDF and SVG use different luminance formulas.
+            By default, gradients are built in DeviceRGB. The original RGB stop colors are not modified.
+            </remarks>
+            <param name="svgLuminanceMode">
+            
+            <see langword="true"/>
+            to build a luminance gradient,
+            <see langword="false"/>
+            to build an RGB gradient
+            </param>
+            <returns>the current builder instance</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.IGradientBuilder.BuildColor(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform,iText.Kernel.Pdf.PdfDocument)">
+            <summary>
+            Builds the
+            <see cref="T:iText.Kernel.Colors.Color"/>
+            object representing the gradient with specified configuration
+            that fills the target bounding box.
+            </summary>
+            <param name="targetBoundingBox">the bounding box to be filled in current space</param>
+            <param name="contextTransform">
+            the transformation from the base coordinates space into
+            the current space. The
+            <see langword="null"/>
+            value is valid and can be used
+            if there is no transformation from base coordinates to current space
+            specified, or it is equal to identity transformation.
+            </param>
+            <param name="document">
+            the
+            <see cref="T:iText.Kernel.Pdf.PdfDocument"/>
+            for which the linear gradient would be built.
+            </param>
+            <returns>
+            the constructed
+            <see cref="T:iText.Kernel.Colors.Color"/>
+            or
+            <see langword="null"/>
+            if no color to be applied
+            or base gradient vector has been specified
+            </returns>
         </member>
         <member name="T:iText.Kernel.Colors.Gradients.LinearGradientBuilder">
             <summary>
@@ -906,6 +1162,110 @@
             representing the transformation to set
             </param>
             <returns>the current builder instance</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.LinearGradientBuilder.GetGradientVectorWithTransform(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.LinearGradientBuilder.GetGradientVector(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.LinearGradientBuilder.GetCurrentSpaceToGradientVectorSpaceTransformation(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="T:iText.Kernel.Colors.Gradients.RadialGradientBuilder">
+            <summary>
+            The radial gradient builder implementation with direct target gradient vector
+            and shading transformation (
+            <see cref="T:iText.Kernel.Colors.Gradients.AbstractRadialGradientBuilder">more info</see>
+            )
+            </summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientBuilder.#ctor">
+            <summary>Constructs the builder instance</summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientBuilder.SetGradientVector(System.Double,System.Double,System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Set coordinates for gradient vector circles (
+            <see cref="T:iText.Kernel.Colors.Gradients.AbstractRadialGradientBuilder">more info</see>
+            )
+            </summary>
+            <param name="x0">the x coordinate of the vector start circle</param>
+            <param name="y0">the y coordinate of the vector start circle</param>
+            <param name="r0">the radius of the vector start circle</param>
+            <param name="x1">the x coordinate of the vector end circle</param>
+            <param name="y1">the y coordinate of the vector end circle</param>
+            <param name="r1">the radius of the vector end circle</param>
+            <returns>the current builder instance</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientBuilder.SetCurrentSpaceToGradientVectorSpaceTransformation(iText.Kernel.Geom.AffineTransform)">
+            <summary>
+            Set the radial gradient space transformation which specifies the transformation from
+            the current coordinates space to gradient vector space.
+            </summary>
+            <remarks>
+            Set the radial gradient space transformation which specifies the transformation from
+            the current coordinates space to gradient vector space.
+            <para />
+            The current space is the one on which radial gradient will be drawn (as a fill or stroke
+            color for shapes on PDF canvas). This transformation mainly used for ellipse based gradient.
+            </remarks>
+            <param name="transformation">
+            the
+            <see cref="T:iText.Kernel.Geom.AffineTransform"/>
+            representing the transformation to set
+            </param>
+            <returns>the current builder instance</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientBuilder.GetGradientVectorWithTransform(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="T:iText.Kernel.Colors.Gradients.RadialGradientPoint">
+            <summary>Radial gradient vector point represented as circle with center and radius.</summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientPoint.#ctor">
+            <summary>Creates an instance with (0,0) center and 0 radius.</summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientPoint.#ctor(iText.Kernel.Geom.Point,System.Double)">
+            <summary>Creates an instance with specified center and radius.</summary>
+            <param name="center">the center of the circle</param>
+            <param name="radius">the radius of the circle</param>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientPoint.#ctor(iText.Kernel.Colors.Gradients.RadialGradientPoint)">
+            <summary>Copy constructor.</summary>
+            <param name="point">the point to copy</param>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientPoint.GetCenter">
+            <summary>
+            Get the center as a
+            <see cref="T:iText.Kernel.Geom.Point"/>
+            instance
+            </summary>
+            <returns>
+            the
+            <see cref="T:iText.Kernel.Geom.Point"/>
+            object representing the circle center
+            </returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientPoint.GetRadius">
+            <summary>Get the radius.</summary>
+            <returns>the radius</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientPoint.SetRadius(System.Double)">
+            <summary>Set the radius.</summary>
+            <param name="radius">the radius value</param>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientPoint.GetX">
+            <summary>Get the X coordinate of the center.</summary>
+            <returns>the X coordinate</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientPoint.GetY">
+            <summary>Get the Y coordinate of the center.</summary>
+            <returns>the Y coordinate</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.RadialGradientPoint.Distance(iText.Kernel.Colors.Gradients.RadialGradientPoint)">
+            <summary>Get the distance between this and other point centers.</summary>
+            <param name="c">the point to which center the distance is needed</param>
+            <returns>the distance value</returns>
         </member>
         <member name="T:iText.Kernel.Colors.Gradients.StrategyBasedLinearGradientBuilder">
             <summary>
@@ -951,6 +1311,12 @@
             if the last strategy that has been set is a custom rotation angle
             </returns>
         </member>
+        <member name="M:iText.Kernel.Colors.Gradients.StrategyBasedLinearGradientBuilder.GetGradientVector(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.StrategyBasedLinearGradientBuilder.GetGradientVectorWithTransform(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform)">
+            <summary><inheritDoc/></summary>
+        </member>
         <member name="T:iText.Kernel.Colors.Gradients.StrategyBasedLinearGradientBuilder.GradientStrategy">
             <summary>Specifies the predefined strategies</summary>
         </member>
@@ -992,6 +1358,118 @@
             Evaluates the gradient vector in such way that the first color would be painted
             at the bottom left corner, the last one - at the top right corner and the middle color
             line would pass through left corners
+            </summary>
+        </member>
+        <member name="T:iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder">
+            <summary>
+            The radial gradient builder with automatic end circle (or ellipse) evaluation for the target filled
+            area based on configured strategy.
+            </summary>
+            <remarks>
+            The radial gradient builder with automatic end circle (or ellipse) evaluation for the target filled
+            area based on configured strategy. Start center would be equal to end center, radius would be 0.
+            </remarks>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder.#ctor">
+            <summary>Constructs the builder instance</summary>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder.SetCenterStrategy(System.Boolean,System.Double,System.Boolean,System.Boolean,System.Double,System.Boolean)">
+            <summary>Specifies the strategy to determine center point.</summary>
+            <param name="leftToRight">
+            if
+            <see langword="true"/>
+            then X offset would be added to the left side X value,
+            if
+            <see langword="false"/>
+            then X offset would be subtracted from the right side X value
+            </param>
+            <param name="xOffset">the offset value to add/subtract for X</param>
+            <param name="xOffsetRelative">
+            if
+            <see langword="true"/>
+            then X offset treated as relative to bbox width,
+            if
+            <see langword="false"/>
+            then X offset treated as absolute
+            </param>
+            <param name="bottomToTop">
+            if
+            <see langword="true"/>
+            then Y offset would be subtracted from the top side Y value,
+            if
+            <see langword="false"/>
+            then Y offset would be added to the bottom side Y value
+            </param>
+            <param name="yOffset">the offset value to add/subtract for Y</param>
+            <param name="yOffsetRelative">
+            if
+            <see langword="true"/>
+            then Y offset treated as relative to bbox height,
+            if
+            <see langword="false"/>
+            then Y offset treated as absolute
+            </param>
+            <returns>the current builder instance</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder.SetRadiusRelativeToBoundingBoxSize(System.Double,System.Boolean,System.Double,System.Boolean)">
+            <summary>Set the strategy to calculate radius based on bounding box dimensions.</summary>
+            <param name="xRadius">X radius value</param>
+            <param name="xRadiusRelative">
+            if
+            <see langword="true"/>
+            then X radius treated as relative to bbox width,
+            if
+            <see langword="false"/>
+            then X radius treated as absolute
+            </param>
+            <param name="yRadius">Y radius value</param>
+            <param name="yRadiusRelative">
+            if
+            <see langword="true"/>
+            then Y radius treated as relative to bbox height,
+            if
+            <see langword="false"/>
+            then Y radius treated as absolute
+            </param>
+            <returns>the current builder instance</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder.SetRadiusFromCenterStrategy(System.Boolean,iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder.GradientStrategy)">
+            <summary>Set the strategy to predefined one from gradient center.</summary>
+            <param name="isCircular">whether the gradient strategy to be applied for circular or elliptical gradient spreading
+                </param>
+            <param name="gradientStrategy">strategy to be used for calculating target radius from gradient center</param>
+            <returns>the current builder instance</returns>
+        </member>
+        <member name="M:iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder.GetGradientVectorWithTransform(iText.Kernel.Geom.Rectangle,iText.Kernel.Geom.AffineTransform)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="T:iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder.GradientStrategy">
+            <summary>Specifies the predefined strategies</summary>
+        </member>
+        <member name="F:iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder.GradientStrategy.CLOSEST_SIDE">
+            <summary>
+            Circle radius equal to the closest side distance from center,
+            ellipse radii equal to the closest horizontal and vertical sides from center.
+            </summary>
+        </member>
+        <member name="F:iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder.GradientStrategy.CLOSEST_CORNER">
+            <summary>
+            Circle radius equal to the closest corner distance from center,
+            ellipse passes through the closest corner from center
+            while radii aspect ratio is the same as for CLOSEST_SIDE strategy for ellipse.
+            </summary>
+        </member>
+        <member name="F:iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder.GradientStrategy.FARTHEST_SIDE">
+            <summary>
+            Circle radius equal to the farthest side distance from center,
+            ellipse radii equal to the farthest horizontal and vertical sides from center.
+            </summary>
+        </member>
+        <member name="F:iText.Kernel.Colors.Gradients.StrategyBasedRadialGradientBuilder.GradientStrategy.FARTHEST_CORNER">
+            <summary>
+            Circle radius equal to the farthest corner distance from center,
+            ellipse passes through the farthest corner from center
+            while radii aspect ratio is the same as for FARTHEST_SIDE strategy for ellipse.
             </summary>
         </member>
         <member name="T:iText.Kernel.Colors.IccBased">
@@ -5742,11 +6220,23 @@
             <summary>
             Rotates
             <see cref="T:iText.Kernel.Geom.PageSize"/>
-            clockwise.
+            90 degrees clockwise around the origin
+            <c>(0, 0)</c>.
             </summary>
+            <remarks>
+            Rotates
+            <see cref="T:iText.Kernel.Geom.PageSize"/>
+            90 degrees clockwise around the origin
+            <c>(0, 0)</c>.
+            <para />
+            This method applies the clockwise point transform to the page origin itself:
+            <c>(x, y) -&gt; (y, -x)</c>
+            , and swaps width and height. The resulting page is therefore anchored
+            at the rotated origin point.
+            </remarks>
             <returns>
             the rotated
-            <see cref="T:iText.Kernel.Geom.PageSize"/>.
+            <see cref="T:iText.Kernel.Geom.PageSize"/>
             </returns>
         </member>
         <member name="M:iText.Kernel.Geom.PageSize.Clone">
@@ -8884,7 +9374,7 @@
             <returns>
             
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
-            that is a page pdf object or null if annotation is not added to the page yet.
+            that is a page PDF object or null if annotation is not added to the page yet.
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.Annot.PdfAnnotation.GetPage">
@@ -8906,7 +9396,7 @@
             Keep in mind that this doesn't actually add an annotation to the page,
             it should be done via
             <see cref="M:iText.Kernel.Pdf.PdfPage.AddAnnotation(iText.Kernel.Pdf.Annot.PdfAnnotation)"/>.
-            Also you don't need to set this property manually, this is done automatically on addition to the page.
+            Also, you don't need to set this property manually, this is done automatically on addition to the page.
             </remarks>
             <param name="page">
             the
@@ -9033,7 +9523,7 @@
             <see cref="F:iText.Kernel.Pdf.Annot.PdfAnnotation.NO_ZOOM"/>
             - If set, do not scale the annotation’s appearance to match the magnification of
             the page. The location of the annotation on the page (defined by the upper-left corner of its annotation
-            rectangle) shall remain fixed, regardless of the page magnification.}
+            rectangle) shall remain fixed, regardless of the page magnification.
             </description></item>
             <item><description>
             <see cref="F:iText.Kernel.Pdf.Annot.PdfAnnotation.NO_ROTATE"/>
@@ -9140,7 +9630,7 @@
             <see cref="F:iText.Kernel.Pdf.PdfName.D">Down</see>.
             </param>
             <returns>
-            null if their is no such appearance type or an appearance object which might be either
+            null if there is no such appearance type or an appearance object which might be either
             an appearance stream or an appearance subdictionary.
             </returns>
         </member>
@@ -9440,7 +9930,7 @@
             specifying the characteristics of the annotation’s border.
             See
             <see cref="M:iText.Kernel.Pdf.Annot.PdfAnnotation.GetBorder"/>
-            for more detailes.
+            for more details.
             </param>
             <returns>
             this
@@ -9456,7 +9946,7 @@
             specifying the characteristics of the annotation’s border.
             See
             <see cref="M:iText.Kernel.Pdf.Annot.PdfAnnotation.GetBorder"/>
-            for more detailes.
+            for more details.
             </param>
             <returns>
             this
@@ -9552,11 +10042,11 @@
         </member>
         <member name="M:iText.Kernel.Pdf.Annot.PdfAnnotation.SetStructParentIndex(System.Int32)">
             <summary>
-            Sets he integer key of the annotation’s entry in the structural parent tree
+            Sets the integer key of the annotation’s entry in the structural parent tree
             (see ISO-320001 14.7.4.4, "Finding Structure Elements from Content Items").
             </summary>
             <remarks>
-            Sets he integer key of the annotation’s entry in the structural parent tree
+            Sets the integer key of the annotation’s entry in the structural parent tree
             (see ISO-320001 14.7.4.4, "Finding Structure Elements from Content Items").
             Note: Normally, there is no need to take care of this manually, struct parent index is set automatically
             if annotation is added to the tagged document's page.
@@ -9665,23 +10155,23 @@
             <summary>PDF 2.0.</summary>
             <remarks>
             PDF 2.0. When regenerating the annotation's appearance stream, this is the
-            opacity value that shall be used for all nonstroking
+            opacity value that shall be used for all non stroking
             operations on all visible elements of the annotation in its closed state (including its
             background and border) but not the popup window that appears when the annotation is
             opened.
             </remarks>
-            <returns>opacity value for nonstroking operations. Returns 1.0 (default value) if entry is not present</returns>
+            <returns>opacity value for non stroking operations. Returns 1.0 (default value) if entry is not present</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.Annot.PdfAnnotation.SetNonStrokingOpacity(System.Single)">
             <summary>PDF 2.0.</summary>
             <remarks>
             PDF 2.0. When regenerating the annotation's appearance stream, this is the
-            opacity value that shall be used for all nonstroking
+            opacity value that shall be used for all non stroking
             operations on all visible elements of the annotation in its closed state (including its
             background and border) but not the popup window that appears when the annotation is
             opened.
             </remarks>
-            <param name="nonStrokingOpacity">opacity for nonstroking operations</param>
+            <param name="nonStrokingOpacity">opacity for non stroking operations</param>
             <returns>
             this
             <see cref="T:iText.Kernel.Pdf.Annot.PdfAnnotation"/>
@@ -9715,7 +10205,7 @@
         </member>
         <member name="M:iText.Kernel.Pdf.Annot.PdfAnnotation.Put(iText.Kernel.Pdf.PdfName,iText.Kernel.Pdf.PdfObject)">
             <summary>
-            Inserts the value into into the underlying
+            Inserts the value into the underlying
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
             of this
             <see cref="T:iText.Kernel.Pdf.Annot.PdfAnnotation"/>
@@ -9723,7 +10213,7 @@
             with the specified key.
             </summary>
             <remarks>
-            Inserts the value into into the underlying
+            Inserts the value into the underlying
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
             of this
             <see cref="T:iText.Kernel.Pdf.Annot.PdfAnnotation"/>
@@ -15994,6 +16484,10 @@
             </summary>
             <returns>true if /ActualText value is used, false otherwise</returns>
         </member>
+        <member name="M:iText.Kernel.Pdf.Canvas.Parser.Listener.LocationTextExtractionStrategy.SortTextChunks(System.Collections.Generic.IList{iText.Kernel.Pdf.Canvas.Parser.Listener.TextChunk})">
+            <summary>Sorts a list of text chunks according to their locations on a page.</summary>
+            <param name="textChunks">text chinks to sort</param>
+        </member>
         <member name="M:iText.Kernel.Pdf.Canvas.Parser.Listener.LocationTextExtractionStrategy.IsChunkAtWordBoundary(iText.Kernel.Pdf.Canvas.Parser.Listener.TextChunk,iText.Kernel.Pdf.Canvas.Parser.Listener.TextChunk)">
             <summary>Determines if a space character should be inserted between a previous chunk and the current chunk.
                 </summary>
@@ -16308,6 +16802,9 @@
             new clipping path.
             </summary>
         </member>
+        <member name="F:iText.Kernel.Pdf.Canvas.Parser.PdfCanvasProcessor.processingXObjectReferences">
+            <summary>Tracks Form XObjects currently being processed to detect circular references</summary>
+        </member>
         <member name="F:iText.Kernel.Pdf.Canvas.Parser.PdfCanvasProcessor.operators">
             <summary>A map with all supported operators (PDF syntax).</summary>
         </member>
@@ -16316,7 +16813,7 @@
             <remarks>
             Resources for the content stream.
             Current resources are always at the top of the stack.
-            Stack is needed in case if some "inner" content stream with it's own resources
+            Stack is needed in case if some "inner" content stream with its own resources
             is encountered (like Form XObject).
             </remarks>
         </member>
@@ -17510,7 +18007,7 @@
             <summary>Finds horizontal distance between the start of the `from` glyph and end of `to` glyph.</summary>
             <remarks>
             Finds horizontal distance between the start of the `from` glyph and end of `to` glyph.
-            Glyphs with placement are ignored.
+            Glyphs with anchor delta are ignored.
             XAdvance is not taken into account neither before `from` nor after `to` glyphs.
             </remarks>
         </member>
@@ -18419,6 +18916,30 @@
         </member>
         <member name="T:iText.Kernel.Pdf.Canvas.PdfCanvasConstants">
             <summary>A container for constants defined in the PDF specification (ISO 32000-1).</summary>
+        </member>
+        <member name="F:iText.Kernel.Pdf.Canvas.PdfCanvasConstants.DEFAULT_STROKE_COLOR">
+            <summary>Default value for stroke color</summary>
+        </member>
+        <member name="F:iText.Kernel.Pdf.Canvas.PdfCanvasConstants.DEFAULT_FILL_COLOR">
+            <summary>Default value for fill color</summary>
+        </member>
+        <member name="F:iText.Kernel.Pdf.Canvas.PdfCanvasConstants.DEFAULT_LINE_WIDTH">
+            <summary>Default value for line width</summary>
+        </member>
+        <member name="F:iText.Kernel.Pdf.Canvas.PdfCanvasConstants.DEFAULT_LINE_CAP_STYLE">
+            <summary>Default value for line cap style</summary>
+        </member>
+        <member name="F:iText.Kernel.Pdf.Canvas.PdfCanvasConstants.DEFAULT_LINE_JOIN_STYLE">
+            <summary>Default value for line join style</summary>
+        </member>
+        <member name="F:iText.Kernel.Pdf.Canvas.PdfCanvasConstants.DEFAULT_MITER_LIMIT">
+            <summary>Default value for miter limit</summary>
+        </member>
+        <member name="F:iText.Kernel.Pdf.Canvas.PdfCanvasConstants.DEFAULT_FILL_OPACITY">
+            <summary>Default value for fill opacity</summary>
+        </member>
+        <member name="F:iText.Kernel.Pdf.Canvas.PdfCanvasConstants.DEFAULT_STROKE_OPACITY">
+            <summary>Default value for stroke opacity</summary>
         </member>
         <member name="T:iText.Kernel.Pdf.Canvas.PdfCanvasConstants.TextRenderingMode">
             <summary>
@@ -20705,7 +21226,7 @@
             and
             <see cref="T:iText.Kernel.Pdf.Colorspace.Shading.AbstractPdfShadingBlend"/>
             classes
-            and is in charge of Shading Dictionary with radial type, that defines a colour blend that varies between two circles.
+            and is in charge of Shading Dictionary with radial type, that defines a color blend that varies between two circles.
             </summary>
             <remarks>
             The class that extends
@@ -20713,9 +21234,9 @@
             and
             <see cref="T:iText.Kernel.Pdf.Colorspace.Shading.AbstractPdfShadingBlend"/>
             classes
-            and is in charge of Shading Dictionary with radial type, that defines a colour blend that varies between two circles.
+            and is in charge of Shading Dictionary with radial type, that defines a color blend that varies between two circles.
             <para />
-            This type of shading shall not be used with an Indexed colour space
+            This type of shading shall not be used with an Indexed color space
             </remarks>
         </member>
         <member name="M:iText.Kernel.Pdf.Colorspace.Shading.PdfRadialShading.#ctor(iText.Kernel.Pdf.PdfDictionary)">
@@ -20734,15 +21255,15 @@
             <param name="cs">
             the
             <see cref="T:iText.Kernel.Pdf.Colorspace.PdfColorSpace"/>
-            object in which colour values shall be expressed.
+            object in which color values shall be expressed.
             The Indexed color space isn't excepted
             </param>
-            <param name="x0">the X coordinate of starting circle's centre, expressed in in the shading’s target coordinate space
+            <param name="x0">the X coordinate of starting circle's center, expressed in in the shading’s target coordinate space
                 </param>
-            <param name="y0">the Y coordinate of starting circle's centre, expressed in in the shading’s target coordinate space
+            <param name="y0">the Y coordinate of starting circle's center, expressed in in the shading’s target coordinate space
                 </param>
             <param name="r0">
-            the radius of starting circle's centre, should be greater or equal to 0.
+            the radius of starting circle's center, should be greater or equal to 0.
             If 0 then starting circle is treated as point.
             If both radii are 0, nothing shall be painted
             </param>
@@ -20751,12 +21272,12 @@
             <c>float[]</c>
             that represents the color in the start circle
             </param>
-            <param name="x1">the X coordinate of ending circle's centre, expressed in in the shading’s target coordinate space
+            <param name="x1">the X coordinate of ending circle's center, expressed in in the shading’s target coordinate space
                 </param>
-            <param name="y1">the Y coordinate of ending circle's centre, expressed in in the shading’s target coordinate space
+            <param name="y1">the Y coordinate of ending circle's center, expressed in in the shading’s target coordinate space
                 </param>
             <param name="r1">
-            the radius of ending circle's centre, should be greater or equal to 0.
+            the radius of ending circle's center, should be greater or equal to 0.
             If 0 then ending circle is treated as point.
             If both radii are 0, nothing shall be painted
             </param>
@@ -20771,15 +21292,15 @@
             <param name="cs">
             the
             <see cref="T:iText.Kernel.Pdf.Colorspace.PdfColorSpace"/>
-            object in which colour values shall be expressed.
+            object in which color values shall be expressed.
             The Indexed color space isn't excepted
             </param>
-            <param name="x0">the X coordinate of starting circle's centre, expressed in in the shading’s target coordinate space
+            <param name="x0">the X coordinate of starting circle's center, expressed in in the shading’s target coordinate space
                 </param>
-            <param name="y0">the Y coordinate of starting circle's centre, expressed in in the shading’s target coordinate space
+            <param name="y0">the Y coordinate of starting circle's center, expressed in in the shading’s target coordinate space
                 </param>
             <param name="r0">
-            the radius of starting circle's centre, should be greater or equal to 0.
+            the radius of starting circle's center, should be greater or equal to 0.
             If 0 then starting circle is treated as point.
             If both radii are 0, nothing shall be painted
             </param>
@@ -20788,12 +21309,12 @@
             <c>float[]</c>
             that represents the color in the start circle
             </param>
-            <param name="x1">the X coordinate of ending circle's centre, expressed in in the shading’s target coordinate space
+            <param name="x1">the X coordinate of ending circle's center, expressed in in the shading’s target coordinate space
                 </param>
-            <param name="y1">the Y coordinate of ending circle's centre, expressed in in the shading’s target coordinate space
+            <param name="y1">the Y coordinate of ending circle's center, expressed in in the shading’s target coordinate space
                 </param>
             <param name="r1">
-            the radius of ending circle's centre, should be greater or equal to 0.
+            the radius of ending circle's center, should be greater or equal to 0.
             If 0 then ending circle is treated as point.
             If both radii are 0, nothing shall be painted
             </param>
@@ -20814,14 +21335,14 @@
             <param name="cs">
             the
             <see cref="T:iText.Kernel.Pdf.Colorspace.PdfColorSpace"/>
-            object in which colour values shall be expressed.
+            object in which color values shall be expressed.
             The Indexed color space isn't excepted
             </param>
             <param name="coords">
             the
             <see cref="T:iText.Kernel.Pdf.PdfArray"/>
-            of of six numbers [x0 y0 r0 x1 y1 r1],
-            specifying the centres and radii of the starting and ending circles,
+            of six numbers [x0 y0 r0 x1 y1 r1],
+            specifying the centers and radii of the starting and ending circles,
             expressed in the shading’s target coordinate space.
             The radii r0 and r1 shall both be greater than or equal to 0.
             If one radius is 0, the corresponding circle shall be treated as a point;
@@ -20833,23 +21354,54 @@
             object, that is used to calculate color transitions
             </param>
         </member>
+        <member name="M:iText.Kernel.Pdf.Colorspace.Shading.PdfRadialShading.#ctor(iText.Kernel.Pdf.Colorspace.PdfColorSpace,iText.Kernel.Pdf.PdfArray,iText.Kernel.Pdf.PdfArray,iText.Kernel.Pdf.Function.IPdfFunction)">
+            <summary>Creates the new instance of the class.</summary>
+            <param name="cs">
+            the
+            <see cref="T:iText.Kernel.Pdf.Colorspace.PdfColorSpace"/>
+            object in which color values shall be expressed.
+            The Indexed color space isn't excepted
+            </param>
+            <param name="coords">
+            the
+            <see cref="T:iText.Kernel.Pdf.PdfArray"/>
+            of six numbers [x0 y0 r0 x1 y1 r1],
+            specifying the centers and radii of the starting and ending circles,
+            expressed in the shading’s target coordinate space.
+            The radii r0 and r1 shall both be greater than or equal to 0.
+            If one radius is 0, the corresponding circle shall be treated as a point;
+            if both are 0, nothing shall be painted
+            </param>
+            <param name="domain">
+            the
+            <see cref="T:iText.Kernel.Pdf.PdfArray"/>
+            of two numbers [t0 t1] specifying the limiting values
+            of a parametric variable t which is considered to vary linearly between
+            these two values and becomes the input argument to the color function
+            </param>
+            <param name="function">
+            the
+            <see cref="T:iText.Kernel.Pdf.Function.IPdfFunction"/>
+            object, that is used to calculate color transitions
+            </param>
+        </member>
         <member name="M:iText.Kernel.Pdf.Colorspace.Shading.PdfRadialShading.SetCoords(System.Single,System.Single,System.Single,System.Single,System.Single,System.Single)">
             <summary>Sets the coords object.</summary>
-            <param name="x0">the X coordinate of starting circle's centre, expressed in in the shading’s target coordinate space
+            <param name="x0">the X coordinate of starting circle's center, expressed in in the shading’s target coordinate space
                 </param>
-            <param name="y0">the Y coordinate of starting circle's centre, expressed in in the shading’s target coordinate space
+            <param name="y0">the Y coordinate of starting circle's center, expressed in in the shading’s target coordinate space
                 </param>
             <param name="r0">
-            the radius of starting circle's centre, should be greater or equal to 0.
+            the radius of starting circle's center, should be greater or equal to 0.
             If 0 then starting circle is treated as point.
             If both radii are 0, nothing shall be painted
             </param>
-            <param name="x1">the X coordinate of ending circle's centre, expressed in in the shading’s target coordinate space
+            <param name="x1">the X coordinate of ending circle's center, expressed in in the shading’s target coordinate space
                 </param>
-            <param name="y1">the Y coordinate of ending circle's centre, expressed in in the shading’s target coordinate space
+            <param name="y1">the Y coordinate of ending circle's center, expressed in in the shading’s target coordinate space
                 </param>
             <param name="r1">
-            the radius of ending circle's centre, should be greater or equal to 0.
+            the radius of ending circle's center, should be greater or equal to 0.
             If 0 then ending circle is treated as point.
             If both radii are 0, nothing shall be painted
             </param>
@@ -23092,27 +23644,6 @@
             containing the file specification of the file
             </returns>
         </member>
-        <member name="M:iText.Kernel.Pdf.Filespec.PdfFileSpec.CreateEmbeddedFileSpec(iText.Kernel.Pdf.PdfDocument,iText.Kernel.Pdf.PdfStream,System.String,System.String,iText.Kernel.Pdf.PdfName)">
-            <summary>Create an embedded file specification.</summary>
-            <param name="doc">
-            
-            <see cref="T:iText.Kernel.Pdf.PdfDocument"/>
-            instance to make this file specification indirect
-            </param>
-            <param name="stream">an embedded file stream dictionary</param>
-            <param name="fileDisplay">actual file name stored in the pdf</param>
-            <param name="afRelationshipValue">
-            value that represents the relationship between the component of the passed PDF document that
-            refers to this file specification and the associated file. If <c>null</c>,
-            <see cref="F:iText.Kernel.Pdf.PdfName.Unspecified"/>
-            will be added.
-            </param>
-            <returns>
-            
-            <see cref="T:iText.Kernel.Pdf.Filespec.PdfFileSpec"/>
-            containing the file specification of the file
-            </returns>
-        </member>
         <member name="M:iText.Kernel.Pdf.Filespec.PdfFileSpec.SetThumbnailImage(iText.Kernel.Pdf.Xobject.PdfImageXObject)">
             <summary>PDF 2.0.</summary>
             <remarks>PDF 2.0. Sets a stream object defining the thumbnail image for the file specification.</remarks>
@@ -24709,6 +25240,11 @@
             <see cref="T:iText.Kernel.Pdf.PdfReader"/>
             when opening
             a document.
+            <para />Note that
+            <see cref="T:iText.Kernel.Pdf.MemoryLimitsAwareHandler"/>
+            must not be shared between different
+            <see cref="T:iText.Kernel.Pdf.PdfDocument"/>
+            instances.
             </remarks>
             <seealso cref="M:iText.Kernel.Pdf.ReaderProperties.SetMemoryLimitsAwareHandler(iText.Kernel.Pdf.MemoryLimitsAwareHandler)"/>
             <seealso cref="T:iText.Kernel.Exceptions.MemoryLimitsAwareException"/>
@@ -24728,7 +25264,7 @@
             with calculated memory limits
             for decompression and xref structures based on the provided document size.
             </summary>
-            <param name="documentSize">the size of the document (in bytes).</param>
+            <param name="documentSize">the size of the document (in bytes)</param>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.CreateNewInstance">
             <summary>
@@ -24740,53 +25276,55 @@
             </summary>
             <returns>
             a new instance of
-            <see cref="T:iText.Kernel.Pdf.MemoryLimitsAwareHandler"/>.
+            <see cref="T:iText.Kernel.Pdf.MemoryLimitsAwareHandler"/>
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.GetMaxSizeOfSingleDecompressedPdfStream">
             <summary>Returns the maximum allowed size (in bytes) of a single decompressed PDF stream.</summary>
-            <returns>maximum allowed size of a single decompressed stream in bytes.</returns>
+            <returns>maximum allowed size of a single decompressed stream in bytes</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.SetMaxSizeOfSingleDecompressedPdfStream(System.Int32)">
-            <summary>Sets the maximum allowed size which can be occupied by a single decompressed pdf stream.</summary>
+            <summary>Sets the maximum allowed size which can be occupied by a single decompressed PDF stream.</summary>
             <remarks>
-            Sets the maximum allowed size which can be occupied by a single decompressed pdf stream.
+            Sets the maximum allowed size which can be occupied by a single decompressed PDF stream.
             This value correlates with maximum heap size. This value should not exceed limit of the heap size.
-            <para />iText will throw an exception if during decompression a pdf stream which was identified as
+            <para />iText will throw an exception if during decompression a PDF stream which was identified as
             requiring memory limits awareness occupies more memory than allowed.
             </remarks>
             <param name="maxSizeOfSingleDecompressedPdfStream">
             the maximum allowed size which can be occupied by a single
-            decompressed pdf stream.
+            decompressed PDF stream
             </param>
             <returns>
             this
             <see cref="T:iText.Kernel.Pdf.MemoryLimitsAwareHandler"/>
-            instance.
+            instance
             </returns>
             <seealso cref="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.IsMemoryLimitsAwarenessRequiredOnDecompression(iText.Kernel.Pdf.PdfArray)"/>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.GetMaxSizeOfDecompressedPdfStreamsSum">
-            <summary>Gets the maximum allowed size which can be occupied by all decompressed pdf streams.</summary>
+            <summary>Gets the maximum allowed size which can be occupied by all decompressed PDF streams.</summary>
             <returns>the maximum allowed size value which streams may occupy</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.SetMaxSizeOfDecompressedPdfStreamsSum(System.Int64)">
-            <summary>Sets the maximum allowed size which can be occupied by all decompressed pdf streams.</summary>
+            <summary>Sets the maximum allowed size which can be occupied by all decompressed PDF streams.</summary>
             <remarks>
-            Sets the maximum allowed size which can be occupied by all decompressed pdf streams.
+            Sets the maximum allowed size which can be occupied by all decompressed PDF streams.
             This value can be limited by the maximum expected PDF file size when it's completely decompressed.
             Setting this value correlates with the maximum processing time spent on document reading
-            <para />iText will throw an exception if during decompression pdf streams which were identified as
+            <para />iText will throw an exception if during decompression of PDF streams which were identified as
             requiring memory limits awareness occupy more memory than allowed.
+            <para />
+            Note that if a PDF stream is decompressed multiple times, it is counted multiple times for this limit.
             </remarks>
             <param name="maxSizeOfDecompressedPdfStreamsSum">
-            he maximum allowed size which can be occupied by all decompressed pdf
-            streams.
+            he maximum allowed size which can be occupied by all decompressed PDF
+            streams
             </param>
             <returns>
             this
             <see cref="T:iText.Kernel.Pdf.MemoryLimitsAwareHandler"/>
-            instance.
+            instance
             </returns>
             <seealso cref="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.IsMemoryLimitsAwarenessRequiredOnDecompression(iText.Kernel.Pdf.PdfArray)"/>
         </member>
@@ -24802,41 +25340,51 @@
             <see cref="T:iText.Kernel.Pdf.PdfArray"/>
             of names of filters
             </param>
-            <returns>true if PDF stream is suspicious and false otherwise</returns>
+            <returns>
+            
+            <see langword="true"/>
+            if PDF stream is suspicious and
+            <see langword="false"/>
+            otherwise
+            </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.GetMaxNumberOfElementsInXrefStructure">
             <summary>Gets maximum number of elements in xref structure.</summary>
-            <returns>maximum number of elements in xref structure.</returns>
+            <returns>maximum number of elements in xref structure</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.GetMaxXObjectsSizePerPage">
             <summary>Gets maximum page size.</summary>
-            <returns>maximum page size.</returns>
+            <returns>maximum page size</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.SetMaxXObjectsSizePerPage(System.Int64)">
             <summary>Sets maximum page size.</summary>
-            <param name="maxPageSize">maximum page size.</param>
+            <param name="maxPageSize">maximum page size</param>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.SetMaxNumberOfElementsInXrefStructure(System.Int32)">
             <summary>Sets maximum number of elements in xref structure.</summary>
-            <param name="maxNumberOfElementsInXrefStructure">maximum number of elements in xref structure.</param>
+            <param name="maxNumberOfElementsInXrefStructure">maximum number of elements in xref structure</param>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.CheckIfXrefStructureExceedsTheLimit(System.Int32)">
             <summary>Performs a check of possible extension of xref structure.</summary>
-            <param name="requestedCapacity">capacity to which we need to expand xref array.</param>
+            <param name="requestedCapacity">capacity to which we need to expand xref array</param>
+        </member>
+        <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.CheckIfPageSizeExceedsTheLimit(System.Int64)">
+            <summary>Checks if page size limit is exceeded.</summary>
+            <param name="totalPageSize">total size of the read page content</param>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.CalculateMaxElementsInXref(System.Int64)">
             <summary>Calculate max number of elements allowed in xref table based on the size of the document, achieving max limit at 100MB.
                 </summary>
-            <param name="documentSizeInBytes">document size in bytes.</param>
-            <returns>calculated limit.</returns>
+            <param name="documentSizeInBytes">document size in bytes</param>
+            <returns>calculated limit</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.ConsiderBytesOccupiedByDecompressedPdfStream(System.Int64)">
-            <summary>Considers the number of bytes which are occupied by the decompressed pdf stream.</summary>
+            <summary>Considers the number of bytes which are occupied by the decompressed PDF stream.</summary>
             <remarks>
-            Considers the number of bytes which are occupied by the decompressed pdf stream.
+            Considers the number of bytes which are occupied by the decompressed PDF stream.
             If memory limits have not been faced, throws an exception.
             </remarks>
-            <param name="numOfOccupiedBytes">the number of bytes which are occupied by the decompressed pdf stream.</param>
+            <param name="numOfOccupiedBytes">the number of bytes which are occupied by the decompressed PDF stream</param>
             <returns>
             this
             <see cref="T:iText.Kernel.Pdf.MemoryLimitsAwareHandler"/>
@@ -24845,11 +25393,11 @@
             <seealso cref="T:iText.Kernel.Exceptions.MemoryLimitsAwareException"/>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.BeginDecompressedPdfStreamProcessing">
-            <summary>Begins handling of current pdf stream decompression.</summary>
+            <summary>Begins handling of current PDF stream decompression.</summary>
             <returns>
             this
             <see cref="T:iText.Kernel.Pdf.MemoryLimitsAwareHandler"/>
-            instance.
+            instance
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.MemoryLimitsAwareHandler.EndDecompressedPdfStreamProcessing">
@@ -24861,7 +25409,7 @@
             <returns>
             this
             <see cref="T:iText.Kernel.Pdf.MemoryLimitsAwareHandler"/>
-            instance.
+            instance
             </returns>
             <seealso cref="T:iText.Kernel.Exceptions.MemoryLimitsAwareException"/>
         </member>
@@ -26955,6 +27503,34 @@
             <see langword="false"/>
             </returns>
         </member>
+        <member name="M:iText.Kernel.Pdf.PdfConformance.Includes(iText.Kernel.Pdf.PdfConformance)">
+            <summary>
+            Checks if passed conformance is fully included into this
+            <see cref="T:iText.Kernel.Pdf.PdfConformance"/>
+            </summary>
+            <param name="conformance">the conformance to check</param>
+            <returns>
+            
+            <see langword="true"/>
+            if conformance is fully included into this conformance,
+            otherwise
+            <see langword="false"/>
+            </returns>
+        </member>
+        <member name="M:iText.Kernel.Pdf.PdfConformance.IsWellTaggedConformanceIncluded(iText.Kernel.Pdf.PdfConformance)">
+            <summary>
+            Checks if well tagged conformance part of passed conformance is included into this
+            <see cref="T:iText.Kernel.Pdf.PdfConformance"/>
+            </summary>
+            <param name="conformance">the conformance to check</param>
+            <returns>
+            
+            <see langword="true"/>
+            if well tagged conformance of this conformance is included,
+            otherwise
+            <see langword="false"/>
+            </returns>
+        </member>
         <member name="M:iText.Kernel.Pdf.PdfConformance.IsPdfAOrUa">
             <summary>Checks if any PDF/A or PDF/UA conformance is specified.</summary>
             <returns>
@@ -27153,7 +27729,7 @@
             See also ISO-320001 7.9.4, "Dates".
             </summary>
             <seealso cref="T:iText.Kernel.Pdf.PdfString"/>
-            <seealso cref="!:Java.Util.GregorianCalendar"/>
+            <seealso cref="T:System.Globalization.GregorianCalendar"/>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDate.#ctor(System.DateTime)">
             <summary>
@@ -27643,7 +28219,7 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.#ctor(iText.Kernel.Pdf.PdfReader,iText.Kernel.Pdf.DocumentProperties)">
             <summary>Open PDF document in reading mode.</summary>
-            <param name="reader">PDF reader.</param>
+            <param name="reader">PDF reader</param>
             <param name="properties">document properties</param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.#ctor(iText.Kernel.Pdf.PdfWriter)">
@@ -27669,13 +28245,13 @@
             Opens PDF document in the stamping mode.
             <br />
             </remarks>
-            <param name="reader">PDF reader.</param>
-            <param name="writer">PDF writer.</param>
+            <param name="reader">PDF reader</param>
+            <param name="writer">PDF writer</param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.#ctor(iText.Kernel.Pdf.PdfReader,iText.Kernel.Pdf.PdfWriter,iText.Kernel.Pdf.StampingProperties)">
             <summary>Open PDF document in stamping mode.</summary>
-            <param name="reader">PDF reader.</param>
-            <param name="writer">PDF writer.</param>
+            <param name="reader">PDF reader</param>
+            <param name="writer">PDF writer</param>
             <param name="properties">properties of the stamping process</param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.IsClosing">
@@ -27817,7 +28393,7 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetLastPage">
             <summary>Gets the last page of the document.</summary>
-            <returns>last page.</returns>
+            <returns>last page</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetMemoryLimitsAwareHandler">
             <summary>Gets current memory limits handler</summary>
@@ -27868,8 +28444,8 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.AddPage(iText.Kernel.Pdf.PdfPage)">
             <summary>Adds page to the end of document.</summary>
-            <param name="page">page to add.</param>
-            <returns>added page.</returns>
+            <param name="page">page to add</param>
+            <returns>added page</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.AddPage(System.Int32,iText.Kernel.Pdf.PdfPage)">
             <summary>Inserts page to the document.</summary>
@@ -27879,12 +28455,12 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetNumberOfPages">
             <summary>Gets number of pages of the document.</summary>
-            <returns>number of pages.</returns>
+            <returns>number of pages</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetPageNumber(iText.Kernel.Pdf.PdfPage)">
             <summary>Gets page number by page.</summary>
-            <param name="page">the page.</param>
-            <returns>page number.</returns>
+            <param name="page">the page</param>
+            <returns>page number</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetPageNumber(iText.Kernel.Pdf.PdfDictionary)">
             <summary>
@@ -27894,11 +28470,11 @@
             <param name="pageDictionary">
             
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
-            that present page.
+            that present page
             </param>
             <returns>
             page number by
-            <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>.
+            <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.MovePage(iText.Kernel.Pdf.PdfPage,System.Int32)">
@@ -28072,11 +28648,11 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.IsClosed">
             <summary>Gets close status of the document.</summary>
-            <returns>true, if the document has already been closed, otherwise false.</returns>
+            <returns>true, if the document has already been closed, otherwise false</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.IsTagged">
             <summary>Gets tagged status of the document.</summary>
-            <returns>true, if the document has tag structure, otherwise false.</returns>
+            <returns>true, if the document has tag structure, otherwise false</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.SetTagged">
             <summary>Specifies that document shall contain tag structure.</summary>
@@ -28099,14 +28675,14 @@
             <returns>
             
             <see cref="T:iText.Kernel.Pdf.Tagging.PdfStructTreeRoot"/>
-            in case document is tagged, otherwise it returns null.
+            in case document is tagged, otherwise it returns null
             </returns>
             <seealso cref="M:iText.Kernel.Pdf.PdfDocument.IsTagged"/>
             <seealso cref="M:iText.Kernel.Pdf.PdfDocument.GetNextStructParentIndex"/>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetNextStructParentIndex">
             <summary>Gets next parent index of tagged document.</summary>
-            <returns>-1 if document is not tagged, or &gt;= 0 if tagged.</returns>
+            <returns>-1 if document is not tagged, or &gt;= 0 if tagged</returns>
             <seealso cref="M:iText.Kernel.Pdf.PdfDocument.IsTagged"/>
             <seealso cref="M:iText.Kernel.Pdf.PdfDocument.GetNextStructParentIndex"/>
         </member>
@@ -28122,7 +28698,7 @@
             </remarks>
             <returns>
             document
-            <c>TagStructureContext</c>.
+            <c>TagStructureContext</c>
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.CopyPagesTo(System.Int32,System.Int32,iText.Kernel.Pdf.PdfDocument,System.Int32)">
@@ -28141,10 +28717,10 @@
             In this case iText will log a warning. This can be avoided by renaming
             destinations names in the source document.
             </remarks>
-            <param name="pageFrom">start of the range of pages to be copied.</param>
-            <param name="pageTo">end of the range of pages to be copied.</param>
-            <param name="toDocument">a document to copy pages to.</param>
-            <param name="insertBeforePage">a position where to insert copied pages.</param>
+            <param name="pageFrom">start of the range of pages to be copied</param>
+            <param name="pageTo">end of the range of pages to be copied</param>
+            <param name="toDocument">a document to copy pages to</param>
+            <param name="insertBeforePage">a position where to insert copied pages</param>
             <returns>list of copied pages</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetConformance">
@@ -28175,18 +28751,18 @@
             In this case iText will log a warning. This can be avoided by renaming
             destinations names in the source document.
             </remarks>
-            <param name="pageFrom">1-based start of the range of pages to be copied.</param>
+            <param name="pageFrom">1-based start of the range of pages to be copied</param>
             <param name="pageTo">
             1-based end (inclusive) of the range of pages to be copied. This page is included in list
-            of copied pages.
+            of copied pages
             </param>
-            <param name="toDocument">a document to copy pages to.</param>
-            <param name="insertBeforePage">a position where to insert copied pages.</param>
+            <param name="toDocument">a document to copy pages to</param>
+            <param name="insertBeforePage">a position where to insert copied pages</param>
             <param name="copier">
             a copier which bears a special copy logic. May be null.
             It is recommended to use the same instance of
             <see cref="T:iText.Kernel.Pdf.IPdfPageExtraCopier"/>
-            for the same output document.
+            for the same output document
             </param>
             <returns>list of new copied pages</returns>
         </member>
@@ -28213,12 +28789,12 @@
             In this case iText will log a warning. This can be avoided by renaming
             destinations names in the source document.
             </remarks>
-            <param name="pageFrom">1-based start of the range of pages to be copied.</param>
+            <param name="pageFrom">1-based start of the range of pages to be copied</param>
             <param name="pageTo">
             1-based end (inclusive) of the range of pages to be copied. This page is included in list of
-            copied pages.
+            copied pages
             </param>
-            <param name="toDocument">a document to copy pages to.</param>
+            <param name="toDocument">a document to copy pages to</param>
             <returns>list of new copied pages</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.CopyPagesTo(System.Int32,System.Int32,iText.Kernel.Pdf.PdfDocument,iText.Kernel.Pdf.IPdfPageExtraCopier)">
@@ -28244,19 +28820,19 @@
             In this case iText will log a warning. This can be avoided by renaming
             destinations names in the source document.
             </remarks>
-            <param name="pageFrom">1-based start of the range of pages to be copied.</param>
+            <param name="pageFrom">1-based start of the range of pages to be copied</param>
             <param name="pageTo">
             1-based end (inclusive) of the range of pages to be copied. This page is included in list of
-            copied pages.
+            copied pages
             </param>
-            <param name="toDocument">a document to copy pages to.</param>
+            <param name="toDocument">a document to copy pages to</param>
             <param name="copier">
             a copier which bears a special copy logic. May be null.
             It is recommended to use the same instance of
             <see cref="T:iText.Kernel.Pdf.IPdfPageExtraCopier"/>
-            for the same output document.
+            for the same output document
             </param>
-            <returns>list of new copied pages.</returns>
+            <returns>list of new copied pages</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.CopyPagesTo(System.Collections.Generic.IList{System.Int32},iText.Kernel.Pdf.PdfDocument,System.Int32)">
             <summary>
@@ -28274,9 +28850,9 @@
             In this case iText will log a warning. This can be avoided by renaming
             destinations names in the source document.
             </remarks>
-            <param name="pagesToCopy">list of pages to be copied.</param>
-            <param name="toDocument">a document to copy pages to.</param>
-            <param name="insertBeforePage">a position where to insert copied pages.</param>
+            <param name="pagesToCopy">list of pages to be copied</param>
+            <param name="toDocument">a document to copy pages to</param>
+            <param name="insertBeforePage">a position where to insert copied pages</param>
             <returns>list of new copied pages</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.CopyPagesTo(System.Collections.Generic.IList{System.Int32},iText.Kernel.Pdf.PdfDocument,System.Int32,iText.Kernel.Pdf.IPdfPageExtraCopier)">
@@ -28295,14 +28871,14 @@
             In this case iText will log a warning. This can be avoided by renaming
             destinations names in the source document.
             </remarks>
-            <param name="pagesToCopy">list of pages to be copied.</param>
-            <param name="toDocument">a document to copy pages to.</param>
-            <param name="insertBeforePage">a position where to insert copied pages.</param>
+            <param name="pagesToCopy">list of pages to be copied</param>
+            <param name="toDocument">a document to copy pages to</param>
+            <param name="insertBeforePage">a position where to insert copied pages</param>
             <param name="copier">
             a copier which bears a special copy logic. May be null.
             It is recommended to use the same instance of
             <see cref="T:iText.Kernel.Pdf.IPdfPageExtraCopier"/>
-            for the same output document.
+            for the same output document
             </param>
             <returns>list of new copied pages</returns>
         </member>
@@ -28324,8 +28900,8 @@
             In this case iText will log a warning. This can be avoided by renaming
             destinations names in the source document.
             </remarks>
-            <param name="pagesToCopy">list of pages to be copied.</param>
-            <param name="toDocument">a document to copy pages to.</param>
+            <param name="pagesToCopy">list of pages to be copied</param>
+            <param name="toDocument">a document to copy pages to</param>
             <returns>list of copied pages</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.CopyPagesTo(System.Collections.Generic.IList{System.Int32},iText.Kernel.Pdf.PdfDocument,iText.Kernel.Pdf.IPdfPageExtraCopier)">
@@ -28346,13 +28922,13 @@
             In this case iText will log a warning. This can be avoided by renaming
             destinations names in the source document.
             </remarks>
-            <param name="pagesToCopy">list of pages to be copied.</param>
-            <param name="toDocument">a document to copy pages to.</param>
+            <param name="pagesToCopy">list of pages to be copied</param>
+            <param name="toDocument">a document to copy pages to</param>
             <param name="copier">
             a copier which bears a special copy logic. May be null.
             It is recommended to use the same instance of
             <see cref="T:iText.Kernel.Pdf.IPdfPageExtraCopier"/>
-            for the same output document.
+            for the same output document
             </param>
             <returns>list of copied pages</returns>
         </member>
@@ -28376,7 +28952,7 @@
             <returns>
             true,
             <see cref="M:iText.Kernel.Pdf.PdfDocument.Close"/>
-            method is going to close associated PdfReader, otherwise false.
+            method is going to close associated PdfReader, otherwise false
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.SetCloseReader(System.Boolean)">
@@ -28388,7 +28964,7 @@
             <param name="closeReader">
             true,
             <see cref="M:iText.Kernel.Pdf.PdfDocument.Close"/>
-            method shall close associated PdfReader, otherwise false.
+            method shall close associated PdfReader, otherwise false
             </param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.IsCloseWriter">
@@ -28400,7 +28976,7 @@
             <returns>
             true,
             <see cref="M:iText.Kernel.Pdf.PdfDocument.Close"/>
-            method is going to close associated PdfWriter, otherwise false.
+            method is going to close associated PdfWriter, otherwise false
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.SetCloseWriter(System.Boolean)">
@@ -28412,7 +28988,7 @@
             <param name="closeWriter">
             true,
             <see cref="M:iText.Kernel.Pdf.PdfDocument.Close"/>
-            method shall close associated PdfWriter, otherwise false.
+            method shall close associated PdfWriter, otherwise false
             </param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.IsFlushUnusedObjects">
@@ -28431,7 +29007,7 @@
             <returns>
             false, if
             <see cref="M:iText.Kernel.Pdf.PdfDocument.Close"/>
-            shall not flush unused objects, otherwise true.
+            shall not flush unused objects, otherwise true
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.SetFlushUnusedObjects(System.Boolean)">
@@ -28444,7 +29020,7 @@
             <param name="flushUnusedObjects">
             false, if
             <see cref="M:iText.Kernel.Pdf.PdfDocument.Close"/>
-            shall not flush unused objects, otherwise true.
+            shall not flush unused objects, otherwise true
             </param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetOutlines(System.Boolean)">
@@ -28456,12 +29032,12 @@
             If the flag is
             <see langword="false"/>
             , the method gets cached outline tree
-            (if it was cached via calling getOutlines method before).
+            (if it was cached via calling getOutlines method before)
             </param>
             <returns>
             fully initialize
             <see cref="T:iText.Kernel.Pdf.PdfOutline"/>
-            object.
+            object
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.InitializeOutlines">
@@ -28471,20 +29047,20 @@
             <summary>The method adds new name in the Dests NameTree.</summary>
             <remarks>The method adds new name in the Dests NameTree. It throws an exception, if the name already exists.
                 </remarks>
-            <param name="key">Name of the destination.</param>
+            <param name="key">Name of the destination</param>
             <param name="value">
-            An object destination refers to. Must be an array or a dictionary with key /D and array.
-            See ISO 32000-1 12.3.2.3 for more info.
+            An object destination refers to. Must be an array or a dictionary with key /D and array
+            See ISO 32000-1 12.3.2.3 for more info
             </param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.AddNamedDestination(iText.Kernel.Pdf.PdfString,iText.Kernel.Pdf.PdfObject)">
             <summary>The method adds new name in the Dests NameTree.</summary>
             <remarks>The method adds new name in the Dests NameTree. It throws an exception, if the name already exists.
                 </remarks>
-            <param name="key">Name of the destination.</param>
+            <param name="key">Name of the destination</param>
             <param name="value">
             An object destination refers to. Must be an array or a dictionary with key /D and array.
-            See ISO 32000-1 12.3.2.3 for more info.
+            See ISO 32000-1 12.3.2.3 for more info
             </param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.ListIndirectReferences">
@@ -28493,7 +29069,7 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetTrailer">
             <summary>Gets document trailer.</summary>
-            <returns>document trailer.</returns>
+            <returns>document trailer</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.AddOutputIntent(iText.Kernel.Pdf.PdfOutputIntent)">
             <summary>
@@ -28505,7 +29081,7 @@
             <param name="outputIntent">
             
             <see cref="T:iText.Kernel.Pdf.PdfOutputIntent"/>
-            to add.
+            to add
             </param>
             <seealso cref="T:iText.Kernel.Pdf.PdfOutputIntent"/>
         </member>
@@ -28521,11 +29097,11 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.AddFileAttachment(System.String,iText.Kernel.Pdf.Filespec.PdfFileSpec)">
             <summary>Adds file attachment at document level.</summary>
-            <param name="key">name of the destination.</param>
+            <param name="key">name of the destination</param>
             <param name="fs">
             
             <see cref="T:iText.Kernel.Pdf.Filespec.PdfFileSpec"/>
-            object.
+            object
             </param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.AddAssociatedFile(System.String,iText.Kernel.Pdf.Filespec.PdfFileSpec)">
@@ -28547,7 +29123,7 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetAssociatedFiles">
             <summary>Returns files associated with PDF document.</summary>
-            <returns>associated files array.</returns>
+            <returns>associated files array</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetEncryptedPayloadDocument">
             <summary>
@@ -28556,7 +29132,7 @@
             <see langword="null"/>
             if this document isn't an unencrypted wrapper document.
             </summary>
-            <returns>encrypted payload of this document.</returns>
+            <returns>encrypted payload of this document</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.SetEncryptedPayload(iText.Kernel.Pdf.Filespec.PdfFileSpec)">
             <summary>Sets an encrypted payload, making this document an unencrypted wrapper document.</summary>
@@ -28568,7 +29144,7 @@
             <param name="fs">
             encrypted payload file spec.
             <see cref="T:iText.Kernel.Pdf.Filespec.PdfEncryptedPayloadFileSpecFactory"/>
-            can produce one.
+            can produce one
             </param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetPageLabels">
@@ -28588,7 +29164,7 @@
             <see langword="true"/>
             , if there are outlines and
             <see langword="false"/>
-            otherwise.
+            otherwise
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.SetUserProperties(System.Boolean)">
@@ -28606,7 +29182,7 @@
             
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
             that presents
-            <see cref="T:iText.Kernel.Font.PdfFont"/>.
+            <see cref="T:iText.Kernel.Font.PdfFont"/>
             </param>
             <returns>
             instance of
@@ -28618,7 +29194,7 @@
             until it will be added to
             <see cref="T:iText.Kernel.Pdf.Canvas.PdfCanvas"/>
             or
-            <see cref="T:iText.Kernel.Pdf.PdfResources"/>.
+            <see cref="T:iText.Kernel.Pdf.PdfResources"/>
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetDefaultFont">
@@ -28632,7 +29208,7 @@
             <see cref="T:iText.Kernel.Font.PdfFont"/>
             or
             <see langword="null"/>
-            on error.
+            on error
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.AddFont(iText.Kernel.Font.PdfFont)">
@@ -28653,12 +29229,12 @@
             <see cref="T:iText.Kernel.Font.PdfFont"/>
             instance to add
             </param>
-            <returns>the same PdfFont instance.</returns>
+            <returns>the same PdfFont instance</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.RegisterProduct(iText.Commons.Actions.Data.ProductData)">
             <summary>Registers a product for debugging purposes.</summary>
-            <param name="productData">product to be registered.</param>
-            <returns>true if the product hadn't been registered before.</returns>
+            <param name="productData">product to be registered</param>
+            <returns>true if the product hadn't been registered before</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetFingerPrint">
             <summary>Returns the object containing the registered products.</summary>
@@ -28718,15 +29294,14 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.FlushObject(iText.Kernel.Pdf.PdfObject,System.Boolean)">
             <summary>Flush an object.</summary>
-            <param name="pdfObject">object to flush.</param>
-            <param name="canBeInObjStm">indicates whether object can be placed into object stream.</param>
+            <param name="pdfObject">object to flush</param>
+            <param name="canBeInObjStm">indicates whether object can be placed into object stream</param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.Open(iText.Kernel.Pdf.PdfVersion)">
             <summary>Initializes document.</summary>
             <param name="newPdfVersion">
             new pdf version of the resultant file if stamper is used and the version needs to be
-            changed,
-            or
+            changed, or
             <see langword="null"/>
             otherwise
             </param>
@@ -28749,7 +29324,7 @@
             <summary>List all newly added or loaded fonts.</summary>
             <returns>
             List of
-            <see cref="T:iText.Kernel.Font.PdfFont"/>.
+            <see cref="T:iText.Kernel.Font.PdfFont"/>
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.FlushFonts">
@@ -28757,11 +29332,11 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.CheckAndAddPage(System.Int32,iText.Kernel.Pdf.PdfPage)">
             <summary>Checks page before adding and add.</summary>
-            <param name="index">one-base index of the page.</param>
+            <param name="index">one-base index of the page</param>
             <param name="page">
             
             <see cref="T:iText.Kernel.Pdf.PdfPage"/>
-            to add.
+            to add
             </param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.CheckAndAddPage(iText.Kernel.Pdf.PdfPage)">
@@ -28769,11 +29344,11 @@
             <param name="page">
             
             <see cref="T:iText.Kernel.Pdf.PdfPage"/>
-            to add.
+            to add
             </param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.CheckClosingStatus">
-            <summary>checks whether a method is invoked at the closed document</summary>
+            <summary>Checks whether a method is invoked at the closed document.</summary>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetPageFactory">
             <summary>Returns the factory for creating page instances.</summary>
@@ -28797,13 +29372,13 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.GetXref">
             <summary>Gets list of indirect references.</summary>
-            <returns>list of indirect references.</returns>
+            <returns>list of indirect references</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.RemoveUnusedWidgetsFromFields(iText.Kernel.Pdf.PdfPage)">
             <summary>Removes all widgets associated with a given page from AcroForm structure.</summary>
             <remarks>Removes all widgets associated with a given page from AcroForm structure. Widgets can be either pure or merged.
                 </remarks>
-            <param name="page">to remove from.</param>
+            <param name="page">to remove from</param>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfDocument.CopyOutlines(System.Collections.Generic.ICollection{iText.Kernel.Pdf.PdfOutline},iText.Kernel.Pdf.PdfDocument,System.Collections.Generic.IDictionary{iText.Kernel.Pdf.PdfPage,iText.Kernel.Pdf.PdfPage})">
             <summary>This method copies all given outlines</summary>
@@ -29235,6 +29810,10 @@
             <see cref="!:iText.Kernel.Security.IExternalDecryptionProcess"/>
             the external decryption process to be used
             </param>
+        </member>
+        <member name="M:iText.Kernel.Pdf.PdfEncryption.GenerateNewDocumentId">
+            <summary>Generates random document ID.</summary>
+            <returns>document ID</returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfEncryption.CreateInfoId(System.Byte[],System.Boolean)">
             <summary>Creates a PdfLiteral that contains an array of two id entries.</summary>
@@ -30662,10 +31241,20 @@
         </member>
         <member name="M:iText.Kernel.Pdf.PdfPage.GetPageSizeWithRotation">
             <summary>Gets page size, considering page rotation.</summary>
+            <remarks>
+            Gets page size, considering page rotation.
+            <para />
+            Rotation is applied as successive 90-degree clockwise quarter-turns using
+            <see cref="M:iText.Kernel.Geom.PageSize.Rotate"/>
+            . The resulting rectangle is anchored at the rotated
+            origin point (its lower-left corner is rotated together with the page), rather
+            than being rebased to the lower-left corner of an enclosing axis-aligned
+            bounding box.
+            </remarks>
             <returns>
             
             <see cref="T:iText.Kernel.Geom.Rectangle"/>
-            that specify size of rotated page.
+            that specifies size and position of the rotated page
             </returns>
         </member>
         <member name="M:iText.Kernel.Pdf.PdfPage.GetRotation">
@@ -33907,7 +34496,7 @@
         <member name="M:iText.Kernel.Pdf.ReaderProperties.SetPublicKeySecurityParams(iText.Commons.Bouncycastle.Cert.IX509Certificate,iText.Commons.Bouncycastle.Crypto.IPrivateKey)">
             <summary>
             Defines the certificate which will be used if the document is encrypted with public key
-            encryption (see Pdf 1.7 specification, 7.6.4. Public-Key Security Handlers)
+            encryption (see Pdf 1.7 specification, 7.6.4. Public-Key Security Handlers).
             </summary>
             <param name="certificate">
             the recipient
@@ -33929,7 +34518,7 @@
         <member name="M:iText.Kernel.Pdf.ReaderProperties.SetPublicKeySecurityParams(iText.Commons.Bouncycastle.Cert.IX509Certificate)">
             <summary>
             Defines the certificate which will be used if the document is encrypted with public key
-            encryption (see Pdf 1.7 specification, 7.6.4. Public-Key Security Handlers)
+            encryption (see Pdf 1.7 specification, 7.6.4. Public-Key Security Handlers).
             </summary>
             <param name="certificate">
             the recipient
@@ -33945,6 +34534,15 @@
         </member>
         <member name="M:iText.Kernel.Pdf.ReaderProperties.SetMemoryLimitsAwareHandler(iText.Kernel.Pdf.MemoryLimitsAwareHandler)">
             <summary>Sets the memory handler which will be used to handle decompressed PDF streams.</summary>
+            <remarks>
+            Sets the memory handler which will be used to handle decompressed PDF streams.
+            <para />
+            Note that
+            <see cref="T:iText.Kernel.Pdf.MemoryLimitsAwareHandler"/>
+            must not be shared between different
+            <see cref="T:iText.Kernel.Pdf.PdfDocument"/>
+            instances.
+            </remarks>
             <param name="memoryLimitsAwareHandler">the memory handler which will be used to handle decompressed PDF streams
                 </param>
             <returns>
@@ -35543,6 +36141,14 @@
             instance based on structure element role.
             </summary>
             <param name="role">the structure element role</param>
+        </member>
+        <member name="M:iText.Kernel.Pdf.Tagutils.DefaultAccessibilityProperties.#ctor(iText.Kernel.Pdf.Tagutils.AccessibilityProperties)">
+            <summary>
+            Instantiates a new
+            <see cref="T:iText.Kernel.Pdf.Tagutils.DefaultAccessibilityProperties"/>
+            instance as a copy of another instance.
+            </summary>
+            <param name="other">the instance to copy</param>
         </member>
         <member name="M:iText.Kernel.Pdf.Tagutils.DefaultAccessibilityProperties.GetStructureElementId">
             <summary><inheritDoc/></summary>
@@ -38922,6 +39528,35 @@
             otherwise
             </returns>
         </member>
+        <member name="T:iText.Kernel.Utils.ColorUtils">
+            <summary>Utility methods for color calculations.</summary>
+        </member>
+        <member name="M:iText.Kernel.Utils.ColorUtils.ToDeviceGrayForSvgLuminanceMode(iText.Kernel.Colors.Color)">
+            <summary>
+            Converts a
+            <see cref="T:iText.Kernel.Colors.DeviceRgb"/>
+            color to
+            <see cref="T:iText.Kernel.Colors.DeviceGray"/>
+            using the SVG mask luminance coefficients.
+            </summary>
+            <remarks>
+            Converts a
+            <see cref="T:iText.Kernel.Colors.DeviceRgb"/>
+            color to
+            <see cref="T:iText.Kernel.Colors.DeviceGray"/>
+            using the SVG mask luminance coefficients.
+            Colors of other types and
+            <see langword="null"/>
+            are returned unchanged.
+            </remarks>
+            <param name="color">the color to convert</param>
+            <returns>the grayscale color for an RGB input, otherwise the original color</returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.ColorUtils.CalculateSvgLuminance(System.Single[])">
+            <summary>Calculates luminance using the SVG mask coefficients without gamma correction.</summary>
+            <param name="rgb">the red, green and blue components, each in the range [0, 1]</param>
+            <returns>the luminance of the RGB color</returns>
+        </member>
         <member name="T:iText.Kernel.Utils.CompareTool">
             <summary>
             This class provides means to compare two PDF files both by content and visually
@@ -38956,10 +39591,31 @@
         </member>
         <member name="M:iText.Kernel.Utils.CompareTool.CreateTestPdfWriter(System.String)">
             <summary>
-            Create
+            Creates
             <see cref="T:iText.Kernel.Pdf.PdfWriter"/>
-            optimized for tests.
+            optimized for tests that generate output PDF files
+            for comparison with reference files.
             </summary>
+            <remarks>
+            Creates
+            <see cref="T:iText.Kernel.Pdf.PdfWriter"/>
+            optimized for tests that generate output PDF files
+            for comparison with reference files.
+            <para />
+            Use this method for output PDFs that are later passed to
+            <see cref="T:iText.Kernel.Utils.CompareTool"/>
+            comparison methods. If a test needs to read the generated output PDF, use
+            <see cref="M:iText.Kernel.Utils.CompareTool.CreateOutputReader(System.String)"/>
+            instead of creating
+            <see cref="T:iText.Kernel.Pdf.PdfReader"/>
+            directly.
+            <para />
+            Use regular
+            <see cref="T:iText.Kernel.Pdf.PdfWriter"/>
+            instead when the test verifies writer behavior,
+            stream handling, file-system output, or requires the output file to exist on disk
+            immediately.
+            </remarks>
             <param name="filename">File to write to when necessary.</param>
             <returns>
             
@@ -38969,10 +39625,31 @@
         </member>
         <member name="M:iText.Kernel.Utils.CompareTool.CreateTestPdfWriter(System.String,iText.Kernel.Pdf.WriterProperties)">
             <summary>
-            Create
+            Creates
             <see cref="T:iText.Kernel.Pdf.PdfWriter"/>
-            optimized for tests.
+            optimized for tests that generate output PDF files
+            for comparison with reference files.
             </summary>
+            <remarks>
+            Creates
+            <see cref="T:iText.Kernel.Pdf.PdfWriter"/>
+            optimized for tests that generate output PDF files
+            for comparison with reference files.
+            <para />
+            Use this method for output PDFs that are later passed to
+            <see cref="T:iText.Kernel.Utils.CompareTool"/>
+            comparison methods. If a test needs to read the generated output PDF, use
+            <see cref="M:iText.Kernel.Utils.CompareTool.CreateOutputReader(System.String,iText.Kernel.Pdf.ReaderProperties)"/>
+            instead of creating
+            <see cref="T:iText.Kernel.Pdf.PdfReader"/>
+            directly.
+            <para />
+            Use regular
+            <see cref="T:iText.Kernel.Pdf.PdfWriter"/>
+            instead when the test verifies writer behavior,
+            stream handling, file-system output, or requires the output file to exist on disk
+            immediately.
+            </remarks>
             <param name="filename">File to write to when necessary.</param>
             <param name="properties">
             
@@ -38987,10 +39664,18 @@
         </member>
         <member name="M:iText.Kernel.Utils.CompareTool.CreateOutputReader(System.String,iText.Kernel.Pdf.ReaderProperties)">
             <summary>
-            Create
+            Creates
             <see cref="T:iText.Kernel.Pdf.PdfReader"/>
-            out of the data created recently or read from disk.
+            for an output PDF created by
+            <see cref="M:iText.Kernel.Utils.CompareTool.CreateTestPdfWriter(System.String,iText.Kernel.Pdf.WriterProperties)"/>.
             </summary>
+            <remarks>
+            Creates
+            <see cref="T:iText.Kernel.Pdf.PdfReader"/>
+            for an output PDF created by
+            <see cref="M:iText.Kernel.Utils.CompareTool.CreateTestPdfWriter(System.String,iText.Kernel.Pdf.WriterProperties)"/>.
+            The reader uses the in-memory output data when available and falls back to reading from disk otherwise.
+            </remarks>
             <param name="filename">File to read the data from when necessary.</param>
             <param name="properties">
             
@@ -39005,10 +39690,18 @@
         </member>
         <member name="M:iText.Kernel.Utils.CompareTool.CreateOutputReader(System.String)">
             <summary>
-            Create
+            Creates
             <see cref="T:iText.Kernel.Pdf.PdfReader"/>
-            out of the data created recently or read from disk.
+            for an output PDF created by
+            <see cref="M:iText.Kernel.Utils.CompareTool.CreateTestPdfWriter(System.String)"/>.
             </summary>
+            <remarks>
+            Creates
+            <see cref="T:iText.Kernel.Pdf.PdfReader"/>
+            for an output PDF created by
+            <see cref="M:iText.Kernel.Utils.CompareTool.CreateTestPdfWriter(System.String)"/>.
+            The reader uses the in-memory output data when available and falls back to reading from disk otherwise.
+            </remarks>
             <param name="filename">File to read the data from when necessary.</param>
             <returns>
             
@@ -39059,6 +39752,45 @@
             </returns>
             <seealso cref="T:iText.Kernel.Utils.CompareTool.CompareResult"/>
         </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.CompareDocumentsByCatalog(iText.Kernel.Pdf.PdfDocument,iText.Kernel.Pdf.PdfDocument)">
+            <summary>
+            Compares two PDF documents by content starting from Catalog dictionary and then recursively comparing
+            corresponding objects which are referenced from it.
+            </summary>
+            <remarks>
+            Compares two PDF documents by content starting from Catalog dictionary and then recursively comparing
+            corresponding objects which are referenced from it. You can roughly imagine it as depth-first traversal
+            of the two trees that represent pdf objects structure of the documents.
+            <para />
+            The main difference between this method and the
+            <see cref="M:iText.Kernel.Utils.CompareTool.CompareByContent(System.String,System.String,System.String,System.String)"/>
+            methods is the return value. This method returns a
+            <see cref="T:iText.Kernel.Utils.CompareToolResult"/>
+            class instance, which could be used
+            in code, whilst compareByContent methods in case of the differences simply return String value, which could
+            only be printed. Also, keep in mind that this method doesn't perform visual comparison of the documents.
+            <para />
+            For more explanations about what outDoc and cmpDoc are see last paragraph of the
+            <see cref="T:iText.Kernel.Utils.CompareTool"/>
+            class description.
+            </remarks>
+            <param name="outDocument">
+            a
+            <see cref="T:iText.Kernel.Pdf.PdfDocument"/>
+            corresponding to the output file, which is to be compared with cmp-file.
+            </param>
+            <param name="cmpDocument">
+            a
+            <see cref="T:iText.Kernel.Pdf.PdfDocument"/>
+            corresponding to the cmp-file, which is to be compared with output file.
+            </param>
+            <returns>
+            the report on comparison of two files in the form of the custom class
+            <see cref="T:iText.Kernel.Utils.CompareToolResult"/>
+            instance.
+            </returns>
+            <seealso cref="T:iText.Kernel.Utils.CompareToolResult"/>
+        </member>
         <member name="M:iText.Kernel.Utils.CompareTool.DisableCachedPagesComparison">
             <summary>Disables the default logic of pages comparison.</summary>
             <remarks>
@@ -39071,17 +39803,17 @@
             not checked as objects, but rather simply checked that they have same page numbers in both documents.
             This behaviour is intended for the
             <see cref="M:iText.Kernel.Utils.CompareTool.CompareByContent(System.String,System.String,System.String)"/>
-            set of methods, because in them documents are compared in page by page basis. Thus, we don't need to check if pages
-            are of the same content when they are met in comparison process, we are sure that we will compare their content or
-            we have already compared them.
+            set of methods, because in them documents are compared in page by page basis.
+            Thus, we don't need to check if pages are of the same content when they are met in comparison process,
+            we are sure that we will compare their content, or we have already compared them.
             <para />
             However, if you would use
             <see cref="M:iText.Kernel.Utils.CompareTool.CompareByCatalog(iText.Kernel.Pdf.PdfDocument,iText.Kernel.Pdf.PdfDocument)"/>
             with default behaviour
             of pages comparison, pages won't be checked at all, every time when reference to the page dictionary is met,
-            only page numbers will be compared for both documents. You can say that in this case, comparison will be performed
-            for all document's catalog entries except /Pages (However in fact, document's page tree structures will be compared,
-            but pages themselves - won't).
+            only page numbers will be compared for both documents. You can say that in this case,
+            comparison will be performed for all document's catalog entries except /Pages (However in fact,
+            document's page tree structures will be compared, but pages themselves - won't).
             </remarks>
             <returns>
             this
@@ -39103,6 +39835,11 @@
             </remarks>
             <param name="generateCompareByContentXmlReport">true to enable xml report generation, false - to disable.</param>
             <returns>this CompareTool instance.</returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.SetContentStreamFloatTolerance(System.Single)">
+            <summary>Sets the numeric tolerance used when comparing float values in PDF content streams.</summary>
+            <param name="tolerance">the tolerance value; must be greater than zero</param>
+            <returns>this CompareTool instance</returns>
         </member>
         <member name="M:iText.Kernel.Utils.CompareTool.SetEventCountingMetaInfo(iText.Commons.Actions.Contexts.IMetaInfo)">
             <summary>
@@ -39385,7 +40122,8 @@
             corresponding objects which are referenced from them. You can roughly imagine it as depth-first traversal
             of the two trees that represent pdf objects structure of the documents.
             <para />
-            When comparison by content is finished, if any differences were found, visual comparison is automatically started.
+            When comparison by content is finished, if any differences were found, visual comparison is
+            automatically started.
             For this overload, differenceImagePrefix value is generated using diff_%outPdfFileName%_ format.
             <para />
             For more explanations about what outPdf and cmpPdf are see last paragraph of the
@@ -39412,7 +40150,8 @@
             corresponding objects which are referenced from them. You can roughly imagine it as depth-first traversal
             of the two trees that represent pdf objects structure of the documents.
             <para />
-            When comparison by content is finished, if any differences were found, visual comparison is automatically started.
+            When comparison by content is finished, if any differences were found,
+            visual comparison is automatically started.
             <para />
             For more explanations about what outPdf and cmpPdf are see last paragraph of the
             <see cref="T:iText.Kernel.Utils.CompareTool"/>
@@ -39420,8 +40159,10 @@
             </remarks>
             <param name="outPdf">the absolute path to the output file, which is to be compared to cmp-file.</param>
             <param name="cmpPdf">the absolute path to the cmp-file, which is to be compared to output file.</param>
-            <param name="outPath">the absolute path to the folder, which will be used to store image files for visual comparison.
-                </param>
+            <param name="outPath">
+            the absolute path to the folder, which will be used to store image files for
+            visual comparison.
+            </param>
             <param name="differenceImagePrefix">
             file name prefix for image files with marked visual differences if there are any;
             if it's set to null the prefix defaults to diff_%outPdfFileName%_ format.
@@ -39442,7 +40183,8 @@
             corresponding objects which are referenced from them. You can roughly imagine it as depth-first traversal
             of the two trees that represent pdf objects structure of the documents.
             <para />
-            When comparison by content is finished, if any differences were found, visual comparison is automatically started.
+            When comparison by content is finished, if any differences were found,
+            visual comparison is automatically started.
             For more info see
             <see cref="M:iText.Kernel.Utils.CompareTool.CompareVisually(System.String,System.String,System.String,System.String)"/>.
             <para />
@@ -39452,8 +40194,10 @@
             </remarks>
             <param name="outPdf">the absolute path to the output file, which is to be compared to cmp-file.</param>
             <param name="cmpPdf">the absolute path to the cmp-file, which is to be compared to output file.</param>
-            <param name="outPath">the absolute path to the folder, which will be used to store image files for visual comparison.
-                </param>
+            <param name="outPath">
+            the absolute path to the folder, which will be used to store image files
+            for visual comparison.
+            </param>
             <param name="differenceImagePrefix">
             file name prefix for image files with marked visual differences if there is any;
             if it's set to null the prefix defaults to diff_%outPdfFileName%_ format.
@@ -39476,7 +40220,8 @@
             corresponding objects which are referenced from them. You can roughly imagine it as depth-first traversal
             of the two trees that represent pdf objects structure of the documents.
             <para />
-            When comparison by content is finished, if any differences were found, visual comparison is automatically started.
+            When comparison by content is finished, if any differences were found,
+            visual comparison is automatically started.
             <para />
             For more explanations about what outPdf and cmpPdf are see last paragraph of the
             <see cref="T:iText.Kernel.Utils.CompareTool"/>
@@ -39484,8 +40229,10 @@
             </remarks>
             <param name="outPdf">the absolute path to the output file, which is to be compared to cmp-file.</param>
             <param name="cmpPdf">the absolute path to the cmp-file, which is to be compared to output file.</param>
-            <param name="outPath">the absolute path to the folder, which will be used to store image files for visual comparison.
-                </param>
+            <param name="outPath">
+            the absolute path to the folder, which will be used to store image files
+            for visual comparison.
+            </param>
             <param name="differenceImagePrefix">
             file name prefix for image files with marked visual differences if there are any;
             if it's set to null the prefix defaults to diff_%outPdfFileName%_ format.
@@ -39508,7 +40255,8 @@
             corresponding objects which are referenced from them. You can roughly imagine it as depth-first traversal
             of the two trees that represent pdf objects structure of the documents.
             <para />
-            When comparison by content is finished, if any differences were found, visual comparison is automatically started.
+            When comparison by content is finished, if any differences were found,
+            visual comparison is automatically started.
             <para />
             For more explanations about what outPdf and cmpPdf are see last paragraph of the
             <see cref="T:iText.Kernel.Utils.CompareTool"/>
@@ -39516,8 +40264,10 @@
             </remarks>
             <param name="outPdf">the absolute path to the output file, which is to be compared to cmp-file.</param>
             <param name="cmpPdf">the absolute path to the cmp-file, which is to be compared to output file.</param>
-            <param name="outPath">the absolute path to the folder, which will be used to store image files for visual comparison.
-                </param>
+            <param name="outPath">
+            the absolute path to the folder, which will be used to store image files
+            for visual comparison.
+            </param>
             <param name="differenceImagePrefix">
             file name prefix for image files with marked visual differences if there are any;
             if it's set to null the prefix defaults to diff_%outPdfFileName%_ format.
@@ -39553,8 +40303,9 @@
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
             shall have indirect references.
             <para />
-            By default page dictionaries are excluded from the comparison when met and are instead compared in a special manner,
-            simply comparing their page numbers. This behavior can be disabled by calling
+            By default, page dictionaries are excluded from the comparison when met
+            and are instead compared in a special manner, simply comparing their page numbers.
+            This behavior can be disabled by calling
             <see cref="M:iText.Kernel.Utils.CompareTool.DisableCachedPagesComparison"/>.
             <para />
             For more explanations about what outPdf and cmpPdf are see last paragraph of the
@@ -39564,16 +40315,59 @@
             <param name="outDict">
             an indirect
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
-            from the output file, which is to be compared to cmp-file dictionary.
+            from the output file,
+            which is to be compared to cmp-file dictionary.
             </param>
             <param name="cmpDict">
             an indirect
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
-            from the cmp-file file, which is to be compared to output file dictionary.
+            from the cmp-file file,
+            which is to be compared to output file dictionary.
             </param>
             <returns>
             
             <see cref="T:iText.Kernel.Utils.CompareTool.CompareResult"/>
+            instance containing differences between the two dictionaries,
+            or
+            <see langword="null"/>
+            if dictionaries are equal.
+            </returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.CompareDictionariesByStructure(iText.Kernel.Pdf.PdfDictionary,iText.Kernel.Pdf.PdfDictionary)">
+            <summary>Recursively compares structures of two corresponding dictionaries from out and cmp PDF documents.
+                </summary>
+            <remarks>
+            Recursively compares structures of two corresponding dictionaries from out and cmp PDF documents. You can roughly
+            imagine it as depth-first traversal of the two trees that represent pdf objects structure of the documents.
+            <para />
+            Both out and cmp
+            <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
+            shall have indirect references.
+            <para />
+            By default, page dictionaries are excluded from the comparison when met
+            and are instead compared in a special manner, simply comparing their page numbers.
+            This behavior can be disabled by calling
+            <see cref="M:iText.Kernel.Utils.CompareTool.DisableCachedPagesComparison"/>.
+            <para />
+            For more explanations about what outPdf and cmpPdf are see last paragraph of the
+            <see cref="T:iText.Kernel.Utils.CompareTool"/>
+            class description.
+            </remarks>
+            <param name="outDict">
+            an indirect
+            <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
+            from the output file,
+            which is to be compared to cmp-file dictionary.
+            </param>
+            <param name="cmpDict">
+            an indirect
+            <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
+            from the cmp-file file,
+            which is to be compared to output file dictionary.
+            </param>
+            <returns>
+            
+            <see cref="T:iText.Kernel.Utils.CompareToolResult"/>
             instance containing differences between the two dictionaries,
             or
             <see langword="null"/>
@@ -39591,8 +40385,9 @@
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
             shall have indirect references.
             <para />
-            By default page dictionaries are excluded from the comparison when met and are instead compared in a special manner,
-            simply comparing their page numbers. This behavior can be disabled by calling
+            By default, page dictionaries are excluded from the comparison when met
+            and are instead compared in a special manner, simply comparing their page numbers.
+            This behavior can be disabled by calling
             <see cref="M:iText.Kernel.Utils.CompareTool.DisableCachedPagesComparison"/>.
             <para />
             For more explanations about what outPdf and cmpPdf are see last paragraph of the
@@ -39602,12 +40397,14 @@
             <param name="outDict">
             an indirect
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
-            from the output file, which is to be compared to cmp-file dictionary.
+            from the output file,
+            which is to be compared to cmp-file dictionary.
             </param>
             <param name="cmpDict">
             an indirect
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
-            from the cmp-file file, which is to be compared to output file dictionary.
+            from the cmp-file file,
+            which is to be compared to output file dictionary.
             </param>
             <param name="excludedKeys">
             a
@@ -39622,6 +40419,57 @@
             <returns>
             
             <see cref="T:iText.Kernel.Utils.CompareTool.CompareResult"/>
+            instance containing differences between the two dictionaries,
+            or
+            <see langword="null"/>
+            if dictionaries are equal.
+            </returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.CompareDictionariesByStructure(iText.Kernel.Pdf.PdfDictionary,iText.Kernel.Pdf.PdfDictionary,System.Collections.Generic.ICollection{iText.Kernel.Pdf.PdfName})">
+            <summary>Recursively compares structures of two corresponding dictionaries from out and cmp PDF documents.
+                </summary>
+            <remarks>
+            Recursively compares structures of two corresponding dictionaries from out and cmp PDF documents. You can roughly
+            imagine it as depth-first traversal of the two trees that represent pdf objects structure of the documents.
+            <para />
+            Both out and cmp
+            <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
+            shall have indirect references.
+            <para />
+            By default, page dictionaries are excluded from the comparison when met
+            and are instead compared in a special manner, simply comparing their page numbers.
+            This behavior can be disabled by calling
+            <see cref="M:iText.Kernel.Utils.CompareTool.DisableCachedPagesComparison"/>.
+            <para />
+            For more explanations about what outPdf and cmpPdf are see last paragraph of the
+            <see cref="T:iText.Kernel.Utils.CompareTool"/>
+            class description.
+            </remarks>
+            <param name="outDict">
+            an indirect
+            <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
+            from the output file,
+            which is to be compared to cmp-file dictionary.
+            </param>
+            <param name="cmpDict">
+            an indirect
+            <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
+            from the cmp-file file,
+            which is to be compared to output file dictionary.
+            </param>
+            <param name="excludedKeys">
+            a
+            <see cref="!:Java.Util.Set&lt;E&gt;"/>
+            of names that designate entries from
+            <paramref name="outDict"/>
+            and
+            <paramref name="cmpDict"/>
+            dictionaries
+            which are to be skipped during comparison.
+            </param>
+            <returns>
+            
+            <see cref="T:iText.Kernel.Utils.CompareToolResult"/>
             instance containing differences between the two dictionaries,
             or
             <see langword="null"/>
@@ -39651,6 +40499,35 @@
             <returns>
             
             <see cref="T:iText.Kernel.Utils.CompareTool.CompareResult"/>
+            instance containing differences between the two streams,
+            or
+            <see langword="null"/>
+            if streams are equal.
+            </returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.CompareStreamsByStructure(iText.Kernel.Pdf.PdfStream,iText.Kernel.Pdf.PdfStream)">
+            <summary>Compares structures of two corresponding streams from out and cmp PDF documents.</summary>
+            <remarks>
+            Compares structures of two corresponding streams from out and cmp PDF documents. You can roughly
+            imagine it as depth-first traversal of the two trees that represent pdf objects structure of the documents.
+            <para />
+            For more explanations about what outPdf and cmpPdf are see last paragraph of the
+            <see cref="T:iText.Kernel.Utils.CompareTool"/>
+            class description.
+            </remarks>
+            <param name="outStream">
+            a
+            <see cref="T:iText.Kernel.Pdf.PdfStream"/>
+            from the output file, which is to be compared to cmp-file stream.
+            </param>
+            <param name="cmpStream">
+            a
+            <see cref="T:iText.Kernel.Pdf.PdfStream"/>
+            from the cmp-file file, which is to be compared to output file stream.
+            </param>
+            <returns>
+            
+            <see cref="T:iText.Kernel.Utils.CompareToolResult"/>
             instance containing differences between the two streams,
             or
             <see langword="null"/>
@@ -39709,8 +40586,14 @@
         </member>
         <member name="M:iText.Kernel.Utils.CompareTool.CompareXmp(System.String,System.String,System.Boolean)">
             <summary>Compares xmp metadata of the two given PDF documents.</summary>
-            <param name="outPdf">the absolute path to the output file, which xmp is to be compared to cmp-file.</param>
-            <param name="cmpPdf">the absolute path to the cmp-file, which xmp is to be compared to output file.</param>
+            <param name="outPdf">
+            the absolute path to the output file,
+            which xmp is to be compared to cmp-file.
+            </param>
+            <param name="cmpPdf">
+            the absolute path to the cmp-file,
+            which xmp is to be compared to output file.
+            </param>
             <param name="ignoreDateAndProducerProperties">
             true, if to ignore differences in date or producer xmp metadata
             properties.
@@ -39762,13 +40645,28 @@
             <remarks>
             Compares tag structures of the two PDF documents.
             <para />
-            This method creates xml files in the same folder with outPdf file. These xml files contain documents tag structures
-            converted into the xml structure. These xml files are compared if they are equal.
+            This method creates xml files in the same folder with outPdf file.
+            These xml files contain documents tag structures converted into the xml structure.
+            These xml files are compared if they are equal.
             </remarks>
             <param name="outPdf">the absolute path to the output file, which tags are to be compared to cmp-file tags.
                 </param>
             <param name="cmpPdf">the absolute path to the cmp-file, which tags are to be compared to output file tags.
                 </param>
+            <returns>text report of the differences in documents tags.</returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.CompareTagStructureAgainstXml(System.String,System.String)">
+            <summary>Compares tag structures of the PDF document against an xml.</summary>
+            <remarks>
+            Compares tag structures of the PDF document against an xml.
+            <para />
+            This method creates an xml file in the same folder with outPdf file.
+            This xml file contain documents tag structures converted into the xml structure.
+            This xml files is compared against the provided xml file if they are equal.
+            </remarks>
+            <param name="outPdf">the absolute path to the output file, which tags are to be compared to cmp-file tags.
+                </param>
+            <param name="cmpXml">the absolute path to the compare xml file.</param>
             <returns>text report of the differences in documents tags.</returns>
         </member>
         <member name="M:iText.Kernel.Utils.CompareTool.ConvertDocInfoToStrings(iText.Kernel.Pdf.PdfDocumentInfo)">
@@ -39798,11 +40696,156 @@
             </param>
             <returns>true if objects are equal, false otherwise.</returns>
         </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.CompareObjects(iText.Kernel.Pdf.PdfObject,iText.Kernel.Pdf.PdfObject,iText.Kernel.Utils.Objectpathitems.ObjectPath,iText.Kernel.Utils.CompareToolResult)">
+            <summary>Compare PDF objects.</summary>
+            <param name="outObj">out object corresponding to the output file, which is to be compared with cmp object</param>
+            <param name="cmpObj">cmp object corresponding to the cmp-file, which is to be compared with out object</param>
+            <param name="currentPath">
+            current objects
+            <see cref="T:iText.Kernel.Utils.Objectpathitems.ObjectPath"/>
+            path
+            </param>
+            <param name="compareResult">
+            
+            <see cref="T:iText.Kernel.Utils.CompareToolResult"/>
+            for the results of the comparison of the two documents
+            </param>
+            <returns>true if objects are equal, false otherwise.</returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.EqualsWithFloatTolerance(System.Byte[],System.Byte[],System.Nullable{System.Single})">
+            <summary>
+            Compares two byte arrays as text, treating them as equal when all differences
+            are floating point numbers whose absolute difference does not exceed
+            <paramref name="tolerance"/>.
+            </summary>
+            <param name="a">first byte array</param>
+            <param name="b">second byte array</param>
+            <param name="tolerance">
+            maximum allowed absolute difference between any pair of numbers
+            for the two arrays to still be considered equal
+            </param>
+            <returns>
+            
+            <see langword="true"/>
+            if the arrays are equal under the float-tolerance rule
+            </returns>
+        </member>
         <member name="M:iText.Kernel.Utils.CompareTool.FindBytesDifference(System.Byte[],System.Byte[],System.Text.StringBuilder)">
             <returns>first difference offset</returns>
         </member>
+        <member name="T:iText.Kernel.Utils.CompareTool.PngNotCmpInfixFileFilter">
+            <summary>Filters files.</summary>
+            <remarks>
+            Filters files.
+            <para />
+            Accepted files must have a
+            <c>.png</c>
+            extension,
+            not contain the
+            <c>"cmp_"</c>
+            prefix in the file name
+            and contain the specified infix.
+            </remarks>
+        </member>
+        <member name="F:iText.Kernel.Utils.CompareTool.PngNotCmpInfixFileFilter.fileNameInfix">
+            <summary>Infix used to identify files.</summary>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.PngNotCmpInfixFileFilter.#ctor(System.String)">
+            <summary>Creates a new filter.</summary>
+            <param name="fileNameInfix">the infix that matching file names must contain</param>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.PngNotCmpInfixFileFilter.Accept(System.IO.FileInfo)">
+            <summary>Determines whether the specified file should be accepted.</summary>
+            <param name="pathname">the file to test</param>
+            <returns>
+            
+            <see langword="true"/>
+            if file matches requirements,
+            <see langword="false"/>
+            otherwise
+            </returns>
+        </member>
+        <member name="T:iText.Kernel.Utils.CompareTool.PngCmpInfixFileFilter">
+            <summary>Filters files.</summary>
+            <remarks>
+            Filters files.
+            <para />
+            Accepted files must have a
+            <c>.png</c>
+            extension,
+            contain the
+            <c>"cmp_"</c>
+            prefix in the file name
+            and contain the specified infix.
+            </remarks>
+        </member>
+        <member name="F:iText.Kernel.Utils.CompareTool.PngCmpInfixFileFilter.fileNameInfix">
+            <summary>Infix used to identify files.</summary>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.PngCmpInfixFileFilter.#ctor(System.String)">
+            <summary>Creates a new filter.</summary>
+            <param name="fileNameInfix">the infix that matching file names must contain</param>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.PngCmpInfixFileFilter.Accept(System.IO.FileInfo)">
+            <summary>Determines whether the specified file should be accepted.</summary>
+            <param name="pathname">the file to test</param>
+            <returns>
+            
+            <see langword="true"/>
+            if file matches requirements,
+            <see langword="false"/>
+            otherwise
+            </returns>
+        </member>
+        <member name="T:iText.Kernel.Utils.CompareTool.PngPrefixFileFilter">
+            <summary>Filters files.</summary>
+            <remarks>
+            Filters files.
+            <para />
+            Accepted files must have a
+            <c>.png</c>
+            extension
+            and a file name that starts with the configured prefix.
+            </remarks>
+        </member>
+        <member name="F:iText.Kernel.Utils.CompareTool.PngPrefixFileFilter.fileNamePrefix">
+            <summary>Prefix used to identify files.</summary>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.PngPrefixFileFilter.#ctor(System.String)">
+            <summary>Creates a new filter.</summary>
+            <param name="fileNamePrefix">the prefix that matching file names must start with</param>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.PngPrefixFileFilter.Accept(System.IO.FileInfo)">
+            <summary>Determines whether the specified file should be accepted.</summary>
+            <param name="pathname">the file to test</param>
+            <returns>
+            
+            <see langword="true"/>
+            if file matches requirements,
+            <see langword="false"/>
+            otherwise
+            </returns>
+        </member>
+        <member name="T:iText.Kernel.Utils.CompareTool.FileNameComparator">
+            <summary>
+            Compares
+            <see cref="T:System.IO.FileInfo"/>
+            objects by their file names lexicographically using
+            <see cref="P:System.IO.FileInfo.Name"/>.
+            </summary>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareTool.FileNameComparator.Compare(System.IO.FileInfo,System.IO.FileInfo)">
+            <summary>Compares two files by their names.</summary>
+            <param name="f1">the first file to be compared</param>
+            <param name="f2">the second file to be compared</param>
+            <returns>
+            a negative integer, zero, or a positive integer if the
+            name of the first file is less than, equal to, or greater (lexicographically)
+            than the name of the second file
+            </returns>
+        </member>
         <member name="T:iText.Kernel.Utils.CompareTool.CompareResult">
-            <summary>Class containing results of the comparison of two documents.</summary>
+            <summary>Class containing results of the comparison of two pdf documents.</summary>
         </member>
         <member name="M:iText.Kernel.Utils.CompareTool.CompareResult.#ctor(System.Int32)">
             <summary>Creates new empty instance of CompareResult with given limit of difference messages.</summary>
@@ -39861,6 +40904,58 @@
             <see cref="T:iText.Kernel.Utils.CompareTool.CompareToolExecutionException"/>.
             </summary>
             <param name="msg">the detail message.</param>
+        </member>
+        <member name="T:iText.Kernel.Utils.CompareToolResult">
+            <summary>Class containing results of the comparison of two pdf documents.</summary>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareToolResult.#ctor(System.Int32)">
+            <summary>Creates new empty instance of CompareToolResult with given limit of difference messages.</summary>
+            <param name="messageLimit">maximum number of difference messages to be handled by this CompareToolResult.</param>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareToolResult.IsOk">
+            <summary>Verifies if documents are considered equal after comparison.</summary>
+            <returns>true if documents are equal, false otherwise.</returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareToolResult.GetErrorCount">
+            <summary>Returns number of differences between two documents detected during comparison.</summary>
+            <returns>number of differences.</returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareToolResult.GetReport">
+            <summary>Converts this CompareToolResult into text form.</summary>
+            <returns>text report on the differences between two documents.</returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareToolResult.GetDifferences">
+            <summary>
+            Returns map with
+            <see cref="T:iText.Kernel.Utils.Objectpathitems.ObjectPath"/>
+            as keys and difference descriptions as values.
+            </summary>
+            <returns>differences map which could be used to find in the document the objects that are different.</returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareToolResult.WriteReportToXml(System.IO.Stream)">
+            <summary>Converts this CompareToolResult into xml form.</summary>
+            <param name="stream">output stream to which xml report will be written.</param>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareToolResult.IsMessageLimitReached">
+            <summary>Checks whether maximum number of difference messages to be handled by this CompareToolResult is reached.
+                </summary>
+            <returns>true if limit of difference messages is reached, false otherwise.</returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareToolResult.GetMessageLimit">
+            <summary>Returns set limit of difference messages.</summary>
+            <returns>message limit.</returns>
+        </member>
+        <member name="M:iText.Kernel.Utils.CompareToolResult.AddError(iText.Kernel.Utils.Objectpathitems.ObjectPath,System.String)">
+            <summary>
+            Adds an error message for the
+            <see cref="T:iText.Kernel.Utils.Objectpathitems.ObjectPath"/>.
+            </summary>
+            <param name="path">
+            
+            <see cref="T:iText.Kernel.Utils.Objectpathitems.ObjectPath"/>
+            for the two corresponding objects in the compared documents
+            </param>
+            <param name="message">an error message</param>
         </member>
         <member name="T:iText.Kernel.Utils.DefaultSafeXmlParserFactory">
             <summary>
@@ -41117,6 +42212,10 @@
             <summary>Inspects attributes dictionary of the StructTreeRoot child.</summary>
             <param name="kid">the direct kid of the StructTreeRoot</param>
         </member>
+        <member name="M:iText.Kernel.Utils.TaggedPdfReaderTool.InspectId(iText.Kernel.Pdf.Tagging.PdfStructElem)">
+            <summary>Inspects Id property of the StructTreeRoot child.</summary>
+            <param name="kid">the direct kid of the StructTreeRoot</param>
+        </member>
         <member name="M:iText.Kernel.Utils.TaggedPdfReaderTool.ParseTag(iText.Kernel.Pdf.Tagging.PdfMcr)">
             <summary>Parses tag of the Marked Content Reference (MCR) kid of the StructTreeRoot.</summary>
             <param name="kid">
@@ -41182,6 +42281,74 @@
             </summary>
             <param name="textReader">the text reader from which to read the XML data.</param>
             <returns>an object that is used to read the XML data in the stream.</returns>
+        </member>
+        <member name="T:iText.Kernel.Utils.XmlUtils">
+            <summary>Utility methods for working with XML Documents in a safe way.</summary>
+        </member>
+        <member name="M:iText.Kernel.Utils.XmlUtils.#ctor">
+            <summary>Private constructor to prevent instantiation of this utility class.</summary>
+        </member>
+        <member name="M:iText.Kernel.Utils.XmlUtils.WriteXmlDocToStream(System.Xml.XmlDocument,System.IO.Stream)">
+            <summary>
+            Writes the provided DOM
+            <see cref="T:System.Xml.XmlDocument"/>
+            to the given
+            <see cref="T:System.IO.Stream"/>.
+            </summary>
+            <param name="xmlReport">
+            the DOM document to serialize; must not be
+            <see langword="null"/>
+            </param>
+            <param name="stream">
+            the output stream to write the XML to; the caller is
+            responsible for opening and closing the stream
+            </param>
+        </member>
+        <member name="M:iText.Kernel.Utils.XmlUtils.CompareXmls(System.IO.Stream,System.IO.Stream)">
+            <summary>Compares two XML documents provided as input streams for structural equality.</summary>
+            <remarks>
+            Compares two XML documents provided as input streams for structural equality.
+            <para />
+            The method parses both input streams using a secure
+            <see cref="!:Javax.Xml.Parsers.DocumentBuilder"/>
+            (created via
+            <see cref="!:XmlProcessorCreator.CreateSafeDocumentBuilder(bool, bool)"/>
+            ),
+            normalizes the documents and removes empty text nodes before
+            delegating to
+            <see cref="!:System.Xml.XmlNode.IsEqualNode(System.Xml.XmlNode)"/>
+            to perform
+            the equality check.
+            </remarks>
+            <param name="xml1">input stream of the first XML document; must be readable</param>
+            <param name="xml2">input stream of the second XML document; must be readable</param>
+            <returns>
+            
+            <see langword="true"/>
+            if the documents are structurally equal,
+            <see langword="false"/>
+            otherwise
+            </returns>
+        </member>
+        <!-- Badly formed XML comment ignored for member "M:iText.Kernel.Utils.XmlUtils.InitNewXmlDocument" -->
+        <member name="M:iText.Kernel.Utils.XmlUtils.InitXmlDocument(System.IO.Stream)">
+            <summary>
+            Parses an XML document from the provided input stream and returns the resulting DOM
+            <see cref="T:System.Xml.XmlDocument"/>.
+            </summary>
+            <remarks>
+            Parses an XML document from the provided input stream and returns the resulting DOM
+            <see cref="T:System.Xml.XmlDocument"/>.
+            <para />
+            If parsing fails for any reason the method wraps the underlying
+            exception in a
+            <see cref="T:iText.Kernel.Exceptions.PdfException"/>.
+            </remarks>
+            <param name="inputStream">the input stream containing XML content; must be readable</param>
+            <returns>
+            the parsed
+            <see cref="T:System.Xml.XmlDocument"/>
+            </returns>
         </member>
         <member name="T:iText.Kernel.Validation.Context.AbstractColorValidationContext">
             <summary>Abstract class for color validation context.</summary>
@@ -41390,9 +42557,22 @@
             <param name="text">the text</param>
             <param name="font">the font</param>
         </member>
+        <member name="M:iText.Kernel.Validation.Context.FontValidationContext.#ctor(iText.IO.Font.Otf.GlyphLine,iText.Kernel.Font.PdfFont)">
+            <summary>
+            Instantiates a new
+            <see cref="T:iText.Kernel.Validation.Context.FontValidationContext"/>
+            based on glyph line and font.
+            </summary>
+            <param name="glyphLine">the glyph line</param>
+            <param name="font">the font</param>
+        </member>
         <member name="M:iText.Kernel.Validation.Context.FontValidationContext.GetText">
             <summary>Gets the text.</summary>
             <returns>the text</returns>
+        </member>
+        <member name="M:iText.Kernel.Validation.Context.FontValidationContext.GetGlyphLine">
+            <summary>Gets the glyph line.</summary>
+            <returns>the glyph line</returns>
         </member>
         <member name="M:iText.Kernel.Validation.Context.FontValidationContext.GetFont">
             <summary>Gets the font.</summary>
@@ -41536,6 +42716,40 @@
         <member name="M:iText.Kernel.Validation.Context.PdfDocumentValidationContext.GetDocumentFonts">
             <summary>Gets the document fonts.</summary>
             <returns>the document fonts</returns>
+        </member>
+        <member name="T:iText.Kernel.Validation.Context.PdfFileSpecDataValidationContext">
+            <summary>
+            Class for
+            <see cref="T:iText.Kernel.Pdf.Filespec.PdfFileSpec"/>
+            stream validation context.
+            </summary>
+        </member>
+        <member name="M:iText.Kernel.Validation.Context.PdfFileSpecDataValidationContext.#ctor(iText.Kernel.Pdf.PdfStream)">
+            <summary>
+            Creates a new
+            <see cref="T:iText.Kernel.Validation.Context.PdfFileSpecDataValidationContext"/>
+            instance.
+            </summary>
+            <param name="fileSpecDataStream">
+            
+            <see cref="T:iText.Kernel.Pdf.PdfStream"/>
+            which represents data for validation
+            </param>
+        </member>
+        <member name="M:iText.Kernel.Validation.Context.PdfFileSpecDataValidationContext.GetFileSpecDataStream">
+            <summary>
+            Gets
+            <see cref="T:iText.Kernel.Pdf.PdfStream"/>
+            presentation of file spec data.
+            </summary>
+            <returns>file spec data stream object</returns>
+        </member>
+        <member name="M:iText.Kernel.Validation.Context.PdfFileSpecDataValidationContext.GetType">
+            <summary><inheritDoc/></summary>
+            <returns>
+            
+            <inheritDoc/>
+            </returns>
         </member>
         <member name="T:iText.Kernel.Validation.Context.PdfObjectValidationContext">
             <summary>

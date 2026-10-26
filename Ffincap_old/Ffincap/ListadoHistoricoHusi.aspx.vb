@@ -790,14 +790,13 @@ Public Class ListadoHistoricoHusi
 
                                     sqlSum &= "  )"
                                 End If
-                                ' Filtro de fechas
                                 If fecI <> "" AndAlso fecF <> "" Then
                                     sqlSum &= $" AND H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fecI}' AND '{fecF}'"
                                 End If
                             End If
 
                       '====================== CASTIGADA ======================
-                        Case "3" ' CASTIGADA
+                        Case "3"
                             divCXC.Visible = True
                             lblCxcc.Visible = False
                             lblCXC.Visible = True
@@ -1097,7 +1096,6 @@ FROM HistorialFinal HF;
                         filtrosHistorialH.Add(campoFecha & " <= '" & fechaFinH & "'")
                     End If
                     Dim whereHistorialH As String = If(filtrosHistorialH.Count > 0, "WHERE " & String.Join(" AND ", filtrosHistorialH), "")
-                    ' --- Campo de valor y label ---
                     Dim campoValor As String
                     Dim labelTipo As String
                     Select Case estadoTexto
@@ -1111,7 +1109,6 @@ FROM HistorialFinal HF;
                             campoValor = "H.VALOR_CONTABILIDAD"
                             labelTipo = "CXC"
                     End Select
-                    ' --- Consulta SQL con condición especial para PAGADAS ---
                     If estadoTexto = "PAGADA" Then
                         sql = "
                         WITH VALORES_HISPAGOS AS (
@@ -1212,10 +1209,10 @@ FROM HistorialFinal HF;
                         End If
                     End If
                 Case "contabilidad"
-                    ' --- Listas para filtros ---
+
                     Dim filtrosContabH As New List(Of String)()
                     Dim filtrosContabC As New List(Of String)()
-                    ' --- Filtros de fechas ---
+
                     If Me.txtBusFecIniRangoA.Text.Trim() <> "" AndAlso Me.txtBusFecFFRangoA.Text.Trim() <> "" Then
                         filtrosContabC.Add("C.FECHA_ACUMULA BETWEEN '" & Me.txtBusFecIniRangoA.Text.Trim() & "' AND '" & Me.txtBusFecFFRangoA.Text.Trim() & "'")
                     ElseIf Me.txtBusFecIniRangoA.Text.Trim() <> "" Then
@@ -1237,10 +1234,10 @@ FROM HistorialFinal HF;
                         filtrosContabH.Add("H.CONTINGENCIA LIKE '%" & txtContingenciaC.SelectedValue & "%'")
                         filtrosContabC.Add("C.NOMBRE_CONCEPTO LIKE '%" & txtContingenciaC.SelectedValue & "%'")
                     End If
-                    ' --- Preparar filtros para el subquery ---
+
                     Dim whereHExist As String = If(filtrosContabH.Count > 0, " AND " & String.Join(" AND ", filtrosContabH), "")
                     Dim whereC As String = If(filtrosContabC.Count > 0, " AND " & String.Join(" AND ", filtrosContabC), "")
-                    ' --- Consulta SQL ---
+
                     sql = "
                         WITH ValoresConRelacion AS (
                             SELECT 
@@ -1631,20 +1628,20 @@ FROM HistorialFinal HF;
                 Case "pagos"
                     Dim filtrosCartera As String = ""
                     Dim filtrosWhere As New List(Of String)()
-                    ' Filtro de fechas para CARTERA
+
                     If Me.txtBusFecIniRango.Text.Trim() <> "" AndAlso Me.txtBusFecFFRango.Text.Trim() <> "" Then
                         filtrosCartera = "WHERE FECHA_PAGO BETWEEN '" & Me.txtBusFecIniRango.Text.Trim() & "' AND '" & Me.txtBusFecFFRango.Text.Trim() & "'"
                     End If
-                    ' Filtros obligatorios en WHERE
+
                     filtrosWhere.Add("RCP.rn = 1")
                     filtrosWhere.Add("H.NIT = '" & nit & "'")
                     filtrosWhere.Add("H.FECHA_ACUMULA IS NOT NULL")
                     filtrosWhere.Add("H.ESTADO_FINAL_PROCESO IN ('PAGADA', 'DP')")
-                    ' Filtro de fechas para HISTORIAL_HUSI (FECHA_PAGO_CONTABILIZACIÓN)
+
                     If Me.txtBusFecIniRango.Text.Trim() <> "" AndAlso Me.txtBusFecFFRango.Text.Trim() <> "" Then
                         filtrosWhere.Add("H.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '" & Me.txtBusFecIniRango.Text.Trim() & "' AND '" & Me.txtBusFecFFRango.Text.Trim() & "'")
                     End If
-                    ' Filtros opcionales (solo si tienen valor)
+
                     If Me.txtidenti.Text.Trim() <> "" Then
                         filtrosWhere.Add("H.NO_IDENTIFICACION = '" & Me.txtidenti.Text.Trim() & "'")
                     End If

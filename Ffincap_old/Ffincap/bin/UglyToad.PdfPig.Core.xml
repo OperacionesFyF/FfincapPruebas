@@ -351,6 +351,14 @@
         <member name="M:UglyToad.PdfPig.Core.PdfDocumentFormatException.#ctor(System.Runtime.Serialization.SerializationInfo,System.Runtime.Serialization.StreamingContext)">
             <inheritdoc />
         </member>
+        <member name="T:UglyToad.PdfPig.Core.PdfDocumentStackDepthException">
+            <summary>
+            Represents an exception that is thrown when the stack depth of a PDF document exceeds the allowed limit.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Core.PdfDocumentStackDepthException.#ctor(System.Int32)">
+            <inheritdoc />
+        </member>
         <member name="T:UglyToad.PdfPig.Core.PdfLine">
             <summary>
             A line in a PDF file.
@@ -511,6 +519,16 @@
             <param name="range">The array that describes the range.</param>
         </member>
         <member name="M:UglyToad.PdfPig.Core.PdfRange.#ctor(System.Collections.Generic.IEnumerable{System.Double},System.Int32)">
+            <summary>
+            Constructor with an index into an array. Because some arrays specify
+            multiple ranges ie [0, 1, 0, 2, 2, 3]. It is convenient for this
+            class to take an index into an array. So if you want this range to
+            represent 0, 2 in the above example then you would say <c>new PDRange(array, 1)</c>.
+            </summary>
+            <param name="range">The array that describes the index</param>
+            <param name="index">The range index into the array for the start of the range.</param>
+        </member>
+        <member name="M:UglyToad.PdfPig.Core.PdfRange.#ctor(System.Double[],System.Int32)">
             <summary>
             Constructor with an index into an array. Because some arrays specify
             multiple ranges ie [0, 1, 0, 2, 2, 3]. It is convenient for this

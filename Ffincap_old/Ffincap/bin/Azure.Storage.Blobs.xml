@@ -1501,6 +1501,23 @@
             </param>
             <returns>The BlobServiceClient's HttpPipeline.</returns>
         </member>
+        <member name="M:Azure.Storage.Blobs.Specialized.BlobBaseClient.GetUriWithSas(Azure.Storage.Blobs.Specialized.BlobBaseClient)">
+             <summary>
+             Get the Uri with SAS appended if the <see cref="T:Azure.Storage.Blobs.Specialized.BlobBaseClient" /> has an <see cref="T:Azure.AzureSasCredential" />,
+             for use as the source URI when performing service to service copy
+             where the client was initialized with an <see cref="T:Azure.AzureSasCredential" />.
+            
+             To retrieve, please utilize the <see cref="T:Azure.Storage.Blobs.BlobUriBuilder" />.
+             To inspect the SAS token (after parsed) utilize the <see cref="T:Azure.Storage.Sas.SasQueryParameters" /> or <see cref="T:Azure.Storage.Sas.BlobSasQueryParameters" />.
+             </summary>
+             <param name="client">
+             The storage client from which to retrieve the URI and SAS credential.
+             </param>
+             <returns>
+             The URI with SAS appended if the client has an <see cref="T:Azure.AzureSasCredential" />;
+             otherwise, the original URI.
+             </returns>
+        </member>
         <member name="M:Azure.Storage.Blobs.Specialized.BlobBaseClient.Download">
              <summary>
              The <see cref="M:Azure.Storage.Blobs.Specialized.BlobBaseClient.Download" /> operation downloads a blob from
@@ -4644,7 +4661,7 @@
              </param>
              <param name="userDelegationKey">
              Required. A <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> returned from
-             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)" />.
+             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" />.
              </param>
              <returns>
              A <see cref="P:Azure.Storage.Blobs.Specialized.BlobBaseClient.Uri" /> containing the SAS Uri.
@@ -4675,7 +4692,7 @@
              </param>
              <param name="userDelegationKey">
              Required. A <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> returned from
-             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)" />.
+             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" />.
              </param>
              <param name="stringToSign">
              For debugging purposes only.  This string will be overwritten with the string to sign that was used to generate the SAS Uri.
@@ -4704,7 +4721,7 @@
              </param>
              <param name="userDelegationKey">
              Required. A <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> returned from
-             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)" />.
+             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" />.
              </param>
              <returns>
              A <see cref="P:Azure.Storage.Blobs.Specialized.BlobBaseClient.Uri" /> containing the SAS Uri.
@@ -4730,7 +4747,7 @@
              </param>
              <param name="userDelegationKey">
              Required. A <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> returned from
-             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)" />.
+             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" />.
              </param>
              <param name="stringToSign">
              For debugging purposes only.  This string will be overwritten with the string to sign that was used to generate the SAS Uri.
@@ -6840,7 +6857,7 @@
              notifications that the operation should be cancelled.
              </param>
              <returns>
-             A stream to write to the Append Blob.
+             A stream to write to the Block Blob.
              </returns>
              <remarks>
              A <see cref="T:Azure.RequestFailedException" /> will be thrown if
@@ -6867,7 +6884,7 @@
              notifications that the operation should be cancelled.
              </param>
              <returns>
-             A stream to write to the Append Blob.
+             A stream to write to the Block Blob.
              </returns>
              <remarks>
              A <see cref="T:Azure.RequestFailedException" /> will be thrown if
@@ -6897,7 +6914,7 @@
              notifications that the operation should be cancelled.
              </param>
              <returns>
-             A stream to write to the Append Blob.
+             A stream to write to the Block Blob.
              </returns>
              <remarks>
              A <see cref="T:Azure.RequestFailedException" /> will be thrown if
@@ -10463,7 +10480,7 @@
             notifications that the operation should be cancelled.
             </param>
             <returns>
-            A stream to write to the Append Blob.
+            A stream to write to the Block Blob.
             </returns>
             <remarks>
             A <see cref="T:Azure.RequestFailedException" /> will be thrown if
@@ -10489,7 +10506,7 @@
             notifications that the operation should be cancelled.
             </param>
             <returns>
-            A stream to write to the Append Blob.
+            A stream to write to the Block Blob.
             </returns>
             <remarks>
             A <see cref="T:Azure.RequestFailedException" /> will be thrown if
@@ -10664,6 +10681,21 @@
         <member name="F:Azure.Storage.Blobs.BlobClientOptions.ServiceVersion.V2026_02_06">
             <summary>
             The 2026-02-06 service version.
+            </summary>
+        </member>
+        <member name="F:Azure.Storage.Blobs.BlobClientOptions.ServiceVersion.V2026_04_06">
+            <summary>
+            The 2026-04-06 service version.
+            </summary>
+        </member>
+        <member name="F:Azure.Storage.Blobs.BlobClientOptions.ServiceVersion.V2026_06_06">
+            <summary>
+            The 2026-06-06 service version.
+            </summary>
+        </member>
+        <member name="F:Azure.Storage.Blobs.BlobClientOptions.ServiceVersion.V2026_10_06">
+            <summary>
+            The 2026-10-06 service version.
             </summary>
         </member>
         <member name="P:Azure.Storage.Blobs.BlobClientOptions.Version">
@@ -11977,9 +12009,9 @@
              containing each failure instance.
              </remarks>
         </member>
-        <member name="M:Azure.Storage.Blobs.BlobContainerClient.GetBlobsInternal(System.String,Azure.Storage.Blobs.Models.BlobTraits,Azure.Storage.Blobs.Models.BlobStates,System.String,System.String,System.Nullable{System.Int32},System.Boolean,System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.BlobContainerClient.GetBlobsInternal(Azure.Storage.StorageResponseFormat,System.String,Azure.Storage.Blobs.Models.BlobTraits,Azure.Storage.Blobs.Models.BlobStates,System.String,System.String,System.String,System.Nullable{System.Int32},System.Boolean,System.Threading.CancellationToken)">
              <summary>
-             The <see cref="M:Azure.Storage.Blobs.BlobContainerClient.GetBlobsInternal(System.String,Azure.Storage.Blobs.Models.BlobTraits,Azure.Storage.Blobs.Models.BlobStates,System.String,System.String,System.Nullable{System.Int32},System.Boolean,System.Threading.CancellationToken)" /> operation returns a
+             The <see cref="M:Azure.Storage.Blobs.BlobContainerClient.GetBlobsInternal(Azure.Storage.StorageResponseFormat,System.String,Azure.Storage.Blobs.Models.BlobTraits,Azure.Storage.Blobs.Models.BlobStates,System.String,System.String,System.String,System.Nullable{System.Int32},System.Boolean,System.Threading.CancellationToken)" /> operation returns a
              single segment of blobs in this container, starting
              from the specified <paramref name="marker" />.  Use an empty
              <paramref name="marker" /> to start enumeration from the beginning
@@ -11992,6 +12024,9 @@
              <see href="https://docs.microsoft.com/rest/api/storageservices/list-blobs">
              List Blobs</see>.
              </summary>
+             <param name="responseFormat">
+             Specifies the format the service should use to return list results.
+             </param>
              <param name="marker">
              An optional string value that identifies the segment of the list
              of blobs to be returned with the next listing operation.  The
@@ -12015,6 +12050,11 @@
              Optional.  Specifies a fully qualified path within the container, similar to how the prefix parameter
              is used to list paths starting from a defined location within prefix’s specified range.
              For non-recursive list, only one entity level is supported.
+             </param>
+             <param name="endBefore">
+             Optional.  Specifies a fully qualified path within the container,
+             ending the listing when all results before have been returned.
+             This is only supported if <paramref name="responseFormat" /> is set to Arrow.
              </param>
              <param name="pageSizeHint">
              Gets or sets a value indicating the size of the page that should be
@@ -12214,9 +12254,9 @@
              containing each failure instance.
              </remarks>
         </member>
-        <member name="M:Azure.Storage.Blobs.BlobContainerClient.GetBlobsByHierarchyInternal(System.String,System.String,Azure.Storage.Blobs.Models.BlobTraits,Azure.Storage.Blobs.Models.BlobStates,System.String,System.String,System.Nullable{System.Int32},System.Boolean,System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.BlobContainerClient.GetBlobsByHierarchyInternal(Azure.Storage.StorageResponseFormat,System.String,System.String,Azure.Storage.Blobs.Models.BlobTraits,Azure.Storage.Blobs.Models.BlobStates,System.String,System.String,System.String,System.Nullable{System.Int32},System.Boolean,System.Threading.CancellationToken)">
              <summary>
-             The <see cref="M:Azure.Storage.Blobs.BlobContainerClient.GetBlobsByHierarchyInternal(System.String,System.String,Azure.Storage.Blobs.Models.BlobTraits,Azure.Storage.Blobs.Models.BlobStates,System.String,System.String,System.Nullable{System.Int32},System.Boolean,System.Threading.CancellationToken)" /> operation returns
+             The <see cref="M:Azure.Storage.Blobs.BlobContainerClient.GetBlobsByHierarchyInternal(Azure.Storage.StorageResponseFormat,System.String,System.String,Azure.Storage.Blobs.Models.BlobTraits,Azure.Storage.Blobs.Models.BlobStates,System.String,System.String,System.String,System.Nullable{System.Int32},System.Boolean,System.Threading.CancellationToken)" /> operation returns
              a single segment of blobs in this container, starting
              from the specified <paramref name="marker" />.  Use an empty
              <paramref name="marker" /> to start enumeration from the beginning
@@ -12231,6 +12271,9 @@
              <see href="https://docs.microsoft.com/rest/api/storageservices/list-blobs">
              List Blobs</see>.
              </summary>
+             <param name="responseFormat">
+             Specifies the format the service should use to return list results.
+             </param>
              <param name="marker">
              An optional string value that identifies the segment of the list
              of blobs to be returned with the next listing operation.  The
@@ -12272,6 +12315,11 @@
              is used to list paths starting from a defined location within prefix’s specified range.
              For non-recursive list, only one entity level is supported.
              For recursive list, multiple entity levels are supported. (Inclusive).
+             </param>
+             <param name="endBefore">
+             Optional.  Specifies a fully qualified path within the container,
+             ending the listing when all results before have been returned.
+             This is only supported if <paramref name="responseFormat" /> is set to Arrow.
              </param>
              <param name="pageSizeHint">
              Gets or sets a value indicating the size of the page that should be
@@ -12903,7 +12951,7 @@
              </param>
              <param name="userDelegationKey">
              Required. A <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> returned from
-             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)" />.
+             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" />.
              </param>
              <returns>
              A <see cref="P:Azure.Storage.Blobs.BlobContainerClient.Uri" /> containing the SAS Uri.
@@ -12934,7 +12982,7 @@
              </param>
              <param name="userDelegationKey">
              Required. A <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> returned from
-             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)" />.
+             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" />.
              </param>
              <param name="stringToSign">
              For debugging purposes only.  This string will be overwritten with the string to sign that was used to generate the SAS Uri.
@@ -12963,7 +13011,7 @@
              </param>
              <param name="userDelegationKey">
              Required. A <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> returned from
-             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)" />.
+             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" />.
              </param>
              <returns>
              A <see cref="P:Azure.Storage.Blobs.BlobContainerClient.Uri" /> containing the SAS Uri.
@@ -12989,7 +13037,7 @@
              </param>
              <param name="userDelegationKey">
              Required. A <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> returned from
-             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)" />.
+             <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" />.
              </param>
              <param name="stringToSign">
              For debugging purposes only.  This string will be overwritten with the string to sign that was used to generate the SAS Uri.
@@ -13955,6 +14003,54 @@
              containing each failure instance.
              </remarks>
         </member>
+        <member name="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKey(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)">
+            <summary>
+            The <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKey(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" /> operation retrieves a
+            key that can be used to delegate Active Directory authorization to
+            shared access signatures created with <see cref="T:Azure.Storage.Sas.BlobSasBuilder" />.
+            </summary>
+            <param name="options">
+            Optional parameters.
+            </param>
+            <param name="cancellationToken">
+            Optional <see cref="T:System.Threading.CancellationToken" /> to propagate
+            notifications that the operation should be cancelled.
+            </param>
+            <returns>
+            A <see cref="T:Azure.Response`1" /> describing
+            the service replication statistics.
+            </returns>
+            <remarks>
+            A <see cref="T:Azure.RequestFailedException" /> will be thrown if
+            a failure occurs.
+            If multiple failures occur, an <see cref="T:System.AggregateException" /> will be thrown,
+            containing each failure instance.
+            </remarks>
+        </member>
+        <member name="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)">
+            <summary>
+            The <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" /> operation retrieves a
+            key that can be used to delegate Active Directory authorization to
+            shared access signatures created with <see cref="T:Azure.Storage.Sas.BlobSasBuilder" />.
+            </summary>
+            <param name="options">
+            Optional parameters.
+            </param>
+            <param name="cancellationToken">
+            Optional <see cref="T:System.Threading.CancellationToken" /> to propagate
+            notifications that the operation should be cancelled.
+            </param>
+            <returns>
+            A <see cref="T:Azure.Response`1" /> describing
+            the service replication statistics.
+            </returns>
+            <remarks>
+            A <see cref="T:Azure.RequestFailedException" /> will be thrown if
+            a failure occurs.
+            If multiple failures occur, an <see cref="T:System.AggregateException" /> will be thrown,
+            containing each failure instance.
+            </remarks>
+        </member>
         <member name="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKey(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)">
              <summary>
              The <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKey(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)" /> operation retrieves a
@@ -14172,7 +14268,7 @@
         <member name="M:Azure.Storage.Blobs.BlobServiceClient.UndeleteBlobContainer(System.String,System.String,System.Threading.CancellationToken)">
             <summary>
             Restores a previously deleted container.
-            This API is only functional is Container Soft Delete is enabled
+            This API is only functional if Container Soft Delete is enabled
             for the storage account associated with the container.
             </summary>
             <param name="deletedContainerName">
@@ -14198,7 +14294,7 @@
         <member name="M:Azure.Storage.Blobs.BlobServiceClient.UndeleteBlobContainerAsync(System.String,System.String,System.Threading.CancellationToken)">
             <summary>
             Restores a previously deleted container.
-            This API is only functional is Container Soft Delete is enabled
+            This API is only functional if Container Soft Delete is enabled
             for the storage account associated with the container.
             </summary>
             <param name="deletedContainerName">
@@ -14224,7 +14320,7 @@
         <member name="M:Azure.Storage.Blobs.BlobServiceClient.UndeleteBlobContainer(System.String,System.String,System.String,System.Threading.CancellationToken)">
             <summary>
             Restores a previously deleted container.
-            This API is only functional is Container Soft Delete is enabled
+            This API is only functional if Container Soft Delete is enabled
             for the storage account associated with the container.
             </summary>
             <param name="deletedContainerName">
@@ -14254,7 +14350,7 @@
         <member name="M:Azure.Storage.Blobs.BlobServiceClient.UndeleteBlobContainerAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
             <summary>
             Restores a previously deleted container.
-            This API is only functional is Container Soft Delete is enabled
+            This API is only functional if Container Soft Delete is enabled
             for the storage account associated with the container.
             </summary>
             <param name="deletedContainerName">
@@ -14284,7 +14380,7 @@
         <member name="M:Azure.Storage.Blobs.BlobServiceClient.UndeleteBlobContainerInternal(System.String,System.String,System.String,System.Boolean,System.Threading.CancellationToken)">
             <summary>
             Restores a previously deleted container.
-            This API is only functional is Container Soft Delete is enabled
+            This API is only functional if Container Soft Delete is enabled
             for the storage account associated with the container.
             </summary>
             <param name="deletedContainerName">
@@ -14791,7 +14887,7 @@
             <param name="clientDiagnostics"> The handler for diagnostic messaging in the client. </param>
             <param name="pipeline"> The HTTP pipeline for sending and receiving REST requests and responses. </param>
             <param name="url"> The URL of the service account, container, or blob that is the target of the desired operation. </param>
-            <param name="version"> Specifies the version of the operation to use for this request. The default value is "2026-02-06". </param>
+            <param name="version"> Specifies the version of the operation to use for this request. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="clientDiagnostics" />, <paramref name="pipeline" />, <paramref name="url" /> or <paramref name="version" /> is null. </exception>
         </member>
         <member name="M:Azure.Storage.Blobs.AppendBlobRestClient.CreateAsync(System.Int64,System.Nullable{System.Int32},System.String,System.String,System.String,System.Byte[],System.String,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{Azure.Storage.Blobs.Models.BlobImmutabilityPolicyMode},System.Nullable{System.Boolean},System.Threading.CancellationToken)">
@@ -14896,7 +14992,7 @@
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="body" /> is null. </exception>
         </member>
-        <member name="M:Azure.Storage.Blobs.AppendBlobRestClient.AppendBlockFromUrlAsync(System.String,System.Int64,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.Byte[],System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.AppendBlobRestClient.AppendBlockFromUrlAsync(System.String,System.Int64,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.Byte[],System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.Threading.CancellationToken)">
             <summary> The Append Block operation commits a new block of data to the end of an existing append blob where the contents are read from a source url. The Append Block operation is permitted only if the blob was created with x-ms-blob-type set to AppendBlob. Append Block is supported only on version 2015-02-21 version or later. </summary>
             <param name="sourceUrl"> Specify a URL to the copy source. </param>
             <param name="contentLength"> The length of the request. </param>
@@ -14923,10 +15019,13 @@
             <param name="sourceIfNoneMatch"> Specify an ETag value to operate only on blobs without a matching value. </param>
             <param name="copySourceAuthorization"> Only Bearer type is supported. Credentials should be a valid OAuth access token to copy source. </param>
             <param name="fileRequestIntent"> Valid value is backup. </param>
+            <param name="sourceEncryptionKey"> Optional. Specifies the source encryption key to use to encrypt the source data provided in the request. </param>
+            <param name="sourceEncryptionKeySha256"> The SHA-256 hash of the provided source encryption key. Must be provided if the x-ms-source-encryption-key header is provided. </param>
+            <param name="sourceEncryptionAlgorithm"> The algorithm used to produce the source encryption key hash. Currently, the only accepted value is "AES256". Must be provided if the x-ms-source-encryption-key is provided. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="sourceUrl" /> is null. </exception>
         </member>
-        <member name="M:Azure.Storage.Blobs.AppendBlobRestClient.AppendBlockFromUrl(System.String,System.Int64,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.Byte[],System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.AppendBlobRestClient.AppendBlockFromUrl(System.String,System.Int64,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.Byte[],System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.Threading.CancellationToken)">
             <summary> The Append Block operation commits a new block of data to the end of an existing append blob where the contents are read from a source url. The Append Block operation is permitted only if the blob was created with x-ms-blob-type set to AppendBlob. Append Block is supported only on version 2015-02-21 version or later. </summary>
             <param name="sourceUrl"> Specify a URL to the copy source. </param>
             <param name="contentLength"> The length of the request. </param>
@@ -14953,6 +15052,9 @@
             <param name="sourceIfNoneMatch"> Specify an ETag value to operate only on blobs without a matching value. </param>
             <param name="copySourceAuthorization"> Only Bearer type is supported. Credentials should be a valid OAuth access token to copy source. </param>
             <param name="fileRequestIntent"> Valid value is backup. </param>
+            <param name="sourceEncryptionKey"> Optional. Specifies the source encryption key to use to encrypt the source data provided in the request. </param>
+            <param name="sourceEncryptionKeySha256"> The SHA-256 hash of the provided source encryption key. Must be provided if the x-ms-source-encryption-key header is provided. </param>
+            <param name="sourceEncryptionAlgorithm"> The algorithm used to produce the source encryption key hash. Currently, the only accepted value is "AES256". Must be provided if the x-ms-source-encryption-key is provided. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="sourceUrl" /> is null. </exception>
         </member>
@@ -15182,6 +15284,18 @@
         <member name="P:Azure.Storage.Blobs.BlobDownloadHeaders.StructuredContentLength">
             <summary> The length of the blob/file content inside the message body when the response body is returned as a structured message. Will always be smaller than Content-Length. </summary>
         </member>
+        <member name="P:Azure.Storage.Blobs.BlobDownloadHeaders.AccessTier">
+            <summary> The tier of page blob on a premium storage account or tier of block blob on blob storage LRS accounts. For a list of allowed premium page blob tiers, see https://learn.microsoft.com/azure/virtual-machines/disks-types#premium-ssd. For blob storage LRS accounts, valid values are Hot/Cool/Archive. </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.BlobDownloadHeaders.AccessTierInferred">
+            <summary> For page blobs on a premium storage account only. If the access tier is not explicitly set on the blob, the tier is inferred based on its content length and this header will be returned with true value. </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.BlobDownloadHeaders.AccessTierChangeTime">
+            <summary> The time the tier was changed on the object. This is only returned if the tier on the block blob was ever set. </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.BlobDownloadHeaders.SmartAccessTier">
+            <summary> The underlying tier of a smart tier blob. Only returned if the blob is in Smart tier. </summary>
+        </member>
         <member name="P:Azure.Storage.Blobs.BlobDownloadHeaders.ContentCrc64">
             <summary> If the request is to read a specified range and the x-ms-range-get-content-crc64 is set to true, then the request returns a crc64 for the range, as long as the range size is less than or equal to 4 MB. If both x-ms-range-get-content-crc64 &amp; x-ms-range-get-content-md5 is specified in the same request, it will fail with 400(Bad Request). </summary>
         </member>
@@ -15298,6 +15412,9 @@
         </member>
         <member name="P:Azure.Storage.Blobs.BlobGetPropertiesHeaders.AccessTierChangeTime">
             <summary> The time the tier was changed on the object. This is only returned if the tier on the block blob was ever set. </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.BlobGetPropertiesHeaders.SmartAccessTier">
+            <summary> The underlying tier of a smart tier blob. Only returned if the blob is in Smart tier. </summary>
         </member>
         <member name="P:Azure.Storage.Blobs.BlobGetPropertiesHeaders.VersionId">
             <summary> A DateTime value returned by the service that uniquely identifies the blob. The value of this header indicates the blob version, and may be used in subsequent requests to access this version of the blob. </summary>
@@ -15439,7 +15556,7 @@
             <param name="clientDiagnostics"> The handler for diagnostic messaging in the client. </param>
             <param name="pipeline"> The HTTP pipeline for sending and receiving REST requests and responses. </param>
             <param name="url"> The URL of the service account, container, or blob that is the target of the desired operation. </param>
-            <param name="version"> Specifies the version of the operation to use for this request. The default value is "2026-02-06". </param>
+            <param name="version"> Specifies the version of the operation to use for this request. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="clientDiagnostics" />, <paramref name="pipeline" />, <paramref name="url" /> or <paramref name="version" /> is null. </exception>
         </member>
         <member name="M:Azure.Storage.Blobs.BlobRestClient.DownloadAsync(System.String,System.String,System.Nullable{System.Int32},System.String,System.String,System.Nullable{System.Boolean},System.Nullable{System.Boolean},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Threading.CancellationToken)">
@@ -15562,7 +15679,7 @@
             <exception cref="T:Azure.RequestFailedException"> Service returned a non-success status code. </exception>
             <returns> The response returned from the service. </returns>
         </member>
-        <member name="M:Azure.Storage.Blobs.BlobRestClient.DeleteAsync(System.String,System.String,System.Nullable{System.Int32},System.String,System.Nullable{Azure.Storage.Blobs.Models.DeleteSnapshotsOption},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.BlobDeleteType},System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.BlobRestClient.DeleteAsync(System.String,System.String,System.Nullable{System.Int32},System.String,System.Nullable{Azure.Storage.Blobs.Models.DeleteSnapshotsOption},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.BlobDeleteType},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Threading.CancellationToken)">
             <summary> If the storage account's soft delete feature is disabled then, when a blob is deleted, it is permanently removed from the storage account. If the storage account's soft delete feature is enabled, then, when a blob is deleted, it is marked for deletion and becomes inaccessible immediately. However, the blob service retains the blob or snapshot for the number of days specified by the DeleteRetentionPolicy section of [Storage service properties] (Set-Blob-Service-Properties.md). After the specified number of days has passed, the blob's data is permanently removed from the storage account. Note that you continue to be charged for the soft-deleted blob's storage until it is permanently removed. Use the List Blobs API and specify the "include=deleted" query parameter to discover which blobs and snapshots have been soft deleted. You can then use the Undelete Blob API to restore a soft-deleted blob. All other operations on a soft-deleted blob or snapshot causes the service to return an HTTP status code of 404 (ResourceNotFound). </summary>
             <param name="snapshot"> The snapshot parameter is an opaque DateTime value that, when present, specifies the blob snapshot to retrieve. For more information on working with blob snapshots, see &lt;a href="https://learn.microsoft.com/rest/api/storageservices/creating-a-snapshot-of-a-blob"&gt;Creating a Snapshot of a Blob.&lt;/a&gt;. </param>
             <param name="versionId"> The version id parameter is an opaque DateTime value that, when present, specifies the version of the blob to operate on. It's for service version 2019-10-10 and newer. </param>
@@ -15575,9 +15692,11 @@
             <param name="ifNoneMatch"> Specify an ETag value to operate only on blobs without a matching value. </param>
             <param name="ifTags"> Specify a SQL where clause on blob tags to operate only on blobs with a matching value. </param>
             <param name="blobDeleteType"> Optional.  Only possible value is 'permanent', which specifies to permanently delete a blob if blob soft delete is enabled. </param>
+            <param name="accessTierIfModifiedSince"> Specify this header value to operate only on a blob if the access-tier has been modified since the specified date/time. </param>
+            <param name="accessTierIfUnmodifiedSince"> Specify this header value to operate only on a blob if the access-tier has not been modified since the specified date/time. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
         </member>
-        <member name="M:Azure.Storage.Blobs.BlobRestClient.Delete(System.String,System.String,System.Nullable{System.Int32},System.String,System.Nullable{Azure.Storage.Blobs.Models.DeleteSnapshotsOption},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.BlobDeleteType},System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.BlobRestClient.Delete(System.String,System.String,System.Nullable{System.Int32},System.String,System.Nullable{Azure.Storage.Blobs.Models.DeleteSnapshotsOption},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.BlobDeleteType},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Threading.CancellationToken)">
             <summary> If the storage account's soft delete feature is disabled then, when a blob is deleted, it is permanently removed from the storage account. If the storage account's soft delete feature is enabled, then, when a blob is deleted, it is marked for deletion and becomes inaccessible immediately. However, the blob service retains the blob or snapshot for the number of days specified by the DeleteRetentionPolicy section of [Storage service properties] (Set-Blob-Service-Properties.md). After the specified number of days has passed, the blob's data is permanently removed from the storage account. Note that you continue to be charged for the soft-deleted blob's storage until it is permanently removed. Use the List Blobs API and specify the "include=deleted" query parameter to discover which blobs and snapshots have been soft deleted. You can then use the Undelete Blob API to restore a soft-deleted blob. All other operations on a soft-deleted blob or snapshot causes the service to return an HTTP status code of 404 (ResourceNotFound). </summary>
             <param name="snapshot"> The snapshot parameter is an opaque DateTime value that, when present, specifies the blob snapshot to retrieve. For more information on working with blob snapshots, see &lt;a href="https://learn.microsoft.com/rest/api/storageservices/creating-a-snapshot-of-a-blob"&gt;Creating a Snapshot of a Blob.&lt;/a&gt;. </param>
             <param name="versionId"> The version id parameter is an opaque DateTime value that, when present, specifies the version of the blob to operate on. It's for service version 2019-10-10 and newer. </param>
@@ -15590,6 +15709,8 @@
             <param name="ifNoneMatch"> Specify an ETag value to operate only on blobs without a matching value. </param>
             <param name="ifTags"> Specify a SQL where clause on blob tags to operate only on blobs with a matching value. </param>
             <param name="blobDeleteType"> Optional.  Only possible value is 'permanent', which specifies to permanently delete a blob if blob soft delete is enabled. </param>
+            <param name="accessTierIfModifiedSince"> Specify this header value to operate only on a blob if the access-tier has been modified since the specified date/time. </param>
+            <param name="accessTierIfUnmodifiedSince"> Specify this header value to operate only on a blob if the access-tier has not been modified since the specified date/time. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
         </member>
         <member name="M:Azure.Storage.Blobs.BlobRestClient.UndeleteAsync(System.Nullable{System.Int32},System.Threading.CancellationToken)">
@@ -16228,17 +16349,10 @@
             This class holds BlobModelFactory overloads we need for backwards compatibility.
             </summary>
         </member>
-        <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.UserDelegationKey(System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,System.String,System.String,System.String)">
-            <summary> Initializes a new instance of <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" />. </summary>
-            <param name="signedObjectId"> The Azure Active Directory object ID in GUID format. </param>
-            <param name="signedTenantId"> The Azure Active Directory tenant ID in GUID format. </param>
-            <param name="signedStartsOn"> The date-time the key is active. </param>
-            <param name="signedExpiresOn"> The date-time the key expires. </param>
-            <param name="signedService"> Abbreviation of the Azure Storage service that accepts the key. </param>
-            <param name="signedVersion"> The service version that created the key. </param>
-            <param name="value"> The key as a base64 string. </param>
-            <exception cref="T:System.ArgumentNullException"> <paramref name="signedObjectId" />, <paramref name="signedTenantId" />, <paramref name="signedService" />, <paramref name="signedVersion" /> or <paramref name="value" /> is null. </exception>
-            <returns> A new <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> instance for mocking. </returns>
+        <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobContentInfo(Azure.ETag,System.DateTimeOffset,System.Byte[],System.Byte[],System.String,System.String,System.String,System.Int64)">
+            <summary>
+            Creates a new BlobContentInfo instance for mocking.
+            </summary>
         </member>
         <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobContentInfo(Azure.ETag,System.DateTimeOffset,System.Byte[],System.String,System.String,System.String,System.Int64)">
             <summary>
@@ -16263,6 +16377,11 @@
         <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobAppendInfo(Azure.ETag,System.DateTimeOffset,System.Byte[],System.Byte[],System.String,System.Int32,System.Boolean,System.String)">
             <summary>
             Creates a new BlobAppendInfo instance for mocking.
+            </summary>
+        </member>
+        <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobProperties(System.DateTimeOffset,Azure.Storage.Blobs.Models.LeaseStatus,System.Int64,System.String,Azure.ETag,Azure.Storage.Blobs.Models.LeaseState,System.String,System.String,System.String,System.String,System.Int64,Azure.Storage.Blobs.Models.LeaseDurationType,System.String,System.String,System.Int32,System.Boolean,System.Boolean,System.Nullable{Azure.Storage.Blobs.Models.CopyStatus},System.String,System.Uri,System.String,System.String,System.String,System.String,System.Boolean,System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Blobs.Models.BlobType,System.String,System.Collections.Generic.IList{Azure.Storage.Blobs.Models.ObjectReplicationPolicy},System.Boolean,System.String,System.Int64,System.Collections.Generic.IDictionary{System.String,System.String},System.DateTimeOffset,System.DateTimeOffset,System.Boolean,System.String,System.Byte[],System.DateTimeOffset,Azure.Storage.Blobs.Models.BlobImmutabilityPolicy,System.Boolean,System.String)">
+            <summary>
+            Creates a new BlobProperties instance for mocking.
             </summary>
         </member>
         <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobProperties(System.DateTimeOffset,Azure.Storage.Blobs.Models.LeaseStatus,System.Int64,System.String,Azure.ETag,Azure.Storage.Blobs.Models.LeaseState,System.String,System.String,System.String,System.String,System.Int64,Azure.Storage.Blobs.Models.LeaseDurationType,System.String,System.String,System.Int32,System.Boolean,System.Boolean,System.Nullable{Azure.Storage.Blobs.Models.CopyStatus},System.String,System.Uri,System.String,System.String,System.String,System.String,System.Boolean,System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Blobs.Models.BlobType,System.String,System.Collections.Generic.IList{Azure.Storage.Blobs.Models.ObjectReplicationPolicy},System.Boolean,System.String,System.Int64,System.Collections.Generic.IDictionary{System.String,System.String},System.DateTimeOffset,System.DateTimeOffset,System.Boolean,System.String,System.Byte[],System.DateTimeOffset,Azure.Storage.Blobs.Models.BlobImmutabilityPolicy,System.Boolean)">
@@ -16293,6 +16412,11 @@
         <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobProperties(System.DateTimeOffset,Azure.Storage.Blobs.Models.LeaseDurationType,Azure.Storage.Blobs.Models.LeaseState,Azure.Storage.Blobs.Models.LeaseStatus,System.Int64,System.String,Azure.ETag,System.Byte[],System.String,System.String,System.String,System.Boolean,System.String,Azure.Storage.Blobs.Models.CopyStatus,System.Int64,System.Uri,System.String,System.String,System.Int32,System.String,System.Boolean,System.String,System.String,System.DateTimeOffset,System.String,Azure.Storage.Blobs.Models.BlobType,System.Boolean,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.DateTimeOffset,System.DateTimeOffset,System.String)">
             <summary>
             Creates a new BlobProperties instance for mocking.
+            </summary>
+        </member>
+        <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobItemProperties(System.Boolean,System.Nullable{System.Boolean},System.String,System.String,System.String,System.Byte[],System.String,System.String,System.Nullable{System.Int64},System.Nullable{Azure.Storage.Blobs.Models.BlobType},System.Nullable{Azure.Storage.Blobs.Models.LeaseStatus},System.Nullable{Azure.Storage.Blobs.Models.LeaseState},System.Nullable{Azure.Storage.Blobs.Models.LeaseDurationType},System.String,System.Nullable{Azure.Storage.Blobs.Models.CopyStatus},System.Uri,System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Boolean},System.String,System.Nullable{System.Int32},System.Nullable{Azure.Storage.Blobs.Models.AccessTier},System.Nullable{System.DateTimeOffset},System.Nullable{Azure.Storage.Blobs.Models.ArchiveStatus},System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.DateTimeOffset},System.Nullable{System.Boolean},System.Nullable{Azure.Storage.Blobs.Models.RehydratePriority},System.Nullable{System.DateTimeOffset},System.Nullable{Azure.ETag},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Nullable{Azure.Storage.Blobs.Models.AccessTier})">
+            <summary>
+            Creates a new BlobItemProperties instance for mocking.
             </summary>
         </member>
         <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobItemProperties(System.Boolean,System.Nullable{System.Boolean},System.String,System.String,System.String,System.Byte[],System.String,System.String,System.Nullable{System.Int64},System.Nullable{Azure.Storage.Blobs.Models.BlobType},System.Nullable{Azure.Storage.Blobs.Models.LeaseStatus},System.Nullable{Azure.Storage.Blobs.Models.LeaseState},System.Nullable{Azure.Storage.Blobs.Models.LeaseDurationType},System.String,System.Nullable{Azure.Storage.Blobs.Models.CopyStatus},System.Uri,System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Boolean},System.String,System.Nullable{System.Int32},System.Nullable{Azure.Storage.Blobs.Models.AccessTier},System.Nullable{System.DateTimeOffset},System.Nullable{Azure.Storage.Blobs.Models.ArchiveStatus},System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.DateTimeOffset},System.Nullable{System.Boolean},System.Nullable{Azure.Storage.Blobs.Models.RehydratePriority},System.Nullable{System.DateTimeOffset},System.Nullable{Azure.ETag},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset})">
@@ -16440,6 +16564,11 @@
             Creates a new ObjectReplicationRule instance for mocking.
             </summary>
         </member>
+        <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobDownloadDetails(Azure.Storage.Blobs.Models.BlobType,System.Int64,System.String,System.Byte[],System.DateTimeOffset,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.String,System.String,System.String,System.String,System.Int64,System.DateTimeOffset,System.String,System.String,System.String,System.Uri,Azure.Storage.Blobs.Models.CopyStatus,Azure.Storage.Blobs.Models.LeaseDurationType,Azure.Storage.Blobs.Models.LeaseState,Azure.Storage.Blobs.Models.LeaseStatus,System.String,System.Int32,System.Boolean,System.String,System.String,System.Byte[],System.Int64,System.String,System.Boolean,System.Collections.Generic.IList{Azure.Storage.Blobs.Models.ObjectReplicationPolicy},System.String,System.Boolean,System.DateTimeOffset,System.String,System.Boolean,System.DateTimeOffset,System.String,Azure.ETag)">
+            <summary>
+            Creates a new BlobDownloadDetails instance for mocking.
+            </summary>
+        </member>
         <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobDownloadDetails(Azure.Storage.Blobs.Models.BlobType,System.Int64,System.String,System.Byte[],System.DateTimeOffset,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.String,System.String,System.String,System.String,System.Int64,System.DateTimeOffset,System.String,System.String,System.String,System.Uri,Azure.Storage.Blobs.Models.CopyStatus,Azure.Storage.Blobs.Models.LeaseDurationType,Azure.Storage.Blobs.Models.LeaseState,Azure.Storage.Blobs.Models.LeaseStatus,System.String,System.Int32,System.Boolean,System.String,System.String,System.Byte[],System.Int64,System.String,System.Boolean,System.Collections.Generic.IList{Azure.Storage.Blobs.Models.ObjectReplicationPolicy},System.String,System.Boolean,System.DateTimeOffset,Azure.ETag)">
             <summary>
             Creates a new BlobDownloadDetails instance for mocking.
@@ -16515,10 +16644,40 @@
             Creates a new BlockList instance for mocking.
             </summary>
         </member>
+        <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.UserDelegationKey(System.String,System.String,System.String,System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,System.String)">
+            <summary>
+            Creates a new UserDelegationKey instance for mocking.
+            </summary>
+        </member>
         <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.UserDelegationKey(System.String,System.String,System.String,System.String,System.String,System.DateTimeOffset,System.DateTimeOffset)">
             <summary>
             Creates a new UserDelegationKey instance for mocking.
             </summary>
+        </member>
+        <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.UserDelegationKey(System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,System.String,System.String,System.String,System.String)">
+            <summary> Initializes a new instance of <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" />. </summary>
+            <param name="signedObjectId"> The Azure Active Directory object ID in GUID format. </param>
+            <param name="signedTenantId"> The Azure Active Directory tenant ID in GUID format. </param>
+            <param name="signedStartsOn"> The date-time the key is active. </param>
+            <param name="signedExpiresOn"> The date-time the key expires. </param>
+            <param name="signedService"> Abbreviation of the Azure Storage service that accepts the key. </param>
+            <param name="signedVersion"> The service version that created the key. </param>
+            <param name="signedDelegatedUserTenantId"> The delegated user tenant id in Azure AD. </param>
+            <param name="value"> The key as a base64 string. </param>
+            <exception cref="T:System.ArgumentNullException"> <paramref name="signedObjectId" />, <paramref name="signedTenantId" />, <paramref name="signedService" />, <paramref name="signedVersion" /> or <paramref name="value" /> is null. </exception>
+            <returns> A new <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> instance for mocking. </returns>
+        </member>
+        <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.UserDelegationKey(System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,System.String,System.String,System.String)">
+            <summary> Initializes a new instance of <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" />. </summary>
+            <param name="signedObjectId"> The Azure Active Directory object ID in GUID format. </param>
+            <param name="signedTenantId"> The Azure Active Directory tenant ID in GUID format. </param>
+            <param name="signedStartsOn"> The date-time the key is active. </param>
+            <param name="signedExpiresOn"> The date-time the key expires. </param>
+            <param name="signedService"> Abbreviation of the Azure Storage service that accepts the key. </param>
+            <param name="signedVersion"> The service version that created the key. </param>
+            <param name="value"> The key as a base64 string. </param>
+            <exception cref="T:System.ArgumentNullException"> <paramref name="signedObjectId" />, <paramref name="signedTenantId" />, <paramref name="signedService" />, <paramref name="signedVersion" /> or <paramref name="value" /> is null. </exception>
+            <returns> A new <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> instance for mocking. </returns>
         </member>
         <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobHierarchyItem(System.String,Azure.Storage.Blobs.Models.BlobItem)">
             <summary>
@@ -16558,6 +16717,16 @@
         <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.PageRangesInfo(System.DateTimeOffset,Azure.ETag,System.Int64,System.Collections.Generic.IEnumerable{Azure.HttpRange},System.Collections.Generic.IEnumerable{Azure.HttpRange})">
             <summary>
             Creates a new PageRangesInfo instance for mocking.
+            </summary>
+        </member>
+        <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.BlobLegalHoldResult(System.Boolean)">
+            <summary>
+            Creates a new <see cref="T:Azure.Storage.Blobs.Models.BlobLegalHoldResult" /> instance for mocking.
+            </summary>
+        </member>
+        <member name="M:Azure.Storage.Blobs.Models.BlobsModelFactory.PageRangeItem(Azure.HttpRange,System.Boolean)">
+            <summary>
+            Creates a new <see cref="T:Azure.Storage.Blobs.Models.PageRangeItem" /> instance for mocking.
             </summary>
         </member>
         <member name="T:Azure.Storage.Blobs.Models.AccessTier">
@@ -16614,6 +16783,9 @@
         </member>
         <member name="P:Azure.Storage.Blobs.Models.AccessTier.Cold">
             <summary> Cold. </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.AccessTier.Smart">
+            <summary> Smart. </summary>
         </member>
         <member name="M:Azure.Storage.Blobs.Models.AccessTier.op_Equality(Azure.Storage.Blobs.Models.AccessTier,Azure.Storage.Blobs.Models.AccessTier)">
             <summary> Determines if two <see cref="T:Azure.Storage.Blobs.Models.AccessTier" /> values are the same. </summary>
@@ -17022,8 +17194,8 @@
         <member name="P:Azure.Storage.Blobs.Models.BlobErrorCode.IncrementalCopyBlobMismatch">
             <summary> IncrementalCopyBlobMismatch. </summary>
         </member>
-        <member name="P:Azure.Storage.Blobs.Models.BlobErrorCode.IncrementalCopyOfEarlierVersionSnapshotNotAllowed">
-            <summary> IncrementalCopyOfEarlierVersionSnapshotNotAllowed. </summary>
+        <member name="P:Azure.Storage.Blobs.Models.BlobErrorCode.IncrementalCopyOfEarlierSnapshotNotAllowed">
+            <summary> IncrementalCopyOfEarlierSnapshotNotAllowed. </summary>
         </member>
         <member name="P:Azure.Storage.Blobs.Models.BlobErrorCode.IncrementalCopySourceMustBeSnapshot">
             <summary> IncrementalCopySourceMustBeSnapshot. </summary>
@@ -17204,6 +17376,9 @@
         </member>
         <member name="P:Azure.Storage.Blobs.Models.BlobErrorCode.IncrementalCopyOfEralierVersionSnapshotNotAllowed">
             <summary> IncrementalCopyOfEralierVersionSnapshotNotAllowed. </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobErrorCode.IncrementalCopyOfEarlierVersionSnapshotNotAllowed">
+            <summary> IncrementalCopyOfEarlierVersionSnapshotNotAllowed. </summary>
         </member>
         <member name="M:Azure.Storage.Blobs.Models.BlobErrorCode.op_Equality(Azure.Storage.Blobs.Models.BlobErrorCode,System.String)">
             <summary> Overloading equality for BlobErrorCode==string </summary>
@@ -17454,7 +17629,7 @@
             <param name="etag"></param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="etag" /> is null. </exception>
         </member>
-        <member name="M:Azure.Storage.Blobs.Models.BlobPropertiesInternal.#ctor(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.String,System.Nullable{System.Int64},System.String,System.String,System.String,System.Byte[],System.String,System.String,System.Nullable{System.Int64},System.Nullable{Azure.Storage.Blobs.Models.BlobType},System.Nullable{Azure.Storage.Blobs.Models.LeaseStatus},System.Nullable{Azure.Storage.Blobs.Models.LeaseState},System.Nullable{Azure.Storage.Blobs.Models.LeaseDurationType},System.String,System.Nullable{Azure.Storage.Blobs.Models.CopyStatus},System.String,System.String,System.Nullable{System.DateTimeOffset},System.String,System.Nullable{System.Boolean},System.Nullable{System.Boolean},System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.Int32},System.Nullable{Azure.Storage.Blobs.Models.AccessTier},System.Nullable{System.Boolean},System.Nullable{Azure.Storage.Blobs.Models.ArchiveStatus},System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.Int32},System.Nullable{System.DateTimeOffset},System.Nullable{System.Boolean},System.Nullable{Azure.Storage.Blobs.Models.RehydratePriority},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Nullable{Azure.Storage.Blobs.Models.BlobImmutabilityPolicyMode},System.Nullable{System.Boolean})">
+        <member name="M:Azure.Storage.Blobs.Models.BlobPropertiesInternal.#ctor(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.String,System.Nullable{System.Int64},System.String,System.String,System.String,System.Byte[],System.String,System.String,System.Nullable{System.Int64},System.Nullable{Azure.Storage.Blobs.Models.BlobType},System.Nullable{Azure.Storage.Blobs.Models.LeaseStatus},System.Nullable{Azure.Storage.Blobs.Models.LeaseState},System.Nullable{Azure.Storage.Blobs.Models.LeaseDurationType},System.String,System.Nullable{Azure.Storage.Blobs.Models.CopyStatus},System.String,System.String,System.Nullable{System.DateTimeOffset},System.String,System.Nullable{System.Boolean},System.Nullable{System.Boolean},System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.Int32},System.Nullable{Azure.Storage.Blobs.Models.AccessTier},System.Nullable{System.Boolean},System.Nullable{Azure.Storage.Blobs.Models.ArchiveStatus},System.Nullable{Azure.Storage.Blobs.Models.AccessTier},System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.Int32},System.Nullable{System.DateTimeOffset},System.Nullable{System.Boolean},System.Nullable{Azure.Storage.Blobs.Models.RehydratePriority},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.Nullable{Azure.Storage.Blobs.Models.BlobImmutabilityPolicyMode},System.Nullable{System.Boolean})">
             <summary> Initializes a new instance of <see cref="T:Azure.Storage.Blobs.Models.BlobPropertiesInternal" />. </summary>
             <param name="creationTime"></param>
             <param name="lastModified"></param>
@@ -17485,6 +17660,7 @@
             <param name="accessTier"></param>
             <param name="accessTierInferred"></param>
             <param name="archiveStatus"></param>
+            <param name="smartAccessTier"></param>
             <param name="customerProvidedKeySha256"></param>
             <param name="encryptionScope"> The name of the encryption scope under which the blob is encrypted. </param>
             <param name="accessTierChangeTime"></param>
@@ -17583,6 +17759,9 @@
         </member>
         <member name="P:Azure.Storage.Blobs.Models.BlobPropertiesInternal.ArchiveStatus">
             <summary> Gets the archive status. </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobPropertiesInternal.SmartAccessTier">
+            <summary> Gets the smart access tier. </summary>
         </member>
         <member name="P:Azure.Storage.Blobs.Models.BlobPropertiesInternal.CustomerProvidedKeySha256">
             <summary> Gets the customer provided key sha 256. </summary>
@@ -18110,16 +18289,20 @@
             <param name="expiry"> The date-time the key expires in ISO 8601 UTC time. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="expiry" /> is null. </exception>
         </member>
-        <member name="M:Azure.Storage.Blobs.Models.KeyInfo.#ctor(System.String,System.String)">
+        <member name="M:Azure.Storage.Blobs.Models.KeyInfo.#ctor(System.String,System.String,System.String)">
             <summary> Initializes a new instance of <see cref="T:Azure.Storage.Blobs.Models.KeyInfo" />. </summary>
             <param name="start"> The date-time the key is active in ISO 8601 UTC time. </param>
             <param name="expiry"> The date-time the key expires in ISO 8601 UTC time. </param>
+            <param name="delegatedUserTid"> The delegated user tenant id in Azure AD. </param>
         </member>
         <member name="P:Azure.Storage.Blobs.Models.KeyInfo.Start">
             <summary> The date-time the key is active in ISO 8601 UTC time. </summary>
         </member>
         <member name="P:Azure.Storage.Blobs.Models.KeyInfo.Expiry">
             <summary> The date-time the key expires in ISO 8601 UTC time. </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.KeyInfo.DelegatedUserTid">
+            <summary> The delegated user tenant id in Azure AD. </summary>
         </member>
         <member name="T:Azure.Storage.Blobs.Models.ListBlobsFlatSegmentResponse">
             <summary> An enumeration of blobs. </summary>
@@ -18485,6 +18668,17 @@
             <param name="value"> The key as a base64 string. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="signedObjectId" />, <paramref name="signedTenantId" />, <paramref name="signedService" />, <paramref name="signedVersion" /> or <paramref name="value" /> is null. </exception>
         </member>
+        <member name="M:Azure.Storage.Blobs.Models.UserDelegationKey.#ctor(System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,System.String,System.String,System.String,System.String)">
+            <summary> Initializes a new instance of <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" />. </summary>
+            <param name="signedObjectId"> The Azure Active Directory object ID in GUID format. </param>
+            <param name="signedTenantId"> The Azure Active Directory tenant ID in GUID format. </param>
+            <param name="signedStartsOn"> The date-time the key is active. </param>
+            <param name="signedExpiresOn"> The date-time the key expires. </param>
+            <param name="signedService"> Abbreviation of the Azure Storage service that accepts the key. </param>
+            <param name="signedVersion"> The service version that created the key. </param>
+            <param name="signedDelegatedUserTenantId"> The delegated user tenant id in Azure AD. Return if DelegatedUserTid is specified. </param>
+            <param name="value"> The key as a base64 string. </param>
+        </member>
         <member name="P:Azure.Storage.Blobs.Models.UserDelegationKey.SignedObjectId">
             <summary>
             The Azure Active Directory object ID in GUID format.
@@ -18513,6 +18707,11 @@
         <member name="P:Azure.Storage.Blobs.Models.UserDelegationKey.SignedVersion">
             <summary>
             The service version that created the key.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.UserDelegationKey.SignedDelegatedUserTenantId">
+            <summary>
+            The delegated user tenant id in Azure AD. Return if DelegatedUserTid is specified.
             </summary>
         </member>
         <member name="P:Azure.Storage.Blobs.Models.UserDelegationKey.Value">
@@ -18628,6 +18827,12 @@
             <summary>
             Optional, only applicable (but required) when the source is Azure Storage Files and using token authentication.
             Used to indicate the intent of the request.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.AppendBlobAppendBlockFromUriOptions.SourceCustomerProvidedKey">
+            <summary>
+            Optional. Specifies the source customer provided key to use to encrypt the source blob.
+            Applicable only for service version 2026-02-06 or later.
             </summary>
         </member>
         <member name="T:Azure.Storage.Blobs.Models.AppendBlobAppendBlockOptions">
@@ -18763,6 +18968,9 @@
         <member name="F:Azure.Storage.Blobs.Models.ArchiveStatus.RehydratePendingToCold">
             <summary> rehydrate-pending-to-cold. </summary>
         </member>
+        <member name="F:Azure.Storage.Blobs.Models.ArchiveStatus.RehydratePendingToSmart">
+            <summary> rehydrate-pending-to-smart. </summary>
+        </member>
         <member name="T:Azure.Storage.Blobs.Models.BlobAppendInfo">
             <summary>
             BlobAppendInfo.
@@ -18839,7 +19047,7 @@
              <summary>
              Default Audience. Use to acquire a token for authorizing requests to any Azure Storage account
             
-             Resource ID: "https://storage.azure.com/ ".
+             Resource ID: "https://storage.azure.com".
             
              If no audience is specified, this is the default value.
              </summary>
@@ -19125,6 +19333,11 @@
             If the blob has an MD5 hash and this operation is to read the full blob, this response header is returned so that the client can check for message content integrity.
             </summary>
         </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobContentInfo.ContentCrc64">
+            <summary>
+            This header is returned so that the client can check for message content integrity. The value of this header is computed by the Blob service; it is not necessarily the same value specified in the request headers.
+            </summary>
+        </member>
         <member name="P:Azure.Storage.Blobs.Models.BlobContentInfo.VersionId">
             <summary>
             A DateTime value returned by the service that uniquely identifies the blob. The value of this header indicates the blob version, and may be used in subsequent requests to access this version of the blob.
@@ -19325,6 +19538,14 @@
             If the blob has an MD5 hash and this operation is to read the full blob, this response header is returned so that the client can check for message content integrity.
             </summary>
         </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobDownloadDetails.ContentCrc">
+            <summary>
+            When requested using <see cref="T:Azure.Storage.DownloadTransferValidationOptions" />, this value contains the CRC for the download blob range.
+            This value may only become populated once the network stream is fully consumed. If this instance is accessed through
+            <see cref="T:Azure.Storage.Blobs.Models.BlobDownloadResult" />, the network stream has already been consumed. Otherwise, consume the content stream before
+            checking this value.
+            </summary>
+        </member>
         <member name="P:Azure.Storage.Blobs.Models.BlobDownloadDetails.LastModified">
             <summary>
             Returns the date and time the container was last modified. Any operation that modifies the blob, including an update of the blob's metadata or properties, changes the last-modified time of the blob.
@@ -19496,6 +19717,44 @@
             Returns the date and time the blob was created on.
             </summary>
         </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobDownloadDetails.AccessTier">
+            <summary>
+            The tier of page blob on a premium storage account or tier of block blob on blob storage LRS accounts.
+            For general purpose v2 and blob storage account types, the valid values are:
+            <list type="bullet">
+             <item><description>Hot</description></item>
+             <item><description>Cool</description></item>
+             <item><description>Archive</description></item>
+             <item><description>Smart</description></item>
+            </list>
+            Supported by x-ms-version 2017-04-17 and later.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobDownloadDetails.AccessTierInferred">
+            <summary>
+            For page blobs on a premium storage account only. If the access tier is not explicitly set on the blob,
+            the tier is inferred based on its content length and this header will be returned with true value.
+            Supported by x-ms-version 2017-04-17 and later.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobDownloadDetails.AccessTierChangedOn">
+            <summary>
+            The time the tier was changed on the object. This is only returned if the tier on the block blob was ever set.
+            Supported by x-ms-version 2017-04-17 and later.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobDownloadDetails.SmartAccessTier">
+            <summary>
+            The underlying tier of a smart tier blob. Only returned if the blob is in Smart tier.
+            For general purpose v2 and blob storage account types, the valid values are:
+            <list type="bullet">
+             <item><description>Hot</description></item>
+             <item><description>Cool</description></item>
+             <item><description>Cold</description></item>
+            </list>
+            Supported by x-ms-version 2026-02-06 and later.
+            </summary>
+        </member>
         <member name="T:Azure.Storage.Blobs.Models.BlobDownloadInfo">
             <summary>
             The details and Content returned from downloading a blob
@@ -19529,6 +19788,14 @@
         <member name="P:Azure.Storage.Blobs.Models.BlobDownloadInfo.Details">
             <summary>
             Details returned when downloading a Blob
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobDownloadInfo.ExpectTrailingDetails">
+            <summary>
+            Indicates some contents of <see cref="P:Azure.Storage.Blobs.Models.BlobDownloadInfo.Details" /> are mixed into the response stream.
+            They will not be set until <see cref="P:Azure.Storage.Blobs.Models.BlobDownloadInfo.Content" /> has been fully consumed. These details
+            will be extracted from the content stream by the library before the calling code can
+            encounter them.
             </summary>
         </member>
         <member name="M:Azure.Storage.Blobs.Models.BlobDownloadInfo.#ctor">
@@ -19606,6 +19873,14 @@
             Content.
             </summary>
         </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobDownloadStreamingResult.ExpectTrailingDetails">
+            <summary>
+            Indicates some contents of <see cref="P:Azure.Storage.Blobs.Models.BlobDownloadStreamingResult.Details" /> are mixed into the response stream.
+            They will not be set until <see cref="P:Azure.Storage.Blobs.Models.BlobDownloadStreamingResult.Content" /> has been fully consumed. These details
+            will be extracted from the content stream by the library before the calling code can
+            encounter them.
+            </summary>
+        </member>
         <member name="M:Azure.Storage.Blobs.Models.BlobDownloadStreamingResult.Dispose">
             <summary>
             Disposes the <see cref="T:Azure.Storage.Blobs.Models.BlobDownloadStreamingResult" /> by calling Dispose on the underlying <see cref="P:Azure.Storage.Blobs.Models.BlobDownloadStreamingResult.Content" /> stream.
@@ -19636,6 +19911,37 @@
             Optional override settings for this client's <see cref="P:Azure.Storage.Blobs.BlobClientOptions.TransferValidation" /> settings.
             This operation does not allow <see cref="P:Azure.Storage.DownloadTransferValidationOptions.AutoValidateChecksum" />
             to be set false.
+            </summary>
+        </member>
+        <member name="T:Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions">
+            <summary>
+            Parameters for Get User Delegation Key.
+            </summary>
+        </member>
+        <member name="M:Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions.#ctor(System.DateTimeOffset)">
+            <summary>
+            Constructor for BlobGetUserDelegationKeyOptions.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions.ExpiresOn">
+            <summary>
+            Expiration of the key's validity.  The time should be specified
+            in UTC.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions.StartsOn">
+             <summary>
+             Optional. Start time for the key's validity, with null indicating an
+             immediate start.  The time should be specified in UTC.
+            
+             Note: If you set the start time to the current time, failures
+             might occur intermittently for the first few minutes. This is due to different
+             machines having slightly different current times (known as clock skew).
+             </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions.DelegatedUserTenantId">
+            <summary>
+            Optional. The delegated user tenant id in Azure AD.
             </summary>
         </member>
         <member name="T:Azure.Storage.Blobs.Models.BlobHierarchyItem">
@@ -20005,6 +20311,11 @@
         <member name="P:Azure.Storage.Blobs.Models.BlobItemProperties.ArchiveStatus">
             <summary>
             ArchiveStatus.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobItemProperties.SmartAccessTier">
+            <summary>
+            SmartAccessTier.
             </summary>
         </member>
         <member name="P:Azure.Storage.Blobs.Models.BlobItemProperties.CustomerProvidedKeySha256">
@@ -20433,6 +20744,7 @@
              <item><description>Hot</description></item>
              <item><description>Cool</description></item>
              <item><description>Archive</description></item>
+             <item><description>Smart</description></item>
             </list>
             </summary>
         </member>
@@ -20444,7 +20756,7 @@
         </member>
         <member name="P:Azure.Storage.Blobs.Models.BlobProperties.ArchiveStatus">
             <summary>
-            For blob storage LRS accounts, valid values are rehydrate-pending-to-hot/rehydrate-pending-to-cool.
+            For blob storage LRS accounts, valid values are rehydrate-pending-to-hot/rehydrate-pending-to-cool/rehydrate-pending-to-cold/rehydrate-pending-to-smart.
             If the blob is being rehydrated and is not complete then this header is returned indicating that
             rehydrate is pending and also tells the destination tier.
             </summary>
@@ -20452,6 +20764,17 @@
         <member name="P:Azure.Storage.Blobs.Models.BlobProperties.AccessTierChangedOn">
             <summary>
             The time the tier was changed on the object. This is only returned if the tier on the block blob was ever set.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobProperties.SmartAccessTier">
+            <summary>
+            The underlying tier of a smart tier blob. Only returned if the blob is in Smart tier.
+            For general purpose v2 and blob storage account types, the valid values are:
+            <list type="bullet">
+             <item><description>Hot</description></item>
+             <item><description>Cool</description></item>
+             <item><description>Cold</description></item>
+            </list>
             </summary>
         </member>
         <member name="P:Azure.Storage.Blobs.Models.BlobProperties.VersionId">
@@ -20505,7 +20828,7 @@
             Constructor.
             </summary>
         </member>
-        <member name="M:Azure.Storage.Blobs.Models.BlobProperties.#ctor(System.DateTimeOffset,System.DateTimeOffset,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.Collections.Generic.IList{Azure.Storage.Blobs.Models.ObjectReplicationPolicy},Azure.Storage.Blobs.Models.BlobType,System.DateTimeOffset,System.String,System.String,System.String,System.Uri,System.Nullable{Azure.Storage.Blobs.Models.CopyStatus},System.Boolean,System.String,Azure.Storage.Blobs.Models.LeaseDurationType,Azure.Storage.Blobs.Models.LeaseState,Azure.Storage.Blobs.Models.LeaseStatus,System.Int64,System.String,Azure.ETag,System.Byte[],System.String,System.String,System.String,System.String,System.Int64,System.String,System.Int32,System.Boolean,System.String,System.String,System.String,System.Boolean,System.String,System.DateTimeOffset,System.String,System.Boolean,System.Int64,System.DateTimeOffset,System.Boolean,System.String,System.DateTimeOffset,Azure.Storage.Blobs.Models.BlobImmutabilityPolicy,System.Boolean)">
+        <member name="M:Azure.Storage.Blobs.Models.BlobProperties.#ctor(System.DateTimeOffset,System.DateTimeOffset,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.Collections.Generic.IList{Azure.Storage.Blobs.Models.ObjectReplicationPolicy},Azure.Storage.Blobs.Models.BlobType,System.DateTimeOffset,System.String,System.String,System.String,System.Uri,System.Nullable{Azure.Storage.Blobs.Models.CopyStatus},System.Boolean,System.String,Azure.Storage.Blobs.Models.LeaseDurationType,Azure.Storage.Blobs.Models.LeaseState,Azure.Storage.Blobs.Models.LeaseStatus,System.Int64,System.String,Azure.ETag,System.Byte[],System.String,System.String,System.String,System.String,System.Int64,System.String,System.Int32,System.Boolean,System.String,System.String,System.String,System.Boolean,System.String,System.DateTimeOffset,System.String,System.Boolean,System.Int64,System.DateTimeOffset,System.Boolean,System.String,System.DateTimeOffset,Azure.Storage.Blobs.Models.BlobImmutabilityPolicy,System.Boolean,System.String)">
             <summary>
             Internal Constructor.
             </summary>
@@ -20702,6 +21025,18 @@
             matching this Id.
             </summary>
         </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobRequestConditions.AccessTierIfModifiedSince">
+            <summary>
+            Specify this header value to operate only on a blob if the access-tier has been modified since the specified date/time.
+            Note: If this is specified, AccessTierIfUnmodifiedSince cannot be specified.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobRequestConditions.AccessTierIfUnmodifiedSince">
+            <summary>
+            Specify this header value to operate only on a blob if the access-tier has not been modified since the specified date/time.
+            Note: If this is specified, AccessTierIfModifiedSince cannot be specified.
+            </summary>
+        </member>
         <member name="M:Azure.Storage.Blobs.Models.BlobRequestConditions.#ctor">
             <summary>
             Default constructor.
@@ -20889,6 +21224,12 @@
             <summary>
             Optional, only applicable (but required) when the source is Azure Storage Files and using token authentication.
             Used to indicate the intent of the request.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.BlobSyncUploadFromUriOptions.SourceCustomerProvidedKey">
+            <summary>
+            Optional. Specifies the source customer provided key to use to encrypt the source blob.
+            Applicable only for service version 2026-02-06 or later.
             </summary>
         </member>
         <member name="T:Azure.Storage.Blobs.Models.BlobTraits">
@@ -21455,7 +21796,7 @@
         </member>
         <member name="P:Azure.Storage.Blobs.Models.GetBlobsByHierarchyOptions.Delimiter">
              <summary>
-             A delimiter that can be used to traverse a
+             Required. A delimiter that can be used to traverse a
              virtual hierarchy of blobs as though it were a file system.  The
              delimiter may be a single character or a string.
              <see cref="P:Azure.Storage.Blobs.Models.BlobHierarchyItem.Prefix" /> will be returned
@@ -21486,6 +21827,19 @@
             For recursive list, multiple entity levels are supported. (Inclusive).
             </summary>
         </member>
+        <member name="P:Azure.Storage.Blobs.Models.GetBlobsByHierarchyOptions.EndBefore">
+            <summary>
+            Optional.  Specifies a fully qualified path within the container,
+            ending the listing when all results before have been returned.
+            This is only supported if <see cref="P:Azure.Storage.Blobs.Models.GetBlobsByHierarchyOptions.ResponseFormat" /> is set to <see cref="F:Azure.Storage.StorageResponseFormat.Arrow" />.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.GetBlobsByHierarchyOptions.ResponseFormat">
+            <summary>
+            Optional.  Specifies the format the service should use to return list results.
+            Defaults to <see cref="F:Azure.Storage.StorageResponseFormat.Auto" />.
+            </summary>
+        </member>
         <member name="T:Azure.Storage.Blobs.Models.GetBlobsOptions">
             <summary>
             Optional parameters for <see cref="M:Azure.Storage.Blobs.BlobContainerClient.GetBlobsAsync(Azure.Storage.Blobs.Models.GetBlobsOptions,System.Threading.CancellationToken)" />
@@ -21513,6 +21867,19 @@
             Optional.  Specifies a fully qualified path within the container, similar to how the prefix parameter
             is used to list paths starting from a defined location within prefix’s specified range.
             For non-recursive list, only one entity level is supported.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.GetBlobsOptions.EndBefore">
+            <summary>
+            Optional.  Specifies a fully qualified path within the container,
+            ending the listing when all results before have been returned.
+            This is only supported if <see cref="P:Azure.Storage.Blobs.Models.GetBlobsOptions.ResponseFormat" /> is set to <see cref="F:Azure.Storage.StorageResponseFormat.Arrow" />.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.GetBlobsOptions.ResponseFormat">
+            <summary>
+            Optional.  Specifies the format the service should use to return list results.
+            Defaults to <see cref="F:Azure.Storage.StorageResponseFormat.Auto" />.
             </summary>
         </member>
         <member name="T:Azure.Storage.Blobs.Models.GetBlobTagResult">
@@ -22046,6 +22413,12 @@
             Used to indicate the intent of the request.
             </summary>
         </member>
+        <member name="P:Azure.Storage.Blobs.Models.PageBlobUploadPagesFromUriOptions.SourceCustomerProvidedKey">
+            <summary>
+            Optional. Specifies the source customer provided key to use to encrypt the source blob.
+            Applicable only for service version 2026-02-06 or later.
+            </summary>
+        </member>
         <member name="T:Azure.Storage.Blobs.Models.PageBlobUploadPagesOptions">
             <summary>
             Optional parameters for uploading pages.
@@ -22323,6 +22696,21 @@
             Premium_LRS
             </summary>
         </member>
+        <member name="F:Azure.Storage.Blobs.Models.SkuName.StandardGzrs">
+            <summary>
+            Standard_GZRS
+            </summary>
+        </member>
+        <member name="F:Azure.Storage.Blobs.Models.SkuName.PremiumZrs">
+            <summary>
+            Premium_ZRS
+            </summary>
+        </member>
+        <member name="F:Azure.Storage.Blobs.Models.SkuName.StandardRagzrs">
+            <summary>
+            Standard_RAGZRS
+            </summary>
+        </member>
         <member name="T:Azure.Storage.Blobs.Models.StageBlockFromUriOptions">
             <summary>
             Optional parameters for <see cref="M:Azure.Storage.Blobs.Specialized.BlockBlobClient.StageBlockFromUriAsync(System.Uri,System.String,Azure.Storage.Blobs.Models.StageBlockFromUriOptions,System.Threading.CancellationToken)" />.
@@ -22369,6 +22757,12 @@
             <summary>
             Optional, only applicable (but required) when the source is Azure Storage Files and using token authentication.
             Used to indicate the intent of the request.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.Models.StageBlockFromUriOptions.SourceCustomerProvidedKey">
+            <summary>
+            Optional. Specifies the source customer provided key to use to encrypt the source blob.
+            Applicable only for service version 2026-02-06 or later.
             </summary>
         </member>
         <member name="T:Azure.Storage.Blobs.Models.TaggedBlobItem">
@@ -22457,6 +22851,9 @@
         <member name="P:Azure.Storage.Blobs.BlockBlobPutBlobFromUrlHeaders.ContentMD5">
             <summary> If the blob has an MD5 hash and this operation is to read the full blob, this response header is returned so that the client can check for message content integrity. </summary>
         </member>
+        <member name="P:Azure.Storage.Blobs.BlockBlobPutBlobFromUrlHeaders.XMsContentCrc64">
+            <summary> This header is returned so that the client can check for message content integrity. The value of this header is computed by the Blob service; it is not necessarily the same value specified in the request headers. </summary>
+        </member>
         <member name="P:Azure.Storage.Blobs.BlockBlobPutBlobFromUrlHeaders.Version">
             <summary> Indicates the version of the Blob service used to execute the request. This header is returned for requests made against version 2009-09-19 and above. </summary>
         </member>
@@ -22480,7 +22877,7 @@
             <param name="clientDiagnostics"> The handler for diagnostic messaging in the client. </param>
             <param name="pipeline"> The HTTP pipeline for sending and receiving REST requests and responses. </param>
             <param name="url"> The URL of the service account, container, or blob that is the target of the desired operation. </param>
-            <param name="version"> Specifies the version of the operation to use for this request. The default value is "2026-02-06". </param>
+            <param name="version"> Specifies the version of the operation to use for this request. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="clientDiagnostics" />, <paramref name="pipeline" />, <paramref name="url" /> or <paramref name="version" /> is null. </exception>
         </member>
         <member name="M:Azure.Storage.Blobs.BlockBlobRestClient.UploadAsync(System.Int64,System.IO.Stream,System.Nullable{System.Int32},System.Byte[],System.String,System.String,System.String,System.Byte[],System.String,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.Nullable{Azure.Storage.Blobs.Models.AccessTier},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{Azure.Storage.Blobs.Models.BlobImmutabilityPolicyMode},System.Nullable{System.Boolean},System.Byte[],System.String,System.Nullable{System.Int64},System.Threading.CancellationToken)">
@@ -22551,7 +22948,7 @@
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="body" /> is null. </exception>
         </member>
-        <member name="M:Azure.Storage.Blobs.BlockBlobRestClient.PutBlobFromUrlAsync(System.Int64,System.String,System.Nullable{System.Int32},System.Byte[],System.String,System.String,System.String,System.Byte[],System.String,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.Nullable{Azure.Storage.Blobs.Models.AccessTier},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Byte[],System.String,System.Nullable{System.Boolean},System.String,System.Nullable{Azure.Storage.Blobs.Models.BlobCopySourceTagsMode},System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.BlockBlobRestClient.PutBlobFromUrlAsync(System.Int64,System.String,System.Nullable{System.Int32},System.Byte[],System.String,System.String,System.String,System.Byte[],System.String,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.Nullable{Azure.Storage.Blobs.Models.AccessTier},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Byte[],System.String,System.Nullable{System.Boolean},System.String,System.Nullable{Azure.Storage.Blobs.Models.BlobCopySourceTagsMode},System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.Threading.CancellationToken)">
             <summary> The Put Blob from URL operation creates a new Block Blob where the contents of the blob are read from a given URL.  This API is supported beginning with the 2020-04-08 version. Partial updates are not supported with Put Blob from URL; the content of an existing blob is overwritten with the content of the new blob.  To perform partial updates to a block blob’s contents using a source URL, use the Put Block from URL API in conjunction with Put Block List. </summary>
             <param name="contentLength"> The length of the request. </param>
             <param name="copySource"> Specifies the name of the source page blob snapshot. This value is a URL of up to 2 KB in length that specifies a page blob snapshot. The value should be URL-encoded as it would appear in a request URI. The source blob must either be public or must be authenticated via a shared access signature. </param>
@@ -22586,10 +22983,13 @@
             <param name="copySourceAuthorization"> Only Bearer type is supported. Credentials should be a valid OAuth access token to copy source. </param>
             <param name="copySourceTags"> Optional, default 'replace'.  Indicates if source tags should be copied or replaced with the tags specified by x-ms-tags. </param>
             <param name="fileRequestIntent"> Valid value is backup. </param>
+            <param name="sourceEncryptionKey"> Optional. Specifies the source encryption key to use to encrypt the source data provided in the request. </param>
+            <param name="sourceEncryptionKeySha256"> The SHA-256 hash of the provided source encryption key. Must be provided if the x-ms-source-encryption-key header is provided. </param>
+            <param name="sourceEncryptionAlgorithm"> The algorithm used to produce the source encryption key hash. Currently, the only accepted value is "AES256". Must be provided if the x-ms-source-encryption-key is provided. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="copySource" /> is null. </exception>
         </member>
-        <member name="M:Azure.Storage.Blobs.BlockBlobRestClient.PutBlobFromUrl(System.Int64,System.String,System.Nullable{System.Int32},System.Byte[],System.String,System.String,System.String,System.Byte[],System.String,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.Nullable{Azure.Storage.Blobs.Models.AccessTier},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Byte[],System.String,System.Nullable{System.Boolean},System.String,System.Nullable{Azure.Storage.Blobs.Models.BlobCopySourceTagsMode},System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.BlockBlobRestClient.PutBlobFromUrl(System.Int64,System.String,System.Nullable{System.Int32},System.Byte[],System.String,System.String,System.String,System.Byte[],System.String,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.Nullable{Azure.Storage.Blobs.Models.AccessTier},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Byte[],System.String,System.Nullable{System.Boolean},System.String,System.Nullable{Azure.Storage.Blobs.Models.BlobCopySourceTagsMode},System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.Threading.CancellationToken)">
             <summary> The Put Blob from URL operation creates a new Block Blob where the contents of the blob are read from a given URL.  This API is supported beginning with the 2020-04-08 version. Partial updates are not supported with Put Blob from URL; the content of an existing blob is overwritten with the content of the new blob.  To perform partial updates to a block blob’s contents using a source URL, use the Put Block from URL API in conjunction with Put Block List. </summary>
             <param name="contentLength"> The length of the request. </param>
             <param name="copySource"> Specifies the name of the source page blob snapshot. This value is a URL of up to 2 KB in length that specifies a page blob snapshot. The value should be URL-encoded as it would appear in a request URI. The source blob must either be public or must be authenticated via a shared access signature. </param>
@@ -22624,6 +23024,9 @@
             <param name="copySourceAuthorization"> Only Bearer type is supported. Credentials should be a valid OAuth access token to copy source. </param>
             <param name="copySourceTags"> Optional, default 'replace'.  Indicates if source tags should be copied or replaced with the tags specified by x-ms-tags. </param>
             <param name="fileRequestIntent"> Valid value is backup. </param>
+            <param name="sourceEncryptionKey"> Optional. Specifies the source encryption key to use to encrypt the source data provided in the request. </param>
+            <param name="sourceEncryptionKeySha256"> The SHA-256 hash of the provided source encryption key. Must be provided if the x-ms-source-encryption-key header is provided. </param>
+            <param name="sourceEncryptionAlgorithm"> The algorithm used to produce the source encryption key hash. Currently, the only accepted value is "AES256". Must be provided if the x-ms-source-encryption-key is provided. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="copySource" /> is null. </exception>
         </member>
@@ -22663,7 +23066,7 @@
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="blockId" /> or <paramref name="body" /> is null. </exception>
         </member>
-        <member name="M:Azure.Storage.Blobs.BlockBlobRestClient.StageBlockFromURLAsync(System.String,System.Int64,System.String,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.BlockBlobRestClient.StageBlockFromURLAsync(System.String,System.Int64,System.String,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.Threading.CancellationToken)">
             <summary> The Stage Block operation creates a new block to be committed as part of a blob where the contents are read from a URL. </summary>
             <param name="blockId"> A valid Base64 string value that identifies the block. Prior to encoding, the string must be less than or equal to 64 bytes in size. For a given blob, the length of the value specified for the blockid parameter must be the same size for each block. </param>
             <param name="contentLength"> The length of the request. </param>
@@ -22683,10 +23086,13 @@
             <param name="sourceIfNoneMatch"> Specify an ETag value to operate only on blobs without a matching value. </param>
             <param name="copySourceAuthorization"> Only Bearer type is supported. Credentials should be a valid OAuth access token to copy source. </param>
             <param name="fileRequestIntent"> Valid value is backup. </param>
+            <param name="sourceEncryptionKey"> Optional. Specifies the source encryption key to use to encrypt the source data provided in the request. </param>
+            <param name="sourceEncryptionKeySha256"> The SHA-256 hash of the provided source encryption key. Must be provided if the x-ms-source-encryption-key header is provided. </param>
+            <param name="sourceEncryptionAlgorithm"> The algorithm used to produce the source encryption key hash. Currently, the only accepted value is "AES256". Must be provided if the x-ms-source-encryption-key is provided. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="blockId" /> or <paramref name="sourceUrl" /> is null. </exception>
         </member>
-        <member name="M:Azure.Storage.Blobs.BlockBlobRestClient.StageBlockFromURL(System.String,System.Int64,System.String,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.BlockBlobRestClient.StageBlockFromURL(System.String,System.Int64,System.String,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.Threading.CancellationToken)">
             <summary> The Stage Block operation creates a new block to be committed as part of a blob where the contents are read from a URL. </summary>
             <param name="blockId"> A valid Base64 string value that identifies the block. Prior to encoding, the string must be less than or equal to 64 bytes in size. For a given blob, the length of the value specified for the blockid parameter must be the same size for each block. </param>
             <param name="contentLength"> The length of the request. </param>
@@ -22706,6 +23112,9 @@
             <param name="sourceIfNoneMatch"> Specify an ETag value to operate only on blobs without a matching value. </param>
             <param name="copySourceAuthorization"> Only Bearer type is supported. Credentials should be a valid OAuth access token to copy source. </param>
             <param name="fileRequestIntent"> Valid value is backup. </param>
+            <param name="sourceEncryptionKey"> Optional. Specifies the source encryption key to use to encrypt the source data provided in the request. </param>
+            <param name="sourceEncryptionKeySha256"> The SHA-256 hash of the provided source encryption key. Must be provided if the x-ms-source-encryption-key header is provided. </param>
+            <param name="sourceEncryptionAlgorithm"> The algorithm used to produce the source encryption key hash. Currently, the only accepted value is "AES256". Must be provided if the x-ms-source-encryption-key is provided. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="blockId" /> or <paramref name="sourceUrl" /> is null. </exception>
         </member>
@@ -22834,6 +23243,9 @@
         <member name="P:Azure.Storage.Blobs.BlockBlobUploadHeaders.ContentMD5">
             <summary> If the blob has an MD5 hash and this operation is to read the full blob, this response header is returned so that the client can check for message content integrity. </summary>
         </member>
+        <member name="P:Azure.Storage.Blobs.BlockBlobUploadHeaders.XMsContentCrc64">
+            <summary> This header is returned so that the client can check for message content integrity. The value of this header is computed by the Blob service; it is not necessarily the same value specified in the request headers. </summary>
+        </member>
         <member name="P:Azure.Storage.Blobs.BlockBlobUploadHeaders.Version">
             <summary> Indicates the version of the Blob service used to execute the request. This header is returned for requests made against version 2009-09-19 and above. </summary>
         </member>
@@ -22945,10 +23357,22 @@
         <member name="P:Azure.Storage.Blobs.ContainerGetPropertiesHeaders.IsImmutableStorageWithVersioningEnabled">
             <summary> Indicates whether version level worm is enabled on a container. </summary>
         </member>
+        <member name="P:Azure.Storage.Blobs.ContainerListBlobFlatSegmentApacheArrowHeaders.ContentType">
+            <summary> The media type of the response body. Either 'application/vnd.apache.arrow.stream' if Arrow is enabled for the account, or 'application/xml' as a fallback. Clients must check this header to determine how to deserialize the response. </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.ContainerListBlobFlatSegmentApacheArrowHeaders.Version">
+            <summary> Indicates the version of the Blob service used to execute the request. This header is returned for requests made against version 2009-09-19 and above. </summary>
+        </member>
         <member name="P:Azure.Storage.Blobs.ContainerListBlobFlatSegmentHeaders.ContentType">
             <summary> The media type of the body of the response. For List Blobs this is 'application/xml'. </summary>
         </member>
         <member name="P:Azure.Storage.Blobs.ContainerListBlobFlatSegmentHeaders.Version">
+            <summary> Indicates the version of the Blob service used to execute the request. This header is returned for requests made against version 2009-09-19 and above. </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.ContainerListBlobHierarchySegmentApacheArrowHeaders.ContentType">
+            <summary> The media type of the body of the response. For List Blobs this is 'application/xml'. </summary>
+        </member>
+        <member name="P:Azure.Storage.Blobs.ContainerListBlobHierarchySegmentApacheArrowHeaders.Version">
             <summary> Indicates the version of the Blob service used to execute the request. This header is returned for requests made against version 2009-09-19 and above. </summary>
         </member>
         <member name="P:Azure.Storage.Blobs.ContainerListBlobHierarchySegmentHeaders.ContentType">
@@ -22983,7 +23407,7 @@
             <param name="clientDiagnostics"> The handler for diagnostic messaging in the client. </param>
             <param name="pipeline"> The HTTP pipeline for sending and receiving REST requests and responses. </param>
             <param name="url"> The URL of the service account, container, or blob that is the target of the desired operation. </param>
-            <param name="version"> Specifies the version of the operation to use for this request. The default value is "2026-02-06". </param>
+            <param name="version"> Specifies the version of the operation to use for this request. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="clientDiagnostics" />, <paramref name="pipeline" />, <paramref name="url" /> or <paramref name="version" /> is null. </exception>
         </member>
         <member name="M:Azure.Storage.Blobs.ContainerRestClient.CreateAsync(System.Nullable{System.Int32},System.Collections.Generic.IDictionary{System.String,System.String},System.Nullable{Azure.Storage.Blobs.Models.PublicAccessType},System.String,System.Nullable{System.Boolean},System.Threading.CancellationToken)">
@@ -23294,6 +23718,28 @@
             <param name="timeout"> The timeout parameter is expressed in seconds. For more information, see &lt;a href="https://learn.microsoft.com/rest/api/storageservices/setting-timeouts-for-blob-service-operations"&gt;Setting Timeouts for Blob Service Operations.&lt;/a&gt;. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
         </member>
+        <member name="M:Azure.Storage.Blobs.ContainerRestClient.ListBlobFlatSegmentApacheArrowAsync(System.String,System.String,System.Nullable{System.Int32},System.Collections.Generic.IEnumerable{Azure.Storage.Blobs.Models.ListBlobsIncludeItem},System.Nullable{System.Int32},System.String,System.String,System.Threading.CancellationToken)">
+            <summary> The List Blobs operation returns a list of the blobs under the specified container. This operation is for Apache Arrow use case so response is returned as raw to be deserialized by the client. </summary>
+            <param name="prefix"> Filters the results to return only containers whose name begins with the specified prefix. </param>
+            <param name="marker"> A string value that identifies the portion of the list of containers to be returned with the next listing operation. The operation returns the NextMarker value within the response body if the listing operation did not return all containers remaining to be listed with the current page. The NextMarker value can be used as the value for the marker parameter in a subsequent call to request the next page of list items. The marker value is opaque to the client. </param>
+            <param name="maxresults"> Specifies the maximum number of containers to return. If the request does not specify maxresults, or specifies a value greater than 5000, the server will return up to 5000 items. Note that if the listing operation crosses a partition boundary, then the service will return a continuation token for retrieving the remainder of the results. For this reason, it is possible that the service will return fewer results than specified by maxresults, or than the default of 5000. </param>
+            <param name="include"> Include this parameter to specify one or more datasets to include in the response. </param>
+            <param name="timeout"> The timeout parameter is expressed in seconds. For more information, see &lt;a href="https://learn.microsoft.com/rest/api/storageservices/setting-timeouts-for-blob-service-operations"&gt;Setting Timeouts for Blob Service Operations.&lt;/a&gt;. </param>
+            <param name="startFrom"> Specifies the relative path to list paths from. For non-recursive list, only one entity level is supported; For recursive list, multiple entity levels are supported. (Inclusive). </param>
+            <param name="endBefore"> Specifies the relative path to end before list paths. (Exclusive). </param>
+            <param name="cancellationToken"> The cancellation token to use. </param>
+        </member>
+        <member name="M:Azure.Storage.Blobs.ContainerRestClient.ListBlobFlatSegmentApacheArrow(System.String,System.String,System.Nullable{System.Int32},System.Collections.Generic.IEnumerable{Azure.Storage.Blobs.Models.ListBlobsIncludeItem},System.Nullable{System.Int32},System.String,System.String,System.Threading.CancellationToken)">
+            <summary> The List Blobs operation returns a list of the blobs under the specified container. This operation is for Apache Arrow use case so response is returned as raw to be deserialized by the client. </summary>
+            <param name="prefix"> Filters the results to return only containers whose name begins with the specified prefix. </param>
+            <param name="marker"> A string value that identifies the portion of the list of containers to be returned with the next listing operation. The operation returns the NextMarker value within the response body if the listing operation did not return all containers remaining to be listed with the current page. The NextMarker value can be used as the value for the marker parameter in a subsequent call to request the next page of list items. The marker value is opaque to the client. </param>
+            <param name="maxresults"> Specifies the maximum number of containers to return. If the request does not specify maxresults, or specifies a value greater than 5000, the server will return up to 5000 items. Note that if the listing operation crosses a partition boundary, then the service will return a continuation token for retrieving the remainder of the results. For this reason, it is possible that the service will return fewer results than specified by maxresults, or than the default of 5000. </param>
+            <param name="include"> Include this parameter to specify one or more datasets to include in the response. </param>
+            <param name="timeout"> The timeout parameter is expressed in seconds. For more information, see &lt;a href="https://learn.microsoft.com/rest/api/storageservices/setting-timeouts-for-blob-service-operations"&gt;Setting Timeouts for Blob Service Operations.&lt;/a&gt;. </param>
+            <param name="startFrom"> Specifies the relative path to list paths from. For non-recursive list, only one entity level is supported; For recursive list, multiple entity levels are supported. (Inclusive). </param>
+            <param name="endBefore"> Specifies the relative path to end before list paths. (Exclusive). </param>
+            <param name="cancellationToken"> The cancellation token to use. </param>
+        </member>
         <member name="M:Azure.Storage.Blobs.ContainerRestClient.ListBlobHierarchySegmentAsync(System.String,System.String,System.String,System.Nullable{System.Int32},System.Collections.Generic.IEnumerable{Azure.Storage.Blobs.Models.ListBlobsIncludeItem},System.String,System.Nullable{System.Int32},System.Threading.CancellationToken)">
             <summary> [Update] The List Blobs operation returns a list of the blobs under the specified container. </summary>
             <param name="prefix"> Filters the results to return only containers whose name begins with the specified prefix. </param>
@@ -23314,6 +23760,30 @@
             <param name="include"> Include this parameter to specify one or more datasets to include in the response. </param>
             <param name="startFrom"> Specifies the relative path to list paths from. For non-recursive list, only one entity level is supported; For recursive list, multiple entity levels are supported. (Inclusive). </param>
             <param name="timeout"> The timeout parameter is expressed in seconds. For more information, see &lt;a href="https://learn.microsoft.com/rest/api/storageservices/setting-timeouts-for-blob-service-operations"&gt;Setting Timeouts for Blob Service Operations.&lt;/a&gt;. </param>
+            <param name="cancellationToken"> The cancellation token to use. </param>
+        </member>
+        <member name="M:Azure.Storage.Blobs.ContainerRestClient.ListBlobHierarchySegmentApacheArrowAsync(System.String,System.String,System.String,System.Nullable{System.Int32},System.Collections.Generic.IEnumerable{Azure.Storage.Blobs.Models.ListBlobsIncludeItem},System.Nullable{System.Int32},System.String,System.String,System.Threading.CancellationToken)">
+            <summary> [Update] The List Blobs operation returns a list of the blobs under the specified container. This operation is for Apache Arrow use case so response is returned as raw to be deserialized by the client. </summary>
+            <param name="prefix"> Filters the results to return only containers whose name begins with the specified prefix. </param>
+            <param name="delimiter"> When the request includes this parameter, the operation returns a BlobPrefix element in the response body that acts as a placeholder for all blobs whose names begin with the same substring up to the appearance of the delimiter character. The delimiter may be a single character or a string. </param>
+            <param name="marker"> A string value that identifies the portion of the list of containers to be returned with the next listing operation. The operation returns the NextMarker value within the response body if the listing operation did not return all containers remaining to be listed with the current page. The NextMarker value can be used as the value for the marker parameter in a subsequent call to request the next page of list items. The marker value is opaque to the client. </param>
+            <param name="maxresults"> Specifies the maximum number of containers to return. If the request does not specify maxresults, or specifies a value greater than 5000, the server will return up to 5000 items. Note that if the listing operation crosses a partition boundary, then the service will return a continuation token for retrieving the remainder of the results. For this reason, it is possible that the service will return fewer results than specified by maxresults, or than the default of 5000. </param>
+            <param name="include"> Include this parameter to specify one or more datasets to include in the response. </param>
+            <param name="timeout"> The timeout parameter is expressed in seconds. For more information, see &lt;a href="https://learn.microsoft.com/rest/api/storageservices/setting-timeouts-for-blob-service-operations"&gt;Setting Timeouts for Blob Service Operations.&lt;/a&gt;. </param>
+            <param name="startFrom"> Specifies the relative path to list paths from. For non-recursive list, only one entity level is supported; For recursive list, multiple entity levels are supported. (Inclusive). </param>
+            <param name="endBefore"> Specifies the relative path to end before list paths. (Exclusive). </param>
+            <param name="cancellationToken"> The cancellation token to use. </param>
+        </member>
+        <member name="M:Azure.Storage.Blobs.ContainerRestClient.ListBlobHierarchySegmentApacheArrow(System.String,System.String,System.String,System.Nullable{System.Int32},System.Collections.Generic.IEnumerable{Azure.Storage.Blobs.Models.ListBlobsIncludeItem},System.Nullable{System.Int32},System.String,System.String,System.Threading.CancellationToken)">
+            <summary> [Update] The List Blobs operation returns a list of the blobs under the specified container. This operation is for Apache Arrow use case so response is returned as raw to be deserialized by the client. </summary>
+            <param name="prefix"> Filters the results to return only containers whose name begins with the specified prefix. </param>
+            <param name="delimiter"> When the request includes this parameter, the operation returns a BlobPrefix element in the response body that acts as a placeholder for all blobs whose names begin with the same substring up to the appearance of the delimiter character. The delimiter may be a single character or a string. </param>
+            <param name="marker"> A string value that identifies the portion of the list of containers to be returned with the next listing operation. The operation returns the NextMarker value within the response body if the listing operation did not return all containers remaining to be listed with the current page. The NextMarker value can be used as the value for the marker parameter in a subsequent call to request the next page of list items. The marker value is opaque to the client. </param>
+            <param name="maxresults"> Specifies the maximum number of containers to return. If the request does not specify maxresults, or specifies a value greater than 5000, the server will return up to 5000 items. Note that if the listing operation crosses a partition boundary, then the service will return a continuation token for retrieving the remainder of the results. For this reason, it is possible that the service will return fewer results than specified by maxresults, or than the default of 5000. </param>
+            <param name="include"> Include this parameter to specify one or more datasets to include in the response. </param>
+            <param name="timeout"> The timeout parameter is expressed in seconds. For more information, see &lt;a href="https://learn.microsoft.com/rest/api/storageservices/setting-timeouts-for-blob-service-operations"&gt;Setting Timeouts for Blob Service Operations.&lt;/a&gt;. </param>
+            <param name="startFrom"> Specifies the relative path to list paths from. For non-recursive list, only one entity level is supported; For recursive list, multiple entity levels are supported. (Inclusive). </param>
+            <param name="endBefore"> Specifies the relative path to end before list paths. (Exclusive). </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
         </member>
         <member name="M:Azure.Storage.Blobs.ContainerRestClient.GetAccountInfoAsync(System.Nullable{System.Int32},System.Threading.CancellationToken)">
@@ -23373,6 +23843,34 @@
             <param name="include"> Include this parameter to specify one or more datasets to include in the response. </param>
             <param name="startFrom"> Specifies the relative path to list paths from. For non-recursive list, only one entity level is supported; For recursive list, multiple entity levels are supported. (Inclusive). </param>
             <param name="timeout"> The timeout parameter is expressed in seconds. For more information, see &lt;a href="https://learn.microsoft.com/rest/api/storageservices/setting-timeouts-for-blob-service-operations"&gt;Setting Timeouts for Blob Service Operations.&lt;/a&gt;. </param>
+            <param name="cancellationToken"> The cancellation token to use. </param>
+            <exception cref="T:System.ArgumentNullException"> <paramref name="nextLink" /> is null. </exception>
+        </member>
+        <member name="M:Azure.Storage.Blobs.ContainerRestClient.ListBlobHierarchySegmentApacheArrowNextPageAsync(System.String,System.String,System.String,System.String,System.Nullable{System.Int32},System.Collections.Generic.IEnumerable{Azure.Storage.Blobs.Models.ListBlobsIncludeItem},System.Nullable{System.Int32},System.String,System.String,System.Threading.CancellationToken)">
+            <summary> [Update] The List Blobs operation returns a list of the blobs under the specified container. This operation is for Apache Arrow use case so response is returned as raw to be deserialized by the client. </summary>
+            <param name="nextLink"> The URL to the next page of results. </param>
+            <param name="prefix"> Filters the results to return only containers whose name begins with the specified prefix. </param>
+            <param name="delimiter"> When the request includes this parameter, the operation returns a BlobPrefix element in the response body that acts as a placeholder for all blobs whose names begin with the same substring up to the appearance of the delimiter character. The delimiter may be a single character or a string. </param>
+            <param name="marker"> A string value that identifies the portion of the list of containers to be returned with the next listing operation. The operation returns the NextMarker value within the response body if the listing operation did not return all containers remaining to be listed with the current page. The NextMarker value can be used as the value for the marker parameter in a subsequent call to request the next page of list items. The marker value is opaque to the client. </param>
+            <param name="maxresults"> Specifies the maximum number of containers to return. If the request does not specify maxresults, or specifies a value greater than 5000, the server will return up to 5000 items. Note that if the listing operation crosses a partition boundary, then the service will return a continuation token for retrieving the remainder of the results. For this reason, it is possible that the service will return fewer results than specified by maxresults, or than the default of 5000. </param>
+            <param name="include"> Include this parameter to specify one or more datasets to include in the response. </param>
+            <param name="timeout"> The timeout parameter is expressed in seconds. For more information, see &lt;a href="https://learn.microsoft.com/rest/api/storageservices/setting-timeouts-for-blob-service-operations"&gt;Setting Timeouts for Blob Service Operations.&lt;/a&gt;. </param>
+            <param name="startFrom"> Specifies the relative path to list paths from. For non-recursive list, only one entity level is supported; For recursive list, multiple entity levels are supported. (Inclusive). </param>
+            <param name="endBefore"> Specifies the relative path to end before list paths. (Exclusive). </param>
+            <param name="cancellationToken"> The cancellation token to use. </param>
+            <exception cref="T:System.ArgumentNullException"> <paramref name="nextLink" /> is null. </exception>
+        </member>
+        <member name="M:Azure.Storage.Blobs.ContainerRestClient.ListBlobHierarchySegmentApacheArrowNextPage(System.String,System.String,System.String,System.String,System.Nullable{System.Int32},System.Collections.Generic.IEnumerable{Azure.Storage.Blobs.Models.ListBlobsIncludeItem},System.Nullable{System.Int32},System.String,System.String,System.Threading.CancellationToken)">
+            <summary> [Update] The List Blobs operation returns a list of the blobs under the specified container. This operation is for Apache Arrow use case so response is returned as raw to be deserialized by the client. </summary>
+            <param name="nextLink"> The URL to the next page of results. </param>
+            <param name="prefix"> Filters the results to return only containers whose name begins with the specified prefix. </param>
+            <param name="delimiter"> When the request includes this parameter, the operation returns a BlobPrefix element in the response body that acts as a placeholder for all blobs whose names begin with the same substring up to the appearance of the delimiter character. The delimiter may be a single character or a string. </param>
+            <param name="marker"> A string value that identifies the portion of the list of containers to be returned with the next listing operation. The operation returns the NextMarker value within the response body if the listing operation did not return all containers remaining to be listed with the current page. The NextMarker value can be used as the value for the marker parameter in a subsequent call to request the next page of list items. The marker value is opaque to the client. </param>
+            <param name="maxresults"> Specifies the maximum number of containers to return. If the request does not specify maxresults, or specifies a value greater than 5000, the server will return up to 5000 items. Note that if the listing operation crosses a partition boundary, then the service will return a continuation token for retrieving the remainder of the results. For this reason, it is possible that the service will return fewer results than specified by maxresults, or than the default of 5000. </param>
+            <param name="include"> Include this parameter to specify one or more datasets to include in the response. </param>
+            <param name="timeout"> The timeout parameter is expressed in seconds. For more information, see &lt;a href="https://learn.microsoft.com/rest/api/storageservices/setting-timeouts-for-blob-service-operations"&gt;Setting Timeouts for Blob Service Operations.&lt;/a&gt;. </param>
+            <param name="startFrom"> Specifies the relative path to list paths from. For non-recursive list, only one entity level is supported; For recursive list, multiple entity levels are supported. (Inclusive). </param>
+            <param name="endBefore"> Specifies the relative path to end before list paths. (Exclusive). </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="nextLink" /> is null. </exception>
         </member>
@@ -23480,7 +23978,7 @@
             <param name="clientDiagnostics"> The handler for diagnostic messaging in the client. </param>
             <param name="pipeline"> The HTTP pipeline for sending and receiving REST requests and responses. </param>
             <param name="url"> The URL of the service account, container, or blob that is the target of the desired operation. </param>
-            <param name="version"> Specifies the version of the operation to use for this request. The default value is "2026-02-06". </param>
+            <param name="version"> Specifies the version of the operation to use for this request. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="clientDiagnostics" />, <paramref name="pipeline" />, <paramref name="url" /> or <paramref name="version" /> is null. </exception>
         </member>
         <member name="M:Azure.Storage.Blobs.PageBlobRestClient.CreateAsync(System.Int64,System.Int64,System.Nullable{System.Int32},System.Nullable{Azure.Storage.Blobs.Models.PremiumPageBlobAccessTier},System.String,System.String,System.String,System.Byte[],System.String,System.Collections.Generic.IDictionary{System.String,System.String},System.String,System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.Int64},System.String,System.Nullable{System.DateTimeOffset},System.Nullable{Azure.Storage.Blobs.Models.BlobImmutabilityPolicyMode},System.Nullable{System.Boolean},System.Threading.CancellationToken)">
@@ -23635,7 +24133,7 @@
             <param name="ifTags"> Specify a SQL where clause on blob tags to operate only on blobs with a matching value. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
         </member>
-        <member name="M:Azure.Storage.Blobs.PageBlobRestClient.UploadPagesFromURLAsync(System.String,System.String,System.Int64,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.PageBlobRestClient.UploadPagesFromURLAsync(System.String,System.String,System.Int64,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.Threading.CancellationToken)">
             <summary> The Upload Pages operation writes a range of pages to a page blob where the contents are read from a URL. </summary>
             <param name="sourceUrl"> Specify a URL to the copy source. </param>
             <param name="sourceRange"> Bytes of source data in the specified range. The length of this range should match the ContentLength header and x-ms-range/Range destination range header. </param>
@@ -23663,10 +24161,13 @@
             <param name="sourceIfNoneMatch"> Specify an ETag value to operate only on blobs without a matching value. </param>
             <param name="copySourceAuthorization"> Only Bearer type is supported. Credentials should be a valid OAuth access token to copy source. </param>
             <param name="fileRequestIntent"> Valid value is backup. </param>
+            <param name="sourceEncryptionKey"> Optional. Specifies the source encryption key to use to encrypt the source data provided in the request. </param>
+            <param name="sourceEncryptionKeySha256"> The SHA-256 hash of the provided source encryption key. Must be provided if the x-ms-source-encryption-key header is provided. </param>
+            <param name="sourceEncryptionAlgorithm"> The algorithm used to produce the source encryption key hash. Currently, the only accepted value is "AES256". Must be provided if the x-ms-source-encryption-key is provided. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="sourceUrl" />, <paramref name="sourceRange" /> or <paramref name="range" /> is null. </exception>
         </member>
-        <member name="M:Azure.Storage.Blobs.PageBlobRestClient.UploadPagesFromURL(System.String,System.String,System.Int64,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Blobs.PageBlobRestClient.UploadPagesFromURL(System.String,System.String,System.Int64,System.String,System.Byte[],System.Byte[],System.Nullable{System.Int32},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.String,System.String,System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.Int64},System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.FileShareTokenIntent},System.String,System.String,System.Nullable{Azure.Storage.Blobs.Models.EncryptionAlgorithmTypeInternal},System.Threading.CancellationToken)">
             <summary> The Upload Pages operation writes a range of pages to a page blob where the contents are read from a URL. </summary>
             <param name="sourceUrl"> Specify a URL to the copy source. </param>
             <param name="sourceRange"> Bytes of source data in the specified range. The length of this range should match the ContentLength header and x-ms-range/Range destination range header. </param>
@@ -23694,6 +24195,9 @@
             <param name="sourceIfNoneMatch"> Specify an ETag value to operate only on blobs without a matching value. </param>
             <param name="copySourceAuthorization"> Only Bearer type is supported. Credentials should be a valid OAuth access token to copy source. </param>
             <param name="fileRequestIntent"> Valid value is backup. </param>
+            <param name="sourceEncryptionKey"> Optional. Specifies the source encryption key to use to encrypt the source data provided in the request. </param>
+            <param name="sourceEncryptionKeySha256"> The SHA-256 hash of the provided source encryption key. Must be provided if the x-ms-source-encryption-key header is provided. </param>
+            <param name="sourceEncryptionAlgorithm"> The algorithm used to produce the source encryption key hash. Currently, the only accepted value is "AES256". Must be provided if the x-ms-source-encryption-key is provided. </param>
             <param name="cancellationToken"> The cancellation token to use. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="sourceUrl" />, <paramref name="sourceRange" /> or <paramref name="range" /> is null. </exception>
         </member>
@@ -24010,7 +24514,7 @@
             <param name="clientDiagnostics"> The handler for diagnostic messaging in the client. </param>
             <param name="pipeline"> The HTTP pipeline for sending and receiving REST requests and responses. </param>
             <param name="url"> The URL of the service account, container, or blob that is the target of the desired operation. </param>
-            <param name="version"> Specifies the version of the operation to use for this request. The default value is "2026-02-06". </param>
+            <param name="version"> Specifies the version of the operation to use for this request. </param>
             <exception cref="T:System.ArgumentNullException"> <paramref name="clientDiagnostics" />, <paramref name="pipeline" />, <paramref name="url" /> or <paramref name="version" /> is null. </exception>
         </member>
         <member name="M:Azure.Storage.Blobs.ServiceRestClient.SetPropertiesAsync(Azure.Storage.Blobs.Models.BlobServiceProperties,System.Nullable{System.Int32},System.Threading.CancellationToken)">
@@ -24208,6 +24712,13 @@
         <member name="T:Azure.Storage.Blobs.BlobErrors">
             <summary>
             Create exceptions for common error cases.
+            </summary>
+        </member>
+        <member name="M:Azure.Storage.Blobs.BlobHelpers.GenerateBlockId">
+            <summary>
+            Generates a unique, randomly generated block ID as a Base64 string.
+            Block ID must be a valid Base64 string with length &lt;= 64 characters.
+            48 raw bytes =&gt; 64 character Base64 string.
             </summary>
         </member>
         <member name="M:Azure.Storage.Common.AzureSasCredentialSynchronousPolicy.#ctor(Azure.AzureSasCredential)">
@@ -24419,6 +24930,11 @@
             <summary>
             The name of the blob being made accessible, or
             <see cref="F:System.String.Empty" /> for a container SAS.
+            Beginning in version 2020-02-10, setting
+            <see cref="P:Azure.Storage.Sas.BlobSasBuilder.IsDirectory" /> to true means we will accept the
+            blob name as a virtual directory name for a directory SAS.
+            If set, do not prefix or suffix BlobName with '/'.
+            If not set, this value is assumed to be a blob name for a Blob SAS.
             </summary>
         </member>
         <member name="P:Azure.Storage.Sas.BlobSasBuilder.Snapshot">
@@ -24431,6 +24947,13 @@
             <summary>
             The name of the blob version being made accessible, or
             <see cref="F:System.String.Empty" /> for a blob SAS.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Sas.BlobSasBuilder.IsDirectory">
+            <summary>
+            Beginning in version 2020-02-10, this value defines whether or
+            not the <see cref="P:Azure.Storage.Sas.BlobSasBuilder.BlobName" /> is a virtual directory.
+            Required when <see cref="P:Azure.Storage.Sas.BlobSasBuilder.Resource" /> is set to "d".
             </summary>
         </member>
         <member name="P:Azure.Storage.Sas.BlobSasBuilder.Resource">
@@ -24454,6 +24977,12 @@
              is a blob version.  This grants access to the content and
              metadata of the specific version, but not the corresponding root
              blob.
+            
+             Beginning in version 2020-02-10, specify "d" if the shared resource
+             is a virtual directory. This grants access to the blobs in the
+             virtual directory and to list the blobs in the virtual directory.
+             When "d" is specified, the sdd query parameter is also required.
+             <see cref="P:Azure.Storage.Sas.BlobSasBuilder.IsDirectory" /> should be set to true.
              </summary>
         </member>
         <member name="P:Azure.Storage.Sas.BlobSasBuilder.CacheControl">
@@ -24511,6 +25040,18 @@
             Optional. Beginning in version 2025-07-05, this value  specifies the Entra ID of the user would is authorized to
             use the resulting SAS URL.  The resulting SAS URL must be used in conjunction with an Entra ID token that has been
             issued to the user specified in this value.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Sas.BlobSasBuilder.RequestHeaders">
+            <summary>
+            Optional. Custom Request Headers to include in the SAS. Any usage of the SAS must
+            include these headers and values in the request.
+            </summary>
+        </member>
+        <member name="P:Azure.Storage.Sas.BlobSasBuilder.RequestQueryParameters">
+            <summary>
+            Optional. Custom Request Query Parameters to include in the SAS. Any usage of the SAS must
+            include these query parameters and values in the request.
             </summary>
         </member>
         <member name="M:Azure.Storage.Sas.BlobSasBuilder.#ctor">
@@ -24655,7 +25196,7 @@
             </summary>
             <param name="userDelegationKey">
             A <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> returned from
-            <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)" />.
+            <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" />.
             </param>
             <param name="accountName">The name of the storage account.</param>
             <returns>
@@ -24670,7 +25211,7 @@
             </summary>
             <param name="userDelegationKey">
             A <see cref="T:Azure.Storage.Blobs.Models.UserDelegationKey" /> returned from
-            <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(System.Nullable{System.DateTimeOffset},System.DateTimeOffset,System.Threading.CancellationToken)" />.
+            <see cref="M:Azure.Storage.Blobs.BlobServiceClient.GetUserDelegationKeyAsync(Azure.Storage.Blobs.Models.BlobGetUserDelegationKeyOptions,System.Threading.CancellationToken)" />.
             </param>
             <param name="accountName">The name of the storage account.</param>
             <returns>
@@ -24814,12 +25355,17 @@
             Gets the Storage service version that created the key.
             </summary>
         </member>
+        <member name="P:Azure.Storage.Sas.BlobSasQueryParameters.KeyDelegatedUserTenantId">
+            <summary>
+            Gets the delegated user tenant id.
+            </summary>
+        </member>
         <member name="P:Azure.Storage.Sas.BlobSasQueryParameters.Empty">
             <summary>
             Gets empty shared access signature query parameters.
             </summary>
         </member>
-        <member name="M:Azure.Storage.Sas.BlobSasQueryParameters.#ctor(System.String,System.Nullable{Azure.Storage.Sas.AccountSasServices},System.Nullable{Azure.Storage.Sas.AccountSasResourceTypes},Azure.Storage.Sas.SasProtocol,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Sas.SasIPRange,System.String,System.String,System.String,System.String,System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String)">
+        <member name="M:Azure.Storage.Sas.BlobSasQueryParameters.#ctor(System.String,System.Nullable{Azure.Storage.Sas.AccountSasServices},System.Nullable{Azure.Storage.Sas.AccountSasResourceTypes},Azure.Storage.Sas.SasProtocol,System.DateTimeOffset,System.DateTimeOffset,Azure.Storage.Sas.SasIPRange,System.String,System.String,System.String,System.String,System.String,System.String,System.DateTimeOffset,System.DateTimeOffset,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.String,System.Collections.Generic.List{System.String},System.Collections.Generic.List{System.String},System.Nullable{System.Int32})">
             <summary>
             Creates a new BlobSasQueryParameters instance.
             </summary>
@@ -25200,6 +25746,64 @@
             Future work is to provide direct access to a RequestContext for a given message via generated code.
             </summary>
         </member>
+        <member name="M:Azure.Storage.Shared.StructuredMessage.V1_0.GetStreamHeaderBytes(System.Buffers.ArrayPool{System.Byte},System.Memory{System.Byte}@,System.Int64,Azure.Storage.Shared.StructuredMessage.Flags,System.Int32)">
+            <summary>
+            Gets stream header in a buffer rented from the provided ArrayPool.
+            </summary>
+            <returns>
+            Disposable to return the buffer to the pool.
+            </returns>
+        </member>
+        <member name="M:Azure.Storage.Shared.StructuredMessage.V1_0.GetStreamFooterBytes(System.Buffers.ArrayPool{System.Byte},System.Memory{System.Byte}@,System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets stream header in a buffer rented from the provided ArrayPool.
+            </summary>
+            <returns>
+            Disposable to return the buffer to the pool.
+            </returns>
+        </member>
+        <member name="M:Azure.Storage.Shared.StructuredMessage.V1_0.GetSegmentHeaderBytes(System.Buffers.ArrayPool{System.Byte},System.Memory{System.Byte}@,System.Int32,System.Int64)">
+            <summary>
+            Gets segment header in a buffer rented from the provided ArrayPool.
+            </summary>
+            <returns>
+            Disposable to return the buffer to the pool.
+            </returns>
+        </member>
+        <member name="M:Azure.Storage.Shared.StructuredMessage.V1_0.GetSegmentFooterBytes(System.Buffers.ArrayPool{System.Byte},System.Memory{System.Byte}@,System.ReadOnlySpan{System.Byte})">
+            <summary>
+            Gets stream header in a buffer rented from the provided ArrayPool.
+            </summary>
+            <returns>
+            Disposable to return the buffer to the pool.
+            </returns>
+        </member>
+        <member name="T:Azure.Storage.Shared.StructuredMessageDecodingStream">
+            <summary>
+            Decodes a structured message stream as the data is read.
+            </summary>
+            <remarks>
+            Wraps the inner stream in a <see cref="T:System.IO.BufferedStream" />, which avoids using its internal
+            buffer if individual Read() calls are larger than it. This ensures one of the three scenarios
+            <list type="number">
+            <item>
+            Read buffer &gt;= stream buffer:
+            There is enough space in the read buffer for inline metadata to be safely
+            extracted in only one read to the true inner stream.
+            </item>
+            <item>
+            Read buffer &lt; next inline metadata:
+            The stream buffer has been activated, and we can read multiple small times from the inner stream
+            without multi-reading the real stream, even when partway through an existing stream buffer.
+            </item>
+            <item>
+            Else:
+            Same as #1, but also the already-allocated stream buffer has been used to slightly improve
+            resource churn when reading inner stream.
+            </item>
+            </list>
+            </remarks>
+        </member>
         <member name="T:Azure.Storage.Shared.WindowStream">
             <summary>
             Exposes a predetermined slice of a larger stream using the same Stream interface.
@@ -25253,7 +25857,7 @@
             When enabled, the client will attempt an initial un-authorized request to prompt a challenge in order to discover the correct tenant for the resource.
             </summary>
         </member>
-        <member name="M:Azure.Storage.Cryptography.ClientSideDecryptor.DecryptReadInternal(System.IO.Stream,Azure.Storage.Cryptography.Models.EncryptionData,System.Boolean,System.Boolean,System.Boolean,System.Threading.CancellationToken)">
+        <member name="M:Azure.Storage.Cryptography.ClientSideDecryptor.DecryptReadInternal(System.IO.Stream,Azure.Storage.Cryptography.Models.EncryptionData,System.Boolean,System.Boolean,System.Int64,System.Boolean,System.Threading.CancellationToken)">
             <summary>
             Decrypts the given stream if decryption information is provided.
             Does not shave off unwanted start/end bytes, but will shave off padding.
@@ -25270,6 +25874,9 @@
             <param name="noPadding">
             Whether to ignore padding. Generally for partial blob downloads where the end of
             the blob (where the padding occurs) was not downloaded. V1 only.
+            </param>
+            <param name="initialAuthRegion">
+            For CSEv2, the region the download begins at. Used to prevent region reorder attacks.
             </param>
             <param name="async">Whether to perform this function asynchronously.</param>
             <param name="cancellationToken"></param>
@@ -25319,6 +25926,28 @@
             Exceptions thrown based on implementations of <see cref="T:Azure.Core.Cryptography.IKeyEncryptionKey" /> and
             <see cref="T:Azure.Core.Cryptography.IKeyEncryptionKeyResolver" />.
             </exception>
+        </member>
+        <member name="T:Azure.Storage.Cryptography.ClientSideDecryptor.ContentEncryptionKeyCache">
+            <summary>
+            A cache for a content encryption key (CEK), to avoid multiple key envelope unwraps over
+            a multipart download, as unwraps may be costly or otherwise rate limited.
+            This cache tracks the key encryption key (KEK) ID that unwrapped the CEK as well as the
+            client-side encryption version being used for this particular storage resource. If the
+            encryption metadata from a particular download partition does not match, the key will
+            not be returned.
+            </summary>
+        </member>
+        <member name="M:Azure.Storage.Cryptography.ClientSideDecryptor.ContentEncryptionKeyCache.TryGetKey(Azure.Storage.Cryptography.Models.EncryptionData,System.Memory{System.Byte}@)">
+            <summary>
+            Returns the encapsulated key only if the encryption metadata matches what is cached
+            alongside the key.
+            </summary>
+            <param name="match">Encryption data to match against.</param>
+            <param name="key">Key output.</param>
+            <returns>
+            True if the match is valid and a key has been returned in the out parameter.
+            Otherwise, false.
+            </returns>
         </member>
         <member name="M:Azure.Storage.Cryptography.ClientSideEncryptionOptionsExtensions.Clone(Azure.Storage.ClientSideEncryptionOptions)">
             <summary>
@@ -25819,9 +26448,9 @@
             Inclusive index where the range ends, measured in this instance's <see cref="P:Azure.Storage.ContentRange.Unit" />.
             </summary>
         </member>
-        <member name="P:Azure.Storage.ContentRange.Size">
+        <member name="P:Azure.Storage.ContentRange.TotalResourceLength">
             <summary>
-            Size of this range, measured in this instance's <see cref="P:Azure.Storage.ContentRange.Unit" />.
+            Size of the entire resource this range is from, measured in this instance's <see cref="P:Azure.Storage.ContentRange.Unit" />.
             </summary>
         </member>
         <member name="P:Azure.Storage.ContentRange.Unit">
@@ -25914,6 +26543,12 @@
             <summary>
             The default format we use for block names.  There are 50,000
             maximum blocks so we pad the size with up to 4 leading zeros.
+            </summary>
+        </member>
+        <member name="M:Azure.Storage.Constants.CreateDefaultScope(System.String)">
+            <summary>
+            Builds an OAuth scope from an audience value by trimming any trailing slash
+            and appending <see cref="F:Azure.Storage.Constants.DefaultScope" />.
             </summary>
         </member>
         <member name="T:Azure.Storage.Constants.Errors">
@@ -26019,6 +26654,11 @@
         <member name="F:Azure.Storage.Constants.DataLake.DefaultConcurrentTransfersCount">
             <summary>
             Default concurrent transfers count.
+            </summary>
+        </member>
+        <member name="F:Azure.Storage.Constants.DataLake.LegacyDefaultConcurrentTransfersCount">
+            <summary>
+            Legacy default concurrent transfers count.
             </summary>
         </member>
         <member name="F:Azure.Storage.Constants.DataLake.Pre_2019_12_12_MaxAppendBytes">
@@ -26171,6 +26811,32 @@
             Throws if <paramref name="algorithmIdentifier" /> is invalid.
             </exception>
         </member>
+        <member name="M:Azure.Storage.ContentHasher.ApplyUploadEncodingInternal(System.IO.Stream,Azure.Storage.UploadTransferValidationOptions,System.Boolean,System.IProgress{System.Int64},System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Applies structured message encoding or content hashing for upload operations,
+            then attaches the progress handler to the content stream.
+            When <paramref name="allowStructuredMessage" /> is <c>true</c> and
+            <paramref name="validationOptions" /> requests CRC64, the content is wrapped in a
+            structured message encoding stream and progress is reported in terms of the original
+            (unencoded) byte count. Otherwise the content hash is computed before the progress
+            handler is attached.
+            </summary>
+            <param name="content">The upload content stream. May be <c>null</c>.</param>
+            <param name="validationOptions">Upload validation options, or <c>null</c> for none.</param>
+            <param name="allowStructuredMessage">
+            Whether structured message encoding is permitted for this request.
+            Pass <c>false</c> to disable it (e.g. when client-side encryption is active).
+            </param>
+            <param name="progressHandler">Optional progress handler.</param>
+            <param name="async">Whether to run asynchronously.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+            <returns>
+            A tuple of the (potentially wrapped) content stream, the computed hash result
+            (or <c>null</c> when structured message encoding was applied), the structured body type
+            header value, and the structured content length (both <c>null</c> when structured
+            message was not used).
+            </returns>
+        </member>
         <member name="T:Azure.Storage.DisposableBucket">
             <summary>
             Houses <see cref="T:System.IDisposable" /> references across a function that may
@@ -26199,6 +26865,9 @@
         <member name="T:Azure.Storage.Errors">
             <summary>
             Create exceptions for common error cases.
+            </summary>
+            <summary>
+            Create exceptions for common Avro error cases.
             </summary>
         </member>
         <member name="M:Azure.Storage.Errors.CryptographyAuthTagMismatch">
@@ -26341,6 +27010,12 @@
             <param name="sasToken">
             The SAS token used to authenticate requests to the Storage service.
             </param>
+        </member>
+        <member name="T:Azure.Storage.RangeHeaderPolicy">
+            <summary>
+            Policy that transforms the standard "Range" request header to "x-ms-range"
+            as expected by Azure Storage services.
+            </summary>
         </member>
         <member name="T:Azure.Storage.StorageClientOptions">
             <summary>
@@ -26669,6 +27344,13 @@
             </summary>
             <param name="message">The message with the request to sign.</param>
         </member>
+        <member name="T:Azure.Storage.StorageClassifierPolicy">
+            <summary>
+            A per-call policy that wraps per-operation classifiers set by generated code
+            with <see cref="T:Azure.Storage.StorageRetriableClassifier" /> to preserve storage-specific
+            retry logic (e.g. 404 from secondary host is retriable).
+            </summary>
+        </member>
         <member name="P:Azure.Storage.StorageResponseClassifier.SecondaryStorageUri">
             <summary>
             The secondary URI to be used for retries on failed read requests
@@ -26684,6 +27366,12 @@
         <member name="M:Azure.Storage.StorageResponseClassifier.IsErrorResponse(Azure.Core.HttpMessage)">
             <summary>
             Specifies if the response contained in the <paramref name="message" /> is not successful.
+            </summary>
+        </member>
+        <member name="T:Azure.Storage.StorageRetriableClassifier">
+            <summary>
+            Wraps a per-operation <see cref="T:Azure.Core.ResponseClassifier" /> to preserve
+            <see cref="T:Azure.Storage.StorageResponseClassifier" /> retry logic / error handling.
             </summary>
         </member>
         <member name="T:Azure.Storage.StorageVersionExtensions">
@@ -26728,23 +27416,23 @@
             <param name="uri">The URI.</param>
             <returns>Dictionary mapping query parameters to values.</returns>
         </member>
-        <member name="M:Azure.Storage.UriExtensions.GetAccountNameFromDomain(System.Uri,System.String)">
+        <member name="M:Azure.Storage.UriExtensions.GetAccountNameFromHost(System.Uri,System.String)">
             <summary>
-            Get the account name from the domain portion of a Uri.
+            Get the account name from the host portion of a Uri.
             </summary>
             <param name="uri">The Uri.</param>
             <param name="serviceSubDomain">The service subdomain used to validate that the
-            domain is in the expected format. This should be "blob" for blobs, "file" for files,
+            host is in the expected format. This should be "blob" for blobs, "file" for files,
             "queue" for queues, "blob" and "dfs" for datalake.</param>
             <returns>Account name or null if not able to be parsed.</returns>
         </member>
-        <member name="M:Azure.Storage.UriExtensions.GetAccountNameFromDomain(System.String,System.String)">
+        <member name="M:Azure.Storage.UriExtensions.GetAccountNameFromHost(System.String,System.String)">
             <summary>
             Get the account name from the host.
             </summary>
             <param name="host">Host.</param>
             <param name="serviceSubDomain">The service subdomain used to validate that the
-            domain is in the expected format. This should be "blob" for blobs, "file" for files,
+            host is in the expected format. This should be "blob" for blobs, "file" for files,
             "queue" for queues, "blob" and "dfs" for datalake.</param>
             <returns>Account name or null if not able to be parsed.</returns>
         </member>

@@ -47,6 +47,37 @@
             implementation.
             </returns>
         </member>
+        <member name="T:iText.Bouncycastleconnector.BouncyCastleSecureRandomHolder">
+            <summary>
+            A utility class for exception-free initialization of bouncy-castle-dependent
+            secure random number generator.
+            </summary>
+            <remarks>
+            A utility class for exception-free initialization of bouncy-castle-dependent
+            secure random number generator. It is meant to be used specifically for
+            instances initialized as a static field value, because exceptions thrown
+            during class initialization causes troubles.
+            </remarks>
+        </member>
+        <member name="M:iText.Bouncycastleconnector.BouncyCastleSecureRandomHolder.#ctor">
+            <summary>
+            Creates a new
+            <see cref="T:iText.Bouncycastleconnector.BouncyCastleSecureRandomHolder"/>
+            instance.
+            </summary>
+        </member>
+        <member name="M:iText.Bouncycastleconnector.BouncyCastleSecureRandomHolder.GetSecureRandom">
+            <summary>Gets a secure random number generator instance.</summary>
+            <remarks>
+            Gets a secure random number generator instance.
+            <para />
+            If bouncy-castle dependency is missing it will throw an exception.
+            </remarks>
+            <returns>
+            the lazily initialized
+            <see cref="T:System.Security.Cryptography.RNGCryptoServiceProvider"/>
+            </returns>
+        </member>
         <member name="T:iText.Bouncycastleconnector.Logs.BouncyCastleLogMessageConstant">
             <summary>Class that bundles all the error message templates as constants.</summary>
         </member>

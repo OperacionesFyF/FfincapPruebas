@@ -1224,15 +1224,36 @@
                 </summary>
         </member>
         <member name="M:iText.Svg.Css.SvgStrokeParameterConverter.ConvertStrokeDashParameters(System.String,System.String,System.Single,iText.Svg.Renderers.SvgDrawContext)">
-            <summary>Convert stroke related SVG parameters and attributes into PDF line dash parameters.</summary>
-            <param name="strokeDashArray">'stroke-dasharray' css property value.</param>
-            <param name="strokeDashOffset">'stroke-dashoffset' css property value.</param>
-            <param name="fontSize">font size of the current element.</param>
-            <param name="context">the svg draw context.</param>
+            <summary>Converts stroke related SVG parameters and attributes into PDF line dash parameters.</summary>
+            <param name="strokeDashArray">'stroke-dasharray' css property value</param>
+            <param name="strokeDashOffset">'stroke-dashoffset' css property value</param>
+            <param name="fontSize">font size of the current element</param>
+            <param name="context">the svg draw context</param>
             <returns>
             PDF line dash parameters represented by
-            <see cref="T:iText.Svg.Css.SvgStrokeParameterConverter.PdfLineDashParameters"/>.
+            <see cref="T:iText.Svg.Css.SvgStrokeParameterConverter.PdfLineDashParameters"/>
             </returns>
+        </member>
+        <member name="M:iText.Svg.Css.SvgStrokeParameterConverter.ConvertStrokeLineCapStyle(System.String)">
+            <summary>Converts stroke line cap style from SVG to PDF.</summary>
+            <param name="strokeLineCap">'stroke-linecap' svg property value</param>
+            <returns>
+            PDF line cap style represented by
+            <see cref="T:iText.Kernel.Pdf.Canvas.PdfCanvasConstants.LineCapStyle"/>
+            </returns>
+        </member>
+        <member name="M:iText.Svg.Css.SvgStrokeParameterConverter.ConvertStrokeLineJoinStyle(System.String)">
+            <summary>Converts stroke line join style from SVG to PDF.</summary>
+            <param name="strokeLineJoin">'stroke-linejoin' svg property value</param>
+            <returns>
+            PDF line join style represented by
+            <see cref="T:iText.Kernel.Pdf.Canvas.PdfCanvasConstants.LineJoinStyle"/>
+            </returns>
+        </member>
+        <member name="M:iText.Svg.Css.SvgStrokeParameterConverter.ConvertStrokeMiterLimit(System.String)">
+            <summary>Converts stroke miter limit from SVG to PDF.</summary>
+            <param name="strokeMiterLimit">'stroke-miterlimit' svg property value</param>
+            <returns>PDF miter limit</returns>
         </member>
         <member name="T:iText.Svg.Css.SvgStrokeParameterConverter.PdfLineDashParameters">
             <summary>This class represents PDF dash parameters.</summary>
@@ -2028,6 +2049,25 @@
             (&lt;linearGradient&gt;, &lt;radialGradient&gt;).
             </summary>
         </member>
+        <member name="M:iText.Svg.Renderers.Impl.AbstractGradientSvgNodeRenderer.DoDraw(iText.Svg.Renderers.SvgDrawContext)">
+            <summary>Gradient node renderers are not directly drawable.</summary>
+            <param name="context">
+            the object that knows the place to draw this element and
+            maintains its state
+            </param>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.AbstractGradientSvgNodeRenderer.CreateColor(iText.Svg.Renderers.SvgDrawContext,iText.Kernel.Geom.Rectangle,System.Single,System.Single)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.AbstractGradientSvgNodeRenderer.CreateGradientBuilderAndConfigureGeometry(iText.Svg.Renderers.SvgDrawContext,iText.Kernel.Geom.Rectangle)">
+            <summary>Creates and configures gradient builder specific to concrete gradient type.</summary>
+            <param name="context">the current svg draw context</param>
+            <param name="objectBoundingBox">target element bounding box</param>
+            <returns>the configured builder instance for this renderer type</returns>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.AbstractGradientSvgNodeRenderer.IsHidden">
+            <summary><inheritDoc/></summary>
+        </member>
         <member name="M:iText.Svg.Renderers.Impl.AbstractGradientSvgNodeRenderer.IsObjectBoundingBoxUnits">
             <summary>Checks whether the gradient units values are on user space on use or object bounding box</summary>
             <returns>
@@ -2046,6 +2086,16 @@
             object representing the specified gradient transformation
             </returns>
         </member>
+        <member name="M:iText.Svg.Renderers.Impl.AbstractGradientSvgNodeRenderer.GetGradientTransformToUserSpaceOnUse(iText.Kernel.Geom.Rectangle,System.Boolean)">
+            <summary>Creates a transformation from the gradient coordinate space to user space.</summary>
+            <param name="objectBoundingBox">target element bounding box</param>
+            <param name="isObjectBoundingBox">whether gradient units are object-bounding-box based</param>
+            <returns>
+            a composed
+            <see cref="T:iText.Kernel.Geom.AffineTransform"/>
+            to use for gradient rendering
+            </returns>
+        </member>
         <member name="M:iText.Svg.Renderers.Impl.AbstractGradientSvgNodeRenderer.GetChildStopRenderers">
             <summary>Construct a list of child stop renderers</summary>
             <returns>
@@ -2060,6 +2110,15 @@
             the parsed
             <see cref="T:iText.Kernel.Colors.Gradients.GradientSpreadMethod"/>
             specified in the gradient
+            </returns>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.AbstractGradientSvgNodeRenderer.ParseStops(System.Single)">
+            <summary>Parses gradient stop children into a normalized list of color stops.</summary>
+            <param name="parentOpacity">parent element opacity; currently reserved for future stop opacity support</param>
+            <returns>
+            a list of parsed and normalized
+            <see cref="T:iText.Kernel.Colors.Gradients.GradientColorStop"/>
+            instances
             </returns>
         </member>
         <member name="T:iText.Svg.Renderers.Impl.AbstractSvgNodeRenderer">
@@ -2460,6 +2519,15 @@
             implementation for the &lt;linearGradient&gt; tag.
             </summary>
         </member>
+        <member name="M:iText.Svg.Renderers.Impl.LinearGradientSvgNodeRenderer.CreateDeepCopy">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.LinearGradientSvgNodeRenderer.GetObjectBoundingBox(iText.Svg.Renderers.SvgDrawContext)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.LinearGradientSvgNodeRenderer.CreateGradientBuilderAndConfigureGeometry(iText.Svg.Renderers.SvgDrawContext,iText.Kernel.Geom.Rectangle)">
+            <summary><inheritDoc/></summary>
+        </member>
         <member name="T:iText.Svg.Renderers.Impl.LineSvgNodeRenderer">
             <summary>
             <see cref="T:iText.Svg.Renderers.ISvgNodeRenderer"/>
@@ -2478,6 +2546,80 @@
             Attribute defining the marker index on polygon, line or polyline.
             It is not a property from css standard, used for internal marker processing.
             </remarks>
+        </member>
+        <member name="T:iText.Svg.Renderers.Impl.MaskSvgNodeRenderer">
+            <summary>
+            Renderer for the
+            <c>&lt;mask&gt;</c>
+            tag.
+            </summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.MaskSvgNodeRenderer.#ctor">
+            <summary>
+            Creates a new
+            <see cref="T:iText.Svg.Renderers.Impl.MaskSvgNodeRenderer"/>
+            instance.
+            </summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.MaskSvgNodeRenderer.DrawMaskedObject(iText.Svg.Renderers.Impl.AbstractSvgNodeRenderer,iText.Svg.Renderers.SvgDrawContext,System.String)">
+            <summary>Draws a renderer using this mask.</summary>
+            <remarks>Draws a renderer using this mask. The renderer's transform must already be applied to the current canvas.
+                </remarks>
+            <param name="maskedRenderer">renderer to be masked</param>
+            <param name="context">current draw context</param>
+            <param name="maskId">normalized id/reference value of the mask definition for cycle detection</param>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.MaskSvgNodeRenderer.CreateDeepCopy">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.MaskSvgNodeRenderer.GetObjectBoundingBox(iText.Svg.Renderers.SvgDrawContext)">
+            <summary>
+            Mask renderers do not represent drawable graphics by themselves,
+            so they have no own object bounding box.
+            </summary>
+            <param name="context">current draw context</param>
+            <returns>
+            
+            <see langword="null"/>
+            always
+            </returns>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.MaskSvgNodeRenderer.DoDraw(iText.Svg.Renderers.SvgDrawContext)">
+            <summary>Mask elements are not rendered directly onto the current canvas.</summary>
+            <remarks>
+            Mask elements are not rendered directly onto the current canvas.
+            They are applied through
+            <see cref="M:iText.Svg.Renderers.Impl.MaskSvgNodeRenderer.DrawMaskedObject(iText.Svg.Renderers.Impl.AbstractSvgNodeRenderer,iText.Svg.Renderers.SvgDrawContext,System.String)"/>
+                .
+            </remarks>
+            <param name="context">current draw context</param>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.MaskSvgNodeRenderer.ApplyMaskContentUnitsTransform(iText.Kernel.Pdf.Canvas.PdfCanvas,iText.Kernel.Geom.Rectangle)">
+            <summary>
+            Maps mask child coordinates to the masked object's bounding box when
+            <c>maskContentUnits="objectBoundingBox"</c>.
+            </summary>
+            <remarks>
+            Maps mask child coordinates to the masked object's bounding box when
+            <c>maskContentUnits="objectBoundingBox"</c>
+            . In this coordinate system, the origin is the bounding-box
+            origin and one unit represents its full width or height, rather than a user-space length.
+            Translation and scaling are therefore needed to align the mask content with the masked object.
+            <para />Child renderers parse unitless lengths as pixels and convert them to points. Dividing the scale factors
+            by
+            <c>PX_TO_PT</c>
+            compensates for that conversion, so a unitless length of one spans the corresponding
+            bounding-box dimension. For
+            <c>userSpaceOnUse</c>
+            (the default), no transformation is needed.
+            </remarks>
+            <param name="maskCanvas">canvas on which the mask children will be drawn</param>
+            <param name="objectBoundingBox">
+            masked object's bounding box; must be non-null with positive dimensions
+            when using
+            <paramref name="objectBoundingBox"/>
+            content units
+            </param>
         </member>
         <member name="T:iText.Svg.Renderers.Impl.PathSvgNodeRenderer">
             <summary>
@@ -2672,6 +2814,15 @@
             if it is not already there.
             </summary>
         </member>
+        <member name="M:iText.Svg.Renderers.Impl.PolygonSvgNodeRenderer.CreateDeepCopy">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.PolygonSvgNodeRenderer.DoStrokeOrFill(System.String,iText.Kernel.Pdf.Canvas.PdfCanvas)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.PolygonSvgNodeRenderer.DoDraw(iText.Svg.Renderers.SvgDrawContext)">
+            <summary><inheritDoc/></summary>
+        </member>
         <member name="T:iText.Svg.Renderers.Impl.PolylineSvgNodeRenderer">
             <summary>
             <see cref="T:iText.Svg.Renderers.ISvgNodeRenderer"/>
@@ -2721,6 +2872,27 @@
         <member name="M:iText.Svg.Renderers.Impl.PolylineSvgNodeRenderer.DoDraw(iText.Svg.Renderers.SvgDrawContext)">
             <summary>Draws this element to a canvas-like object maintained in the context.</summary>
             <param name="context">the object that knows the place to draw this element and maintains its state</param>
+        </member>
+        <member name="T:iText.Svg.Renderers.Impl.RadialGradientSvgNodeRenderer">
+            <summary>
+            <see cref="T:iText.Svg.Renderers.ISvgNodeRenderer"/>
+            implementation for the &lt;radialGradient&gt; tag.
+            </summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.RadialGradientSvgNodeRenderer.#ctor">
+            <summary>
+            Creates a new instance of
+            <see cref="T:iText.Svg.Renderers.Impl.RadialGradientSvgNodeRenderer"/>.
+            </summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.RadialGradientSvgNodeRenderer.CreateDeepCopy">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.RadialGradientSvgNodeRenderer.GetObjectBoundingBox(iText.Svg.Renderers.SvgDrawContext)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.Impl.RadialGradientSvgNodeRenderer.CreateGradientBuilderAndConfigureGeometry(iText.Svg.Renderers.SvgDrawContext,iText.Kernel.Geom.Rectangle)">
+            <summary><inheritDoc/></summary>
         </member>
         <member name="T:iText.Svg.Renderers.Impl.RectangleSvgNodeRenderer">
             <summary>
@@ -4012,6 +4184,57 @@
         <member name="M:iText.Svg.Renderers.SvgDrawContext.PopPatternId">
             <summary>Pops the last template id from the stack.</summary>
         </member>
+        <member name="M:iText.Svg.Renderers.SvgDrawContext.PushMaskId(System.String)">
+            <summary>Add mask id to stack.</summary>
+            <remarks>
+            Add mask id to stack. Check if the id is already in the stack.
+            If it is, return
+            <see langword="false"/>
+            ; otherwise add it and return
+            <see langword="true"/>.
+            </remarks>
+            <param name="maskId">mask id</param>
+            <returns>
+            
+            <see langword="true"/>
+            if mask id was pushed;
+            <see langword="false"/>
+            if it is already active
+            </returns>
+        </member>
+        <member name="M:iText.Svg.Renderers.SvgDrawContext.IsCurrentMaskId(System.String)">
+            <summary>Checks whether the specified mask is the currently rendered mask.</summary>
+            <param name="maskId">mask id</param>
+            <returns>
+            
+            <see langword="true"/>
+            if the specified mask is at the top of the active mask stack
+            </returns>
+        </member>
+        <member name="M:iText.Svg.Renderers.SvgDrawContext.PopMaskId">
+            <summary>Pops the last mask id from the stack.</summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.SvgDrawContext.PushMaskRenderingMode(System.Boolean)">
+            <summary>Adds the rendering mode for the mask whose content is about to be drawn.</summary>
+            <param name="luminosity">
+            
+            <see langword="true"/>
+            to convert vector paints to SVG luminance;
+            <see langword="false"/>
+            to preserve paints for an alpha mask
+            </param>
+        </member>
+        <member name="M:iText.Svg.Renderers.SvgDrawContext.PopMaskRenderingMode">
+            <summary>Removes the current mask content rendering mode.</summary>
+        </member>
+        <member name="M:iText.Svg.Renderers.SvgDrawContext.IsRenderingLuminosityMask">
+            <summary>Checks whether vector paints are currently being rendered as luminosity mask content.</summary>
+            <returns>
+            
+            <see langword="true"/>
+            while rendering a luminosity mask
+            </returns>
+        </member>
         <member name="M:iText.Svg.Renderers.SvgDrawContext.SetPreviousElementTextMove(System.Single[])">
             <summary>Sets a previous element text move.</summary>
             <param name="previousElementTextMove">previous element text move</param>
@@ -4472,6 +4695,15 @@
         <member name="F:iText.Svg.SvgConstants.Attributes.GRADIENT_TRANSFORM">
             <summary>Attribute defining the transformations for a color gradient.</summary>
         </member>
+        <member name="F:iText.Svg.SvgConstants.Attributes.FR">
+            <summary>Attribute defining the radius of radial gradient focal point.</summary>
+        </member>
+        <member name="F:iText.Svg.SvgConstants.Attributes.FX">
+            <summary>Attribute defining the x value of radial gradient focal point.</summary>
+        </member>
+        <member name="F:iText.Svg.SvgConstants.Attributes.FY">
+            <summary>Attribute defining the y value of radial gradient focal point.</summary>
+        </member>
         <member name="F:iText.Svg.SvgConstants.Attributes.HEIGHT">
             <summary>Attribute defining the height.</summary>
             <remarks>Attribute defining the height. Used in several elements.</remarks>
@@ -4504,6 +4736,18 @@
         <member name="F:iText.Svg.SvgConstants.Attributes.MARKER_UNITS">
             <summary>Attribute defining the coordinate system for attributes ‘markerWidth’, ‘markerHeight’ and the contents of the ‘marker’.
                 </summary>
+        </member>
+        <member name="F:iText.Svg.SvgConstants.Attributes.MASK">
+            <summary>Attribute defining the mask to be applied to a specific shape or group of shapes.</summary>
+        </member>
+        <member name="F:iText.Svg.SvgConstants.Attributes.MASK_UNITS">
+            <summary>Attribute defining the coordinate system for mask geometry attributes x, y, width and height.</summary>
+        </member>
+        <member name="F:iText.Svg.SvgConstants.Attributes.MASK_CONTENT_UNITS">
+            <summary>Attribute defining the coordinate system for mask content.</summary>
+        </member>
+        <member name="F:iText.Svg.SvgConstants.Attributes.MASK_TYPE">
+            <summary>Attribute defining whether mask values come from alpha or luminance.</summary>
         </member>
         <member name="F:iText.Svg.SvgConstants.Attributes.OFFSET">
             <summary>Attribute defining the offset of a stop color for gradients.</summary>
@@ -4699,6 +4943,9 @@
         <member name="F:iText.Svg.SvgConstants.Values.AUTO">
             <summary>Value representing automatic orientation for the marker attribute orient.</summary>
         </member>
+        <member name="F:iText.Svg.SvgConstants.Values.ALPHA">
+            <summary>Value representing alpha-based mask value extraction.</summary>
+        </member>
         <member name="F:iText.Svg.SvgConstants.Values.AUTO_START_REVERSE">
             <summary>Value representing reverse automatic orientation for the start marker.</summary>
         </member>
@@ -4707,6 +4954,15 @@
         </member>
         <member name="F:iText.Svg.SvgConstants.Values.DEFAULT_ASPECT_RATIO">
             <summary>Value representing the default aspect ratio: xmidymid.</summary>
+        </member>
+        <member name="F:iText.Svg.SvgConstants.Values.DEFAULT_MITER_LIMIT">
+            <summary>Value representing the default miter limit.</summary>
+            <remarks>
+            Value representing the default miter limit.
+            <para />
+            Default miter limit in PDF is 10, but in SVG it's 4, see
+            <a href="https://w3c.github.io/svgwg/svg2-draft/painting.html#strokemiterlimitproperty">SVG specification</a>.
+            </remarks>
         </member>
         <member name="F:iText.Svg.SvgConstants.Values.DEFAULT_VIEWPORT_WIDTH">
             <summary>Default svg view port width value (300px * 0.75 = 225).</summary>
@@ -5085,6 +5341,45 @@
             <see cref="T:iText.Svg.Utils.SvgTextProperties"/>
             instance to copy
             </param>
+        </member>
+        <member name="M:iText.Svg.Utils.SvgTextProperties.GetLineCapStyle">
+            <summary>Gets line cap style.</summary>
+            <returns>line cap style</returns>
+        </member>
+        <member name="M:iText.Svg.Utils.SvgTextProperties.SetLineCapStyle(System.Int32)">
+            <summary>Sets line cap style.</summary>
+            <param name="lineCapStyle">line cap style to set</param>
+            <returns>
+            this same
+            <see cref="T:iText.Svg.Utils.SvgTextProperties"/>
+            instance
+            </returns>
+        </member>
+        <member name="M:iText.Svg.Utils.SvgTextProperties.GetLineJoinStyle">
+            <summary>Gets line join style.</summary>
+            <returns>line join style</returns>
+        </member>
+        <member name="M:iText.Svg.Utils.SvgTextProperties.SetLineJoinStyle(System.Int32)">
+            <summary>Sets line join style.</summary>
+            <param name="lineJoinStyle">line join style to set</param>
+            <returns>
+            this same
+            <see cref="T:iText.Svg.Utils.SvgTextProperties"/>
+            instance
+            </returns>
+        </member>
+        <member name="M:iText.Svg.Utils.SvgTextProperties.GetMiterLimit">
+            <summary>Gets miter limit.</summary>
+            <returns>miter limit</returns>
+        </member>
+        <member name="M:iText.Svg.Utils.SvgTextProperties.SetMiterLimit(System.Single)">
+            <summary>Sets miter limit.</summary>
+            <param name="miterLimit">miter limit to set</param>
+            <returns>
+            this same
+            <see cref="T:iText.Svg.Utils.SvgTextProperties"/>
+            instance
+            </returns>
         </member>
         <member name="M:iText.Svg.Utils.SvgTextProperties.GetStrokeColor">
             <summary>Gets text stroke color.</summary>

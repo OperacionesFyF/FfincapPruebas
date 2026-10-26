@@ -627,7 +627,8 @@ Public Class RegistrarIncapacidades
             .CcRecipients = ccList,
             .Attachments = adjuntos
         }
-            Dim requestBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody() With {
+            Dim requestBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody() With
+                {
             .Message = mensaje,
             .SaveToSentItems = True
         }
@@ -2252,7 +2253,6 @@ Public Class RegistrarIncapacidades
                     diasIncapacidad = "0"
                     reportarError("No se lograron convertir las fechas")
                 End If
-
                 Dim idPerfilReg As Integer = 0
                 If Session("idperfil") IsNot Nothing Then
                     Integer.TryParse(Session("idperfil").ToString(), idPerfilReg)
@@ -2263,7 +2263,6 @@ Public Class RegistrarIncapacidades
                 $"SELECT ESTADO_INCAPACIDAD
                   FROM {database}..RADICACIONES
                   WHERE NUMRAD = '{Me.hdfNumRad.Value.Trim()}'")
-
                 If dsEstado.Tables(0).Rows.Count > 0 Then
                     Integer.TryParse(dsEstado.Tables(0).Rows(0)("ESTADO_INCAPACIDAD").ToString(), estadoBd)
                 End If

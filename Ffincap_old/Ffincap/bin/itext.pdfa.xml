@@ -57,6 +57,12 @@
             <inheritDoc/>
             </param>
         </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckGlyphLine(iText.IO.Font.Otf.GlyphLine,iText.Kernel.Font.PdfFont)">
+            <summary><inheritDoc/></summary>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckContentStream(System.Byte[],iText.Kernel.Pdf.PdfResources)">
+            <summary><inheritDoc/></summary>
+        </member>
         <member name="M:iText.Pdfa.Checker.PdfA1Checker.GetMaxRealValue">
             <summary>Retrieve maximum allowed real value.</summary>
             <returns>maximum allowed real number</returns>
@@ -76,6 +82,9 @@
         <member name="M:iText.Pdfa.Checker.PdfA1Checker.GetMaxStringLength">
             <summary>Returns maximum allowed bytes length of the string in a PDF document.</summary>
             <returns>maximum string length</returns>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckFileSpecEmbeddedStream(iText.Kernel.Pdf.PdfStream)">
+            <summary><inheritDoc/></summary>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfA1Checker.CheckAnnotation(iText.Kernel.Pdf.PdfDictionary)">
             <summary><inheritDoc/></summary>
@@ -164,6 +173,9 @@
         <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckCatalogAAConformance(iText.Kernel.Pdf.PdfDictionary)">
             <summary>Checks if the catalog is compliant with the PDF/A-2 standard.</summary>
             <param name="dict">the catalog dictionary</param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckFileSpecEmbeddedStream(iText.Kernel.Pdf.PdfStream)">
+            <summary><inheritDoc/></summary>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfA2Checker.CheckPageAAConformance(iText.Kernel.Pdf.PdfDictionary)">
             <summary>Checks if the page is compliant with the PDF/A-2 standard.</summary>
@@ -255,6 +267,9 @@
             the required conformance, <c>a</c> or
             <c>u</c> or <c>b</c>
             </param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfA3Checker.CheckFileSpecEmbeddedStream(iText.Kernel.Pdf.PdfStream)">
+            <summary><inheritDoc/></summary>
         </member>
         <member name="T:iText.Pdfa.Checker.PdfA4Checker">
             <summary>
@@ -684,28 +699,84 @@
             <param name="text">text to verify</param>
             <param name="font">font to verify the text against</param>
         </member>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckGlyphLine(iText.IO.Font.Otf.GlyphLine,iText.Kernel.Font.PdfFont)">
+            <summary>Verify the conformity of the glyph line written by the specified font.</summary>
+            <param name="glyphLine">glyph line to verify</param>
+            <param name="font">font to verify the glyph line against</param>
+        </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckContentStream(iText.Kernel.Pdf.PdfStream)">
-            <summary>Attest content stream conformance with appropriate specification.</summary>
+            <summary>
+            Validates the operators and operands in the given content stream against the
+            applicable PDF/A specification level.
+            </summary>
             <remarks>
-            Attest content stream conformance with appropriate specification.
+            Validates the operators and operands in the given content stream against the
+            applicable PDF/A specification level.
             <para />
-            Throws
-            <see cref="T:iText.Pdfa.Exceptions.PdfAConformanceException"/>
-            if any discrepancy was found.
+            This overload validates a
+            <see cref="T:iText.Kernel.Pdf.PdfStream"/>
+            without an explicitly provided
+            resource dictionary. Implementations typically extract bytes from the stream
+            and delegate to
+            <see cref="M:iText.Pdfa.Checker.PdfAChecker.CheckContentStream(System.Byte[],iText.Kernel.Pdf.PdfResources)"/>.
             </remarks>
-            <param name="contentStream">is a content stream to validate</param>
+            <param name="contentStream">the content stream to validate</param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckContentStream(iText.Kernel.Pdf.PdfStream,iText.Kernel.Pdf.PdfResources)">
-            <summary>Attest content stream conformance with appropriate specification.</summary>
+            <summary>
+            Validates the operators and operands in the given content stream against the
+            applicable PDF/A specification level, using the supplied resource dictionary
+            to resolve named resources (color spaces, fonts, XObjects, etc.) referenced
+            inside the stream.
+            </summary>
             <remarks>
-            Attest content stream conformance with appropriate specification.
+            Validates the operators and operands in the given content stream against the
+            applicable PDF/A specification level, using the supplied resource dictionary
+            to resolve named resources (color spaces, fonts, XObjects, etc.) referenced
+            inside the stream.
             <para />
-            Throws
-            <see cref="T:iText.Pdfa.Exceptions.PdfAConformanceException"/>
-            if any discrepancy was found.
+            This overload is preferred over
+            <see cref="M:iText.Pdfa.Checker.PdfAChecker.CheckContentStream(iText.Kernel.Pdf.PdfStream)"/>
+            when
+            the caller already holds the relevant
+            <see cref="T:iText.Kernel.Pdf.PdfResources"/>
+            , for example when
+            checking form XObjects or page content streams whose resources are known at
+            call time.
             </remarks>
-            <param name="contentStream">is a content stream to validate</param>
-            <param name="resources">the resources of the contentStream</param>
+            <param name="contentStream">the content stream to validate</param>
+            <param name="resources">
+            the resource dictionary associated with the content stream;
+            may be
+            <see langword="null"/>
+            if no resources are available
+            </param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckContentStream(System.Byte[],iText.Kernel.Pdf.PdfResources)">
+            <summary>
+            Validates the raw bytes of a content stream against the applicable PDF/A
+            specification level, using the supplied resource dictionary to resolve named
+            resources referenced inside the stream.
+            </summary>
+            <remarks>
+            Validates the raw bytes of a content stream against the applicable PDF/A
+            specification level, using the supplied resource dictionary to resolve named
+            resources referenced inside the stream.
+            <para />
+            This overload is used when the content to check has already been read from
+            one or more
+            <see cref="T:iText.Kernel.Pdf.PdfStream"/>
+            objects and concatenated into a single byte
+            array (for example, when validating a page whose content is spread across
+            multiple content streams that form one logical stream).
+            </remarks>
+            <param name="streamContent">the raw content stream bytes to validate</param>
+            <param name="resources">
+            the resource dictionary associated with the content stream;
+            may be
+            <see langword="null"/>
+            if no resources are available
+            </param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckContentStreamObject(iText.Kernel.Pdf.PdfObject)">
             <summary>
@@ -786,6 +857,14 @@
             the
             <see cref="T:iText.Kernel.Pdf.PdfDictionary"/>
             containing file specification to be checked
+            </param>
+        </member>
+        <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckFileSpecEmbeddedStream(iText.Kernel.Pdf.PdfStream)">
+            <summary>Verify the conformity of the file specification embedded file stream.</summary>
+            <param name="embeddedFile">
+            the
+            <see cref="T:iText.Kernel.Pdf.PdfStream"/>
+            containing file specification embedded stream to be checked
             </param>
         </member>
         <member name="M:iText.Pdfa.Checker.PdfAChecker.CheckForm(iText.Kernel.Pdf.PdfDictionary)">

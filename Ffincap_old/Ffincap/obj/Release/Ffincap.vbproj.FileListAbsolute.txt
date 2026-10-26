@@ -3070,7 +3070,6 @@ C:\Users\User\Music\Ffincap_Pruebas\Ffincap_old\Ffincap\obj\Release\Ffincap.dll
 C:\Users\User\Music\Ffincap_Pruebas\Ffincap_old\Ffincap\obj\Release\Ffincap.xml
 C:\Users\User\Music\Ffincap_Pruebas\Ffincap_old\Ffincap\obj\Release\Ffincap.pdb
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\runtimes\win\native\selenium-manager.exe
-C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\runtimes\linux\native\selenium-manager
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\runtimes\osx\native\selenium-manager
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\x86\leptonica-1.82.0.dll
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\x86\tesseract50.dll
@@ -3237,8 +3236,6 @@ C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Fonts.dll
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Package.dll
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Tokenization.dll
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Tokens.dll
-C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\WebDriver.dll
-C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\WebDriver.Support.dll
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\WebDriverManager.dll
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\EnvDTE.dll
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Microsoft.ReportViewer.WinForms.dll
@@ -3278,7 +3275,6 @@ C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\itext.svg.xml
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\itextsharp.xml
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\MailKit.pdb
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\MailKit.xml
-C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\MailKit.dll.config
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Microsoft.Bcl.AsyncInterfaces.xml
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Microsoft.Bcl.HashCode.xml
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Microsoft.Bcl.Memory.xml
@@ -3375,8 +3371,6 @@ C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Tokenizat
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Tokenization.xml
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Tokens.pdb
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\UglyToad.PdfPig.Tokens.xml
-C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\WebDriver.xml
-C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\WebDriver.Support.xml
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\de\Microsoft.ReportViewer.Common.resources.dll
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\es\Microsoft.ReportViewer.Common.resources.dll
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\fr\Microsoft.ReportViewer.Common.resources.dll
@@ -3823,3 +3817,35 @@ C:\Users\User\3D Objects\FfincapPruebas\Ffincap_old\Ffincap\obj\Release\Ffincap.
 C:\Users\User\3D Objects\FfincapPruebas\Ffincap_old\Ffincap\obj\Release\Ffincap.dll
 C:\Users\User\3D Objects\FfincapPruebas\Ffincap_old\Ffincap\obj\Release\Ffincap.xml
 C:\Users\User\3D Objects\FfincapPruebas\Ffincap_old\Ffincap\obj\Release\Ffincap.pdb
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\runtimes\linux-x64\native\selenium-manager
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\runtimes\linux-arm64\native\selenium-manager
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\x86\SqlServerSpatial170.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\x64\SqlServerSpatial170.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\arm64\SqlServerSpatial170.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Apache.Arrow.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Microsoft.Bcl.Cryptography.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Microsoft.SqlServer.Server.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\PdfSharp.License.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Selenium.Support.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Selenium.WebDriver.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\System.Collections.Immutable.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\System.Net.ServerSentEvents.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\System.Threading.Channels.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Microsoft.Bcl.Cryptography.xml
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Microsoft.SqlServer.Server.pdb
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Microsoft.SqlServer.Server.xml
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Selenium.Support.xml
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\Selenium.WebDriver.xml
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\System.Collections.Immutable.xml
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\System.Net.ServerSentEvents.xml
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\System.Threading.Channels.xml
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\de\Microsoft.SqlServer.Types.resources.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\es\Microsoft.SqlServer.Types.resources.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\fr\Microsoft.SqlServer.Types.resources.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\it\Microsoft.SqlServer.Types.resources.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\ja\Microsoft.SqlServer.Types.resources.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\ko\Microsoft.SqlServer.Types.resources.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\pt\Microsoft.SqlServer.Types.resources.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\ru\Microsoft.SqlServer.Types.resources.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\zh-Hans\Microsoft.SqlServer.Types.resources.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\zh-Hant\Microsoft.SqlServer.Types.resources.dll

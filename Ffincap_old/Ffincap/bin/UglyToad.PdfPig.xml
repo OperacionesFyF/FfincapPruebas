@@ -716,6 +716,53 @@
             Get an action (A) from dictionary. If GoTo, GoToR or GoToE, also fetches the action destination.
             </summary>
         </member>
+        <member name="M:UglyToad.PdfPig.Actions.ActionProvider.GetMovieAction(UglyToad.PdfPig.Tokens.DictionaryToken,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner)">
+            <summary>
+            Reads a movie action's target movie annotation, title and operation.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.ActionProvider.GetRenditionAction(UglyToad.PdfPig.Tokens.DictionaryToken,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner)">
+            <summary>
+            Reads a rendition action's rendition, target screen annotation, operation and JavaScript.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.ActionProvider.GetRichMediaExecuteAction(UglyToad.PdfPig.Tokens.DictionaryToken,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner)">
+            <summary>
+            Reads a rich-media-execute action's target annotation, target instance and command.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.ActionProvider.GetTransAction(UglyToad.PdfPig.Tokens.DictionaryToken,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner)">
+            <summary>
+            Reads a transition action's <c>Trans</c> transition dictionary into a <see cref="T:UglyToad.PdfPig.Actions.TransAction"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.ActionProvider.GetSetOcgStateAction(UglyToad.PdfPig.Tokens.DictionaryToken,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner)">
+            <summary>
+            Reads a set-OCG-state action's <c>State</c> array, grouping the referenced optional content
+            group names by the preceding <c>ON</c>, <c>OFF</c> or <c>Toggle</c> mode.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.ActionProvider.GetGoTo3DViewAction(UglyToad.PdfPig.Tokens.DictionaryToken,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner)">
+            <summary>
+            Reads a go-to-3D-view action's target annotation and view specifier.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.ActionProvider.GetOpenMode(UglyToad.PdfPig.Tokens.DictionaryToken)">
+            <summary>
+            Reads the <c>NewWindow</c> flag of a launch action into an <see cref="T:UglyToad.PdfPig.Actions.OpenMode"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.ActionProvider.GetVolume(UglyToad.PdfPig.Tokens.DictionaryToken)">
+            <summary>
+            Reads the <c>Volume</c> of a sound action, clamped to the range -1.0 to 1.0 with a default of 1.0.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.ActionProvider.GetFieldNames(UglyToad.PdfPig.Tokens.DictionaryToken,UglyToad.PdfPig.Tokens.NameToken,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner)">
+            <summary>
+            Reads a field list (<c>Fields</c> or <c>T</c>) collecting the entries that are text strings.
+            Entries given as annotation/field references are ignored.
+            </summary>
+        </member>
         <member name="T:UglyToad.PdfPig.Actions.ActionType">
             <summary>
             Action types (PDF reference 8.5.3)
@@ -811,6 +858,47 @@
             (PDF 1.6) Set the current view of a 3D annotation
             </summary>
         </member>
+        <member name="F:UglyToad.PdfPig.Actions.ActionType.GoToDp">
+            <summary>
+            (PDF 2.0) Go to a document part in the current document.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.ActionType.RichMediaExecute">
+            <summary>
+            (PDF 2.0) Send a command to a rich-media annotation’s handler.
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.GoTo3DViewAction">
+            <summary>
+            Go-to-3D-view action (PDF reference 8.5.3), setting the current view of a 3D annotation.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.GoTo3DViewAction.TargetAnnotation">
+            <summary>
+            The 3D annotation dictionary whose view is to be set (the <c>TA</c> entry), or
+            <see langword="null"/> if it is not a dictionary.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.GoTo3DViewAction.ViewName">
+            <summary>
+            The view to use, when specified as a name (such as <c>F</c>, <c>L</c>, <c>N</c> or <c>P</c>)
+            or as a named view string, or <see langword="null"/> when the view is specified some other way.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.GoTo3DViewAction.ViewIndex">
+            <summary>
+            The view to use, when specified as a zero-based index into the target annotation's array of
+            views, or <see langword="null"/> when the view is not specified as an index.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.GoTo3DViewAction.#ctor(UglyToad.PdfPig.Tokens.DictionaryToken,System.String,System.Nullable{System.Int32})">
+            <summary>
+            Constructor
+            </summary>
+            <param name="targetAnnotation">The 3D annotation dictionary whose view is to be set.</param>
+            <param name="viewName">The view, when specified as a name or named view string.</param>
+            <param name="viewIndex">The view, when specified as an index into the annotation's views.</param>
+        </member>
         <member name="T:UglyToad.PdfPig.Actions.GoToAction">
             <summary>
             GoTo action (with a destination inside the current document)
@@ -820,6 +908,23 @@
             <summary>
             Constructor
             </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.GoToDpAction">
+            <summary>
+            Go-to-document-part action (PDF 2.0), navigating to a document part in the current document.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.GoToDpAction.DocumentPart">
+            <summary>
+            The target document part dictionary (the <c>Dp</c> entry), or <see langword="null"/> if it
+            could not be resolved to a dictionary.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.GoToDpAction.#ctor(UglyToad.PdfPig.Tokens.DictionaryToken)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="documentPart">The target document part dictionary.</param>
         </member>
         <member name="T:UglyToad.PdfPig.Actions.GoToEAction">
             <summary>
@@ -855,6 +960,187 @@
             <param name="destination">Destination within the remote PDF</param>
             <param name="filename">Filename of the remote PDF</param>
         </member>
+        <member name="T:UglyToad.PdfPig.Actions.HideAction">
+            <summary>
+            Hide action (PDF reference 8.5.3), hiding or showing one or more annotations on the screen by
+            setting or clearing their Hidden flags.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.HideAction.Fields">
+            <summary>
+            The fully qualified names of the form fields whose associated annotations are to be hidden
+            or shown (the <c>T</c> entry, when it is a text string or an array of text strings). Empty
+            when the targets are specified as annotation references rather than field names.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.HideAction.Hide">
+            <summary>
+            Whether to hide (<see langword="true"/>) or show (<see langword="false"/>) the annotations.
+            Default value: <see langword="true"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.HideAction.#ctor(System.Collections.Generic.IReadOnlyList{System.String},System.Boolean)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="fields">The fully qualified names of the targeted form fields.</param>
+            <param name="hide">Whether to hide (<see langword="true"/>) or show (<see langword="false"/>) the annotations.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.ImportDataAction">
+            <summary>
+            Import-data action (PDF reference 8.6.4), importing form field values from a file.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.ImportDataAction.FileName">
+            <summary>
+            The FDF file from which to import the field values (the <c>F</c> entry), or
+            <see langword="null"/> if it is absent.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.ImportDataAction.#ctor(System.String)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="fileName">The FDF file from which to import the field values.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.JavaScriptAction">
+            <summary>
+            JavaScript action (PDF reference 8.5.3), causing a script to be compiled and executed by the
+            JavaScript interpreter.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.JavaScriptAction.JavaScript">
+            <summary>
+            The JavaScript script to be executed (the <c>JS</c> entry).
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.JavaScriptAction.#ctor(System.String)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="javaScript">The JavaScript script to be executed.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.LaunchAction">
+            <summary>
+            Launch action (PDF reference 8.5.3), launching an application, usually to open or print a file.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.LaunchAction.FileName">
+            <summary>
+            The application to be launched or the document to be opened or printed (the <c>F</c> entry),
+            or <see langword="null"/> if it is absent or only platform-specific entries are present.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.LaunchAction.OpenInNewWindow">
+            <summary>
+            Specifies whether to open the destination document in a new window, in the same window,
+            or in accordance with the current user preference.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.LaunchAction.#ctor(System.String,UglyToad.PdfPig.Actions.OpenMode)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="fileName">The application to be launched or the document to be opened or printed.</param>
+            <param name="openInNewWindow">How the destination document should be opened.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.MovieAction">
+            <summary>
+            Movie action (PDF reference 8.5.3), playing a movie in a floating window or within the
+            annotation rectangle of a movie annotation.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.MovieAction.TargetAnnotation">
+            <summary>
+            The movie annotation dictionary identifying the movie to be played (the <c>Annotation</c>
+            entry), or <see langword="null"/> when the movie is identified by <see cref="P:UglyToad.PdfPig.Actions.MovieAction.Title"/> instead.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.MovieAction.Title">
+            <summary>
+            The title of the movie annotation identifying the movie to be played (the <c>T</c> entry), or
+            <see langword="null"/> when the movie is identified by <see cref="P:UglyToad.PdfPig.Actions.MovieAction.TargetAnnotation"/> instead.
+            This is a convenience key for correlating the action with a movie annotation by its title.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.MovieAction.Operation">
+            <summary>
+            The operation to perform on the movie (the <c>Operation</c> entry). Default value:
+            <see cref="F:UglyToad.PdfPig.Actions.MovieOperation.Play"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.MovieAction.#ctor(UglyToad.PdfPig.Tokens.DictionaryToken,System.String,UglyToad.PdfPig.Actions.MovieOperation)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="targetAnnotation">The movie annotation identifying the movie to be played.</param>
+            <param name="title">The title of the movie annotation identifying the movie to be played.</param>
+            <param name="operation">The operation to perform on the movie.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.MovieOperation">
+            <summary>
+            The operation a <see cref="T:UglyToad.PdfPig.Actions.MovieAction"/> performs on its target movie. Corresponds to the
+            <c>Operation</c> entry of the movie action dictionary.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.MovieOperation.Play">
+            <summary>
+            Start playing the movie, or resume it if paused. This is the default operation.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.MovieOperation.Stop">
+            <summary>
+            Stop playing the movie.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.MovieOperation.Pause">
+            <summary>
+            Pause a playing movie.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.MovieOperation.Resume">
+            <summary>
+            Resume a paused movie.
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.NamedAction">
+            <summary>
+            Named action (PDF reference 8.5.3), executing an action predefined by the viewer application,
+            such as <c>NextPage</c>, <c>PrevPage</c>, <c>FirstPage</c> or <c>LastPage</c>.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.NamedAction.Name">
+            <summary>
+            The name of the action to be performed (the <c>N</c> entry).
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.NamedAction.#ctor(System.String)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="name">The name of the action to be performed.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.OpenMode">
+            <summary>
+            Specifies how a destination document should be opened by a <see cref="T:UglyToad.PdfPig.Actions.LaunchAction"/>.
+            Corresponds to the <c>NewWindow</c> entry of the launch action dictionary.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.OpenMode.UserPreference">
+            <summary>
+            The <c>NewWindow</c> entry is absent: behave in accordance with the current user preference.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.OpenMode.SameWindow">
+            <summary>
+            Open the destination document in the same window (<c>NewWindow</c> is <see langword="false"/>).
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.OpenMode.NewWindow">
+            <summary>
+            Open the destination document in a new window (<c>NewWindow</c> is <see langword="true"/>).
+            </summary>
+        </member>
         <member name="T:UglyToad.PdfPig.Actions.PdfAction">
             <summary>
             Actions (PDF reference 8.5)
@@ -869,6 +1155,286 @@
             <summary>
             Constructor
             </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.RenditionAction">
+            <summary>
+            Rendition action (PDF reference 8.5.3), controlling the playing of multimedia content associated
+            with a screen annotation.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.RenditionAction.Rendition">
+            <summary>
+            The rendition dictionary that shall be associated with the screen annotation (the <c>R</c>
+            entry), or <see langword="null"/> if it is absent.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.RenditionAction.TargetAnnotation">
+            <summary>
+            The screen annotation dictionary the rendition operates on (the <c>AN</c> entry), or
+            <see langword="null"/> if it is absent.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.RenditionAction.Operation">
+            <summary>
+            The operation to perform (the <c>OP</c> entry), or <see langword="null"/> when the action is
+            driven by <see cref="P:UglyToad.PdfPig.Actions.RenditionAction.JavaScript"/> instead.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.RenditionAction.JavaScript">
+            <summary>
+            A JavaScript script that determines how the rendition is played (the <c>JS</c> entry), or
+            <see langword="null"/> if it is absent.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.RenditionAction.#ctor(UglyToad.PdfPig.Tokens.DictionaryToken,UglyToad.PdfPig.Tokens.DictionaryToken,System.Nullable{UglyToad.PdfPig.Actions.RenditionOperation},System.String)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="rendition">The rendition dictionary associated with the screen annotation.</param>
+            <param name="targetAnnotation">The screen annotation the rendition operates on.</param>
+            <param name="targetAnnotationName">The name (<c>NM</c>) of the target screen annotation.</param>
+            <param name="operation">The operation to perform.</param>
+            <param name="javaScript">A JavaScript script determining how the rendition is played.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.RenditionOperation">
+            <summary>
+            The operation a <see cref="T:UglyToad.PdfPig.Actions.RenditionAction"/> performs on the rendition associated with its
+            target screen annotation. Corresponds to the <c>OP</c> entry of the rendition action dictionary.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.RenditionOperation.PlayAndAssociate">
+            <summary>
+            (<c>OP</c> 0) Associate the rendition with the annotation and start playing it. If a rendition
+            is already associated, resume a paused one or restart a stopped one.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.RenditionOperation.Stop">
+            <summary>
+            (<c>OP</c> 1) Stop any content associated with the annotation and remove the association.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.RenditionOperation.Pause">
+            <summary>
+            (<c>OP</c> 2) Pause any content associated with the annotation.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.RenditionOperation.Resume">
+            <summary>
+            (<c>OP</c> 3) Resume any content associated with the annotation that is currently paused.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Actions.RenditionOperation.Play">
+            <summary>
+            (<c>OP</c> 4) Play any content associated with the annotation, using the existing association.
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.ResetFormAction">
+            <summary>
+            Reset-form action (PDF reference 8.6.4), resetting selected interactive form fields to their
+            default values.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.ResetFormAction.Fields">
+            <summary>
+            The fully qualified names of the form fields to include in or exclude from the reset,
+            depending on the <see cref="P:UglyToad.PdfPig.Actions.ResetFormAction.Flags"/>. Empty when the <c>Fields</c> entry is absent, in which
+            case all fields in the document are reset.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.ResetFormAction.Flags">
+            <summary>
+            A set of flags specifying various characteristics of the action (the <c>Flags</c> entry).
+            Bit 1 (Include/Exclude) determines whether <see cref="P:UglyToad.PdfPig.Actions.ResetFormAction.Fields"/> lists the fields to reset
+            or the fields to exclude from resetting.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.ResetFormAction.#ctor(System.Collections.Generic.IReadOnlyList{System.String},System.Int32)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="fields">The fully qualified names of the form fields.</param>
+            <param name="flags">The action flags.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.RichMediaExecuteAction">
+            <summary>
+            Rich-media-execute action (PDF 2.0), sending a command to the handler of a rich-media annotation.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.RichMediaExecuteAction.TargetAnnotation">
+            <summary>
+            The target rich-media annotation dictionary (the <c>TA</c> entry), or <see langword="null"/>
+            if it is absent.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.RichMediaExecuteAction.TargetInstance">
+            <summary>
+            The target rich-media instance dictionary within the annotation's content (the <c>TI</c>
+            entry), or <see langword="null"/> if it is absent.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.RichMediaExecuteAction.Command">
+            <summary>
+            The name of the command to execute (the <c>C</c> entry of the <c>CMD</c> command dictionary),
+            or <see langword="null"/> if it is absent.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.RichMediaExecuteAction.CommandArguments">
+            <summary>
+            The argument(s) passed to the command (the <c>A</c> entry of the <c>CMD</c> command
+            dictionary), or <see langword="null"/> if it is absent. May be a single value or an array.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.RichMediaExecuteAction.#ctor(UglyToad.PdfPig.Tokens.DictionaryToken,UglyToad.PdfPig.Tokens.DictionaryToken,System.String,UglyToad.PdfPig.Tokens.IToken)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="targetAnnotation">The target rich-media annotation dictionary.</param>
+            <param name="targetInstance">The target rich-media instance dictionary.</param>
+            <param name="command">The name of the command to execute.</param>
+            <param name="commandArguments">The argument(s) passed to the command.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.SetOcgStateAction">
+            <summary>
+            Set-OCG-state action (PDF reference 8.5.3), setting the state of one or more optional content
+            groups (layers) to ON, OFF or toggled.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.SetOcgStateAction.On">
+            <summary>
+            The names of the optional content groups to turn on.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.SetOcgStateAction.Off">
+            <summary>
+            The names of the optional content groups to turn off.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.SetOcgStateAction.Toggle">
+            <summary>
+            The names of the optional content groups to toggle (reverse their current state).
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.SetOcgStateAction.PreserveRadioButtons">
+            <summary>
+            Whether radio-button relationships between optional content groups should be preserved when
+            the groups are turned on (the <c>PreserveRB</c> entry). Default value: <see langword="true"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.SetOcgStateAction.#ctor(System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String},System.Boolean)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="on">The names of the optional content groups to turn on.</param>
+            <param name="off">The names of the optional content groups to turn off.</param>
+            <param name="toggle">The names of the optional content groups to toggle.</param>
+            <param name="preserveRadioButtons">Whether radio-button relationships should be preserved.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.SoundAction">
+            <summary>
+            Sound action (PDF reference 8.5.3), playing a sound through the viewer application's speakers.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.SoundAction.Volume">
+            <summary>
+            The volume at which to play the sound, in the range -1.0 to 1.0. Default value: 1.0.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.SoundAction.Synchronous">
+            <summary>
+            Whether to play the sound synchronously. When <see langword="true"/>, the viewer application
+            allows no further user interaction (other than cancelling) until the sound has played.
+            Default value: <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.SoundAction.Repeat">
+            <summary>
+            Whether to repeat the sound indefinitely. Default value: <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.SoundAction.Mix">
+            <summary>
+            Whether to mix this sound with any other sound already playing. Default value: <see langword="false"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.SoundAction.#ctor(System.Double,System.Boolean,System.Boolean,System.Boolean)">
+            <summary>
+            Constructor
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.SubmitFormAction">
+            <summary>
+            Submit-form action (PDF reference 8.6.4), transmitting the names and values of selected
+            interactive form fields to a uniform resource locator.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.SubmitFormAction.FileName">
+            <summary>
+            The URL of the script at the Web server that will process the submission (the <c>F</c> entry),
+            or <see langword="null"/> if it is absent.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.SubmitFormAction.Fields">
+            <summary>
+            The fully qualified names of the form fields to include in or exclude from the submission,
+            depending on the <see cref="P:UglyToad.PdfPig.Actions.SubmitFormAction.Flags"/>. Empty when the <c>Fields</c> entry is absent, in which
+            case all fields in the document are submitted.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.SubmitFormAction.Flags">
+            <summary>
+            A set of flags specifying various characteristics of the action (the <c>Flags</c> entry).
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.SubmitFormAction.#ctor(System.String,System.Collections.Generic.IReadOnlyList{System.String},System.Int32)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="fileName">The URL that will process the submission.</param>
+            <param name="fields">The fully qualified names of the form fields.</param>
+            <param name="flags">The action flags.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.ThreadAction">
+            <summary>
+            Thread action (PDF reference 8.5.3), beginning reading an article thread, possibly in another
+            document.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.ThreadAction.FileName">
+            <summary>
+            The file containing the thread (the <c>F</c> entry), or <see langword="null"/> when the
+            thread is in the current document.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.ThreadAction.#ctor(System.String)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="fileName">The file containing the thread, or <see langword="null"/> for the current document.</param>
+        </member>
+        <member name="T:UglyToad.PdfPig.Actions.TransAction">
+            <summary>
+            Transition action (PDF reference 8.5.3), updating the display of a document using a transition
+            dictionary. Typically used during a presentation to control the visual effect between pages.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.TransAction.Style">
+            <summary>
+            The transition style to use (the transition dictionary's <c>S</c> entry), such as
+            <c>Split</c>, <c>Wipe</c>, <c>Dissolve</c> or <c>Fade</c>. Default value: <c>R</c> (replace).
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Actions.TransAction.Duration">
+            <summary>
+            The duration of the transition effect, in seconds (the transition dictionary's <c>D</c> entry).
+            Default value: 1.0.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Actions.TransAction.#ctor(System.String,System.Double)">
+            <summary>
+            Constructor
+            </summary>
+            <param name="style">The transition style.</param>
+            <param name="duration">The duration of the transition effect, in seconds.</param>
         </member>
         <member name="T:UglyToad.PdfPig.Actions.UriAction">
             <summary>
@@ -990,6 +1556,26 @@
         <member name="P:UglyToad.PdfPig.Annotations.Annotation.HasDownAppearance">
             <summary>
             Indicates if a down appearance is present for this annotation (shown when you click on this annotation)
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Annotations.Annotation.NormalAppearance">
+            <summary>
+            The normal appearance stream for this annotation, if any. Each appearance is a Form XObject.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Annotations.Annotation.RollOverAppearance">
+            <summary>
+            The roll-over appearance stream (shown on hover), if any.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Annotations.Annotation.DownAppearance">
+            <summary>
+            The down appearance stream (shown on click), if any.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Annotations.Annotation.AppearanceState">
+            <summary>
+            The current appearance state name, if any.
             </summary>
         </member>
         <member name="P:UglyToad.PdfPig.Annotations.Annotation.InReplyTo">
@@ -1261,6 +1847,11 @@
             Indicates if this appearance stream is stateless, or whether you can get appearances by state.
             </summary>
         </member>
+        <member name="P:UglyToad.PdfPig.Annotations.AppearanceStream.StatelessAppearanceStream">
+            <summary>
+            The stateless appearance stream, if this appearance stream is stateless.
+            </summary>
+        </member>
         <member name="P:UglyToad.PdfPig.Annotations.AppearanceStream.GetStates">
             <summary>
             Get list of states. If this is a stateless appearance stream, an empty collection is returned.
@@ -1468,16 +2059,6 @@
             Get the media box.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Content.BasePageFactory`1.ApplyTransformNormalise(UglyToad.PdfPig.Core.TransformationMatrix@,UglyToad.PdfPig.Content.MediaBox@,UglyToad.PdfPig.Content.CropBox@)">
-            <summary>
-            Apply the matrix transform to the media box and crop box.
-            Then Normalise() in order to obtain rectangles with rotation=0
-            and width and height as viewed on screen.
-            </summary>
-            <param name="transformationMatrix"></param>
-            <param name="mediaBox"></param>
-            <param name="cropBox"></param>
-        </member>
         <member name="T:UglyToad.PdfPig.Content.Catalog">
             <summary>
             The root of the document's object hierarchy. Contains references to objects defining the contents,
@@ -1497,18 +2078,41 @@
         <member name="T:UglyToad.PdfPig.Content.CropBox">
             <summary>
             Defines the visible region of a page, contents expanding beyond the crop box should be clipped.
+            <para>
+            If the bounds of the crop box extend outside of the bounds of the media box, a processor
+            shall treat the crop box as its intersection with the media box. When the two do not intersect
+            at all (malformed input), fall back to the declared crop box.
+            </para>
             </summary>
         </member>
         <member name="P:UglyToad.PdfPig.Content.CropBox.Bounds">
             <summary>
-            Defines the clipping of the content when the page is displayed or printed. The page's contents are to be clipped (cropped) to this rectangle
-            and then imposed on the output medium.
+            A rectangle, expressed in unrotated default user space units, that defines the clipping of the content when the page is displayed or printed.
+            The page's contents are to be clipped (cropped) to this rectangle and then imposed on the output medium.
+            <para>
+            If the bounds of the crop box extend outside of the bounds of the media box, a processor
+            shall treat the crop box as its intersection with the media box. When the two do not intersect
+            at all (malformed input), fall back to the declared crop box.
+            </para>
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Content.CropBox.#ctor(UglyToad.PdfPig.Core.PdfRectangle)">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.Content.CropBox"/>.
             </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Content.CropBox.GetVisibleBounds(UglyToad.PdfPig.Content.PageRotationDegrees)">
+            <summary>
+            Gets the visible page bounds, in display space, taking the page rotation into account.
+            <para>
+            The crop box is expressed in unrotated default user space. The returned rectangle has its
+            origin at (0, 0) — matching the coordinate system content is rendered into — and, for a 90
+            or 270 degree rotation, its width and height swapped (see
+            <see cref="P:UglyToad.PdfPig.Content.PageRotationDegrees.SwapsAxis"/>). Its <see cref="P:UglyToad.PdfPig.Core.PdfRectangle.Width"/> and
+            <see cref="P:UglyToad.PdfPig.Core.PdfRectangle.Height"/> are therefore the visible page dimensions in points.
+            </para>
+            </summary>
+            <param name="rotation">The page rotation.</param>
         </member>
         <member name="M:UglyToad.PdfPig.Content.CropBox.ToString">
             <inheritdoc />
@@ -1870,6 +2474,12 @@
             Try getting the XObject corresponding to the name.
             </summary>
         </member>
+        <member name="M:UglyToad.PdfPig.Content.IResourceStore.TryGetXObjectReference(UglyToad.PdfPig.Tokens.NameToken,UglyToad.PdfPig.Core.IndirectReference@)">
+            <summary>
+            Try getting the reference of the XObject corresponding to the name, without resolving the object
+            it points at. Lets a caller identify an XObject it has already seen without re-reading its stream.
+            </summary>
+        </member>
         <member name="M:UglyToad.PdfPig.Content.IResourceStore.GetExtendedGraphicsStateDictionary(UglyToad.PdfPig.Tokens.NameToken)">
             <summary>
             Get the extended graphics state dictionary corresponding to the name.
@@ -1888,6 +2498,15 @@
         <member name="M:UglyToad.PdfPig.Content.IResourceStore.GetColorSpaceDetails(UglyToad.PdfPig.Tokens.NameToken,UglyToad.PdfPig.Tokens.DictionaryToken)">
             <summary>
             Get the color space details corresponding to the name.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Content.IResourceStore.GetDeviceColorSpaceDetails(UglyToad.PdfPig.Graphics.Colors.ColorSpace)">
+            <summary>
+            Get the colour space details for a device colour space selected directly (for example by the
+            <c>g</c> / <c>rg</c> / <c>k</c> operators), applying the <c>DefaultGray</c> / <c>DefaultRGB</c> /
+            <c>DefaultCMYK</c> substitution from the current resource dictionary when present (PDF 2.0,
+            8.6.5.6 "Default colour spaces"). Returns the device colour space itself when no matching
+            default colour space is defined.
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Content.IResourceStore.GetMarkedContentPropertiesDictionary(UglyToad.PdfPig.Tokens.NameToken)">
@@ -2192,7 +2811,7 @@
         </member>
         <member name="P:UglyToad.PdfPig.Content.MediaBox.Bounds">
             <summary>
-            A rectangle, expressed in default user space units, that defines the boundaries of the physical medium on which the page shall be displayed or printed.
+            A rectangle, expressed in unrotated default user space units, that defines the boundaries of the physical medium on which the page shall be displayed or printed.
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Content.MediaBox.#ctor(System.Nullable{UglyToad.PdfPig.Core.PdfRectangle})">
@@ -2608,6 +3227,18 @@
             <c>true</c> if the image colors needs to be reversed based on the Decode array and color space. <c>false</c> otherwise.
             </summary>
         </member>
+        <member name="T:UglyToad.PdfPig.Content.ResourceStore.ResolvedResources">
+            <summary>
+            The result of expanding a resource dictionary, used for caching.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Content.ResourceStore.ResolvedResources.DirectFonts">
+            <summary>
+            Fonts written inline in the resource dictionary rather than referenced indirectly. These are
+            held by name in a store shared across resource dictionaries so the binding, unlike the parsed
+            font, has to be re-applied on every load.
+            </summary>
+        </member>
         <member name="T:UglyToad.PdfPig.Content.TextOrientation">
             <summary>
             Orientation of the text.
@@ -2694,6 +3325,12 @@
             The underlying <see cref="T:UglyToad.PdfPig.Tokens.StreamToken"/> for this metadata.
             </summary>
         </member>
+        <member name="M:UglyToad.PdfPig.Content.XmpMetadata.GetXmlMemory">
+            <summary>
+            Get the decoded bytes for the metadata stream as <see cref="T:System.ReadOnlyMemory`1"/>. This can be interpreted as a sequence of plain-text bytes.
+            </summary>
+            <returns>The bytes for the metadata object with any filters removed.</returns>
+        </member>
         <member name="M:UglyToad.PdfPig.Content.XmpMetadata.GetXmlBytes">
             <summary>
             Get the decoded bytes for the metadata stream. This can be interpreted as a sequence of plain-text bytes.
@@ -2703,6 +3340,12 @@
         <member name="M:UglyToad.PdfPig.Content.XmpMetadata.GetXDocument">
             <summary>
             Gets the metadata stream as an <see cref="T:System.Xml.Linq.XDocument"/>.
+            <para>
+            It is recommended to NOT use this method as it parses the XML document without security settings.
+            This method also converts the bytes into string before processing.
+            </para>
+            Instead, create your own XmlReader with the desired without settings (you can create a <see cref="T:System.IO.MemoryStream"/> based on <see cref="M:UglyToad.PdfPig.Content.XmpMetadata.GetXmlMemory"/>),
+            and then load the XDocument.
             </summary>
             <returns>The <see cref="T:System.Xml.Linq.XDocument"/> for the XMP XML.</returns>
         </member>
@@ -2718,6 +3361,11 @@
         <member name="P:UglyToad.PdfPig.CrossReference.CrossReferenceTable.ObjectOffsets">
             <summary>
             The corresponding byte offset for each keyed object in this document.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.CrossReference.CrossReferenceTable.Parts">
+            <summary>
+            List of all xref tables parts, added during all incremental updates
             </summary>
         </member>
         <member name="P:UglyToad.PdfPig.CrossReference.CrossReferenceTable.Type">
@@ -2761,14 +3409,6 @@
         </member>
         <member name="M:UglyToad.PdfPig.CrossReference.CrossReferenceTable.CrossReferenceOffset.ToString">
             <inheritdoc />
-        </member>
-        <member name="T:UglyToad.PdfPig.CrossReference.CrossReferenceTableBuilder">
-            <summary>
-            
-            </summary>
-            <remarks>
-            The table contains a one-line entry for each indirect object, specifying the location of that object within the body of the file. 
-            </remarks>
         </member>
         <member name="T:UglyToad.PdfPig.CrossReference.CrossReferenceTablePart">
              <summary>
@@ -3433,6 +4073,11 @@
             <param name="n">The parameter number to get the domain for.</param>
             <returns>The domain range for this component.</returns>
         </member>
+        <member name="M:UglyToad.PdfPig.Functions.PdfFunction.GetCachedDomainValues">
+            <summary>
+            Returns the cached domain values as a double array (parsed once on first access).
+            </summary>
+        </member>
         <member name="M:UglyToad.PdfPig.Functions.PdfFunction.Eval(System.Double[])">
             <summary>
             Evaluates the function at the given input.
@@ -3442,6 +4087,23 @@
             In many cases will be an array of a single value, but not always.</param>
             <returns>The of outputs the function returns based on those inputs.
             In many cases will be an array of a single value, but not always.</returns>
+        </member>
+        <member name="P:UglyToad.PdfPig.Functions.PdfFunction.MaxOutputComponentCount">
+            <summary>
+            An upper bound on the number of output values <see cref="M:UglyToad.PdfPig.Functions.PdfFunction.Eval(System.ReadOnlySpan{System.Double},System.Span{System.Double})"/>
+            will write for this function. Subclasses override this when they can produce more values than the
+            declared <see cref="P:UglyToad.PdfPig.Functions.PdfFunction.NumberOfOutputParameters"/> (which can be zero if the Range entry is missing).
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Functions.PdfFunction.Eval(System.ReadOnlySpan{System.Double},System.Span{System.Double})">
+            <summary>
+            Evaluates the function at the given input, writing results into the supplied output buffer.
+            ReturnValue = f(input)
+            </summary>
+            <param name="input">The input values for the function.</param>
+            <param name="output">A caller-supplied buffer that will receive the output values. Must be at least as large as
+            the number of values the function will write.</param>
+            <returns>The number of output values written to <paramref name="output"/>.</returns>
         </member>
         <member name="P:UglyToad.PdfPig.Functions.PdfFunction.RangeValues">
             <summary>
@@ -3455,12 +4117,17 @@
             </summary>
             <returns>the domains array.</returns>
         </member>
-        <member name="M:UglyToad.PdfPig.Functions.PdfFunction.ClipToRange(System.Double[])">
+        <member name="M:UglyToad.PdfPig.Functions.PdfFunction.GetCachedRangeValues">
             <summary>
-            Clip the given input values to the ranges.
+            Returns the cached range values as a double array, or null if no ranges are specified.
             </summary>
-            <param name="inputValues">inputValues the input values</param>
-            <returns>the clipped values</returns>
+        </member>
+        <member name="M:UglyToad.PdfPig.Functions.PdfFunction.ClipToRange(System.Span{System.Double})">
+            <summary>
+            Clip the given values to the ranges in place.
+            </summary>
+            <param name="values">The values to clip. Modified in place if a range is defined.</param>
+            <returns>The number of values that were considered (the smaller of the slice length and the number of declared ranges).</returns>
         </member>
         <member name="M:UglyToad.PdfPig.Functions.PdfFunction.ClipToRange(System.Double,System.Double,System.Double)">
             <summary>
@@ -3514,6 +4181,11 @@
             The samples of the function.
             </summary>
         </member>
+        <member name="F:UglyToad.PdfPig.Functions.PdfFunctionType0.sizeValues">
+            <summary>
+            Cached numeric values for Size, Encode and Decode entries (parsed once at construction).
+            </summary>
+        </member>
         <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType0.#ctor(UglyToad.PdfPig.Tokens.DictionaryToken,UglyToad.PdfPig.Tokens.ArrayToken,UglyToad.PdfPig.Tokens.ArrayToken,UglyToad.PdfPig.Tokens.ArrayToken,System.Int32,System.Int32,UglyToad.PdfPig.Tokens.ArrayToken,UglyToad.PdfPig.Tokens.ArrayToken)">
             <summary>
             Stitching function
@@ -3547,7 +4219,7 @@
         </member>
         <member name="P:UglyToad.PdfPig.Functions.PdfFunctionType0.EncodeValues">
             <summary>
-            An array of 2 x m numbers specifying the linear mapping of input values 
+            An array of 2 x m numbers specifying the linear mapping of input values
             into the domain of the function's sample table. Default value: [ 0 (Size0
             - 1) 0 (Size1 - 1) ...].
             </summary>
@@ -3583,40 +4255,30 @@
             </para>
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType0.RInterpol.#ctor(System.Double[],System.Int32[],System.Int32[],System.Int32,UglyToad.PdfPig.Tokens.ArrayToken,System.Int32[][])">
+        <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType0.RInterpol.#ctor(System.ReadOnlySpan{System.Double},System.ReadOnlySpan{System.Int32},System.ReadOnlySpan{System.Int32},System.Int32,System.ReadOnlySpan{System.Double},System.Int32[][])">
             <summary>
             Constructor.
             </summary>
-            <param name="input">the input coordinates</param>
-            <param name="inputPrev">coordinate of the "ceil" point</param>
-            <param name="inputNext">coordinate of the "floor" point</param>
-            <param name="numberOfOutputValues"></param>
-            <param name="size"></param>
-            <param name="samples"></param>
         </member>
-        <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType0.RInterpol.RInterpolate">
+        <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType0.RInterpol.RInterpolate(System.Span{System.Double},System.Span{System.Double},System.Span{System.Int32})">
             <summary>
-            Calculate the interpolation.
+            Calculate the interpolation. Writes <see cref="F:UglyToad.PdfPig.Functions.PdfFunctionType0.RInterpol.numberOfOutputValues"/> doubles into
+            <paramref name="result"/>. Uses <paramref name="buffer"/> as working space across the
+            recursion (must hold <c>2 * numberOfInputValues * numberOfOutputValues</c> doubles).
             </summary>
-            <returns>interpolated result sample</returns>
         </member>
-        <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType0.RInterpol.InternalRInterpol(System.Int32[],System.Int32)">
+        <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType0.RInterpol.InternalRInterpol(System.Span{System.Int32},System.Int32,System.Span{System.Double},System.Span{System.Double})">
             <summary>
             Do a linear interpolation if the two coordinates can be known, or
-            call itself recursively twice.
+            call itself recursively twice. Writes the interpolated sample into <paramref name="result"/>.
+            At each branching level, the first two output-sized slots of <paramref name="buffer"/> hold
+            sample1 and sample2 for the current level; the remainder is forwarded to deeper levels.
             </summary>
-            <param name="coord">partially set coordinate (not set from step
-            upwards); gets fully filled in the last call ("leaf"), where it is
-            used to get the correct sample</param>
-            <param name="step">between 0 (first call) and dimension - 1</param>
-            <returns>interpolated result sample</returns>
         </member>
-        <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType0.RInterpol.CalcSampleIndex(System.Int32[])">
+        <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType0.RInterpol.CalcSampleIndex(System.ReadOnlySpan{System.Int32})">
             <summary>
             calculate array index (structure described in p.171 PDF spec 1.7) in multiple dimensions.
             </summary>
-            <param name="vector">with coordinates</param>
-            <returns>index in flat array</returns>
         </member>
         <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType0.GetSamples">
             <summary>
@@ -3681,9 +4343,9 @@
             </summary>
             <returns>the encode array.</returns>
         </member>
-        <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType3.GetEncodeForParameter(System.Int32)">
+        <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType3.GetEncodeRangeFor(System.Int32)">
             <summary>
-            Get the encode for the input parameter.
+            Get the encode range for the input parameter.
             </summary>
             <param name="n">The function parameter number.</param>
             <returns>The encode parameter range or null if none is set.</returns>
@@ -3693,296 +4355,89 @@
             PostScript calculator function
             </summary>
         </member>
+        <member name="F:UglyToad.PdfPig.Functions.PdfFunctionType4.InitialStackCapacity">
+            <summary>
+            PDF 32000-1:2008 (7.10.5.1) limits the Type 4 operand stack to 100 values, so this
+            stack-allocated buffer covers all conforming programs; non-conforming programs grow
+            into the array pool inside <see cref="T:UglyToad.PdfPig.Functions.Type4.OperandStack"/>.
+            </summary>
+        </member>
         <member name="M:UglyToad.PdfPig.Functions.PdfFunctionType4.#ctor(UglyToad.PdfPig.Tokens.StreamToken,UglyToad.PdfPig.Tokens.ArrayToken,UglyToad.PdfPig.Tokens.ArrayToken)">
             <summary>
             PostScript calculator function
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators">
+        <member name="F:UglyToad.PdfPig.Functions.Type4.Instruction.Immediate">
             <summary>
-            Provides the arithmetic operators such as "add" and "sub".
+            Only meaningful for <see cref="F:UglyToad.PdfPig.Functions.Type4.OpCode.Push"/>.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Abs">
+        <member name="F:UglyToad.PdfPig.Functions.Type4.Instruction.Name">
             <summary>
-            the "Abs" operator.
+            Only set for <see cref="F:UglyToad.PdfPig.Functions.Type4.OpCode.Unknown"/>.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Add">
+        <member name="F:UglyToad.PdfPig.Functions.Type4.OpCode.Push">
             <summary>
-            the "add" operator.
+            Push <see cref="F:UglyToad.PdfPig.Functions.Type4.Instruction.Immediate"/> onto the operand stack.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Atan">
+        <member name="F:UglyToad.PdfPig.Functions.Type4.OpCode.Unknown">
             <summary>
-            the "atan" operator.
+            A name that did not resolve to an operator; throws when executed.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Ceiling">
+        <member name="T:UglyToad.PdfPig.Functions.Type4.Operand">
             <summary>
-            the "ceiling" operator.
+            A single PostScript calculator value: an integer, real, boolean or procedure reference.
+            The payload is stored as a double (exact for all int32 values); procedures are stored as
+            an index into the program's procedure table. The struct is unmanaged so the operand stack
+            can be stack-allocated.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Cos">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.Operand.ToReal">
             <summary>
-            the "cos" operator.
+            The numeric value as a double. Throws for booleans and procedures.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Cvi">
+        <member name="T:UglyToad.PdfPig.Functions.Type4.OperandStack">
             <summary>
-            the "cvi" operator.
+            Typed operand stack for Type 4 function execution. Operates on a caller-provided
+            (usually stack-allocated) buffer and only rents from the array pool if a program
+            exceeds that capacity. Call <see cref="M:UglyToad.PdfPig.Functions.Type4.OperandStack.Dispose"/> when finished.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Cvr">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.OperandStack.FromTop(System.Int32)">
             <summary>
-            the "cvr" operator.
+            Returns the element <paramref name="n"/> positions below the top without removing it (n = 0 is the top).
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Div">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.OperandStack.PopConvertedBoolean">
             <summary>
-            the "div" operator.
+            Mirrors Convert.ToBoolean on the previously boxed values: numbers convert to true when non-zero.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Exp">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.OperandStack.PopConvertedInt">
             <summary>
-            the "exp" operator.
+            Mirrors Convert.ToInt32 on the previously boxed values (banker's rounding for reals).
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Floor">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.OperandStack.CopyTop(System.Int32)">
             <summary>
-            the "floor" operator.
+            Implements "copy": duplicates the top n items preserving order. Copies only the
+            available items when n exceeds the stack size (matching the previous ToList().Take(n)).
+            A non-positive n is a no-op.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.IDiv">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.OperandStack.Roll(System.Int32,System.Int32)">
             <summary>
-            the "idiv" operator.
+            Implements "roll": circularly shifts the top n items by j positions (j &gt; 0 rolls towards the top).
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Ln">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.OperandStack.ToArray">
             <summary>
-            the "ln" operator.
+            Copies the stack contents, bottom first. For tests and diagnostics only.
             </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Log">
-            <summary>
-            the "log" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Mod">
-            <summary>
-            the "mod" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Mul">
-            <summary>
-            the "mul" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Neg">
-            <summary>
-            the "neg" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Round">
-            <summary>
-            the "round" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Sin">
-            <summary>
-            the "sin" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Sqrt">
-            <summary>
-            the "sqrt" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Sub">
-            <summary>
-            the "sub" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ArithmeticOperators.Truncate">
-            <summary>
-            the "truncate" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.BitwiseOperators.AbstractLogicalOperator">
-            <summary>
-            Abstract base class for logical operators.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.BitwiseOperators.And">
-            <summary>
-            Implements the "and" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.BitwiseOperators.Bitshift">
-            <summary>
-            Implements the "bitshift" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.BitwiseOperators.False">
-            <summary>
-            Implements the "false" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.BitwiseOperators.Not">
-            <summary>
-            Implements the "not" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.BitwiseOperators.Or">
-            <summary>
-            Implements the "or" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.BitwiseOperators.True">
-            <summary>
-            Implements the "true" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.BitwiseOperators.Xor">
-            <summary>
-            Implements the "xor" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ConditionalOperators">
-            <summary>
-            Provides the conditional operators such as "if" and "ifelse".
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ConditionalOperators.If">
-            <summary>
-            Implements the "if" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.ConditionalOperators.IfElse">
-            <summary>
-            Implements the "ifelse" operator.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Functions.Type4.ExecutionContext.Stack">
-            <summary>
-            The stack used by this execution context.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.ExecutionContext.#ctor(UglyToad.PdfPig.Functions.Type4.Operators)">
-            <summary>
-            Creates a new execution context.
-            </summary>
-            <param name="operatorSet">the operator set</param>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.ExecutionContext.GetOperators">
-            <summary>
-            Returns the operator set used by this execution context.
-            </summary>
-            <returns>the operator set</returns>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.ExecutionContext.PopNumber">
-            <summary>
-            Pops a number (int or real) from the stack. If it's neither data type, a <see cref="T:System.InvalidCastException"/> is thrown.
-            </summary>
-            <returns>the number</returns>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.ExecutionContext.PopInt">
-            <summary>
-            Pops a value of type int from the stack. If the value is not of type int, a <see cref="T:System.InvalidCastException"/> is thrown.
-            </summary>
-            <returns>the int value</returns>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.ExecutionContext.PopReal">
-            <summary>
-            Pops a number from the stack and returns it as a real value. If the value is not of a numeric type,
-            a <see cref="T:System.InvalidCastException"/> is thrown.
-            </summary>
-            <returns>the real value</returns>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.InstructionSequence.AddName(System.String)">
-            <summary>
-            Add a name (ex. an operator)
-            </summary>
-            <param name="name">the name</param>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.InstructionSequence.AddInteger(System.Int32)">
-            <summary>
-            Adds an int value.
-            </summary>
-            <param name="value">the value</param>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.InstructionSequence.AddReal(System.Double)">
-            <summary>
-            Adds a real value.
-            </summary>
-            <param name="value">the value</param>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.InstructionSequence.AddBoolean(System.Boolean)">
-            <summary>
-            Adds a bool value.
-            </summary>
-            <param name="value">the value</param>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.InstructionSequence.AddProc(UglyToad.PdfPig.Functions.Type4.InstructionSequence)">
-            <summary>
-            Adds a proc (sub-sequence of instructions).
-            </summary>
-            <param name="child">the child proc</param>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.InstructionSequence.Execute(UglyToad.PdfPig.Functions.Type4.ExecutionContext)">
-            <summary>
-            Executes the instruction sequence.
-            </summary>
-            <param name="context">the execution context</param>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.InstructionSequenceBuilder">
-            <summary>
-            Basic parser for Type 4 functions which is used to build up instruction sequences.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.InstructionSequenceBuilder.GetInstructionSequence">
-            <summary>
-            Returns the instruction sequence that has been build from the syntactic elements.
-            </summary>
-            <returns>the instruction sequence</returns>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.InstructionSequenceBuilder.Parse(System.String)">
-            <summary>
-            Parses the given text into an instruction sequence representing a Type 4 function that can be executed.
-            </summary>
-            <param name="text">the Type 4 function text</param>
-            <returns>the instruction sequence</returns>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.InstructionSequenceBuilder.Token(System.Char[])">
-            <inheritdoc/>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.Operator">
-            <summary>
-            Interface for PostScript operators.e
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.Operator.Execute(UglyToad.PdfPig.Functions.Type4.ExecutionContext)">
-            <summary>
-            Executes the operator. The method can inspect and manipulate the stack.
-            </summary>
-            <param name="context">the execution context</param>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.Operators">
-            <summary>
-            This class provides all the supported operators.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.Operators.#ctor">
-            <summary>
-            Creates a new Operators object with the default set of operators.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.Operators.GetOperator(System.String)">
-            <summary>
-            Returns the operator for the given operator name.
-            </summary>
-            <param name="operatorName">the operator name</param>
-            <returns>the operator (or null if there's no such operator</returns>
         </member>
         <member name="T:UglyToad.PdfPig.Functions.Type4.Parser">
             <summary>
@@ -3995,38 +4450,38 @@
             Used to indicate the parsers current state.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.Parser.Parse(System.String,UglyToad.PdfPig.Functions.Type4.Parser.SyntaxHandler)">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.Parser.Parse(System.String,UglyToad.PdfPig.Functions.Type4.Parser.ISyntaxHandler)">
             <summary>
             Parses a Type 4 function and sends the syntactic elements to the given syntax handler.
             </summary>
             <param name="input">the text source</param>
             <param name="handler">the syntax handler</param>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.Parser.SyntaxHandler">
+        <member name="T:UglyToad.PdfPig.Functions.Type4.Parser.ISyntaxHandler">
             <summary>
             This interface defines all possible syntactic elements of a Type 4 function.
             It is called by the parser as the function is interpreted.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.Parser.SyntaxHandler.NewLine(System.String)">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.Parser.ISyntaxHandler.NewLine(System.String)">
             <summary>
             Indicates that a new line starts.
             </summary>
             <param name="text">the new line character (CR, LF, CR/LF or FF)</param>
         </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.Parser.SyntaxHandler.Whitespace(System.String)">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.Parser.ISyntaxHandler.Whitespace(System.String)">
             <summary>
             Called when whitespace characters are encountered.
             </summary>
             <param name="text">the whitespace text</param>
         </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.Parser.SyntaxHandler.Token(System.String)">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.Parser.ISyntaxHandler.Token(System.String)">
             <summary>
             Called when a token is encountered. No distinction between operators and values is done here.
             </summary>
             <param name="text">the token text</param>
         </member>
-        <member name="M:UglyToad.PdfPig.Functions.Type4.Parser.SyntaxHandler.Comment(System.String)">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.Parser.ISyntaxHandler.Comment(System.String)">
             <summary>
             Called for a comment.
             </summary>
@@ -4034,7 +4489,7 @@
         </member>
         <member name="T:UglyToad.PdfPig.Functions.Type4.Parser.AbstractSyntaxHandler">
             <summary>
-            Abstract base class for a <see cref="T:UglyToad.PdfPig.Functions.Type4.Parser.SyntaxHandler"/>.
+            Abstract base class for a <see cref="T:UglyToad.PdfPig.Functions.Type4.Parser.ISyntaxHandler"/>.
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Functions.Type4.Parser.AbstractSyntaxHandler.Comment(System.String)">
@@ -4054,80 +4509,26 @@
             Tokenizer for Type 4 functions.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.RelationalOperators">
+        <member name="T:UglyToad.PdfPig.Functions.Type4.Type4Compiler">
             <summary>
-            Provides the relational operators such as "eq" and "le".
+            Compiles Type 4 function text into a <see cref="T:UglyToad.PdfPig.Functions.Type4.Type4Program"/>. Operator names are
+            resolved to opcodes once, at parse time, so execution never performs string lookups.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.RelationalOperators.Eq">
+        <member name="M:UglyToad.PdfPig.Functions.Type4.Type4Compiler.Parse(System.String)">
             <summary>
-            Implements the "eq" operator.
+            Parses the given text into an executable Type 4 program.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.RelationalOperators.AbstractNumberComparisonOperator">
+        <member name="T:UglyToad.PdfPig.Functions.Type4.Type4Program">
             <summary>
-            Abstract base class for number comparison operators.
+            A compiled Type 4 (PostScript calculator) function: a flat instruction array per
+            procedure, executed against a typed operand stack without boxing or per-evaluation
+            allocations. Immutable after construction and safe for concurrent use.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.RelationalOperators.Ge">
-            <summary>
-            Implements the "ge" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.RelationalOperators.Gt">
-            <summary>
-            Implements the "gt" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.RelationalOperators.Le">
-            <summary>
-            Implements the "le" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.RelationalOperators.Lt">
-            <summary>
-            Implements the "lt" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.RelationalOperators.Ne">
-            <summary>
-            Implements the "ne" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.StackOperators">
-            <summary>
-            Provides the stack operators such as "Pop" and "dup".
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.StackOperators.Copy">
-            <summary>
-            Implements the "copy" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.StackOperators.Dup">
-            <summary>
-            Implements the "dup" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.StackOperators.Exch">
-            <summary>
-            Implements the "exch" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.StackOperators.Index">
-            <summary>
-            Implements the "index" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.StackOperators.Pop">
-            <summary>
-            Implements the "Pop" operator.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Functions.Type4.StackOperators.Roll">
-            <summary>
-            Implements the "roll" operator.
-            </summary>
+        <member name="M:UglyToad.PdfPig.Functions.Type4.Type4Program.#ctor(UglyToad.PdfPig.Functions.Type4.Instruction[][])">
+            <param name="procedures">procedures[0] is the main program; nested procedures are referenced by index.</param>
         </member>
         <member name="M:UglyToad.PdfPig.Geometry.ClipperLibrary.Clipper.PointInPolygon(UglyToad.PdfPig.Geometry.ClipperLibrary.ClipperIntPoint,System.Collections.Generic.List{UglyToad.PdfPig.Geometry.ClipperLibrary.ClipperIntPoint})">
             <summary>
@@ -4692,14 +5093,23 @@
         <member name="P:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.StackSize">
             <inheritdoc/>
         </member>
+        <member name="F:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1._type3GlyphBoxCache">
+            <summary>
+            Cache of Type 3 glyph bounding boxes (from the CharProc's d1 operator),
+            keyed by font instance + character code. A <c>null</c> value means the
+            CharProc was parsed and either had no d1 or could not be retrieved, so
+            the fallback rect should be used. Avoids re-decoding and re-parsing the
+            same CharProc stream once per occurrence of the glyph.
+            </summary>
+        </member>
         <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.#ctor(System.Int32,UglyToad.PdfPig.Content.IResourceStore,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner,UglyToad.PdfPig.Parser.IPageContentParser,UglyToad.PdfPig.Filters.ILookupFilterProvider,UglyToad.PdfPig.Content.CropBox,UglyToad.PdfPig.Geometry.UserSpaceUnit,UglyToad.PdfPig.Content.PageRotationDegrees,UglyToad.PdfPig.Core.TransformationMatrix@,UglyToad.PdfPig.ParsingOptions)">
             <summary>
             Abstract stream processor constructor.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.GetInitialClipping(UglyToad.PdfPig.Content.CropBox)">
+        <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.GetInitialClipping(UglyToad.PdfPig.Content.CropBox,UglyToad.PdfPig.Content.PageRotationDegrees)">
             <summary>
-            Get the initial clipping path using the crop box and the initial transformation matrix.
+            Get the initial clipping path from the crop box, accounting for the page rotation.
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.Process(System.Int32,System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Graphics.Operations.IGraphicsStateOperation})">
@@ -4726,6 +5136,12 @@
         <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.PushState">
             <inheritdoc/>
         </member>
+        <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.BeginText">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.EndText">
+            <inheritdoc/>
+        </member>
         <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.ShowText(UglyToad.PdfPig.Core.IInputBytes)">
             <inheritdoc/>
         </member>
@@ -4749,6 +5165,11 @@
         <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.ProcessFormXObject(UglyToad.PdfPig.Tokens.StreamToken,UglyToad.PdfPig.Tokens.NameToken)">
             <summary>
             Process a XObject form.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.GetFormOperations(UglyToad.PdfPig.Tokens.StreamToken)">
+            <summary>
+            Get the operations of a form XObject's content stream with caching.
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.HasFormXObjectCircularReference(UglyToad.PdfPig.Tokens.StreamToken,UglyToad.PdfPig.Tokens.NameToken,System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Graphics.Operations.IGraphicsStateOperation})">
@@ -4871,6 +5292,14 @@
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.BaseStreamProcessor`1.PaintShading(UglyToad.PdfPig.Tokens.NameToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.ColorSpaceContext.SetDeviceColor(UglyToad.PdfPig.Graphics.Colors.ColorSpace,System.ReadOnlySpan{System.Double},System.Boolean)">
+            <summary>
+            Set a colour selected directly through a device colour operator (<c>g</c>/<c>rg</c>/<c>k</c>
+            and their stroking variants). Per 8.6.5.6, "Default colour spaces", the device colour space is
+            first remapped to the corresponding <c>DefaultGray</c>/<c>DefaultRGB</c>/<c>DefaultCMYK</c> space
+            when one is defined in the current resource dictionary; otherwise the device space is used as-is.
+            </summary>
         </member>
         <member name="T:UglyToad.PdfPig.Graphics.Colors.ChromaticAdaptation">
             <summary>
@@ -5045,6 +5474,163 @@
             with the black component excluded. 
             </summary>
         </member>
+        <member name="T:UglyToad.PdfPig.Graphics.Colors.ColorSpaceExtensions">
+            <summary>
+            Provides utility extension methods for dealing with <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/>s.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceExtensions.GetFamily(UglyToad.PdfPig.Graphics.Colors.ColorSpace)">
+            <summary>
+            Gets the corresponding <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpaceFamily"/> for a given <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceExtensions.TryMapToColorSpace(UglyToad.PdfPig.Tokens.NameToken,UglyToad.PdfPig.Graphics.Colors.ColorSpace@)">
+            <summary>
+            Maps from a <see cref="T:UglyToad.PdfPig.Tokens.NameToken"/> to the corresponding <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/> if one exists.
+            <para>Includes extended color spaces.</para>
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceExtensions.ToNameToken(UglyToad.PdfPig.Graphics.Colors.ColorSpace)">
+            <summary>
+            Gets the corresponding <see cref="T:UglyToad.PdfPig.Tokens.NameToken"/> for a given <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/>.
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Graphics.Colors.ColorSpaceFamily">
+            <summary>
+            <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/>s can be classified into colorspace families.
+            <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/>s within the same family share general characteristics.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Graphics.Colors.ColorSpaceFamily.Device">
+            <summary>
+            Device colorspaces directly specify colors or shades of gray that the output device
+            should produce.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Graphics.Colors.ColorSpaceFamily.CIEBased">
+            <summary>
+            CIE-based color spaces are based on an international standard for color specification created by
+            the Commission Internationale de l'Éclairage (International Commission on Illumination) (CIE).
+            These spaces specify colors in a way that is independent of the characteristics of any particular output device.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Graphics.Colors.ColorSpaceFamily.Special">
+            <summary>
+            Special color spaces add features or properties to an underlying color space.
+            They include facilities for patterns, color mapping, separations, and high-fidelity and multitone color. 
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails">
+            <summary>
+            CIE (Commission Internationale de l'Éclairage) colorspace.
+            Specifies color related to human visual perception with the aim of producing consistent color on different output devices.
+            CalGray - A CIE A color space with a single transformation.
+            A represents the gray component of a calibrated gray space. The component must be in the range 0.0 to 1.0.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.NumberOfColorComponents">
+            <inheritdoc/>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.BaseNumberOfColorComponents">
+            <inheritdoc/>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.WhitePoint">
+            <summary>
+            An array of three numbers [XW  YW  ZW] specifying the tristimulus value, in the CIE 1931 XYZ space of the
+            diffuse white point. The numbers XW and ZW shall be positive, and YW shall be equal to 1.0.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.BlackPoint">
+            <summary>
+            An array of three numbers [XB  YB  ZB] specifying the tristimulus value, in the CIE 1931 XYZ space of the
+            diffuse black point. All three numbers must be non-negative. Default value: [0.0  0.0  0.0].
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.Gamma">
+            <summary>
+            A number defining the gamma for the gray (A) component. Gamma must be positive and is generally
+            greater than or equal to 1. Default value: 1.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.#ctor(System.Double[],System.Double[],System.Nullable{System.Double})">
+            <summary>
+            Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.Transform(System.Span{System.Byte})">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.Process(System.Double[])">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.GetInitializeColor">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
+            <inheritdoc/>
+        </member>
+        <member name="T:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails">
+            <summary>
+            CIE (Commission Internationale de l'Éclairage) colorspace.
+            Specifies color related to human visual perception with the aim of producing consistent color on different output devices.
+            CalRGB - A CIE ABC color space with a single transformation.
+            A, B and C represent red, green and blue color values in the range 0.0 to 1.0.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.NumberOfColorComponents">
+            <inheritdoc/>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.BaseNumberOfColorComponents">
+            <inheritdoc/>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.WhitePoint">
+            <summary>
+            An array of three numbers [XW  YW  ZW] specifying the tristimulus value, in the CIE 1931 XYZ space of the
+            diffuse white point. The numbers XW and ZW shall be positive, and YW shall be equal to 1.0.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.BlackPoint">
+            <summary>
+            An array of three numbers [XB  YB  ZB] specifying the tristimulus value, in the CIE 1931 XYZ space of the
+            diffuse black point. All three numbers must be non-negative. Default value: [0.0  0.0  0.0].
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.Gamma">
+            <summary>
+            An array of three numbers [GR  GG  GB] specifying the gamma for the red, green and blue (A, B, C) components
+            of the color space. Default value: [1.0  1.0  1.0].
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.Matrix">
+            <summary>
+            An array of nine numbers [XA  YA  ZA  XB  YB  ZB  XC  YC  ZC] specifying the linear interpretation of the
+            decoded A, B, C components of the color space with respect to the final XYZ representation. Default value:
+            [1  0  0  0  1  0  0  0  1].
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.#ctor(System.Double[],System.Double[],System.Double[],System.Double[])">
+            <summary>
+            Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.Transform(System.Span{System.Byte})">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.Process(System.Double[])">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.GetInitializeColor">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
+            <inheritdoc/>
+        </member>
         <member name="T:UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails">
             <summary>
             Contains more document-specific information about the <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/>.
@@ -5076,10 +5662,20 @@
             Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails"/>.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails.GetColor(System.Double[])">
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
             <summary>
             Get the color.
             </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
+            <summary>
+            Get the color as an unboxed RGB triple. Avoids allocating an <see cref="T:UglyToad.PdfPig.Graphics.Colors.IColor"/> and bypasses the
+            virtual dispatch through <see cref="M:UglyToad.PdfPig.Graphics.Colors.IColor.ToRGBValues"/>. Each component is in [0, 1].
+            </summary>
+            <param name="values">The component values, in this colour space.</param>
+            <param name="r">The red component, in [0, 1].</param>
+            <param name="g">The green component, in [0, 1].</param>
+            <param name="b">The blue component, in [0, 1].</param>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails.Process(System.Double[])">
             <summary>
@@ -5096,10 +5692,53 @@
             Transform image bytes.
             </summary>
         </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails.DecodeRawComponents(System.ReadOnlySpan{System.Byte},System.Span{System.Double})">
+            <summary>
+            Decode raw 8-bit encoded component samples (e.g. an Indexed colour space's colour-table
+            entry) into this colour space's native component ranges, writing in place into
+            <paramref name="destination"/>. Per ISO 32000-2 (PDF 2.0) 8.6.6.3 each byte decodes to
+            min + (byte / 255) × (max − min) of the component's range; for device and most CIE
+            spaces this is [0, 1], which this default implements. Spaces with other native ranges
+            (e.g. Lab) override this.
+            </summary>
+            <param name="raw">The encoded 8-bit component samples.</param>
+            <param name="destination">Receives the decoded component values. Must be at least as long as <paramref name="raw"/>.</param>
+        </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails.ConvertToByte(System.Double)">
             <summary>
             Convert to byte.
             </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails">
+            <summary>
+            Color values are defined by four components cyan, magenta, yellow and black.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.Instance">
+            <summary>
+            The single instance of the <see cref="T:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails"/>.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.NumberOfColorComponents">
+            <inheritdoc/>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.BaseNumberOfColorComponents">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.Process(System.Double[])">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.GetInitializeColor">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.Transform(System.Span{System.Byte})">
+            <inheritdoc/>
         </member>
         <member name="T:UglyToad.PdfPig.Graphics.Colors.DeviceGrayColorSpaceDetails">
             <summary>
@@ -5121,131 +5760,17 @@
         <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceGrayColorSpaceDetails.Process(System.Double[])">
             <inheritdoc/>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceGrayColorSpaceDetails.GetColor(System.Double[])">
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceGrayColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
             <inheritdoc/>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceGrayColorSpaceDetails.GetInitializeColor">
             <inheritdoc/>
         </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceGrayColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
+            <inheritdoc/>
+        </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceGrayColorSpaceDetails.Transform(System.Span{System.Byte})">
             <inheritdoc/>
-        </member>
-        <member name="T:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails">
-            <summary>
-            Color values are defined by three components representing the intensities of the additive primary colorants red, green and blue.
-            Each component is specified by a number in the range 0.0 to 1.0, where 0.0 denotes the complete absence of a primary component and 1.0 denotes maximum intensity.
-            </summary>
-        </member>
-        <member name="F:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.Instance">
-            <summary>
-            The single instance of the <see cref="T:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails"/>.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.NumberOfColorComponents">
-            <inheritdoc/>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.BaseNumberOfColorComponents">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.Process(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.GetColor(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.GetInitializeColor">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.Transform(System.Span{System.Byte})">
-            <inheritdoc/>
-        </member>
-        <member name="T:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails">
-            <summary>
-            Color values are defined by four components cyan, magenta, yellow and black.
-            </summary>
-        </member>
-        <member name="F:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.Instance">
-            <summary>
-            The single instance of the <see cref="T:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails"/>.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.NumberOfColorComponents">
-            <inheritdoc/>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.BaseNumberOfColorComponents">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.Process(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.GetColor(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.GetInitializeColor">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceCmykColorSpaceDetails.Transform(System.Span{System.Byte})">
-            <inheritdoc/>
-        </member>
-        <member name="T:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails">
-            <summary>
-            An Indexed color space allows a PDF content stream to use small integers as indices into a color map or color table of arbitrary colors in some other space.
-            A PDF consumer treats each sample value as an index into the color table and uses the color value it finds there.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.Stencil(UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails)">
-            <summary>
-            Creates an indexed color space useful for extracting stencil masks as black-and-white images,
-            i.e. with a color palette of two colors (black and white).
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.NumberOfColorComponents">
-            <inheritdoc/>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.BaseNumberOfColorComponents">
-            <summary>
-            <inheritdoc/>
-            <para>In the case of <see cref="T:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails"/>, gets the <see cref="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.BaseColorSpace"/>' <c>BaseNumberOfColorComponents</c>.</para>
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.BaseColorSpace">
-            <summary>
-            The base color space in which the values in the color table are to be interpreted.
-            It can be any device or CIE-based color space or (in PDF 1.3) a Separation or DeviceN space,
-            but not a Pattern space or another Indexed space.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.HiVal">
-            <summary>
-            An integer that specifies the maximum valid index value. Can be no greater than 255.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.ColorTable">
-            <summary>
-            Provides the mapping between index values and the corresponding colors in the base color space.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.#ctor(UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,System.Byte,System.Byte[])">
-            <summary>
-            Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails"/>.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.Process(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.GetColor(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.GetInitializeColor">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.Transform(System.Span{System.Byte})">
-            <summary>
-            <inheritdoc/>
-            <para>
-            Unwrap then transform using base color space details.
-            </para>
-            </summary>
         </member>
         <member name="T:UglyToad.PdfPig.Graphics.Colors.DeviceNColorSpaceDetails">
             <summary>
@@ -5306,13 +5831,16 @@
         <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceNColorSpaceDetails.Process(System.Double[])">
             <inheritdoc/>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceNColorSpaceDetails.GetColor(System.Double[])">
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceNColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
             <inheritdoc/>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceNColorSpaceDetails.Transform(System.Span{System.Byte})">
             <inheritdoc/>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceNColorSpaceDetails.GetInitializeColor">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceNColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
             <inheritdoc/>
         </member>
         <member name="T:UglyToad.PdfPig.Graphics.Colors.DeviceNColorSpaceDetails.DeviceNColorSpaceAttributes">
@@ -5350,245 +5878,36 @@
             Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.DeviceNColorSpaceDetails.DeviceNColorSpaceAttributes"/>.
             </summary>
         </member>
-        <member name="T:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails">
+        <member name="T:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails">
             <summary>
-            A Separation color space provides a means for specifying the use of additional colorants or
-            for isolating the control of individual color components of a device color space for a subtractive device.
-            When such a space is the current color space, the current color is a single-component value, called a tint,
-            that controls the application of the given colorant or color components only.
+            Color values are defined by three components representing the intensities of the additive primary colorants red, green and blue.
+            Each component is specified by a number in the range 0.0 to 1.0, where 0.0 denotes the complete absence of a primary component and 1.0 denotes maximum intensity.
             </summary>
         </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.NumberOfColorComponents">
+        <member name="F:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.Instance">
+            <summary>
+            The single instance of the <see cref="T:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails"/>.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.NumberOfColorComponents">
             <inheritdoc/>
         </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.BaseNumberOfColorComponents">
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.BaseNumberOfColorComponents">
             <inheritdoc/>
         </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.Name">
-            <summary>
-            Specifies the name of the colorant that this Separation color space is intended to represent.
-            </summary>
-            <remarks>
-            <para>
-            The special colorant name All refers collectively to all colorants available on an output device,
-            including those for the standard process colorants.
-            </para>
-            <para>
-            The special colorant name None never produces any visible output.
-            Painting operations in a Separation space with this colorant name have no effect on the current page.
-            </para>
-            </remarks>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.AlternateColorSpace">
-            <summary>
-            If the colorant name associated with a Separation color space does not correspond to a colorant available on the device,
-            the application arranges for subsequent painting operations to be performed in an alternate color space.
-            The intended colors can be approximated by colors in a device or CIE-based color space
-            which are then rendered with the usual primary or process colorants.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.TintFunction">
-            <summary>
-            During subsequent painting operations, an application calls this function to transform a tint value into
-            color component values in the alternate color space.
-            The function is called with the tint value and must return the corresponding color component values.
-            That is, the number of components and the interpretation of their values depend on the <see cref="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.AlternateColorSpace"/>.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.#ctor(UglyToad.PdfPig.Tokens.NameToken,UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,UglyToad.PdfPig.Functions.PdfFunction)">
-            <summary>
-            Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails"/>.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.Process(System.Double[])">
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.Process(System.Double[])">
             <inheritdoc/>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.GetColor(System.Double[])">
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
             <inheritdoc/>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.Transform(System.Span{System.Byte})">
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.GetInitializeColor">
             <inheritdoc/>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.GetInitializeColor">
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
             <inheritdoc/>
         </member>
-        <member name="T:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails">
-            <summary>
-            CIE (Commission Internationale de l'Éclairage) colorspace.
-            Specifies color related to human visual perception with the aim of producing consistent color on different output devices.
-            CalGray - A CIE A color space with a single transformation.
-            A represents the gray component of a calibrated gray space. The component must be in the range 0.0 to 1.0.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.NumberOfColorComponents">
-            <inheritdoc/>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.BaseNumberOfColorComponents">
-            <inheritdoc/>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.WhitePoint">
-            <summary>
-            An array of three numbers [XW  YW  ZW] specifying the tristimulus value, in the CIE 1931 XYZ space of the
-            diffuse white point. The numbers XW and ZW shall be positive, and YW shall be equal to 1.0.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.BlackPoint">
-            <summary>
-            An array of three numbers [XB  YB  ZB] specifying the tristimulus value, in the CIE 1931 XYZ space of the
-            diffuse black point. All three numbers must be non-negative. Default value: [0.0  0.0  0.0].
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.Gamma">
-            <summary>
-            A number defining the gamma for the gray (A) component. Gamma must be positive and is generally
-            greater than or equal to 1. Default value: 1.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.#ctor(System.Double[],System.Double[],System.Nullable{System.Double})">
-            <summary>
-            Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails"/>.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.TransformToRGB(System.Double)">
-            <summary>
-            Transforms the supplied A color to grayscale RGB (sRGB) using the properties of this
-            <see cref="T:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails"/> in the transformation process.
-            A represents the gray component of a calibrated gray space. The component must be in the range 0.0 to 1.0.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.Transform(System.Span{System.Byte})">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.Process(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.GetColor(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalGrayColorSpaceDetails.GetInitializeColor">
-            <inheritdoc/>
-        </member>
-        <member name="T:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails">
-            <summary>
-            CIE (Commission Internationale de l'Éclairage) colorspace.
-            Specifies color related to human visual perception with the aim of producing consistent color on different output devices.
-            CalRGB - A CIE ABC color space with a single transformation.
-            A, B and C represent red, green and blue color values in the range 0.0 to 1.0.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.NumberOfColorComponents">
-            <inheritdoc/>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.BaseNumberOfColorComponents">
-            <inheritdoc/>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.WhitePoint">
-            <summary>
-            An array of three numbers [XW  YW  ZW] specifying the tristimulus value, in the CIE 1931 XYZ space of the
-            diffuse white point. The numbers XW and ZW shall be positive, and YW shall be equal to 1.0.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.BlackPoint">
-            <summary>
-            An array of three numbers [XB  YB  ZB] specifying the tristimulus value, in the CIE 1931 XYZ space of the
-            diffuse black point. All three numbers must be non-negative. Default value: [0.0  0.0  0.0].
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.Gamma">
-            <summary>
-            An array of three numbers [GR  GG  GB] specifying the gamma for the red, green and blue (A, B, C) components
-            of the color space. Default value: [1.0  1.0  1.0].
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.Matrix">
-            <summary>
-            An array of nine numbers [XA  YA  ZA  XB  YB  ZB  XC  YC  ZC] specifying the linear interpretation of the
-            decoded A, B, C components of the color space with respect to the final XYZ representation. Default value:
-            [1  0  0  0  1  0  0  0  1].
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.#ctor(System.Double[],System.Double[],System.Double[],System.Double[])">
-            <summary>
-            Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails"/>.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.TransformToRGB(System.ValueTuple{System.Double,System.Double,System.Double})">
-            <summary>
-            Transforms the supplied ABC color to RGB (sRGB) using the properties of this <see cref="T:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails"/>
-            in the transformation process.
-            A, B and C represent red, green and blue calibrated color values in the range 0.0 to 1.0.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.Transform(System.Span{System.Byte})">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.Process(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.GetColor(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.CalRGBColorSpaceDetails.GetInitializeColor">
-            <inheritdoc/>
-        </member>
-        <member name="T:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails">
-            <summary>
-            CIE (Commission Internationale de l'Éclairage) colorspace.
-            Specifies color related to human visual perception with the aim of producing consistent color on different output devices.
-            CalRGB - A CIE ABC color space with a single transformation.
-            A, B and C represent red, green and blue color values in the range 0.0 to 1.0.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.NumberOfColorComponents">
-            <inheritdoc/>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.BaseNumberOfColorComponents">
-            <inheritdoc/>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.WhitePoint">
-            <summary>
-            An array of three numbers [XW  YW  ZW] specifying the tristimulus value, in the CIE 1931 XYZ space of the
-            diffuse white point. The numbers XW and ZW shall be positive, and YW shall be equal to 1.0.
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.BlackPoint">
-            <summary>
-            An array of three numbers [XB  YB  ZB] specifying the tristimulus value, in the CIE 1931 XYZ space of the
-            diffuse black point. All three numbers must be non-negative. Default value: [0.0  0.0  0.0].
-            </summary>
-        </member>
-        <member name="P:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.Matrix">
-            <summary>
-            An array of four numbers [a_min a_max b_min b_max] that shall specify the range of valid values for the a* and b* (B and C)
-            components of the colour space — that is, a_min ≤ a* ≤ a_max and b_min ≤ b* ≤ b_max
-            <para>Component values falling outside the specified range shall be adjusted to the nearest valid value without error indication.</para>
-            Default value: [−100 100 −100 100].
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.#ctor(System.Double[],System.Double[],System.Double[])">
-            <summary>
-            Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails"/>.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.TransformToRGB(System.ValueTuple{System.Double,System.Double,System.Double})">
-            <summary>
-            Transforms the supplied ABC color to RGB (sRGB) using the properties of this <see cref="T:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails"/>
-            in the transformation process.
-            A, B and C represent the L*, a*, and b* components of a CIE 1976 L*a*b* space. The range of the first (L*)
-            component shall be 0 to 100; the ranges of the second and third (a* and b*) components shall be defined by
-            the Range entry in the colour space dictionary
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.Transform(System.Span{System.Byte})">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.Process(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.GetColor(System.Double[])">
-            <inheritdoc/>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.GetInitializeColor">
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.DeviceRgbColorSpaceDetails.Transform(System.Span{System.Byte})">
             <inheritdoc/>
         </member>
         <member name="T:UglyToad.PdfPig.Graphics.Colors.ICCBasedColorSpaceDetails">
@@ -5648,13 +5967,172 @@
         <member name="M:UglyToad.PdfPig.Graphics.Colors.ICCBasedColorSpaceDetails.Process(System.Double[])">
             <inheritdoc/>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.ICCBasedColorSpaceDetails.GetColor(System.Double[])">
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.ICCBasedColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
             <inheritdoc/>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.ICCBasedColorSpaceDetails.GetInitializeColor">
             <inheritdoc/>
         </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.ICCBasedColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
+            <inheritdoc/>
+        </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.ICCBasedColorSpaceDetails.Transform(System.Span{System.Byte})">
+            <inheritdoc/>
+        </member>
+        <member name="T:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails">
+            <summary>
+            An Indexed color space allows a PDF content stream to use small integers as indices into a color map or color table of arbitrary colors in some other space.
+            A PDF consumer treats each sample value as an index into the color table and uses the color value it finds there.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.Stencil(UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails)">
+            <summary>
+            Creates an indexed color space useful for extracting stencil masks as black-and-white images,
+            i.e. with a color palette of two colors (black and white).
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.NumberOfColorComponents">
+            <inheritdoc/>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.BaseNumberOfColorComponents">
+            <summary>
+            <inheritdoc/>
+            <para>In the case of <see cref="T:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails"/>, gets the <see cref="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.BaseColorSpace"/>' <c>BaseNumberOfColorComponents</c>.</para>
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.BaseColorSpace">
+            <summary>
+            The base color space in which the values in the color table are to be interpreted.
+            It can be any device or CIE-based color space or (in PDF 1.3) a Separation or DeviceN space,
+            but not a Pattern space or another Indexed space.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.HiVal">
+            <summary>
+            An integer that specifies the maximum valid index value. Can be no greater than 255.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.ColorTable">
+            <summary>
+            Provides the mapping between index values and the corresponding colors in the base color space.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.#ctor(UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,System.Byte,System.Byte[])">
+            <summary>
+            Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.ClampColorIndex(System.Double)">
+            <summary>
+            Convert a colour index, which may be a real number or fall outside the valid
+            range, into a valid table index. Per ISO 32000-2 (PDF 2.0) 8.6.6.3 the value is
+            rounded to the nearest integer (0.5 rounds up) and any value outside 0..<see cref="P:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.HiVal"/>
+            is adjusted to the nearest value within that range.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.DecodeTableEntry(System.Byte,System.Span{System.Double})">
+            <summary>
+            Decode colour-table bytes to the base colour space's component ranges.
+            ISO 32000-2 (PDF 2.0) 8.6.6.3: the colour table data is interpreted as
+            component values in the base space, i.e. each byte decodes to
+            min + (byte / 255) × (max − min) of that component's range. Device and
+            most CIE spaces use [0, 1]; Lab uses L* ∈ [0, 100] and a*/b* from the
+            /Range entry — feeding Lab a [0, 1] L* renders near-black.
+            </summary>
+            <remarks>
+            The decode rule lives on the base colour space (<see cref="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails.DecodeRawComponents(System.ReadOnlySpan{System.Byte},System.Span{System.Double})"/>);
+            this writes the decoded components in place into <paramref name="destination"/>, whose
+            length selects the table entry width (the base space's component count).
+            </remarks>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.Process(System.Double[])">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.GetInitializeColor">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.IndexedColorSpaceDetails.Transform(System.Span{System.Byte})">
+            <summary>
+            <inheritdoc/>
+            <para>
+            Unwrap then transform using base color space details.
+            </para>
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails">
+            <summary>
+            CIE (Commission Internationale de l'Éclairage) colorspace.
+            Specifies color related to human visual perception with the aim of producing consistent color on different output devices.
+            CalRGB - A CIE ABC color space with a single transformation.
+            A, B and C represent red, green and blue color values in the range 0.0 to 1.0.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.NumberOfColorComponents">
+            <inheritdoc/>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.BaseNumberOfColorComponents">
+            <inheritdoc/>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.WhitePoint">
+            <summary>
+            An array of three numbers [XW  YW  ZW] specifying the tristimulus value, in the CIE 1931 XYZ space of the
+            diffuse white point. The numbers XW and ZW shall be positive, and YW shall be equal to 1.0.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.BlackPoint">
+            <summary>
+            An array of three numbers [XB  YB  ZB] specifying the tristimulus value, in the CIE 1931 XYZ space of the
+            diffuse black point. All three numbers must be non-negative. Default value: [0.0  0.0  0.0].
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.Matrix">
+            <summary>
+            An array of four numbers [a_min a_max b_min b_max] that shall specify the range of valid values for the a* and b* (B and C)
+            components of the colour space — that is, a_min ≤ a* ≤ a_max and b_min ≤ b* ≤ b_max
+            <para>Component values falling outside the specified range shall be adjusted to the nearest valid value without error indication.</para>
+            Default value: [−100 100 −100 100].
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.#ctor(System.Double[],System.Double[],System.Double[])">
+            <summary>
+            Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.Transform(System.Span{System.Byte})">
+            <summary>
+            Transforms the supplied ABC color to RGB (sRGB) using the properties of this <see cref="T:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails"/>
+            in the transformation process.
+            A, B and C represent the L*, a*, and b* components of a CIE 1976 L*a*b* space. The range of the first (L*)
+            component shall be 0 to 100; the ranges of the second and third (a* and b*) components shall be defined by
+            the Range entry in the colour space dictionary
+            </summary>
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.DecodeRawComponents(System.ReadOnlySpan{System.Byte},System.Span{System.Double})">
+            <summary>
+            <inheritdoc/>
+            <para>
+            Lab components do not decode to [0, 1]: L* decodes to [0, 100] and a*/b* decode to
+            the ranges given by the colour space's Range entry (<see cref="P:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.Matrix"/>).
+            </para>
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.Process(System.Double[])">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.GetInitializeColor">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
             <inheritdoc/>
         </member>
         <member name="T:UglyToad.PdfPig.Graphics.Colors.PatternColorSpaceDetails">
@@ -5709,7 +6187,7 @@
             </para>
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.PatternColorSpaceDetails.GetColor(System.Double[])">
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.PatternColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
             <summary>
             <inheritdoc/>
             <para>
@@ -5717,6 +6195,9 @@
             Use <see cref="M:UglyToad.PdfPig.Graphics.Colors.PatternColorSpaceDetails.GetColor(UglyToad.PdfPig.Tokens.NameToken)"/> instead.
             </para>
             </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.PatternColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
+            <inheritdoc/>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.PatternColorSpaceDetails.GetInitializeColor">
             <summary>
@@ -5730,6 +6211,99 @@
             <para>
             Cannot be called for <see cref="T:UglyToad.PdfPig.Graphics.Colors.PatternColorSpaceDetails"/>, will throw a <see cref="T:System.InvalidOperationException"/>.
             </para>
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails">
+            <summary>
+            A Separation color space provides a means for specifying the use of additional colorants or
+            for isolating the control of individual color components of a device color space for a subtractive device.
+            When such a space is the current color space, the current color is a single-component value, called a tint,
+            that controls the application of the given colorant or color components only.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.NumberOfColorComponents">
+            <inheritdoc/>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.BaseNumberOfColorComponents">
+            <inheritdoc/>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.Name">
+            <summary>
+            Specifies the name of the colorant that this Separation color space is intended to represent.
+            </summary>
+            <remarks>
+            <para>
+            The special colorant name All refers collectively to all colorants available on an output device,
+            including those for the standard process colorants.
+            </para>
+            <para>
+            The special colorant name None never produces any visible output.
+            Painting operations in a Separation space with this colorant name have no effect on the current page.
+            </para>
+            </remarks>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.AlternateColorSpace">
+            <summary>
+            If the colorant name associated with a Separation color space does not correspond to a colorant available on the device,
+            the application arranges for subsequent painting operations to be performed in an alternate color space.
+            The intended colors can be approximated by colors in a device or CIE-based color space
+            which are then rendered with the usual primary or process colorants.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.TintFunction">
+            <summary>
+            During subsequent painting operations, an application calls this function to transform a tint value into
+            color component values in the alternate color space.
+            The function is called with the tint value and must return the corresponding color component values.
+            That is, the number of components and the interpretation of their values depend on the <see cref="P:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.AlternateColorSpace"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.#ctor(UglyToad.PdfPig.Tokens.NameToken,UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,UglyToad.PdfPig.Functions.PdfFunction)">
+            <summary>
+            Create a new <see cref="T:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.Process(System.Double[])">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.Transform(System.Span{System.Byte})">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.GetInitializeColor">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
+            <inheritdoc/>
+        </member>
+        <member name="T:UglyToad.PdfPig.Graphics.Colors.TintColorSpaceDetailsHelper">
+            <summary>
+            <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails"/> that have a tint function: <see cref="T:UglyToad.PdfPig.Graphics.Colors.SeparationColorSpaceDetails"/> and <see cref="T:UglyToad.PdfPig.Graphics.Colors.DeviceNColorSpaceDetails"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.TintColorSpaceDetailsHelper.EvalTint(UglyToad.PdfPig.Functions.PdfFunction,UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,System.ReadOnlySpan{System.Double},System.Span{System.Double})">
+            <summary>
+            Evaluate <paramref name="tintInput"/> through a tint <paramref name="tint"/> function and write exactly
+            <paramref name="alternate"/>'s <see cref="!:NumberOfColorComponents"/> output values into
+            <paramref name="buffer"/>, which must be at least <see cref="!:TintBufferSize"/> long.
+            </summary>
+            <returns>The slice of <paramref name="buffer"/> holding the alternate space's component values.</returns>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.TintColorSpaceDetailsHelper.GetRgbViaTint(UglyToad.PdfPig.Functions.PdfFunction,UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
+            <summary>
+            Evaluate <paramref name="tintInput"/> through a tint <paramref name="tint"/> function whose output values
+            are then mapped to RGB by <paramref name="alternate"/>'s <see cref="!:GetRgb"/>. Allocation-free for the
+            typical case where the alternate colour space has at most <see cref="!:MaxStackallocComponents"/> components.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.TintColorSpaceDetailsHelper.GetColorViaTint(UglyToad.PdfPig.Functions.PdfFunction,UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,System.ReadOnlySpan{System.Double})">
+            <summary>
+            Evaluate <paramref name="tintInput"/> through a tint <paramref name="tint"/> function whose output values
+            are then mapped to a colour by <paramref name="alternate"/>'s <see cref="!:GetColor"/>. The
+            <see cref="!:GetRgb"/> equivalent is <see cref="M:UglyToad.PdfPig.Graphics.Colors.TintColorSpaceDetailsHelper.GetRgbViaTint(UglyToad.PdfPig.Functions.PdfFunction,UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)"/>; the two must stay in step so that a
+            colour space renders the same whichever path it is reached through.
             </summary>
         </member>
         <member name="T:UglyToad.PdfPig.Graphics.Colors.UnsupportedColorSpaceDetails">
@@ -5761,7 +6335,10 @@
         <member name="M:UglyToad.PdfPig.Graphics.Colors.UnsupportedColorSpaceDetails.Process(System.Double[])">
             <inheritdoc/>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.UnsupportedColorSpaceDetails.GetColor(System.Double[])">
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.UnsupportedColorSpaceDetails.GetColor(System.ReadOnlySpan{System.Double})">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.UnsupportedColorSpaceDetails.GetRgb(System.ReadOnlySpan{System.Double},System.Double@,System.Double@,System.Double@)">
             <inheritdoc/>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.UnsupportedColorSpaceDetails.GetInitializeColor">
@@ -5769,52 +6346,6 @@
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.Colors.UnsupportedColorSpaceDetails.Transform(System.Span{System.Byte})">
             <inheritdoc/>
-        </member>
-        <member name="T:UglyToad.PdfPig.Graphics.Colors.ColorSpaceExtensions">
-            <summary>
-            Provides utility extension methods for dealing with <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/>s.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceExtensions.GetFamily(UglyToad.PdfPig.Graphics.Colors.ColorSpace)">
-            <summary>
-            Gets the corresponding <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpaceFamily"/> for a given <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/>.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceExtensions.TryMapToColorSpace(UglyToad.PdfPig.Tokens.NameToken,UglyToad.PdfPig.Graphics.Colors.ColorSpace@)">
-            <summary>
-            Maps from a <see cref="T:UglyToad.PdfPig.Tokens.NameToken"/> to the corresponding <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/> if one exists.
-            <para>Includes extended color spaces.</para>
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Colors.ColorSpaceExtensions.ToNameToken(UglyToad.PdfPig.Graphics.Colors.ColorSpace)">
-            <summary>
-            Gets the corresponding <see cref="T:UglyToad.PdfPig.Tokens.NameToken"/> for a given <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/>.
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Graphics.Colors.ColorSpaceFamily">
-            <summary>
-            <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/>s can be classified into colorspace families.
-            <see cref="T:UglyToad.PdfPig.Graphics.Colors.ColorSpace"/>s within the same family share general characteristics.
-            </summary>
-        </member>
-        <member name="F:UglyToad.PdfPig.Graphics.Colors.ColorSpaceFamily.Device">
-            <summary>
-            Device colorspaces directly specify colors or shades of gray that the output device
-            should produce.
-            </summary>
-        </member>
-        <member name="F:UglyToad.PdfPig.Graphics.Colors.ColorSpaceFamily.CIEBased">
-            <summary>
-            CIE-based color spaces are based on an international standard for color specification created by
-            the Commission Internationale de l'Éclairage (International Commission on Illumination) (CIE).
-            These spaces specify colors in a way that is independent of the characteristics of any particular output device.
-            </summary>
-        </member>
-        <member name="F:UglyToad.PdfPig.Graphics.Colors.ColorSpaceFamily.Special">
-            <summary>
-            Special color spaces add features or properties to an underlying color space.
-            They include facilities for patterns, color mapping, separations, and high-fidelity and multitone color. 
-            </summary>
         </member>
         <member name="T:UglyToad.PdfPig.Graphics.Colors.GrayColor">
             <summary>
@@ -6252,6 +6783,16 @@
             Convert the input values using the functions of the shading.
             </summary>
         </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Colors.Shading.Eval(System.ReadOnlySpan{System.Double},System.Span{System.Double})">
+            <summary>
+            Convert the input values using the functions of the shading, writing the result
+            into the supplied output buffer. Allocation-free for the typical 1-function and
+            multi-function fan-out paths.
+            </summary>
+            <param name="input">The function input values.</param>
+            <param name="output">The output buffer. Must be at least as large as the number of values written.</param>
+            <returns>The number of output values written.</returns>
+        </member>
         <member name="T:UglyToad.PdfPig.Graphics.Colors.FunctionBasedShading">
             <summary>
             Function-based shadings (type 1) define the colour of every point in the domain using a
@@ -6677,6 +7218,20 @@
             Stores each marked content as it is encountered in the content stream.
             </summary>
         </member>
+        <member name="F:UglyToad.PdfPig.Graphics.ContentStreamProcessor.actualText">
+            <summary>
+            The replacement text (/ActualText) of the marked-content sequence currently being
+            processed, or <see langword="null"/> when none is active. See the PDF specification,
+            14.9.4 "Replacement text".
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Graphics.ContentStreamProcessor.isFirstActualTextGlyph">
+            <summary>
+            Whether the next glyph rendered is the first one within the active <see cref="F:UglyToad.PdfPig.Graphics.ContentStreamProcessor.actualText"/>
+            sequence. The replacement text applies to the whole sequence, so it is assigned to the first
+            glyph and the remaining glyphs in the sequence receive an empty value.
+            </summary>
+        </member>
         <member name="T:UglyToad.PdfPig.Graphics.Core.BlendMode">
             <summary>
             The blend mode.
@@ -6785,6 +7340,27 @@
         <member name="F:UglyToad.PdfPig.Graphics.Core.RenderingIntent.Perceptual">
             <summary>
             Modifies from colorimetric values to provide a "pleasing perceptual appearance".
+            </summary>
+        </member>
+        <member name="T:UglyToad.PdfPig.Graphics.Core.RenderingModeExtensions">
+            <summary>
+            Convenience predicates for <see cref="T:UglyToad.PdfPig.Core.TextRenderingMode"/>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Core.RenderingModeExtensions.IsFill(UglyToad.PdfPig.Core.TextRenderingMode)">
+            <summary>
+            True for the rendering modes that paint the glyph fill (0, 2, 4, 6).
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Core.RenderingModeExtensions.IsStroke(UglyToad.PdfPig.Core.TextRenderingMode)">
+            <summary>
+            True for the rendering modes that stroke the glyph outline (1, 2, 5, 6).
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.Core.RenderingModeExtensions.IsClip(UglyToad.PdfPig.Core.TextRenderingMode)">
+            <summary>
+            True for the rendering modes that add the glyph outline to the text clipping path at
+            ET (4, 5, 6, 7).
             </summary>
         </member>
         <member name="T:UglyToad.PdfPig.Graphics.CurrentFontState">
@@ -7022,7 +7598,7 @@
             <param name="colorspace">The color space name.</param>
             <param name="dictionary">The color space dictionary. Default value is null.</param>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.IColorSpaceContext.SetStrokingColor(System.Collections.Generic.IReadOnlyList{System.Double},UglyToad.PdfPig.Tokens.NameToken)">
+        <member name="M:UglyToad.PdfPig.Graphics.IColorSpaceContext.SetStrokingColor(System.Double[],UglyToad.PdfPig.Tokens.NameToken)">
             <summary>
             Set the color to use for stroking operations using the current color space.
             </summary>
@@ -7050,7 +7626,7 @@
             <param name="y">Yellow - A number between 0 (minimum concentration) and 1 (maximum concentration).</param>
             <param name="k">Black - A number between 0 (minimum concentration) and 1 (maximum concentration).</param>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.IColorSpaceContext.SetNonStrokingColor(System.Collections.Generic.IReadOnlyList{System.Double},UglyToad.PdfPig.Tokens.NameToken)">
+        <member name="M:UglyToad.PdfPig.Graphics.IColorSpaceContext.SetNonStrokingColor(System.Double[],UglyToad.PdfPig.Tokens.NameToken)">
             <summary>
             Set the color to use for nonstroking operations using the current color space.
             </summary>
@@ -7138,6 +7714,20 @@
         <member name="M:UglyToad.PdfPig.Graphics.IOperationContext.PushState">
             <summary>
             Saves a copy of the current graphics state on the stack.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.IOperationContext.BeginText">
+            <summary>
+            Begin a text object (BT). Initialises the text matrix and text line matrix to the
+            identity, and gives the renderer an opportunity to start accumulating a text clipping
+            path (PDF 1.7 §9.3.1, §9.3.6 — text rendering modes 4–7 affect the clipping path on ET).
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Graphics.IOperationContext.EndText">
+            <summary>
+            End the current text object (ET). Resets the text matrices and gives the renderer an
+            opportunity to apply any text clipping path that has been accumulated for rendering
+            modes 4–7 (PDF 1.7 §9.3.6).
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Graphics.IOperationContext.ShowText(UglyToad.PdfPig.Core.IInputBytes)">
@@ -7366,13 +7956,12 @@
             Operation context helper methods.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.OperationContextHelper.GetInitialMatrix(UglyToad.PdfPig.Geometry.UserSpaceUnit,UglyToad.PdfPig.Content.MediaBox,UglyToad.PdfPig.Content.CropBox,UglyToad.PdfPig.Content.PageRotationDegrees,UglyToad.PdfPig.Logging.ILog)">
+        <member name="M:UglyToad.PdfPig.Graphics.OperationContextHelper.GetInitialMatrix(UglyToad.PdfPig.Geometry.UserSpaceUnit,UglyToad.PdfPig.Content.CropBox,UglyToad.PdfPig.Content.PageRotationDegrees,UglyToad.PdfPig.Logging.ILog)">
             <summary>
             Get the initial transformation matrix.
             </summary>
             <param name="userSpaceUnit">User space unit.</param>
-            <param name="mediaBox">The Media box as define in the document, without any applied transform.</param>
-            <param name="cropBox">The Crop box as define in the document, without any applied transform.</param>
+            <param name="cropBox">The effective crop box (already clipped to the media box), without any applied transform.</param>
             <param name="rotation">The page rotation.</param>
             <param name="log"></param>
         </member>
@@ -8799,13 +9388,13 @@
             The name of an entry in the Pattern subdictionary of the current resource dictionary.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Operations.SetNonStrokeColorAdvanced.#ctor(System.Collections.Generic.IReadOnlyList{System.Double})">
+        <member name="M:UglyToad.PdfPig.Graphics.Operations.SetNonStrokeColorAdvanced.#ctor(System.Double[])">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.Graphics.Operations.SetNonStrokeColorAdvanced"/>.
             </summary>
             <param name="operands">The color operands.</param>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Operations.SetNonStrokeColorAdvanced.#ctor(System.Collections.Generic.IReadOnlyList{System.Double},UglyToad.PdfPig.Tokens.NameToken)">
+        <member name="M:UglyToad.PdfPig.Graphics.Operations.SetNonStrokeColorAdvanced.#ctor(System.Double[],UglyToad.PdfPig.Tokens.NameToken)">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.Graphics.Operations.SetNonStrokeColorAdvanced"/>.
             </summary>
@@ -9040,13 +9629,13 @@
             The name of an entry in the Pattern subdictionary of the current resource dictionary.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Operations.SetStrokeColorAdvanced.#ctor(System.Collections.Generic.IReadOnlyList{System.Double})">
+        <member name="M:UglyToad.PdfPig.Graphics.Operations.SetStrokeColorAdvanced.#ctor(System.Double[])">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.Graphics.Operations.SetStrokeColor"/>.
             </summary>
             <param name="operands">The color operands.</param>
         </member>
-        <member name="M:UglyToad.PdfPig.Graphics.Operations.SetStrokeColorAdvanced.#ctor(System.Collections.Generic.IReadOnlyList{System.Double},UglyToad.PdfPig.Tokens.NameToken)">
+        <member name="M:UglyToad.PdfPig.Graphics.Operations.SetStrokeColorAdvanced.#ctor(System.Double[],UglyToad.PdfPig.Tokens.NameToken)">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.Graphics.Operations.SetStrokeColorAdvanced"/>.
             </summary>
@@ -10351,9 +10940,101 @@
             real pixel data into the real pixel data.
             </summary>
         </member>
+        <member name="M:UglyToad.PdfPig.Images.ColorSpaceDetailsByteConverter.Convert(UglyToad.PdfPig.Graphics.Colors.ColorSpaceDetails,System.Span{System.Byte},System.Int32,System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{System.Double})">
+            <summary>
+            Converts the output bytes (if available) of <see cref="M:UglyToad.PdfPig.Content.IPdfImage.TryGetBytesAsMemory(System.Memory{System.Byte}@)"/>
+            to actual pixel values using the <see cref="P:UglyToad.PdfPig.Content.IPdfImage.ColorSpaceDetails"/>, applying the image's
+            <paramref name="decode"/> array before the colour space transform.
+            </summary>
+            <remarks>
+            The Decode array (PDF 2.0, 8.9.5.10) maps each raw sample value to a value in the colour-space range
+            before the colour space transform is applied. An empty or null <paramref name="decode"/> means "use the
+            colour space default" (which is a no-op for the common case). For <see cref="F:UglyToad.PdfPig.Graphics.Colors.ColorSpace.Indexed"/> the
+            sample is itself an index so the byte-level Decode applied here is skipped.
+            </remarks>
+        </member>
+        <member name="T:UglyToad.PdfPig.Images.Jpeg2000Helper.Jpeg2000ColorSpace">
+            <summary>
+            A classification of the colour space declared inside a JPEG2000 (JPX) data stream, used to
+            decide how the decoded samples are interpreted when the image dictionary has no explicit
+            <c>/ColorSpace</c> entry (PDF 2.0, 7.4.9).
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Images.Jpeg2000Helper.Jpeg2000ColorSpace.Unknown">
+            <summary>
+            No enumerated colour space could be read from the data (for example a raw codestream
+            with no JP2 boxes, or a stream that declares an ICC profile instead). The caller should
+            fall back to the colour space implied by the number of components.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Images.Jpeg2000Helper.Jpeg2000ColorSpace.Gray">
+            <summary>
+            Single channel greyscale (enumerated colour space 17).
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Images.Jpeg2000Helper.Jpeg2000ColorSpace.Rgb">
+            <summary>
+            Three channel RGB family (enumerated colour spaces 16, 18, 20, 21, 22, 23, 24).
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Images.Jpeg2000Helper.Jpeg2000ColorSpace.Cmyk">
+            <summary>
+            Four channel CMYK (enumerated colour space 12).
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Images.Jpeg2000Helper.Jpeg2000ColorSpace.CieLab">
+            <summary>
+            Three channel CIE L*a*b* (enumerated colour space 14).
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Images.Jpeg2000Helper.Jpeg2000ColorSpace.Icc">
+            <summary>
+            The colour space is described by an embedded ICC profile (the JP2 <c>colr</c> box uses a
+            restricted or any ICC method).
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Images.Jpeg2000Helper.Jpeg2000ColorSpace.Unsupported">
+            <summary>
+            A colour space that shall not occur in a conforming PDF (enumerated colour space 19,
+            CIEJab - explicitly excluded by 7.4.9).
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Images.Jpeg2000Helper.GetJpxColorSpaceDetails(System.ReadOnlyMemory{System.Byte})">
+            <summary>
+            Determines the colour space of a JPXDecode image that has no explicit <c>/ColorSpace</c>
+            entry, from the colour space information embedded in the JPEG2000 data (PDF 2.0, 7.4.9).
+            </summary>
+            <remarks>
+            The enumerated colour spaces of the JPX baseline set map to device colour spaces, CIELab maps
+            to a <see cref="T:UglyToad.PdfPig.Graphics.Colors.LabColorSpaceDetails"/>, and an embedded ICC profile maps to an
+            <see cref="T:UglyToad.PdfPig.Graphics.Colors.ICCBasedColorSpaceDetails"/> that retains the raw profile bytes. CIEJab (enumerated
+            colour space 19) shall not occur in a PDF and is rejected (returns <c>null</c>, dropping the
+            image). The number of ordinary colour channels in the JPEG2000 data shall match the number of
+            components in the colour space (7.4.9): when the declared colour space disagrees with the
+            channel count, and for raw codestreams that carry no colour space box, the device colour space
+            implied by the channel count is used.
+            </remarks>
+        </member>
         <member name="M:UglyToad.PdfPig.Images.Jpeg2000Helper.GetBitsPerComponent(System.ReadOnlySpan{System.Byte})">
             <summary>
             Get bits per component values for Jp2 (Jpx) encoded images (first component).
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Images.Jpeg2000Helper.TryReadColr(System.ReadOnlySpan{System.Byte},System.Int32,System.UInt32@,System.Int32@,System.Int32@)">
+            <summary>
+            Reads the 'colr' box (a child of the 'jp2h' header super box). When it specifies an
+            enumerated colour space (METH == 1) the value is returned through
+            <paramref name="enumeratedColorSpace"/>; when it specifies an ICC profile (METH >= 2) the
+            profile's position within <paramref name="jp2Bytes"/> is returned through
+            <paramref name="iccProfileOffset"/> and <paramref name="iccProfileLength"/> (no bytes are
+            copied). An enumerated colour space is preferred when both are present (JPX permits more than
+            one 'colr' box).
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Images.Jpeg2000Helper.TryFindBox(System.ReadOnlySpan{System.Byte},System.Int32,System.UInt32,System.Int32@,System.Int32@)">
+            <summary>
+            Finds the first box of the given type at or after <paramref name="start"/> and returns the
+            start and end offsets of its content within <paramref name="jp2Bytes"/>.
             </summary>
         </member>
         <member name="T:UglyToad.PdfPig.Images.JpegInformation">
@@ -11255,7 +11936,7 @@
             offset all following offset bytes.
             </summary>
         </member>
-        <member name="M:UglyToad.PdfPig.Parser.FileStructure.FileHeaderOffset.#ctor(System.Int32)">
+        <member name="M:UglyToad.PdfPig.Parser.FileStructure.FileHeaderOffset.#ctor(System.Int64)">
             <summary>
             How many bytes precede the "%PDF-" version header in the file. In some files this 'junk' can
             offset all following offset bytes.
@@ -11543,6 +12224,15 @@
         <member name="P:UglyToad.PdfPig.ParsingOptions.FilterProvider">
             <summary>
             Filter provider to use while parsing the document. The <see cref="T:UglyToad.PdfPig.Filters.DefaultFilterProvider"/> will be used if set to <c>null</c>.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.ParsingOptions.UseActualText">
+            <summary>
+            Should the parser use the replacement text specified by marked-content <c>/ActualText</c> entries
+            when extracting text. When enabled, content enclosed by an <c>/ActualText</c> sequence is extracted
+            using that replacement text (see the PDF specification, 14.9.4 "Replacement text") instead of the
+            enclosed glyphs' own Unicode values.
+            Defaults to <see langword="false"/>.
             </summary>
         </member>
         <member name="T:UglyToad.PdfPig.PdfDocument">
@@ -11896,7 +12586,7 @@
         </member>
         <member name="F:UglyToad.PdfPig.PdfFonts.CidFonts.VerticalVectorComponents.Default">
             <summary>
-            The default value of <see cref="T:UglyToad.PdfPig.PdfFonts.CidFonts.VerticalVectorComponents"/> if not defined by a font.
+            The default value ([880  -1000]) of <see cref="T:UglyToad.PdfPig.PdfFonts.CidFonts.VerticalVectorComponents"/> if not defined by a font.
             </summary>
         </member>
         <member name="P:UglyToad.PdfPig.PdfFonts.CidFonts.VerticalVectorComponents.Position">
@@ -12149,7 +12839,7 @@
             parsing of CMap data. It uses a combination of CMap names and GUIDs derived from the CMap data to uniquely
             identify and store CMap instances.</remarks>
         </member>
-        <member name="M:UglyToad.PdfPig.PdfFonts.Cmap.CMapLocalCache.#ctor(UglyToad.PdfPig.Filters.ILookupFilterProvider,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner)">
+        <member name="M:UglyToad.PdfPig.PdfFonts.Cmap.CMapLocalCache.#ctor(UglyToad.PdfPig.Filters.ILookupFilterProvider,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner,UglyToad.PdfPig.Core.StackDepthGuard)">
             <summary>
             Provides a local (per document) cache for CMap objects, allowing efficient retrieval and storage of CMap instances based on
             their names and unique identifiers.
@@ -12629,6 +13319,16 @@
             Whether the font is italic.
             </summary>
         </member>
+        <member name="P:UglyToad.PdfPig.PdfFonts.FontDetails.FontDictionaryReference">
+            <summary>
+            The indirect reference of the font dictionary this font was loaded from,
+            when it was loaded from an indirect object. Uniquely identifies the font
+            within its source document even when multiple font objects share the same
+            name (e.g. two different subsets of one typeface embedded without unique
+            subset prefixes). <c>null</c> for fonts defined directly inside a resource
+            dictionary (no indirect object) or for synthetic/fallback fonts.
+            </summary>
+        </member>
         <member name="M:UglyToad.PdfPig.PdfFonts.FontDetails.#ctor(System.String,System.Boolean,System.Int32,System.Boolean)">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.PdfFonts.FontDetails"/>.
@@ -12638,6 +13338,13 @@
             <summary>
             An instance of <see cref="T:UglyToad.PdfPig.PdfFonts.FontDetails"/> with the same properties as the current instance,
             but with the <see cref="P:UglyToad.PdfPig.PdfFonts.FontDetails.IsBold"/> property set to <c>true</c>.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.PdfFonts.FontDetails.SetFontDictionaryReference(UglyToad.PdfPig.Core.IndirectReference)">
+            <summary>
+            Record the indirect reference of the font dictionary this font was loaded from.
+            Called by the resource system immediately after font construction; assigning the
+            same value again is a no-op.
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.PdfFonts.FontDetails.ToString">
@@ -12770,6 +13477,28 @@
             <param name="characterCode">Character code in a PDF. Not to be confused with unicode.</param>
             <param name="path">The normalized glyph path for the given character code.</param>
         </member>
+        <member name="T:UglyToad.PdfPig.PdfFonts.IType3Font">
+            <summary>
+            A Type 3 font, in which glyphs are defined as ordinary PDF content streams ("CharProcs") rather
+            than vector outlines. Rendering a Type 3 glyph requires processing the corresponding CharProc
+            content stream against the active graphics state, after replacing the current transformation
+            matrix with the text rendering matrix and concatenating the font matrix (PDF 1.7 §9.6.4).
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.PdfFonts.IType3Font.Type3Resources">
+            <summary>
+            The Type 3 font's <c>/Resources</c> dictionary, used by all of its CharProc content streams.
+            May be <c>null</c> if the font does not declare resources.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.PdfFonts.IType3Font.TryGetCharProc(System.Int32,UglyToad.PdfPig.Tokens.StreamToken@)">
+            <summary>
+            Resolve a character code to its CharProc content stream via the font's encoding.
+            </summary>
+            <param name="characterCode">The PDF character code (not a Unicode code point).</param>
+            <param name="charProcStream">The CharProc stream when found, otherwise <c>null</c>.</param>
+            <returns><c>true</c> if a CharProc was resolved for the given character code.</returns>
+        </member>
         <member name="T:UglyToad.PdfPig.PdfFonts.IVerticalWritingSupported">
             <summary>
             A font which supports a vertical writing mode in addition to the default horizontal writing mode.
@@ -12847,60 +13576,22 @@
             Type 3 fonts are usually unnamed.
             </summary>
         </member>
+        <member name="P:UglyToad.PdfPig.PdfFonts.Simple.Type3Font.Type3Resources">
+            <inheritdoc/>
+        </member>
         <member name="M:UglyToad.PdfPig.PdfFonts.Simple.Type3Font.TryGetPath(System.Int32,System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Core.PdfSubpath}@)">
             <summary>
             <inheritdoc/>
             <para>Type 3 fonts do not use vector paths. Always returns <c>false</c>.</para>
             </summary>
         </member>
+        <member name="M:UglyToad.PdfPig.PdfFonts.Simple.Type3Font.TryGetCharProc(System.Int32,UglyToad.PdfPig.Tokens.StreamToken@)">
+            <inheritdoc/>
+        </member>
         <member name="M:UglyToad.PdfPig.PdfFonts.Simple.Type3Font.TryGetNormalisedPath(System.Int32,System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Core.PdfSubpath}@)">
             <summary>
             <inheritdoc/>
             <para>Type 3 fonts do not use vector paths. Always returns <c>false</c>.</para>
-            </summary>
-        </member>
-        <member name="T:UglyToad.PdfPig.Rendering.IPageImageRenderer">
-            <summary>
-            Render page as an image.
-            </summary>
-        </member>
-        <member name="M:UglyToad.PdfPig.Rendering.IPageImageRenderer.Render(UglyToad.PdfPig.Content.Page,System.Double,UglyToad.PdfPig.Rendering.PdfRendererImageFormat)">
-            <summary>
-            Render page as an image.
-            </summary>
-            <param name="page">The pdf page.</param>
-            <param name="scale">The scale to apply to the page (i.e. zoom level).</param>
-            <param name="imageFormat">The output image format, if supported.</param>
-            <returns>The image as a memory stream.</returns>
-        </member>
-        <member name="T:UglyToad.PdfPig.Rendering.PdfRendererImageFormat">
-            <summary>
-            The output image format of the <see cref="T:UglyToad.PdfPig.Rendering.IPageImageRenderer"/>.
-            </summary>
-        </member>
-        <member name="F:UglyToad.PdfPig.Rendering.PdfRendererImageFormat.Bmp">
-            <summary>
-            Bitmap image format.
-            </summary>
-        </member>
-        <member name="F:UglyToad.PdfPig.Rendering.PdfRendererImageFormat.Jpeg">
-            <summary>
-            Jpeg/Jpg image format.
-            </summary>
-        </member>
-        <member name="F:UglyToad.PdfPig.Rendering.PdfRendererImageFormat.Png">
-            <summary>
-            Png image format.
-            </summary>
-        </member>
-        <member name="F:UglyToad.PdfPig.Rendering.PdfRendererImageFormat.Tiff">
-            <summary>
-            Tiff image format.
-            </summary>
-        </member>
-        <member name="F:UglyToad.PdfPig.Rendering.PdfRendererImageFormat.Gif">
-            <summary>
-            Gif image format.
             </summary>
         </member>
         <member name="T:UglyToad.PdfPig.Structure">
@@ -12913,9 +13604,30 @@
             The root of the document's hierarchy providing access to the page tree as well as other information.
             </summary>
         </member>
+        <member name="P:UglyToad.PdfPig.Structure.CrossReferenceTable">
+            <summary>
+            The xref table of the document. Contains objects from all parsed xref tables.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Structure.Trailer">
+            <summary>
+            The trailer dictionary of the document. Contains most bottom trailer
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Structure.XrefOffset">
+            <summary>
+            The offset of the xref table/object stream
+            </summary>
+        </member>
         <member name="P:UglyToad.PdfPig.Structure.TokenScanner">
             <summary>
             Provides access to tokenization capabilities for objects by object number.
+            This is the document-level token scanner used to dereference indirect object references.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Structure.FilterProvider">
+            <summary>
+            Provides access to the filter provider this document was parsed with.
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Structure.GetObject(UglyToad.PdfPig.Core.IndirectReference)">
@@ -12951,6 +13663,9 @@
             Stores tokens encountered between obj - endobj markers for each <see cref="M:UglyToad.PdfPig.Tokenization.Scanner.PdfTokenScanner.MoveNext"/> call.
             Cleared after each operation.
             </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Tokenization.Scanner.PdfTokenScanner.StackDepthGuard">
+            <inheritdoc/>
         </member>
         <member name="T:UglyToad.PdfPig.Tokenization.Scanner.PossibleStreamEndLocation">
             <summary>
@@ -13163,12 +13878,28 @@
             <param name="array">The <see cref="T:UglyToad.PdfPig.Tokens.ArrayToken"/>.</param>
             <param name="index">The index.</param>
         </member>
+        <member name="M:UglyToad.PdfPig.Util.ArrayTokenExtensions.TryToRectangle(UglyToad.PdfPig.Tokens.ArrayToken,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner,UglyToad.PdfPig.Core.PdfRectangle@)">
+            <summary>
+            Try converting the <see cref="T:UglyToad.PdfPig.Tokens.ArrayToken"/> into a <see cref="T:UglyToad.PdfPig.Core.PdfRectangle"/>.
+            </summary>
+            <param name="array">The <see cref="T:UglyToad.PdfPig.Tokens.ArrayToken"/>.</param>
+            <param name="tokenScanner">The Pdf token scanner.</param>
+            <param name="rectangle"></param>
+        </member>
         <member name="M:UglyToad.PdfPig.Util.ArrayTokenExtensions.ToRectangle(UglyToad.PdfPig.Tokens.ArrayToken,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner)">
             <summary>
             Converts the <see cref="T:UglyToad.PdfPig.Tokens.ArrayToken"/> into a <see cref="T:UglyToad.PdfPig.Core.PdfRectangle"/>.
             </summary>
             <param name="array">The <see cref="T:UglyToad.PdfPig.Tokens.ArrayToken"/>.</param>
             <param name="tokenScanner">The Pdf token scanner.</param>
+        </member>
+        <member name="M:UglyToad.PdfPig.Util.ArrayTokenExtensions.TryToIntRectangle(UglyToad.PdfPig.Tokens.ArrayToken,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner,UglyToad.PdfPig.Core.PdfRectangle@)">
+            <summary>
+            Try converting the <see cref="T:UglyToad.PdfPig.Tokens.ArrayToken"/> into a <see cref="T:UglyToad.PdfPig.Core.PdfRectangle"/>.
+            </summary>
+            <param name="array">The <see cref="T:UglyToad.PdfPig.Tokens.ArrayToken"/>.</param>
+            <param name="tokenScanner">The Pdf token scanner.</param>
+            <param name="rectangle"></param>
         </member>
         <member name="M:UglyToad.PdfPig.Util.ArrayTokenExtensions.ToIntRectangle(UglyToad.PdfPig.Tokens.ArrayToken,UglyToad.PdfPig.Tokenization.Scanner.IPdfTokenScanner)">
             <summary>
@@ -13308,6 +14039,27 @@
             </para>
             </summary>
         </member>
+        <member name="M:UglyToad.PdfPig.Util.StackDictionary`2.Flatten">
+            <summary>
+            Collapses every level currently on the stack into a single dictionary, with entries from
+            higher (more recently pushed) levels shadowing those from lower ones.
+            </summary>
+        </member>
+        <member name="M:UglyToad.PdfPig.Util.StackDictionary`2.Push(System.Collections.Generic.Dictionary{`0,`1})">
+            <summary>
+            Pushes a pre-computed level. The dictionary is not copied, so the caller may keep and re-push it;
+            any write to this level copies it first.
+            </summary>
+        </member>
+        <member name="F:UglyToad.PdfPig.Util.StackDictionary`2.StackItem.IsShared">
+            <summary>
+            <see langword="true"/> if the caller handed the <see cref="F:UglyToad.PdfPig.Util.StackDictionary`2.StackItem.Values"/>, and hence the stack does
+            NOT own it, and we need to be careful when modifying it.
+            <para>
+            <see langword="false"/> if the stack allocated the dictionary, hence owns it (safe to modify).
+            </para>
+            </summary>
+        </member>
         <member name="T:UglyToad.PdfPig.Util.WhitespaceSizeStatistics">
             <summary>
             Measures of whitespace size based on point size.
@@ -13397,7 +14149,7 @@
             <param name="data">Pre-serialized object contents.</param>
             <param name="outputStream">The stream to write the token to.</param>
         </member>
-        <member name="M:UglyToad.PdfPig.Writer.ITokenWriter.WriteCrossReferenceTable(System.Collections.Generic.IReadOnlyDictionary{UglyToad.PdfPig.Core.IndirectReference,System.Int64},UglyToad.PdfPig.Core.IndirectReference,System.IO.Stream,System.Nullable{UglyToad.PdfPig.Core.IndirectReference})">
+        <member name="M:UglyToad.PdfPig.Writer.ITokenWriter.WriteCrossReferenceTable(System.Collections.Generic.IReadOnlyDictionary{UglyToad.PdfPig.Core.IndirectReference,System.Int64},UglyToad.PdfPig.Core.IndirectReference,System.IO.Stream,System.Nullable{UglyToad.PdfPig.Core.IndirectReference},System.Nullable{System.Int64})">
             <summary>
             Writes a valid single section cross-reference (xref) table plus trailer dictionary to the output for the set of object offsets.
             </summary>
@@ -13405,6 +14157,7 @@
             <param name="catalogToken">The object representing the catalog dictionary which is referenced from the trailer dictionary.</param>
             <param name="outputStream">The output stream to write to.</param>
             <param name="documentInformationReference">The object reference for the document information dictionary if present.</param>
+            <param name="prevTableLocation">The offset to the previous xref table if present</param>
         </member>
         <member name="P:UglyToad.PdfPig.Writer.ITokenWriter.WritingPageContents">
             <summary>
@@ -14058,6 +14811,24 @@
             Adds the PNG image represented by the input stream at the specified location.
             </summary>
         </member>
+        <member name="M:UglyToad.PdfPig.Writer.PdfPageBuilder.AddCcittG4(System.Byte[],System.Int32,System.Int32,UglyToad.PdfPig.Core.PdfRectangle,System.Boolean)">
+            <summary>
+            Adds a CCITT Group 4 (fax) encoded 1bpp image stream as a PDF image XObject (CCITTFaxDecode).
+            This is ideal for monochrome scanned TIFF pages that are already CCITT G4 compressed.
+            </summary>
+            <param name="ccittG4Data">
+            Raw CCITT Group 4 (T.6) compressed bytes (NOT decoded bitmap pixels, NOT wrapped in TIFF).
+            </param>
+            <param name="width">Image width in pixels (Columns).</param>
+            <param name="height">Image height in pixels (Rows).</param>
+            <param name="placementRectangle">
+            Placement rectangle in user space. If default, uses (0,0,width,height).
+            </param>
+            <param name="blackIs1">
+            Set to true if 1 bits represent black (common for bilevel scans).
+            If the result looks inverted, pass false.
+            </param>
+        </member>
         <member name="M:UglyToad.PdfPig.Writer.PdfPageBuilder.AddLink(System.String,UglyToad.PdfPig.Core.PdfRectangle)">
             <summary>
             Adds a URL link annotation to the page at the specified rectangle area.
@@ -14232,8 +15003,8 @@
             <param name="token">The token to write to the stream.</param>
             <param name="outputStream">The stream to write the token to.</param>
         </member>
-        <member name="M:UglyToad.PdfPig.Writer.TokenWriter.WriteCrossReferenceTable(System.Collections.Generic.IReadOnlyDictionary{UglyToad.PdfPig.Core.IndirectReference,System.Int64},UglyToad.PdfPig.Core.IndirectReference,System.IO.Stream,System.Nullable{UglyToad.PdfPig.Core.IndirectReference})">
-            <inheritdoc cref="M:UglyToad.PdfPig.Writer.ITokenWriter.WriteCrossReferenceTable(System.Collections.Generic.IReadOnlyDictionary{UglyToad.PdfPig.Core.IndirectReference,System.Int64},UglyToad.PdfPig.Core.IndirectReference,System.IO.Stream,System.Nullable{UglyToad.PdfPig.Core.IndirectReference})" />
+        <member name="M:UglyToad.PdfPig.Writer.TokenWriter.WriteCrossReferenceTable(System.Collections.Generic.IReadOnlyDictionary{UglyToad.PdfPig.Core.IndirectReference,System.Int64},UglyToad.PdfPig.Core.IndirectReference,System.IO.Stream,System.Nullable{UglyToad.PdfPig.Core.IndirectReference},System.Nullable{System.Int64})">
+            <inheritdoc cref="M:UglyToad.PdfPig.Writer.ITokenWriter.WriteCrossReferenceTable(System.Collections.Generic.IReadOnlyDictionary{UglyToad.PdfPig.Core.IndirectReference,System.Int64},UglyToad.PdfPig.Core.IndirectReference,System.IO.Stream,System.Nullable{UglyToad.PdfPig.Core.IndirectReference},System.Nullable{System.Int64})" />
         </member>
         <member name="P:UglyToad.PdfPig.Writer.TokenWriter.WritingPageContents">
             <summary>

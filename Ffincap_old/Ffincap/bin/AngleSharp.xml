@@ -39,6 +39,11 @@
             Specifies that the method should be handled by an event remover.
             </summary>
         </member>
+        <member name="F:AngleSharp.Attributes.Accessors.Method">
+            <summary>
+            Specifies that the getter only property should be handled by a method.
+            </summary>
+        </member>
         <member name="T:AngleSharp.Attributes.DomAccessorAttribute">
             <summary>
             This attribute decorates official DOM objects as specified by the W3C.
@@ -209,6 +214,33 @@
         <member name="P:AngleSharp.Attributes.DomPutForwardsAttribute.PropertyName">
             <summary>
             Gets the official name of the property to forward assignments to.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Attributes.DomReturnTypeAttribute">
+            <summary>
+            Decorates a method whose actual IDL return type is different
+            to the declared return type. This needs to be casted to the
+            given type in scripting engines.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Attributes.DomReturnTypeAttribute.#ctor(System.Type)">
+            <summary>
+            Creates a new DomReturnTypeAttribute.
+            </summary>
+            <param name="returnType">
+            The actual type of the returned object.
+            </param>
+        </member>
+        <member name="P:AngleSharp.Attributes.DomReturnTypeAttribute.ReturnType">
+            <summary>
+            Gets the actual IDL type of the returned object.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Attributes.DomSameObjectAttribute">
+            <summary>
+            Decorates a read only attribute declaration whose type is an interface
+            type. It indicates that reading the attribute always yields the same
+            object, i.e., the value is not re-created on every access.
             </summary>
         </member>
         <member name="T:AngleSharp.Browser.Dom.CacheStatus">
@@ -950,6 +982,13 @@
             documents.
             </summary>
         </member>
+        <member name="P:AngleSharp.BrowsingContext.IsFrame">
+             <summary>
+             Determines if the current context is for a frame rather than
+             a window. Useful for properly determining the proper target
+             for `_top` and `_parent`.
+            </summary>
+        </member>
         <member name="P:AngleSharp.BrowsingContext.SessionHistory">
             <summary>
             Gets the session history of the given browsing context, if any.
@@ -980,6 +1019,15 @@
             </summary>
             <param name="name">The name of the child context, if any.</param>
             <param name="security">The security flags to apply.</param>
+            <returns></returns>
+        </member>
+        <member name="M:AngleSharp.BrowsingContext.CreateChild(System.String,AngleSharp.Browser.Sandboxes,System.Boolean)">
+            <summary>
+            Creates a new named browsing context as child of the given parent.
+            </summary>
+            <param name="name">The name of the child context, if any.</param>
+            <param name="security">The security flags to apply.</param>
+            <param name="isFrameContext">Whether the child context is for a frame.</param>
             <returns></returns>
         </member>
         <member name="M:AngleSharp.BrowsingContext.FindChild(System.String)">
@@ -1397,6 +1445,29 @@
             </summary>
             <returns>The upcoming first non-space.</returns>
         </member>
+        <member name="M:AngleSharp.Common.BaseTokenizer.ResetBuffer">
+            <summary>
+            Drops everything the character buffer has accumulated so far.
+            </summary>
+            <remarks>
+            The pooled buffer is sized from the source's character count, which is only enough for
+            a single pass: every token committed to it advances a write position that is never
+            rewound. A parser that restarts over the same source -- which an encoding declaration
+            makes it do -- therefore has to say so, or the second pass appends behind the tokens of
+            the abandoned one and runs off the end of the rented array.
+            </remarks>
+        </member>
+        <member name="M:AngleSharp.Common.BaseTokenizer.GrowBufferToSource">
+            <summary>
+            Re-reads the source's character count and grows the character buffer to match.
+            </summary>
+            <remarks>
+            The count is only fixed for as long as the encoding is. Re-decoding the same bytes with
+            a single-byte encoding turns every multi-byte sequence into that many characters, so a
+            source can be substantially longer after an encoding declaration than the buffer was
+            rented for at the start of the parse.
+            </remarks>
+        </member>
         <member name="M:AngleSharp.Common.BaseTokenizer.GetNext">
             <summary>
             Gets the next character in the source by advancing.
@@ -1434,6 +1505,13 @@
         <member name="M:AngleSharp.Common.BaseTokenizer.Append(System.Char)">
             <summary>
             Appends the given character to the buffer.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Common.BaseTokenizer.ScanDataText">
+            <summary>
+            Scans ahead in the underlying source for plain text runs,
+            bulk-appending characters until a DataText terminator is found.
+            Returns the next character that needs per-char handling.
             </summary>
         </member>
         <member name="T:AngleSharp.Common.IBindable">
@@ -1516,6 +1594,19 @@
         <member name="M:AngleSharp.Common.IMutableCharBuffer.Discard">
             <summary>
             Clears the buffer.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Common.IMutableCharBuffer.Reset">
+            <summary>
+            Discards everything the buffer holds, data already committed by
+            <see cref="M:AngleSharp.Common.IMutableCharBuffer.GetDataAndClear"/> included, returning it to the state it had when it was
+            created.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Common.IMutableCharBuffer.EnsureCapacity(System.Int32)">
+            <summary>
+            Makes room for at least the given number of characters, keeping every
+            <see cref="T:AngleSharp.Common.StringOrMemory"/> already handed out valid.
             </summary>
         </member>
         <member name="P:AngleSharp.Common.IMutableCharBuffer.Capacity">
@@ -3541,12 +3632,14 @@
         </member>
         <member name="P:AngleSharp.Html.Dom.IHtmlElement.Title">
             <summary>
-            Gets or sets the value of the title attribute.
+            Gets or sets the value of the title attribute. Returns the empty
+            string if the attribute is not present.
             </summary>
         </member>
         <member name="P:AngleSharp.Html.Dom.IHtmlElement.Direction">
             <summary>
-            Gets or sets the value of the dir attribute.
+            Gets or sets the value of the dir attribute. Returns the empty
+            string if the attribute is not present.
             </summary>
         </member>
         <member name="P:AngleSharp.Html.Dom.IHtmlElement.Dataset">
@@ -3755,12 +3848,14 @@
             <summary>
             Submits the form element from the form element itself.
             </summary>
+            <returns>The resulting document, or no document when the browsing context blocks form submission.</returns>
         </member>
         <member name="M:AngleSharp.Html.Dom.IHtmlFormElement.SubmitAsync(AngleSharp.Html.Dom.IHtmlElement)">
             <summary>
             Submits the form element as triggered from another element.
             </summary>
             <param name="sourceElement">The form's submitter.</param>
+            <returns>The resulting document, or no document when the browsing context blocks form submission.</returns>
         </member>
         <member name="M:AngleSharp.Html.Dom.IHtmlFormElement.GetSubmission">
             <summary>
@@ -5130,7 +5225,8 @@
         </member>
         <member name="P:AngleSharp.Html.Dom.IHtmlSelectElement.SelectedIndex">
             <summary>
-            Gets the index of the first selected option element.
+            Gets or sets the index of the first selected option element.
+            Setting it deselects every other option; -1 deselects all.
             </summary>
         </member>
         <member name="P:AngleSharp.Html.Dom.IHtmlSelectElement.Item(System.Int32)">
@@ -5167,7 +5263,8 @@
         </member>
         <member name="P:AngleSharp.Html.Dom.IHtmlSlotElement.Name">
             <summary>
-            Gets or sets the name attribute.
+            Gets or sets the name attribute. Returns the empty string if the
+            attribute is not present.
             </summary>
         </member>
         <member name="M:AngleSharp.Html.Dom.IHtmlSlotElement.GetDistributedNodes">
@@ -5938,6 +6035,9 @@
             Gets or sets if the link is currently active.
             </summary>
         </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlButtonElement.DoFocus">
+            <inheritdoc />
+        </member>
         <member name="T:AngleSharp.Html.Dom.HtmlCanvasElement">
             <summary>
             Represents the HTML canvas element.
@@ -6286,6 +6386,20 @@
         <member name="M:AngleSharp.Html.Dom.HtmlElement.Clone(AngleSharp.Dom.Document,System.Boolean)">
             <inheritdoc />
         </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlElement.ClickAsync">
+            <summary>
+            Fires the click event and, unless a listener canceled it, runs the element's
+            activation behavior (navigation, form submission, ...).
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlElement.RunClick">
+            <summary>
+            DoClick is void for the DOM's click(), so nobody can observe the activation it starts.
+            A failure there (a throwing requester, say) must not escape an async void, where it
+            would be rethrown on the thread pool and take the process down; it is reported as a
+            context error instead. Hosts that want to await or catch it use DoClickAsync.
+            </summary>
+        </member>
         <member name="M:AngleSharp.Html.Dom.HtmlElement.IsClickedCancelled">
             <inheritdoc />
         </member>
@@ -6441,6 +6555,9 @@
             <summary>
             Represents an HTML input element.
             </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlInputElement.DoFocus">
+            <inheritdoc />
         </member>
         <member name="T:AngleSharp.Html.Dom.HtmlIsIndexElement">
             <summary>
@@ -6739,6 +6856,14 @@
             Represents the HTML option element.
             </summary>
         </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlOptionElement.SetSelectedness(System.Boolean)">
+            <summary>
+            Changes selectedness without making an implicit peer or reset operation dirty.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlOptionElement.Clone(AngleSharp.Dom.Document,System.Boolean)">
+            <inheritdoc />
+        </member>
         <member name="T:AngleSharp.Html.Dom.HtmlOptionsGroupElement">
             <summary>
             Represents the HTML optgroup element.
@@ -6847,10 +6972,39 @@
             http://www.w3.org/TR/html5/scripting-1.html#prepare-a-script
             </summary>
         </member>
+        <member name="T:AngleSharp.Html.Dom.HtmlSelectedContentElement">
+            <summary>
+            Represents the HTML selectedcontent element.
+            </summary>
+        </member>
         <member name="T:AngleSharp.Html.Dom.HtmlSelectElement">
             <summary>
             Represents the select element.
             </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlSelectElement.DoFocus">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlSelectElement.NormalizeSelectedness">
+            <summary>
+            Normalizes the current option list after a reset-triggering mutation, without
+            changing option dirtiness. Getters and submission must not run this algorithm.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlSelectElement.UpdateSelectedOption(AngleSharp.Html.Dom.HtmlOptionElement,System.Boolean)">
+            <summary>
+            Tracks the single selected option so insertion need not rescan every existing option.
+            Clearing or moving that option also releases the reference held by its old select.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlSelectElement.UpdateOptions(AngleSharp.Dom.Node,System.Boolean)">
+            <summary>
+            Registers inserted options before applying the single-select fallback.
+            Fragment insertion calls this in order after all children are attached.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlSelectElement.Clone(AngleSharp.Dom.Document,System.Boolean)">
+            <inheritdoc />
         </member>
         <member name="T:AngleSharp.Html.Dom.HtmlSemanticElement">
             <summary>
@@ -6895,6 +7049,19 @@
         <member name="T:AngleSharp.Html.Dom.HtmlStyleElement">
             <summary>
             Represents the HTML style element.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Html.Dom.HtmlSummaryElement">
+            <summary>
+            Represents the HTML summary element. The specification gives it no interface of its own
+            (it is an HTMLElement), only the activation behavior of toggling its details element.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlSummaryElement.IsSummaryFor(AngleSharp.Html.Dom.HtmlDetailsElement)">
+            <summary>
+            Only the first summary child of a details element is its summary; any other one has
+            no activation behavior.
+            https://html.spec.whatwg.org/multipage/interactive-elements.html#summary-for-its-parent-details
             </summary>
         </member>
         <member name="T:AngleSharp.Html.Dom.HtmlTableCaptionElement">
@@ -6996,6 +7163,14 @@
             <summary>
             Represents the template element.
             </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlTemplateElement.TryAttachDeclarativeShadowRoot">
+            <summary>
+            Turns a declarative shadow root (a template with a valid shadowrootmode attribute,
+            e.g. &lt;template shadowrootmode="open"&gt;) into the shadow root of its parent, which
+            takes the template's children, while the template itself leaves the tree.
+            </summary>
+            <returns>True if the shadow root has been attached, otherwise false.</returns>
         </member>
         <member name="T:AngleSharp.Html.Dom.HtmlTextAreaElement">
             <summary>
@@ -7140,6 +7315,9 @@
             <summary>
             Selects the contents of the control.
             </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Dom.HtmlTextFormControlElement.DoFocus">
+            <inheritdoc />
         </member>
         <member name="T:AngleSharp.Html.Dom.HtmlTextFormControlElement.SelectionType">
             <summary>
@@ -8482,6 +8660,33 @@
             http://www.w3.org/html/wg/drafts/html/master/syntax.html
             </summary>
         </member>
+        <member name="T:AngleSharp.Html.Parser.HtmlDomBuilder`2.OpenDepth">
+            <summary>
+            The depth of an open element and the depth no element below it exceeds.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.OpenDepth.#ctor(System.Int32,System.Int32)">
+            <summary>
+            The depth of an open element and the depth no element below it exceeds.
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Html.Parser.HtmlDomBuilder`2.OpenDepth.Own">
+            <summary>
+            The depth of the element itself, or -1 when it may have been moved.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Html.Parser.HtmlDomBuilder`2.PendingChildren">
+            <summary>
+            A node whose children are still to be visited when limiting the depth, starting at
+            the given index, and the depth of these children.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.PendingChildren.#ctor(AngleSharp.Html.Construction.IConstructableNode,System.Int32,System.Int32)">
+            <summary>
+            A node whose children are still to be visited when limiting the depth, starting at
+            the given index, and the depth of these children.
+            </summary>
+        </member>
         <member name="P:AngleSharp.Html.Parser.HtmlDomBuilder`2.IsFragmentCase">
             <summary>
             Gets if the tree builder has been created for parsing fragments.
@@ -8639,6 +8844,18 @@
         <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.InSelect(AngleSharp.Html.Parser.Tokens.Struct.StructHtmlToken@)">
             <summary>
             See 8.2.5.4.16 The "in select" insertion mode.
+            </summary>
+            <param name="token">The passed token.</param>
+        </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.InButtonInSelect(AngleSharp.Html.Parser.Tokens.Struct.StructHtmlToken@)">
+            <summary>
+            Intermediate step - as long as customizable select is not finished.
+            </summary>
+            <param name="token">The passed token.</param>
+        </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.InOptionInSelect(AngleSharp.Html.Parser.Tokens.Struct.StructHtmlToken@)">
+            <summary>
+            Intermediate step - as long as customizable select is not finished.
             </summary>
             <param name="token">The passed token.</param>
         </member>
@@ -8911,6 +9128,11 @@
             <param name="tagName">The tag name to check.</param>
             <returns>True if it is in scope, otherwise false.</returns>
         </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.IsHtmlTip(AngleSharp.Html.Construction.IConstructableElement)">
+            <summary>
+            Checks if the given element is actually an HTML Text Insertation Point.
+            </summary>
+        </member>
         <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.IsCustomElementEverywhere(AngleSharp.Common.StringOrMemory)">
             <summary>
             Checks if the given tag name should be considered as a "custom element everywhere".
@@ -8926,6 +9148,25 @@
             Runs the current script element, if there is one.
             </summary>
             <returns>The task waiting for the document to be ready.</returns>
+        </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.WaitFor(System.Threading.Tasks.Task)">
+            <summary>
+            Remembers the task the parser still has to wait for.
+            </summary>
+            <remarks>
+            The parser never throws, so the task is wrapped in one that observes its failure
+            instead of propagating it. Without that wrapper an exception escaping host code -
+            a scripting service, an event listener, a resource task - is rethrown out of
+            ParseAsync, and dropped entirely by the synchronous Parse, which never awaits the
+            task at all.
+            </remarks>
+            <param name="task">The task the parser has to wait for.</param>
+        </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.ObserveAsync(System.Threading.Tasks.Task)">
+            <summary>
+            Awaits the given task and reports its failure instead of propagating it.
+            </summary>
+            <param name="task">The task to observe.</param>
         </member>
         <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.CheckBodyOnClosing(AngleSharp.Html.Parser.Tokens.Struct.StructHtmlToken@)">
             <summary>
@@ -9004,12 +9245,64 @@
             </summary>
             <param name="element">The node which will be added to the list.</param>
         </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.LimitDepth">
+            <summary>
+            Lifts every element nested past the maximum depth out of its parent at the limit,
+            to follow that parent instead - the same place an insertion would have taken.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.GetInsertionParent(System.Int32,System.Int32@)">
+            <summary>
+            Gets the node to attach an element to that goes below the given open element. Past
+            the maximum depth that is the open element's ancestor one level above the limit, so
+            the element becomes a following sibling rather than a child, as in Blink: a tree
+            without bound on its depth overflows the stack of every recursive walk over it. Only
+            the attachment point moves - the stack of open elements, and with it every insertion
+            mode decision, stays as specified.
+            </summary>
+            <remarks>
+            The limit is checked against the depth in the tree, not against the position in the
+            stack of open elements. The two drift apart: foster parenting and the limit itself
+            put elements shallower than their position, and once the adoption agency moves such
+            an element, what is open below it ends up deeper than its position - by up to the
+            limit again for a stack-based check.
+            </remarks>
+            <param name="index">The open element's index in the stack of open elements.</param>
+            <param name="depth">The depth the attached element will have.</param>
+            <returns>The node to attach the element to.</returns>
+        </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.GetDepth(System.Int32)">
+            <summary>
+            Gets the depth of an open element, the root element being at depth 1. Depths are
+            tracked as elements are opened; only the adoption agency moves open elements, and it
+            leaves the ones it may have moved to be counted here on their next use.
+            </summary>
+            <param name="index">The open element's index in the stack of open elements.</param>
+            <returns>The depth of the element.</returns>
+        </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.GetDeepest(System.Int32)">
+            <summary>
+            Gets a bound for the depth of the deepest element below an open element: the open
+            elements after it hold what is still open there, and what has been closed is folded
+            into the element opened before it.
+            </summary>
+            <param name="index">The open element's index in the stack of open elements.</param>
+            <returns>The depth no element below the open element exceeds.</returns>
+        </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.RaiseDeepest(System.Int32,System.Int32)">
+            <summary>
+            Records an element that is attached below an open element without being opened.
+            </summary>
+            <param name="index">The open element's index in the stack of open elements.</param>
+            <param name="depth">The depth of the attached element.</param>
+        </member>
         <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.AddElementWithFoster(AngleSharp.Html.Construction.IConstructableElement)">
             <summary>
             Appends a node to the appropriate foster parent.
             http://www.w3.org/html/wg/drafts/html/master/syntax.html#foster-parent
             </summary>
             <param name="element">The node which will be added to the list.</param>
+            <returns>The depth the element has been attached at.</returns>
         </member>
         <member name="M:AngleSharp.Html.Parser.HtmlDomBuilder`2.AddCharacters(AngleSharp.Common.StringOrMemory)">
             <summary>
@@ -9672,6 +9965,17 @@
             Parses the read only chunk of chars and returns the result.
             </summary>
         </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlParser.ParseDocument(System.ReadOnlyMemory{System.Byte},System.Text.Encoding)">
+            <summary>
+            Parses an immutable byte buffer and returns the result.
+            </summary>
+            <param name="bytes">The encoded HTML bytes.</param>
+            <param name="encoding">
+            An authoritative encoding, or <c>null</c> to detect a byte order mark and allow an HTML
+            encoding declaration to replace the initial UTF-8 decoding.
+            </param>
+            <returns>The parsed HTML document.</returns>
+        </member>
         <member name="M:AngleSharp.Html.Parser.HtmlParser.ParseDocument(AngleSharp.Text.TextSource)">
             <summary>
             Parses text source and returns result.
@@ -9707,6 +10011,18 @@
             <summary>
             Parses the stream asynchronously with option to cancel.
             </summary>
+        </member>
+        <member name="M:AngleSharp.Html.Parser.HtmlParser.ParseDocumentAsync(System.IO.Stream,AngleSharp.Html.Parser.HtmlStreamSourceMode,System.Text.Encoding,System.Threading.CancellationToken)">
+            <summary>
+            Parses the stream asynchronously using the selected source mode.
+            </summary>
+            <param name="source">The byte stream to parse.</param>
+            <param name="sourceMode">The decoding and retention strategy.</param>
+            <param name="encoding">
+            The authoritative encoding, or null to use automatic encoding detection.
+            </param>
+            <param name="cancel">The cancellation token.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException">Thrown for an unknown source mode.</exception>
         </member>
         <member name="M:AngleSharp.Html.Parser.HtmlParser.ParseHeadAsync(System.String,System.Threading.CancellationToken)">
             <summary>
@@ -9751,6 +10067,11 @@
         <member name="T:AngleSharp.Html.Parser.HtmlParserOptions">
             <summary>
             Contains a number of options for the HTML parser.
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Html.Parser.HtmlParserOptions.DefaultMaximumDepth">
+            <summary>
+            The element nesting depth used when <see cref="P:AngleSharp.Html.Parser.HtmlParserOptions.MaximumDepth"/> is not set.
             </summary>
         </member>
         <member name="P:AngleSharp.Html.Parser.HtmlParserOptions.IsEmbedded">
@@ -9815,6 +10136,11 @@
             Gets or sets the callback once a new element was created.
             </summary>
         </member>
+        <member name="P:AngleSharp.Html.Parser.HtmlParserOptions.OnToken">
+            <summary>
+            Gets or sets the callback once a new token is read.
+            </summary>
+        </member>
         <member name="P:AngleSharp.Html.Parser.HtmlParserOptions.DisableElementPositionTracking">
             <summary>
             Prevents the tokenizer from tracking the position of elements.
@@ -9863,6 +10189,36 @@
         <member name="P:AngleSharp.Html.Parser.HtmlParserOptions.SkipRawText">
             <summary>
             Should the tokenizer skip raw text tokens.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Html.Parser.HtmlParserOptions.MaximumDepth">
+            <summary>
+            Gets or sets the deepest level at which the parser nests elements, counting the
+            root element as level 1. Defaults to <see cref="F:AngleSharp.Html.Parser.HtmlParserOptions.DefaultMaximumDepth"/>; zero or a
+            negative value restores the default and <see cref="F:System.Int32.MaxValue"/> lifts the limit.
+            </summary>
+            <remarks>
+            HTML puts no limit on nesting, but code walking a tree that is thousands of levels
+            deep recursively can overflow the stack, which ends the process. Once the limit is
+            reached, further elements are attached as following siblings of the deepest element
+            instead of as its children, as browsers do. Nothing of the document is dropped, but
+            for such documents the tree deviates from the specification, and text that follows
+            a closed sibling stays in its own element, so it can come out of source order.
+            </remarks>
+        </member>
+        <member name="T:AngleSharp.Html.Parser.HtmlStreamSourceMode">
+            <summary>
+            Selects how a byte stream is decoded and retained while parsing HTML.
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Html.Parser.HtmlStreamSourceMode.Buffered">
+            <summary>
+            Uses the compatible source that retains the decoded input and supports encoding restarts.
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Html.Parser.HtmlStreamSourceMode.Streaming">
+            <summary>
+            Allows parser-driven encoding restart within a 1024-byte prelude, then uses a bounded character window.
             </summary>
         </member>
         <member name="T:AngleSharp.Html.Parser.ShouldEmitAttribute">
@@ -9994,6 +10350,11 @@
             <summary>
             Gets or sets if XML processing instructions should
             be parsed into DOM nodes.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Html.Parser.HtmlTokenizer.OnToken">
+            <summary>
+            Gets or sets the callback once a new token is read.
             </summary>
         </member>
         <member name="M:AngleSharp.Html.Parser.HtmlTokenizer.Get">
@@ -11257,6 +11618,17 @@
             Gets an enumeration over the registered services.
             </summary>
         </member>
+        <member name="P:AngleSharp.Configuration.Snapshot">
+            <summary>
+            Gets the owned service list when its contents do not depend on an external
+            enumerable. Derived configurations retain the ordinary extension path.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Configuration.FromSnapshot(System.Object[])">
+            <summary>
+            Creates a configuration from a service list owned by AngleSharp.
+            </summary>
+        </member>
         <member name="T:AngleSharp.ConfigurationExtensions">
             <summary>
             A set of useful extensions for Configuration (or derived) objects.
@@ -11740,6 +12112,27 @@
             Gets or sets the parent selector.
             </summary>
         </member>
+        <member name="P:AngleSharp.Css.Dom.BaseAttrSelector.Comparison">
+            <summary>
+            How the attribute value is compared, which the ASCII case-insensitive modifier selects.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Css.Dom.BaseAttrSelector.DeclareCaseSensitivity(AngleSharp.Css.AttributeSelectorCaseSensitivity)">
+            <summary>
+            States which modifier the selector was written with, which the comparison cannot say:
+            it is already resolved and reads the same whether the author asked for it or HTML did.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Css.Dom.BaseAttrSelector.Modifier">
+            <summary>
+            The case-sensitivity modifier as CSSOM asks for it, or an empty string.
+            </summary>
+            <remarks>
+            CSSOM appends the modifier only if the flag is present on the selector, so only one the
+            author actually wrote is serialized - never the case-insensitive match HTML gives some
+            ~44 attributes by name.
+            </remarks>
+        </member>
         <member name="T:AngleSharp.Css.Dom.ChildSelector">
             <summary>
             Base class for all nth-child (or related) selectors.
@@ -11803,6 +12196,19 @@
             A list of selectors, which is the basis for CompoundSelector and
             SelectorGroup.
             </summary>
+        </member>
+        <member name="T:AngleSharp.Css.Dom.TextContainsMatcher">
+            <summary>
+            Tests whether the text content of an element contains a fixed string, without
+            materializing that text content.
+            </summary>
+            <remarks>
+            The naive implementation is <c>element.TextContent.Contains(value)</c>, which
+            concatenates every descendant text node into a fresh string for every candidate
+            element. This streams the text nodes instead and runs Knuth-Morris-Pratt over them,
+            so a match spanning a node boundary is still found while nothing is allocated. The
+            prefix table is built once, when the selector is parsed.
+            </remarks>
         </member>
         <member name="P:AngleSharp.Css.Dom.TypeSelector.TypeName">
             <summary>
@@ -11874,6 +12280,12 @@
             <param name="selector">The selector.</param>
             <param name="element">The element to match against.</param>
             <returns>The result of the match.</returns>
+        </member>
+        <member name="M:AngleSharp.Css.Dom.SelectorExtensions.MatchAnyCore(AngleSharp.Css.Dom.ISelector,AngleSharp.Dom.IElement,AngleSharp.Dom.IElement)">
+            <summary>
+            Fallback for <see cref="T:AngleSharp.Dom.IElement"/> implementations that do not derive from
+            <see cref="T:AngleSharp.Dom.Element"/>, where the concrete node list is not available.
+            </summary>
         </member>
         <member name="T:AngleSharp.Css.Dom.StyleExtensions">
             <summary>
@@ -12067,6 +12479,81 @@
             <param name="cancel">The cancellation token.</param>
             <returns>The task resulting in the style sheet.</returns>
         </member>
+        <member name="T:AngleSharp.Css.Parser.CssCombinatorKind">
+            <summary>
+            The traversal a combinator performs to get from a candidate element to
+            the elements its left-hand side may match.
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Css.Parser.CssCombinatorKind.None">
+            <summary>
+            No traversal; used by the concluding selector, which has no
+            combinator to its right.
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Css.Parser.CssCombinatorKind.Child">
+            <summary>
+            The parent element (&gt;).
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Css.Parser.CssCombinatorKind.Deep">
+            <summary>
+            The host of the containing shadow root (&gt;&gt;&gt;).
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Css.Parser.CssCombinatorKind.Descendant">
+            <summary>
+            All ancestor elements (space, or alternatively &gt;&gt;).
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Css.Parser.CssCombinatorKind.AdjacentSibling">
+            <summary>
+            The immediately preceding element sibling (+).
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Css.Parser.CssCombinatorKind.Sibling">
+            <summary>
+            All preceding element siblings (~).
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Css.Parser.CssCombinatorKind.Namespace">
+            <summary>
+            The element itself (|).
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Css.Parser.CssCombinatorKind.Column">
+            <summary>
+            The cells sharing the element's table column (||).
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Css.Parser.CombinatorCursor">
+            <summary>
+            Walks the elements a combinator connects to a candidate element.
+            </summary>
+            <remarks>
+            A hand-rolled state machine rather than an iterator method: selector
+            matching creates one cursor per candidate element per combinator
+            position, and a compiler-generated iterator would allocate on that path.
+            </remarks>
+        </member>
+        <member name="P:AngleSharp.Css.Parser.CombinatorCursor.Current">
+            <summary>
+            Gets the element the cursor moved to. Only valid after MoveNext
+            returned true.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Css.Parser.CombinatorCursor.IsShadowHost">
+            <summary>
+            Gets if the cursor left a shadow tree for its host, which only
+            :host selectors may match.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Css.Parser.CombinatorCursor.MoveNext">
+            <summary>
+            Moves to the next element reachable through the combinator.
+            </summary>
+            <returns>True if there was another element, otherwise false.</returns>
+        </member>
         <member name="T:AngleSharp.Css.Parser.CssCombinator">
             <summary>
             An enumeration with possible CSS combinator values.
@@ -12107,9 +12594,11 @@
             The column combinator ||.
             </summary>
         </member>
-        <member name="P:AngleSharp.Css.Parser.CssCombinator.Transform">
+        <member name="P:AngleSharp.Css.Parser.CssCombinator.Kind">
             <summary>
-            Gets the transformation function for the combinator.
+            Gets the traversal performed by the combinator. Matching walks it
+            through a <see cref="T:AngleSharp.Css.Parser.CombinatorCursor"/> instead of a delegate, so
+            that stepping over a candidate element does not allocate.
             </summary>
         </member>
         <member name="P:AngleSharp.Css.Parser.CssCombinator.Delimiter">
@@ -12123,6 +12612,12 @@
             </summary>
             <param name="selector">The original selector.</param>
             <returns>The modified (or unmodified) selector.</returns>
+        </member>
+        <member name="M:AngleSharp.Css.Parser.CssCombinator.GetColumnCells(AngleSharp.Dom.IElement)">
+            <summary>
+            Gets the cells sharing the column of the given cell, or null if the
+            element is not a cell of a table column.
+            </summary>
         </member>
         <member name="T:AngleSharp.Css.Parser.CssSelectorConstructor">
             <summary>
@@ -12151,6 +12646,18 @@
             <summary>
             Base implementation for :matches(), :is(), :where().
             This is resulting in a "forgiving" list.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Css.Parser.CssSelectorConstructor.HostFunctionState">
+            <summary>
+            :host(compound) - the shadow host (the scope of a shadow tree's style sheets), if the
+            compound matches it.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Css.Parser.CssSelectorConstructor.HostFunctionState.#ctor(AngleSharp.Css.Parser.CssSelectorConstructor)">
+            <summary>
+            :host(compound) - the shadow host (the scope of a shadow tree's style sheets), if the
+            compound matches it.
             </summary>
         </member>
         <member name="T:AngleSharp.Css.Parser.CssSelectorParser">
@@ -12696,6 +13203,11 @@
             The indeterminate pseudo class.
             </summary>
         </member>
+        <member name="F:AngleSharp.Css.PseudoClassNames.Open">
+            <summary>
+            The open pseudo class.
+            </summary>
+        </member>
         <member name="F:AngleSharp.Css.PseudoClassNames.PlaceholderShown">
             <summary>
             The placeholder-shown pseudo class.
@@ -12821,6 +13333,11 @@
             The contains pseudo function.
             </summary>
         </member>
+        <member name="F:AngleSharp.Css.PseudoClassNames.Host">
+            <summary>
+            The host pseudo class.
+            </summary>
+        </member>
         <member name="F:AngleSharp.Css.PseudoClassNames.HostContext">
             <summary>
             The host-context pseudo function.
@@ -12889,6 +13406,21 @@
         <member name="F:AngleSharp.Css.PseudoElementNames.Content">
             <summary>
             The content pseudo element.
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Css.PseudoElementNames.Checkmark">
+            <summary>
+            The checkmark pseudo element.
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Css.PseudoElementNames.PickerIcon">
+            <summary>
+            The picker-icon pseudo element.
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Css.PseudoElementNames.Picker">
+            <summary>
+            The picker pseudo element function.
             </summary>
         </member>
         <member name="F:AngleSharp.Css.PseudoElementNames.Separator">
@@ -13507,6 +14039,11 @@
             The open attribute.
             </summary>
         </member>
+        <member name="F:AngleSharp.Dom.AttributeNames.ShadowRootMode">
+            <summary>
+            The shadowrootmode attribute.
+            </summary>
+        </member>
         <member name="F:AngleSharp.Dom.AttributeNames.Challenge">
             <summary>
             The challenge attribute.
@@ -14094,6 +14631,42 @@
             Loading is complete.
             </summary>
         </member>
+        <member name="T:AngleSharp.Dom.DomElementExtensions">
+            <summary>
+            Element extensions exposed to DOM.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.DomElementExtensions.GetAttributeNode(AngleSharp.Dom.IElement,System.String)">
+            <summary>
+            Returns the named attribute on the specified element.
+            </summary>
+            <param name="element">
+            Current element
+            </param>
+            <param name="name">
+            The name of the attribute you want to get.
+            </param>
+            <returns>
+            Named attribute or null if it doesn't exist.
+            </returns>
+        </member>
+        <member name="M:AngleSharp.Dom.DomElementExtensions.GetAttributeNode(AngleSharp.Dom.IElement,System.String,System.String)">
+            <summary>
+            Returns the named attribute on the specified element.
+            </summary>
+            <param name="element">
+            Current element
+            </param>
+            <param name="namespaceUri">
+            A string specifying the namespace of the attribute.
+            </param>
+            <param name="localName">
+            The name of the attribute you want to get.
+            </param>
+            <returns>
+            Named attribute or null if it doesn't exist.
+            </returns>
+        </member>
         <member name="T:AngleSharp.Dom.DomError">
             <summary>
             A collection of official DOM error codes.
@@ -14331,10 +14904,15 @@
         </member>
         <member name="M:AngleSharp.Dom.ElementExtensions.IsHovered(AngleSharp.Dom.IElement)">
             <summary>
-            Checks if the element is currently hovered.
+            Checks if the element is currently hovered. Not implemented, and
+            will always return false.
             </summary>
             <param name="element">The element to check.</param>
             <returns>True if the element is currently hovered, otherwise false.</returns>
+            <remarks>
+            Calls to this method will always return false as there is no renderer
+            and, therefore, the element can never be hovered.
+            </remarks>
         </member>
         <member name="M:AngleSharp.Dom.ElementExtensions.IsOnlyOfType(AngleSharp.Dom.IElement)">
             <summary>
@@ -14393,6 +14971,13 @@
             <param name="name">The pseudo element's name.</param>
             <returns>True if the element is a pseudo element, otherwise false.</returns>
         </member>
+        <member name="M:AngleSharp.Dom.ElementExtensions.IsOpen(AngleSharp.Dom.IElement)">
+            <summary>
+            Checks if the element is currently open.
+            </summary>
+            <param name="element">The element to check.</param>
+            <returns>True if the element is currently open, otherwise false.</returns>
+        </member>
         <member name="M:AngleSharp.Dom.ElementExtensions.IsChecked(AngleSharp.Dom.IElement)">
             <summary>
             Checks if the element is currently checked.
@@ -14437,17 +15022,27 @@
         </member>
         <member name="M:AngleSharp.Dom.ElementExtensions.CheckActive(AngleSharp.Dom.IElement)">
             <summary>
-            Checks if the given element is currently active.
+            Checks if the given element is currently active. Not implemented, and
+            will always return false.
             </summary>
             <param name="element">The element to inspect.</param>
             <returns>True if the element is active, otherwise false.</returns>
+            <remarks>
+            Calls to this method will always return false as there is no renderer
+            and, therefore, the element is never active.
+            </remarks>
         </member>
         <member name="M:AngleSharp.Dom.ElementExtensions.CheckVisited(AngleSharp.Dom.IElement)">
             <summary>
-            Checks if the given element was visited previously.
+            Checks if the given element was visited previously. Not implemented, and
+            will always return false.
             </summary>
             <param name="element">The element to inspect.</param>
             <returns>True if the element was previously visited, otherwise false.</returns>
+            <remarks>
+            Calls to this method will always return false as there is no renderer
+            and, therefore, the element can never have been visisted.
+            </remarks>
         </member>
         <member name="M:AngleSharp.Dom.ElementExtensions.IsLink(AngleSharp.Dom.IElement)">
             <summary>
@@ -14472,10 +15067,15 @@
         </member>
         <member name="M:AngleSharp.Dom.ElementExtensions.IsVisible(AngleSharp.Dom.IElement)">
             <summary>
-            Checks if the element is visible on screen.
+            Checks if the element is visible on screen. Not implemented, and
+            will always return false.
             </summary>
             <param name="element">The element to check.</param>
             <returns>True if the element is visible, otherwise false.</returns>
+            <remarks>
+            Calls to this method will always return false as there is no renderer
+            and, therefore, the element is never visible.
+            </remarks>
         </member>
         <member name="M:AngleSharp.Dom.ElementExtensions.IsRequired(AngleSharp.Dom.IElement)">
             <summary>
@@ -14518,6 +15118,15 @@
             </summary>
             <param name="textArea">The area to check.</param>
             <returns>True if the element is mutable, otherwise false.</returns>
+        </member>
+        <member name="M:AngleSharp.Dom.ElementExtensions.DoClickAsync(AngleSharp.Html.Dom.IHtmlElement)">
+            <summary>
+            Clicks the element like DoClick(), but returns a task that completes once its
+            activation behavior (navigation, form submission, ...) has finished. Unlike
+            DoClick(), which reports a failure as a context error, the task surfaces it.
+            </summary>
+            <param name="element">The element to click.</param>
+            <returns>The task running the click and the resulting activation.</returns>
         </member>
         <member name="M:AngleSharp.Dom.ElementExtensions.IsEditable(AngleSharp.Dom.IElement)">
             <summary>
@@ -14869,6 +15478,20 @@
             </summary>
             <param name="element">The starting node to create the selector path from.</param>
             <returns>The unique selector path for this element.</returns>
+        </member>
+        <member name="M:AngleSharp.Dom.ElementExtensions.GetProperty(AngleSharp.Html.Dom.IHtmlMetaElement)">
+            <summary>
+            Returns the property attribute. Widely used for meta tags for Open Graph protocols
+            </summary>
+            <param name="element"></param>
+            <returns>The value of property attribute</returns>
+        </member>
+        <member name="M:AngleSharp.Dom.ElementExtensions.SetProperty(AngleSharp.Html.Dom.IHtmlMetaElement,System.String)">
+            <summary>
+            Sets the property value
+            </summary>
+            <param name="element"></param>
+            <param name="value"></param>
         </member>
         <member name="M:AngleSharp.Dom.ElementExtensions.ParseHtmlSubtree(AngleSharp.Dom.Element,System.String)">
             <summary>
@@ -16215,6 +16838,13 @@
             Event target base of all DOM nodes.
             </summary>
         </member>
+        <member name="E:AngleSharp.Dom.EventTarget.OnReset">
+            <summary>
+            Raised after all native listeners have been reset.
+            Script bindings should discard cached handlers synchronously and defer
+            script execution until this notification returns.
+            </summary>
+        </member>
         <member name="M:AngleSharp.Dom.EventTarget.AddEventListener(System.String,AngleSharp.Dom.DomEventHandler,System.Boolean)">
             <summary>
             Register an event handler of a specific event type on the Node.
@@ -16423,6 +17053,1516 @@
         <member name="F:AngleSharp.Dom.FilterSettings.Notation">
             <summary>
             Notations will be shown.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomMatrix">
+            <summary>
+            Represents the DomMatrix class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.#ctor">
+            <summary>
+            Initializes a new instance of the DomMatrix class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.#ctor(System.Collections.Generic.IEnumerable{System.Double})">
+            <summary>
+            Initializes a new instance of the DomMatrix class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.#ctor(System.String)">
+            <summary>
+            Initializes a new instance of the DomMatrix class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.FromSequence(System.Collections.Generic.IEnumerable{System.Double},System.Nullable{System.Boolean})">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.FromMatrix(AngleSharp.Dom.Geometry.DomMatrixInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.FromFloat32Array(System.Single[])">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.FromFloat64Array(System.Double[])">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.A">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.B">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.C">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.D">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.E">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.F">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M11">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M12">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M13">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M14">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M21">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M22">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M23">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M24">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M31">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M32">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M33">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M34">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M41">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M42">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M43">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix.M44">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.MultiplySelf(AngleSharp.Dom.Geometry.DomMatrixInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.PreMultiplySelf(AngleSharp.Dom.Geometry.DomMatrixInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.TranslateSelf(System.Double,System.Double,System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.ScaleSelf(System.Double,System.Nullable{System.Double},System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.Scale3dSelf(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.RotateSelf(System.Double,System.Nullable{System.Double},System.Nullable{System.Double})">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.RotateFromVectorSelf(System.Double,System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.RotateAxisAngleSelf(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.SkewXSelf(System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.SkewYSelf(System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.InvertSelf">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrix.SetMatrixValue(System.String)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomMatrix2DInit">
+            <summary>
+            Represents the DomMatrix2DInit class.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.A">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.B">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.C">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.D">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.E">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.F">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.M11">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.M12">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.M21">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.M22">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.M41">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrix2DInit.M42">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomMatrixInit">
+            <summary>
+            Represents the DomMatrixInit class.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixInit.M13">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixInit.M14">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixInit.M23">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixInit.M24">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixInit.M31">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixInit.M32">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixInit.M33">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixInit.M34">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixInit.M43">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixInit.M44">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixInit.Is2D">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomMatrixReadOnly">
+            <summary>
+            Represents the DomMatrixReadOnly class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.#ctor">
+            <summary>
+            Initializes a new instance of the DomMatrixReadOnly class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.#ctor(System.Collections.Generic.IEnumerable{System.Double})">
+            <summary>
+            Initializes a new instance of the DomMatrixReadOnly class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.#ctor(System.String)">
+            <summary>
+            Initializes a new instance of the DomMatrixReadOnly class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.FromMatrix(AngleSharp.Dom.Geometry.DomMatrixInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.FromFloat32Array(System.Single[])">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.FromFloat64Array(System.Double[])">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.A">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.B">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.C">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.D">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.E">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.F">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M11">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M12">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M13">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M14">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M21">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M22">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M23">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M24">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M31">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M32">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M33">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M34">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M41">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M42">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M43">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.M44">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.Is2D">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomMatrixReadOnly.IsIdentity">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.Translate(System.Double,System.Double,System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.Scale(System.Double,System.Nullable{System.Double},System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.ScaleNonUniform(System.Double,System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.Scale3d(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.Rotate(System.Double,System.Nullable{System.Double},System.Nullable{System.Double})">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.RotateFromVector(System.Double,System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.RotateAxisAngle(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.SkewX(System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.SkewY(System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.Multiply(AngleSharp.Dom.Geometry.DomMatrixInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.FlipX">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.FlipY">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.Inverse">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.TransformPoint(AngleSharp.Dom.Geometry.DomPointInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.ToFloat32Array">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.ToFloat64Array">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.ToString">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.AsMutableCopy">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.SetIdentity">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.SetElements(System.Double[],System.Nullable{System.Boolean})">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.SetMatrixFromString(System.String)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.ApplySequence(System.Collections.Generic.IEnumerable{System.Double})">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.ParseCsvDoubles(System.String,System.Int32)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.ComputeIs2D">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.IsZero(System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.Format(System.Double)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.EnsureFinite">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.MultiplyCore(System.Double[0:,0:],System.Double[0:,0:])">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.ToRows">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomMatrixReadOnly.ToElements(System.Double[0:,0:])">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomPoint">
+            <summary>
+            Represents the DomPoint class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomPoint.#ctor(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Initializes a new instance of the DomPoint class.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPoint.X">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPoint.Y">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPoint.Z">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPoint.W">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomPoint.FromPoint(AngleSharp.Dom.Geometry.DomPointInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomPointInit">
+            <summary>
+            Represents the DomPointInit class.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPointInit.X">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPointInit.Y">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPointInit.Z">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPointInit.W">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomPointReadOnly">
+            <summary>
+            Represents the DomPointReadOnly class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomPointReadOnly.#ctor(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Initializes a new instance of the DomPointReadOnly class.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPointReadOnly.X">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPointReadOnly.Y">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPointReadOnly.Z">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomPointReadOnly.W">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomPointReadOnly.FromPoint(AngleSharp.Dom.Geometry.DomPointInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomPointReadOnly.MatrixTransform(AngleSharp.Dom.Geometry.DomMatrixInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomQuad">
+            <summary>
+            Represents the DomQuad class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomQuad.#ctor(AngleSharp.Dom.Geometry.DomPointInit,AngleSharp.Dom.Geometry.DomPointInit,AngleSharp.Dom.Geometry.DomPointInit,AngleSharp.Dom.Geometry.DomPointInit)">
+            <summary>
+            Initializes a new instance of the DomQuad class.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomQuad.P1">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomQuad.P2">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomQuad.P3">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomQuad.P4">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomQuad.FromRect(AngleSharp.Dom.Geometry.DomRectInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomQuad.FromQuad(AngleSharp.Dom.Geometry.DomQuadInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomQuad.GetBounds">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomQuadInit">
+            <summary>
+            Represents the DomQuadInit class.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomQuadInit.P1">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomQuadInit.P2">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomQuadInit.P3">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomQuadInit.P4">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomRect">
+            <summary>
+            Represents the DomRect class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomRect.#ctor(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Initializes a new instance of the DomRect class.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRect.X">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRect.Y">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRect.Width">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRect.Height">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomRect.FromRect(AngleSharp.Dom.Geometry.DomRectInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomRectInit">
+            <summary>
+            Represents the DomRectInit class.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectInit.X">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectInit.Y">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectInit.Width">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectInit.Height">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomRectList">
+            <summary>
+            Represents the DomRectList class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomRectList.#ctor(System.Collections.Generic.IEnumerable{AngleSharp.Dom.Geometry.IDomRect})">
+            <summary>
+            Initializes a new instance of the DomRectList class.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectList.Length">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomRectList.Item(System.Int32)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomRectList.GetEnumerator">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.DomRectReadOnly">
+            <summary>
+            Represents the DomRectReadOnly class.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomRectReadOnly.#ctor(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Initializes a new instance of the DomRectReadOnly class.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectReadOnly.X">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectReadOnly.Y">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectReadOnly.Width">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectReadOnly.Height">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectReadOnly.Top">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectReadOnly.Right">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectReadOnly.Bottom">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.DomRectReadOnly.Left">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.DomRectReadOnly.FromRect(AngleSharp.Dom.Geometry.DomRectInit)">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.GeometryMath.NaNSafeMinimum(System.Double[])">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.GeometryMath.NaNSafeMaximum(System.Double[])">
+            <summary>
+            Provides the member value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.IDomMatrix">
+            <summary>
+            Represents the IDomMatrix interface.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.A">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.B">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.C">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.D">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.E">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.F">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M11">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M12">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M13">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M14">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M21">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M22">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M23">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M24">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M31">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M32">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M33">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M34">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M41">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M42">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M43">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrix.M44">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.MultiplySelf(AngleSharp.Dom.Geometry.DomMatrixInit)">
+            <summary>
+            Executes MultiplySelf and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.PreMultiplySelf(AngleSharp.Dom.Geometry.DomMatrixInit)">
+            <summary>
+            Executes PreMultiplySelf and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.TranslateSelf(System.Double,System.Double,System.Double)">
+            <summary>
+            Executes TranslateSelf and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.ScaleSelf(System.Double,System.Nullable{System.Double},System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Executes ScaleSelf and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.Scale3dSelf(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Executes Scale3dSelf and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.RotateSelf(System.Double,System.Nullable{System.Double},System.Nullable{System.Double})">
+            <summary>
+            Executes RotateSelf and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.RotateFromVectorSelf(System.Double,System.Double)">
+            <summary>
+            Executes RotateFromVectorSelf and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.RotateAxisAngleSelf(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Executes RotateAxisAngleSelf and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.SkewXSelf(System.Double)">
+            <summary>
+            Executes SkewXSelf and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.SkewYSelf(System.Double)">
+            <summary>
+            Executes SkewYSelf and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.InvertSelf">
+            <summary>
+            Executes InvertSelf and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrix.SetMatrixValue(System.String)">
+            <summary>
+            Executes SetMatrixValue and returns a value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.IDomMatrixReadOnly">
+            <summary>
+            Represents the IDomMatrixReadOnly interface.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.A">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.B">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.C">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.D">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.E">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.F">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M11">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M12">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M13">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M14">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M21">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M22">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M23">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M24">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M31">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M32">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M33">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M34">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M41">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M42">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M43">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.M44">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.Is2D">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.IsIdentity">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.Translate(System.Double,System.Double,System.Double)">
+            <summary>
+            Executes Translate and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.Scale(System.Double,System.Nullable{System.Double},System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Executes Scale and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.ScaleNonUniform(System.Double,System.Double)">
+            <summary>
+            Executes ScaleNonUniform and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.Scale3d(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Executes Scale3d and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.Rotate(System.Double,System.Nullable{System.Double},System.Nullable{System.Double})">
+            <summary>
+            Executes Rotate and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.RotateFromVector(System.Double,System.Double)">
+            <summary>
+            Executes RotateFromVector and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.RotateAxisAngle(System.Double,System.Double,System.Double,System.Double)">
+            <summary>
+            Executes RotateAxisAngle and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.SkewX(System.Double)">
+            <summary>
+            Executes SkewX and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.SkewY(System.Double)">
+            <summary>
+            Executes SkewY and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.Multiply(AngleSharp.Dom.Geometry.DomMatrixInit)">
+            <summary>
+            Executes Multiply and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.FlipX">
+            <summary>
+            Executes FlipX and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.FlipY">
+            <summary>
+            Executes FlipY and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.Inverse">
+            <summary>
+            Executes Inverse and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.TransformPoint(AngleSharp.Dom.Geometry.DomPointInit)">
+            <summary>
+            Executes TransformPoint and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.ToFloat32Array">
+            <summary>
+            Executes ToFloat32Array and returns a value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomMatrixReadOnly.ToFloat64Array">
+            <summary>
+            Executes ToFloat64Array and returns a value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.IDomPoint">
+            <summary>
+            Represents the IDomPoint interface.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomPoint.X">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomPoint.Y">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomPoint.Z">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomPoint.W">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.IDomPointReadOnly">
+            <summary>
+            Represents the IDomPointReadOnly interface.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomPointReadOnly.X">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomPointReadOnly.Y">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomPointReadOnly.Z">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomPointReadOnly.W">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomPointReadOnly.MatrixTransform(AngleSharp.Dom.Geometry.DomMatrixInit)">
+            <summary>
+            Executes MatrixTransform and returns a value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.IDomQuad">
+            <summary>
+            Represents the IDomQuad interface.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomQuad.P1">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomQuad.P2">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomQuad.P3">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomQuad.P4">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomQuad.GetBounds">
+            <summary>
+            Executes GetBounds and returns a value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.IDomRect">
+            <summary>
+            Represents the IDomRect interface.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRect.X">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRect.Y">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRect.Width">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRect.Height">
+            <summary>
+            Gets or sets the value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.IDomRectList">
+            <summary>
+            Represents the IDomRectList interface.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRectList.Length">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.Geometry.IDomRectList.Item(System.Int32)">
+            <summary>
+            Executes Item and returns a value.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.Geometry.IDomRectReadOnly">
+            <summary>
+            Represents the IDomRectReadOnly interface.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRectReadOnly.X">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRectReadOnly.Y">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRectReadOnly.Width">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRectReadOnly.Height">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRectReadOnly.Top">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRectReadOnly.Right">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRectReadOnly.Bottom">
+            <summary>
+            Gets the value.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.Geometry.IDomRectReadOnly.Left">
+            <summary>
+            Gets the value.
             </summary>
         </member>
         <member name="T:AngleSharp.Dom.HorizontalAlignment">
@@ -17016,7 +19156,8 @@
         </member>
         <member name="P:AngleSharp.Dom.IDocument.CurrentScript">
             <summary>
-            Gets the script element which is currently being processed.
+            Gets the classic script element that is currently being run, if
+            any. It is null outside of the execution of a classic script.
             </summary>
         </member>
         <member name="P:AngleSharp.Dom.IDocument.DefaultView">
@@ -17258,12 +19399,14 @@
         </member>
         <member name="P:AngleSharp.Dom.IElement.ClassName">
             <summary>
-            Gets or sets the value of the class attribute.
+            Gets or sets the value of the class attribute. Returns the empty
+            string if the attribute is not present.
             </summary>
         </member>
         <member name="P:AngleSharp.Dom.IElement.Id">
             <summary>
-            Gets or sets the id value of the element.
+            Gets or sets the id value of the element. Returns the empty string
+            if the attribute is not present.
             </summary>
         </member>
         <member name="M:AngleSharp.Dom.IElement.Insert(AngleSharp.Dom.AdjacentPosition,System.String)">
@@ -17453,7 +19596,8 @@
         </member>
         <member name="P:AngleSharp.Dom.IElement.Slot">
             <summary>
-            Gets the value of the slot attribute.
+            Gets the value of the slot attribute. Returns the empty string if
+            the attribute is not present.
             </summary>
         </member>
         <member name="P:AngleSharp.Dom.IElement.ShadowRoot">
@@ -18240,6 +20384,21 @@
             The base class for all characterdata implementations.
             </summary>
         </member>
+        <member name="M:AngleSharp.Dom.CharacterData.AppendData(System.String)">
+            <summary>
+            Appends to the content the way the tree builder does: no mutation record, no advance of
+            the document's mutation version. Nothing else is needed either - an append at the end of
+            the content can move no range boundary, since every boundary already sits at or before
+            it, which is what makes this the cheap half of the replace data steps.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.CharacterData.InsertData(System.Int32,System.String)">
+            <summary>
+            Inserts into the content the way the tree builder does when it foster parents text: no
+            mutation record and no advance of the document's mutation version, but the attached
+            ranges still follow the text they point into.
+            </summary>
+        </member>
         <member name="T:AngleSharp.Dom.CollectionExtensions">
             <summary>
             A bunch of methods for getting DOM elements on some internal collections.
@@ -18650,6 +20809,61 @@
         <member name="P:AngleSharp.Dom.Document.Context">
             <inheritdoc />
         </member>
+        <member name="P:AngleSharp.Dom.Document.MutationVersion">
+            <summary>
+            Gets the mutation version of this document. The value changes whenever the DOM is mutated:
+            a node is inserted into or removed from this document's tree, an attribute of an element in
+            that tree is added, removed or given a new value, or the data of a character data node in
+            it changes. Building the tree in the first place is a parse, not a mutation, and does not
+            change it.
+            </summary>
+            <remarks>
+            <para>
+            This answers "may anything have changed since I last looked?" without registering a
+            <see cref="T:AngleSharp.Dom.MutationObserver"/>. It is advanced synchronously with the mutation itself,
+            costs a single increment and allocates nothing, so two readings that are equal mean
+            nothing in the document changed in between. The converse does not hold: a differing
+            reading only means a mutation was attempted, not that the result is different.
+            </para>
+            <para>
+            Compare two readings for equality, not for order or distance. The value is opaque -
+            neither its magnitude nor the size of a step between two readings carries meaning, a
+            single API call may advance it more than once, and it may advance for a mutation that
+            turned out to be a no-op. It is a 64 bit counter and so does not wrap in any realistic
+            document lifetime, but nothing may be built on that.
+            </para>
+            <para>
+            A parse does not advance it. Building a tree is not mutating one, so the counter of a
+            freshly parsed document is the value it started at, and it stays there for everything the
+            tree builder does - including the nodes a script writes with <c>document.write</c>, which
+            go to the tokenizer rather than to the DOM, and including <c>document.open</c>, which
+            discards the tree without notification to start another parse. A consumer caching against
+            this counter must therefore treat a parser boundary as an invalidation point of its own:
+            a cache is valid across two equal readings of one parsed document, never across the parse
+            that produced it.
+            </para>
+            <para>
+            It deliberately does not cover a node while it is detached from every document either
+            (there is no document to version - inserting it later advances the counter of the document
+            it joins) nor anything derived outside AngleSharp.Core, such as a style sheet an extension
+            keeps.
+            </para>
+            <para>
+            The DOM is not thread safe, so read this on the thread that owns the document. The
+            property is deliberately declared here rather than on <see cref="T:AngleSharp.Dom.IDocument"/>, which
+            cannot gain a member without breaking every implementor of it, so reaching it from an
+            <c>IDocument</c> is a cast: <c>((Document)document).MutationVersion</c>.
+            </para>
+            </remarks>
+        </member>
+        <member name="M:AngleSharp.Dom.Document.MarkMutated">
+            <summary>
+            Advances <see cref="P:AngleSharp.Dom.Document.MutationVersion"/>. Called from the algorithms that decided a mutation
+            happened - the tree mutation algorithms on <see cref="T:AngleSharp.Dom.Node"/>, the attribute change steps,
+            the replace data steps - never from the raw operations underneath them, which the tree
+            builder drives directly for every node of a parsed document.
+            </summary>
+        </member>
         <member name="P:AngleSharp.Dom.Document.StatusCode">
             <inheritdoc />
         </member>
@@ -18676,6 +20890,13 @@
         </member>
         <member name="P:AngleSharp.Dom.Document.IsLoading">
             <inheritdoc />
+        </member>
+        <member name="P:AngleSharp.Dom.Document.HasMutationObservers">
+            <summary>
+            Gets whether any <see cref="T:AngleSharp.Dom.MutationObserver"/> is registered on this document. A
+            mutation record is an allocation, and without an observer it is built only to be thrown
+            away, so the mutating paths check this before constructing one.
+            </summary>
         </member>
         <member name="M:AngleSharp.Dom.Document.Clear">
             <summary>
@@ -18810,9 +21031,14 @@
         </member>
         <member name="M:AngleSharp.Dom.Document.SetFocus(AngleSharp.Dom.IElement)">
             <summary>
-            Sets the focus to the provided element.
+            Sets the focus to the provided element, transitioning cleanly away from whichever
+            element (if any) previously held it - firing <c>blur</c> on the outgoing element and
+            <c>focus</c> on the incoming one, the same way a real browser fires both halves of a
+            focus change. This is the single place a focus transition actually happens (every public
+            entry point, e.g. Element.IsFocused's setter, funnels through here), so it is the only
+            place that needs to know about both the old and new element at once.
             </summary>
-            <param name="element">The element to focus on.</param>
+            <param name="element">The element to focus on, or null to clear focus entirely.</param>
         </member>
         <member name="M:AngleSharp.Dom.Document.FinishLoadingAsync">
             <summary>
@@ -19079,7 +21305,9 @@
         </member>
         <member name="M:AngleSharp.Dom.Element.AddAttribute(AngleSharp.Dom.Attr)">
             <summary>
-            Adds an attribute.
+            Adds an attribute the way the tree builder does: no duplicate check, no attribute
+            change steps, no mutation record and no advance of the document's mutation version.
+            Use <see cref="M:AngleSharp.Dom.Element.SetAttribute(System.String,System.String)"/> for a mutation of an existing element.
             </summary>
             <param name="attr">The attribute to add.</param>
         </member>
@@ -19093,9 +21321,6 @@
             <inheritdoc />
         </member>
         <member name="M:AngleSharp.Dom.Element.Append(AngleSharp.Dom.INode[])">
-            <inheritdoc />
-        </member>
-        <member name="M:AngleSharp.Dom.Element.Equals(AngleSharp.Dom.INode)">
             <inheritdoc />
         </member>
         <member name="M:AngleSharp.Dom.Element.Before(AngleSharp.Dom.INode[])">
@@ -19116,8 +21341,22 @@
         <member name="M:AngleSharp.Dom.Element.Clone(AngleSharp.Dom.Document,System.Boolean)">
             <inheritdoc />
         </member>
+        <member name="M:AngleSharp.Dom.Element.AppendText(AngleSharp.Dom.Node,System.Text.StringBuilder)">
+            <summary>
+            Appends the data of every descendant text node, in tree order. Equivalent to
+            iterating GetDescendants().OfType&lt;IText&gt;(), without the nested iterators.
+            </summary>
+        </member>
         <member name="M:AngleSharp.Dom.Element.UpdateAttribute(System.String,System.String)">
-            <inheritdoc />
+            <summary>
+            Writes the content attribute an IDL member reflects. This is an ordinary attribute
+            change: it runs the attribute change steps and queues a mutation record, exactly as
+            setAttribute does, because DOM requires every attribute change to be observable no
+            matter which member performed it. The list that raised the change guards its own
+            re-entry instead of the write suppressing everyone's.
+            </summary>
+            <param name="name">The name of the attribute to write.</param>
+            <param name="value">The serialized value to write.</param>
         </member>
         <member name="M:AngleSharp.Dom.Element.LocateNamespace(System.String)">
             <inheritdoc />
@@ -19127,6 +21366,20 @@
         </member>
         <member name="M:AngleSharp.Dom.Element.CloneElement(AngleSharp.Dom.Element,AngleSharp.Dom.Document,System.Boolean)">
             <inheritdoc />
+        </member>
+        <member name="T:AngleSharp.Dom.ElementTreeEnumerator">
+            <summary>
+            Depth-first pre-order enumerator over an element and all of its element
+            descendants.
+            </summary>
+            <remarks>
+            The obvious implementation pushes every element child onto a stack, but a
+            <see cref="T:System.Collections.Generic.Stack`1"/> of a reference type pays an array
+            covariance check on every push, and the stack grows to the width of the tree even
+            when the very first element matches. This walks parent links instead and only keeps
+            a stack of child indices, which stores value types and is bounded by the depth of
+            the tree rather than its width.
+            </remarks>
         </member>
         <member name="T:AngleSharp.Dom.Entity">
             <summary>
@@ -19220,6 +21473,32 @@
             <summary>
             A specialized collection containing elements of type HTMLFormControlElement.
             </summary>
+            <remarks>
+            The collection is live: it keeps no materialized result and no deferred query, only the
+            root to walk and the form to match against, so every read runs <see cref="T:AngleSharp.Dom.HtmlFormControlsCollection.Enumerator"/>
+            over the tree as it is at that moment. All four members - the length, the indexed read,
+            the named read and enumeration - drive that one walk and that one predicate.
+            </remarks>
+        </member>
+        <member name="T:AngleSharp.Dom.HtmlFormControlsCollection.Enumerator">
+            <summary>
+            Depth-first pre-order walk over the descendants of the collection's root, yielding
+            the controls the collection's form owns.
+            </summary>
+            <remarks>
+            Same technique as <see cref="T:AngleSharp.Dom.ElementTreeEnumerator"/> - parent links plus a stack of
+            child indices, so the stack stores value types and is bounded by the depth of the
+            tree rather than its width - but a separate walker for three reasons: the root itself
+            is never a member of its own collection (a fieldset is itself a form control), the
+            element it yields is typed and filtered, and the index stack is rented rather than
+            allocated. The renting is what keeps a read of this live collection free of
+            allocations; it is affordable here because every caller of the walk is either in this
+            file or a <c>foreach</c> over one of the interface enumerators above, and both
+            dispose it. <b>Never copy this struct.</b> Two copies hold the same rented array
+            and would return it to the pool twice, which hands one buffer to two walkers and
+            corrupts both silently; <c>foreach</c> never copies it, and every other use here
+            is a single boxed instance behind an interface.
+            </remarks>
         </member>
         <member name="T:AngleSharp.Dom.Location">
             <summary>
@@ -19229,6 +21508,18 @@
         <member name="T:AngleSharp.Dom.MutationHost">
             <summary>
             Couples the mutation events to mutation observers and the event loop.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Dom.MutationHost.HasObservers">
+            <summary>
+            Gets whether any observer is registered. Callers use this to skip building a record that
+            nothing would consume - a mutation record costs an allocation on every single mutation.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Dom.MutationHost.Snapshot">
+            <summary>
+            Takes the snapshot the dispatch iterates. An observer callback is free to connect or
+            disconnect while records are being delivered, so the list itself must not be walked.
             </summary>
         </member>
         <member name="T:AngleSharp.Dom.MutationRecord">
@@ -19253,6 +21544,15 @@
         </member>
         <member name="P:AngleSharp.Dom.NamedNodeMap.Length">
             <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Dom.NamedNodeMap.NotifyChanged(AngleSharp.Dom.Attr,System.String,System.String,System.Boolean)">
+            <summary>
+            Advances the owning document's mutation version and, unless the caller does its own
+            bookkeeping, runs the attribute change steps. This is already the level that decided a
+            mutation happened - only a set or a remove through the map reaches it, never the tree
+            builder - so the version is advanced either way: a suppressed write still changes the
+            attribute, exactly as a suppressed child list step still changes the tree.
+            </summary>
         </member>
         <member name="M:AngleSharp.Dom.NamedNodeMap.GetNamedItem(System.String)">
             <inheritdoc />
@@ -19315,6 +21615,14 @@
         </member>
         <member name="P:AngleSharp.Dom.Node.NodeName">
             <inheritdoc />
+        </member>
+        <member name="P:AngleSharp.Dom.Node.OwningDocument">
+            <summary>
+            Gets the document whose mutation version the tree mutation algorithms advance. It is
+            the same as <see cref="P:AngleSharp.Dom.Node.Owner"/> except for a document node, which deliberately reports
+            a null owner but is itself the document being changed - so appending to or removing
+            from the document itself still versions the right document.
+            </summary>
         </member>
         <member name="M:AngleSharp.Dom.Node.ReplacedAll">
             <summary>
@@ -19386,6 +21694,11 @@
         <member name="M:AngleSharp.Dom.Node.Equals(AngleSharp.Dom.INode)">
             <inheritdoc cref="M:System.IEquatable`1.Equals(`0)" />
         </member>
+        <member name="M:AngleSharp.Dom.Node.IsShallowEqual(AngleSharp.Dom.INode,AngleSharp.Dom.INode)">
+            <summary>
+            https://dom.spec.whatwg.org/#concept-node-equals, except for comparing the children.
+            </summary>
+        </member>
         <member name="M:AngleSharp.Dom.Node.GetPrefixAndLocalName(System.String,System.String@,System.String@,System.String@)">
             <summary>
             For more information, see:
@@ -19422,6 +21735,18 @@
         </member>
         <member name="M:AngleSharp.Dom.Node.CloneNode(AngleSharp.Dom.Node,AngleSharp.Dom.Document,System.Boolean)">
             <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Dom.Node.CloneChildren(AngleSharp.Dom.Node,AngleSharp.Dom.Node,AngleSharp.Dom.Document)">
+            <summary>
+            Appends deep clones of the children of the source to the target.
+            </summary>
+            <remarks>
+            Cloning recursively would overflow the stack on a deeply nested tree, but a loop costs
+            real documents several percent, so the recursion only gives way below a fixed depth.
+            From there the descendants are cloned in post-order in a loop, each through its own
+            Clone, so every override still finishes its node after the children are attached: once
+            it gets here, they are already waiting at the end of the pending clones.
+            </remarks>
         </member>
         <member name="P:AngleSharp.Dom.Node.AngleSharp#Html#Construction#IConstructableNode#Flags">
             <inheritdoc />
@@ -19552,6 +21877,13 @@
             Helper interface which can remove interface dispatch overhead when used in combination with generic methods.
             </summary>
         </member>
+        <member name="M:AngleSharp.Dom.INodeListAccessor.TryGetElement(System.Int32,AngleSharp.Dom.IElement@)">
+            <summary>
+            Gets the node at the given index if it is an element. Preferred over an
+            "is IElement" test on the indexer, which goes through the interface cast
+            helper on every child of every candidate.
+            </summary>
+        </member>
         <member name="T:AngleSharp.Dom.Notation">
             <summary>
             Represents a notation node.
@@ -19583,6 +21915,12 @@
             A collection specialized on IHtmlOptionElement elements.
             </summary>
         </member>
+        <member name="M:AngleSharp.Dom.OptionsCollection.GetInsertionParent(AngleSharp.Html.Dom.IHtmlElement)">
+            <summary>
+            An option reference can belong to an optgroup rather than the collection's select.
+            Both add overloads insert into that reference's actual parent.
+            </summary>
+        </member>
         <member name="T:AngleSharp.Dom.ProcessingInstruction">
             <summary>
             Represents a processing instruction node.
@@ -19591,6 +21929,11 @@
         <member name="M:AngleSharp.Dom.ProcessingInstruction.Create(AngleSharp.Dom.Document,System.String)">
             <summary>
             Creates a processing instruction by splitting data into the name/target and data.
+            </summary>
+        </member>
+        <member name="T:AngleSharp.Dom.QueryCollection">
+            <summary>
+            Represents a static collection of elements returned by a query.
             </summary>
         </member>
         <member name="T:AngleSharp.Dom.QuirksMode">
@@ -21531,6 +23874,16 @@
             <param name="selector">A selector object.</param>
             <param name="result">A reference to the list where to store the results.</param>
         </member>
+        <member name="M:AngleSharp.Dom.QueryExtensions.QuerySelectorAll``1(``0,AngleSharp.Css.Dom.ISelector,AngleSharp.Dom.IElement,System.Collections.Generic.List{AngleSharp.Dom.IElement})">
+            <summary>
+            Returns a list of the elements within the document (using depth-first pre-order traversal
+            of the document's nodes) that match the specified group of selectors.
+            </summary>
+            <param name="elements">The elements to take as source.</param>
+            <param name="selector">A selector object.</param>
+            <param name="scope">The optional scope element.</param>
+            <param name="result">A reference to the list where to store the results.</param>
+        </member>
         <member name="M:AngleSharp.Dom.QueryExtensions.Contains(AngleSharp.Dom.ITokenList,System.String[])">
             <summary>
             Returns true if the underlying string contains all of the tokens, otherwise false.
@@ -22189,6 +24542,11 @@
             </summary>
         </member>
         <member name="F:AngleSharp.Dom.TagNames.Select">
+            <summary>
+            The select tag.
+            </summary>
+        </member>
+        <member name="F:AngleSharp.Dom.TagNames.SelectedContent">
             <summary>
             The select tag.
             </summary>
@@ -22930,6 +25288,12 @@
             character for non-CJK (Chinese/Japanese/Korean) text.
             </summary>
         </member>
+        <member name="F:AngleSharp.Dom.WordBreak.BreakWord">
+            <summary>
+            Word breaks may be inserted between any
+            word for non-CJK (Chinese/Japanese/Korean) text.
+            </summary>
+        </member>
         <member name="F:AngleSharp.Dom.WordBreak.KeepAll">
             <summary>
             Don't allow word breaks for CJK text.
@@ -22984,6 +25348,19 @@
             </summary>
             <param name="markup">The markup node to format.</param>
             <returns>The source code snippet.</returns>
+        </member>
+        <member name="M:AngleSharp.FormatExtensions.ToHtmlStream(AngleSharp.Dom.INode,AngleSharp.IMarkupFormatter)">
+            <summary>
+            Creates a forward-only UTF-8 stream that serializes the node as it is read.
+            </summary>
+            <param name="node">The document or node to serialize.</param>
+            <param name="formatter">The markup formatter. Uses the HTML formatter when omitted.</param>
+            <returns>A readable stream over the node's markup.</returns>
+            <remarks>
+            The caller owns the node and formatter for the stream's lifetime. Keep the DOM
+            stable while reading; changes after serialization starts are not snapshotted.
+            The stream supports one reader at a time and does not dispose the node.
+            </remarks>
         </member>
         <member name="M:AngleSharp.FormatExtensions.ToHtml(AngleSharp.IMarkupFormattable,AngleSharp.IMarkupFormatter)">
             <summary>
@@ -24225,6 +26602,13 @@
             <summary>
             Gets the current download or resource, if any.
             </summary>
+            <remarks>
+            The download signals when the resource has been fetched. Its response belongs to the
+            element's request processor, which disposes it right after processing, so its content
+            and headers must not be read from here. To get at the content of a loaded resource,
+            register an <c>IResourceService&lt;T&gt;</c> for its content type, which receives the
+            response while it is still open.
+            </remarks>
         </member>
         <member name="T:AngleSharp.Io.ILoader">
             <summary>
@@ -24345,6 +26729,12 @@
             <summary>
             Creates a new cookie service for non-persistent cookies.
             </summary>
+        </member>
+        <member name="M:AngleSharp.Io.MemoryCookieProvider.#ctor(System.Net.CookieContainer)">
+            <summary>
+            Creates a new cookie service with a specific <see cref="T:System.Net.CookieContainer"/>.
+            </summary>
+            <param name="container">The cookie container to associate with this cookie service.</param>
         </member>
         <member name="P:AngleSharp.Io.MemoryCookieProvider.Container">
             <summary>
@@ -26003,6 +28393,11 @@
             Represents the foreign object element of the SVG DOM.
             </summary>
         </member>
+        <member name="T:AngleSharp.Svg.Dom.SvgStyleElement">
+            <summary>
+            Represents the SVG style element.
+            </summary>
+        </member>
         <member name="T:AngleSharp.Svg.Dom.SvgSvgElement">
             <summary>
             Represents the svg element of the SVG DOM.
@@ -26034,6 +28429,26 @@
             Represents the foreignobject SVG element.
             </summary>
         </member>
+        <member name="T:AngleSharp.Svg.Dom.ISvgStyleElement">
+            <summary>
+            Represents a style SVG element.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Svg.Dom.ISvgStyleElement.IsDisabled">
+            <summary>
+            Gets or sets if the style is enabled or disabled.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Svg.Dom.ISvgStyleElement.Media">
+            <summary>
+            Gets or sets the use with one or more target media.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Svg.Dom.ISvgStyleElement.Type">
+            <summary>
+            Gets or sets the content type of the style sheet language.
+            </summary>
+        </member>
         <member name="T:AngleSharp.Svg.Dom.ISvgSvgElement">
             <summary>
             Represents the svg SVG element.
@@ -26059,6 +28474,11 @@
             <param name="flags">The optional flags, if any.</param>
             <returns>The specialized SVGElement instance.</returns>
         </member>
+        <member name="T:AngleSharp.Text.ByteOrderMark">
+            <summary>
+            Detects byte order marks recognized by HTML text sources.
+            </summary>
+        </member>
         <member name="T:AngleSharp.Text.CharArrayTextSource">
             <summary>
             Char array based immutable text source
@@ -26073,6 +28493,11 @@
         </member>
         <member name="P:AngleSharp.Text.CharArrayTextSource.Text">
             <ihneritdoc />
+        </member>
+        <member name="P:AngleSharp.Text.CharArrayTextSource.Array">
+            <summary>
+            Gets the underlying character array.
+            </summary>
         </member>
         <member name="P:AngleSharp.Text.CharArrayTextSource.Item(System.Int32)">
             <ihneritdoc />
@@ -26396,6 +28821,64 @@
             Encodes the given text using Punycode.
             </summary>
         </member>
+        <member name="T:AngleSharp.Text.ReadOnlyByteTextSource">
+            <summary>
+            Represents an immutable byte buffer decoded as a fully loaded text source.
+            </summary>
+            <remarks>
+            The source retains the original bytes so that an encoding declaration discovered by the HTML
+            tokenizer can re-decode the document without reopening or copying an input stream.
+            </remarks>
+        </member>
+        <member name="M:AngleSharp.Text.ReadOnlyByteTextSource.#ctor(System.ReadOnlyMemory{System.Byte})">
+            <summary>
+            Creates a byte source that detects a byte order mark and otherwise starts with UTF-8.
+            </summary>
+            <param name="bytes">The immutable byte buffer.</param>
+        </member>
+        <member name="M:AngleSharp.Text.ReadOnlyByteTextSource.#ctor(System.ReadOnlyMemory{System.Byte},System.Text.Encoding)">
+            <summary>
+            Creates a byte source decoded with an authoritative encoding.
+            </summary>
+            <param name="bytes">The immutable byte buffer.</param>
+            <param name="encoding">The authoritative encoding.</param>
+        </member>
+        <member name="P:AngleSharp.Text.ReadOnlyByteTextSource.Text">
+            <inheritdoc />
+        </member>
+        <member name="P:AngleSharp.Text.ReadOnlyByteTextSource.Length">
+            <inheritdoc />
+        </member>
+        <member name="P:AngleSharp.Text.ReadOnlyByteTextSource.CurrentEncoding">
+            <inheritdoc />
+        </member>
+        <member name="P:AngleSharp.Text.ReadOnlyByteTextSource.Index">
+            <inheritdoc />
+        </member>
+        <member name="P:AngleSharp.Text.ReadOnlyByteTextSource.Item(System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.ReadOnlyByteTextSource.ReadCharacter">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.ReadOnlyByteTextSource.ReadCharacters(System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.ReadOnlyByteTextSource.ReadMemory(System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.ReadOnlyByteTextSource.PrefetchAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.ReadOnlyByteTextSource.PrefetchAllAsync(System.Threading.CancellationToken)">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.ReadOnlyByteTextSource.TryGetContentLength(System.Int32@)">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.ReadOnlyByteTextSource.Dispose">
+            <inheritdoc />
+        </member>
         <member name="T:AngleSharp.Text.ReadOnlyMemoryTextSource">
             <summary>
             Represents a fully loaded immutable text source.
@@ -26415,6 +28898,11 @@
         </member>
         <member name="P:AngleSharp.Text.ReadOnlyMemoryTextSource.Text">
             <ihneritdoc />
+        </member>
+        <member name="P:AngleSharp.Text.ReadOnlyMemoryTextSource.Memory">
+            <summary>
+            Gets the underlying memory buffer.
+            </summary>
         </member>
         <member name="P:AngleSharp.Text.ReadOnlyMemoryTextSource.Item(System.Int32)">
             <ihneritdoc />
@@ -26449,9 +28937,81 @@
         <member name="M:AngleSharp.Text.ReadOnlyMemoryTextSource.TryGetContentLength(System.Int32@)">
             <ihneritdoc />
         </member>
+        <member name="T:AngleSharp.Text.StreamingTextSource">
+            <summary>
+            Forward-only byte source that keeps a bounded decoded UTF-16 window.
+            </summary>
+            <remarks>
+            This source preserves a small lookback window for tokenizer reconsumption. Automatic mode additionally retains
+            a provisional 1024-byte prefix so the existing parser restart path can change encoding before the source freezes.
+            </remarks>
+        </member>
+        <member name="M:AngleSharp.Text.StreamingTextSource.#ctor(System.IO.Stream,System.Int32,System.Int32)">
+            <summary>
+            Creates a bounded UTF-8 streaming source.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Text.StreamingTextSource.#ctor(System.IO.Stream,System.Text.Encoding,System.Boolean,System.Int32,System.Int32)">
+            <summary>
+            Creates a bounded source which optionally retains a restartable first 1024 bytes.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Text.StreamingTextSource.Text">
+            <summary>
+            The full text is intentionally not retained by this source.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Text.StreamingTextSource.Length">
+            <summary>
+            Gets the global end position of the currently decoded window.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Text.StreamingTextSource.CurrentEncoding">
+            <summary>
+            Gets the selected input encoding.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Text.StreamingTextSource.Index">
+            <summary>
+            Gets or sets the global read position inside the retained window.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Text.StreamingTextSource.Item(System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.StreamingTextSource.ReadCharacter">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.StreamingTextSource.ReadCharacters(System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.StreamingTextSource.ReadMemory(System.Int32)">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.StreamingTextSource.PrefetchAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.StreamingTextSource.PrefetchAllAsync(System.Threading.CancellationToken)">
+            <summary>
+            A bounded source cannot prefetch and retain the complete stream.
+            </summary>
+        </member>
+        <member name="M:AngleSharp.Text.StreamingTextSource.TryGetContentLength(System.Int32@)">
+            <inheritdoc />
+        </member>
+        <member name="M:AngleSharp.Text.StreamingTextSource.Dispose">
+            <inheritdoc />
+        </member>
         <member name="T:AngleSharp.Text.StringBuilderPool">
             <summary>
             Provides a pool of used / recycled resources.
+            </summary>
+        </member>
+        <member name="P:AngleSharp.Text.StringBuilderPool.IsPoolingDisabled">
+            <summary>
+            Gets or sets whether string builder pooling is disabled.  When disabled, Obtain() will always return a new instance.
+            Disabling will increase memory usage and GC pressure, but may improve performance in scenarios with high
+            parallel processing.
             </summary>
         </member>
         <member name="P:AngleSharp.Text.StringBuilderPool.MaxCount">
@@ -26466,7 +29026,7 @@
         </member>
         <member name="M:AngleSharp.Text.StringBuilderPool.Obtain">
             <summary>
-            Either creates a fresh stringbuilder or gets a (cleaned) used one.
+            Either creates a fresh stringbuilder or gets a (cleaned) used one.  If <see cref="P:AngleSharp.Text.StringBuilderPool.IsPoolingDisabled"/> is set to true, a new instance is always returned."/>
             </summary>
             <returns>A stringbuilder to use.</returns>
         </member>
@@ -26477,6 +29037,12 @@
             </summary>
             <param name="sb">The stringbuilder to recycle.</param>
             <returns>The string that is created in the stringbuilder.</returns>
+        </member>
+        <member name="M:AngleSharp.Text.StringBuilderPool.CreateStringBuilder">
+            <summary>
+            Creates a new StringBuilder with a default capacity of 1024.
+            </summary>
+            <returns>A StringBuilder instance.</returns>
         </member>
         <member name="M:AngleSharp.Text.StringBuilderPool.ReturnToPool(System.Text.StringBuilder)">
             <summary>
@@ -27630,6 +30196,13 @@
             <summary>
             Creates a new immutable text source from a <see cref="T:AngleSharp.Text.ReadOnlyMemoryTextSource"/>. No underlying stream will be used
             </summary>
+        </member>
+        <member name="M:AngleSharp.Text.TextSource.#ctor(AngleSharp.Text.ReadOnlyByteTextSource)">
+            <summary>
+            Creates a new immutable text source from a <see cref="T:AngleSharp.Text.ReadOnlyByteTextSource"/>.
+            No underlying stream will be used.
+            </summary>
+            <param name="source">The byte-backed source.</param>
         </member>
         <member name="M:AngleSharp.Text.TextSource.#ctor(AngleSharp.Text.CharArrayTextSource)">
             <summary>

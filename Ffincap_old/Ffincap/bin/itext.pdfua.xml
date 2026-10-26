@@ -368,6 +368,12 @@
             <param name="str">the text to check</param>
             <param name="font">the font to check</param>
         </member>
+        <member name="M:iText.Pdfua.Checkers.PdfUAChecker.CheckGlyphLine(iText.IO.Font.Otf.GlyphLine,iText.Kernel.Font.PdfFont)">
+            <summary>Checks that embedded fonts define all glyphs referenced for rendering within the conforming file.
+                </summary>
+            <param name="glyphLine">the glyph line to check</param>
+            <param name="font">the font to check</param>
+        </member>
         <member name="M:iText.Pdfua.Checkers.PdfUAChecker.UaCharacterChecker.#ctor">
             <summary>
             Creates new

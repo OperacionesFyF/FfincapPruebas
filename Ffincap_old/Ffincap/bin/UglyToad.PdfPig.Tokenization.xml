@@ -47,6 +47,13 @@
             <param name="inputBytes">The input data.</param>
             <param name="token">The token of the corresponding type if read.</param>
         </member>
+        <member name="F:UglyToad.PdfPig.Tokenization.PlainTokenizer.splitOnDigit">
+            <summary>
+            <c>true</c> required to read malformed CMap streams which omit the whitespace mandated between tokens (see #1331).
+            It must NOT be enabled for general content stream parsing, where operators such as the Type 3 glyph operators
+            <c>d0</c> and <c>d1</c> legitimately contain digits.
+            </summary>
+        </member>
         <member name="T:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner">
             <summary>
             The default <see cref="T:UglyToad.PdfPig.Tokenization.Scanner.ITokenScanner"/> for reading PostScript/PDF style data.
@@ -75,7 +82,10 @@
             https://github.com/apache/pdfbox/blob/0e1c42dace1c3a2631d5309f662de5628b80fda6/pdfbox/src/main/java/org/apache/pdfbox/pdfparser/BaseParser.java#L1319
             </remarks>
         </member>
-        <member name="M:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner.#ctor(UglyToad.PdfPig.Core.IInputBytes,System.Boolean,UglyToad.PdfPig.Core.StackDepthGuard,UglyToad.PdfPig.Tokenization.Scanner.ScannerScope,System.Collections.Generic.IReadOnlyDictionary{UglyToad.PdfPig.Tokens.NameToken,System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Tokens.NameToken}},System.Boolean,System.Boolean)">
+        <member name="P:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner.StackDepthGuard">
+            <inheritdoc/>
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner.#ctor(UglyToad.PdfPig.Core.IInputBytes,System.Boolean,UglyToad.PdfPig.Core.StackDepthGuard,UglyToad.PdfPig.Tokenization.Scanner.ScannerScope,System.Collections.Generic.IReadOnlyDictionary{UglyToad.PdfPig.Tokens.NameToken,System.Collections.Generic.IReadOnlyList{UglyToad.PdfPig.Tokens.NameToken}},System.Boolean,System.Boolean,System.Boolean)">
             <summary>
             Create a new <see cref="T:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner"/> from the input.
             </summary>
@@ -85,6 +95,14 @@
         </member>
         <member name="M:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner.Seek(System.Int64)">
             <inheritdoc />
+        </member>
+        <member name="M:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner.ClearPreReadByte">
+            <summary>
+            Discards any byte that was read ahead of the current token (see <see cref="P:UglyToad.PdfPig.Tokenization.ITokenizer.ReadsNextByte"/>).
+            This must be called after seeking to an absolute position where the next <see cref="M:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner.MoveNext"/> is
+            expected to read the byte at that position, otherwise the stale pre-read byte from the previous
+            location is reused and tokenization starts one byte too late.
+            </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Tokenization.Scanner.CoreTokenScanner.MoveNext">
             <inheritdoc />
@@ -107,6 +125,11 @@
             <inheritdoc />
             <summary>
             A <see cref="T:UglyToad.PdfPig.Tokenization.Scanner.ITokenScanner" /> that supports seeking in the underlying input data.
+            </summary>
+        </member>
+        <member name="P:UglyToad.PdfPig.Tokenization.Scanner.ISeekableTokenScanner.StackDepthGuard">
+            <summary>
+            Gets the guard object used to track and limit stack depth during recursive operations.
             </summary>
         </member>
         <member name="M:UglyToad.PdfPig.Tokenization.Scanner.ISeekableTokenScanner.Seek(System.Int64)">

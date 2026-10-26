@@ -593,7 +593,7 @@
             <param name="cssResolver">the CSS resolver</param>
             <param name="context">the processor context</param>
         </member>
-        <member name="M:iText.Html2pdf.Attach.Impl.Layout.HtmlDocumentRenderer.RemoveEventHandlers">
+        <member name="M:iText.Html2pdf.Attach.Impl.Layout.HtmlDocumentRenderer.RemoveEventHandlersForRelayout">
             <summary>
             Removes event handlers that were added to pdf document when this
             <see cref="T:iText.Html2pdf.Attach.Impl.Layout.HtmlDocumentRenderer"/>
@@ -948,11 +948,6 @@
         </member>
         <member name="F:iText.Html2pdf.Attach.Impl.Layout.PageCountType.TOTAL_PAGE_COUNT">
             <summary>Type for the total page count.</summary>
-        </member>
-        <member name="M:iText.Html2pdf.Attach.Impl.Layout.PageMarginBoxBuilder.RemoveAreaBreaks(iText.Layout.Renderer.IRenderer)">
-            <summary>Gets rid of all page breaks that might have occurred inside page margin boxes because of the running elements.
-                </summary>
-            <param name="renderer">root renderer of renderers subtree</param>
         </member>
         <member name="M:iText.Html2pdf.Attach.Impl.Layout.PageMarginBoxBuilder.CalculatePageMarginBoxDimensions(iText.Html2pdf.Attach.Impl.Layout.DimensionContainer,iText.Html2pdf.Attach.Impl.Layout.DimensionContainer,iText.Html2pdf.Attach.Impl.Layout.DimensionContainer,System.Single)">
             <summary>
@@ -5196,6 +5191,16 @@
             <param name="supportedKeys">the supported keys</param>
             <returns>the filtered map</returns>
         </member>
+        <member name="T:iText.Html2pdf.Css.Apply.Util.TextCombineUprightApplierUtil">
+            <summary>Applies the CSS Level 3 text-combine-upright property.</summary>
+        </member>
+        <member name="M:iText.Html2pdf.Css.Apply.Util.TextCombineUprightApplierUtil.ApplyTextCombineUpright(System.Collections.Generic.IDictionary{System.String,System.String},iText.Layout.IPropertyContainer)">
+            <summary>Maps resolved CSS values to layout properties.</summary>
+            <remarks>Maps resolved CSS values to layout properties. The renderer ignores combination in horizontal writing.
+                </remarks>
+            <param name="cssProps">resolved CSS properties</param>
+            <param name="element">target layout element</param>
+        </member>
         <member name="T:iText.Html2pdf.Css.Apply.Util.TextDecorationApplierUtil">
             <summary>Utility class which processes text decoration properties.</summary>
         </member>
@@ -5293,21 +5298,22 @@
             <param name="vAlignVal">the vertical alignment value</param>
             <returns>the calculated text rise</returns>
         </member>
-        <member name="M:iText.Html2pdf.Css.Apply.Util.VerticalAlignmentApplierUtil.CalcTextRiseForMiddle(iText.StyledXmlParser.Node.IStylesContainer)">
+        <member name="M:iText.Html2pdf.Css.Apply.Util.VerticalAlignmentApplierUtil.CalcTextRiseForMiddle(iText.StyledXmlParser.Node.IStylesContainer,System.Boolean)">
             <summary>Calculates the text rise for middle alignment.</summary>
             <param name="stylesContainer">the styles container</param>
             <returns>the calculated text rise</returns>
         </member>
-        <member name="M:iText.Html2pdf.Css.Apply.Util.VerticalAlignmentApplierUtil.CalcTextRiseForTextTop(iText.StyledXmlParser.Node.IStylesContainer,System.Single)">
+        <member name="M:iText.Html2pdf.Css.Apply.Util.VerticalAlignmentApplierUtil.CalcTextRiseForTextTop(iText.StyledXmlParser.Node.IStylesContainer,System.Single,System.Boolean)">
             <summary>Calculates the text rise for top alignment.</summary>
             <param name="stylesContainer">the styles container</param>
             <param name="rootFontSize">the root font size</param>
             <returns>the calculated text rise</returns>
         </member>
-        <member name="M:iText.Html2pdf.Css.Apply.Util.VerticalAlignmentApplierUtil.CalcTextRiseForTextBottom(iText.StyledXmlParser.Node.IStylesContainer,System.Single)">
+        <member name="M:iText.Html2pdf.Css.Apply.Util.VerticalAlignmentApplierUtil.CalcTextRiseForTextBottom(iText.StyledXmlParser.Node.IStylesContainer,System.Single,System.Boolean)">
             <summary>Calculates the text rise for bottom alignment.</summary>
             <param name="stylesContainer">the styles container</param>
             <param name="rootFontSize">the root font size</param>
+            <param name="isVerticalWriting">whether the text writing mode is vertical</param>
             <returns>the calculated text rise</returns>
         </member>
         <member name="M:iText.Html2pdf.Css.Apply.Util.VerticalAlignmentApplierUtil.CalcTextRiseForPercentageValue(iText.StyledXmlParser.Node.IStylesContainer,System.Single,System.String)">
@@ -5316,6 +5322,17 @@
             <param name="rootFontSize">the root font size</param>
             <param name="vAlignVal">the vertical alignment value</param>
             <returns>the calculated text rise</returns>
+        </member>
+        <member name="M:iText.Html2pdf.Css.Apply.Util.VerticalAlignmentApplierUtil.IsVerticalWriting(System.Collections.Generic.IDictionary{System.String,System.String})">
+            <summary>Checks if the text writing mode is vertical.</summary>
+            <param name="cssProps">the CSS properties to check</param>
+            <returns>
+            
+            <see langword="true"/>
+            if the text writing mode is vertical-lr or vertical-rl,
+            <see langword="false"/>
+            otherwise
+            </returns>
         </member>
         <member name="M:iText.Html2pdf.Css.Apply.Util.VerticalAlignmentApplierUtil.GetLineHeightActualValue(System.Single,System.Single,System.String)">
             <summary>Gets the actual value of the line height.</summary>

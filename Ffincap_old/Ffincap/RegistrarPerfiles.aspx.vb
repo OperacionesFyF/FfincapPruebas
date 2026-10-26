@@ -162,7 +162,6 @@ Public Class RegistrarPerfiles
             End Try
         End Using
     End Sub
-
     Private Sub ActualizarPerfil(id As String, descripcion As String, estado As String,
                             usuario As String, fechaSql As String)
         Using conn As New SqlConnection(databaseO)
@@ -185,7 +184,6 @@ Public Class RegistrarPerfiles
                     cmd.Parameters.AddWithValue("@id", id)
                     existeHorario = CInt(cmd.ExecuteScalar())
                 End Using
-
                 If existeHorario > 0 Then
                     ' Actualizar horario existente
                     Dim sqlUpdateH As String = "
@@ -201,7 +199,6 @@ Public Class RegistrarPerfiles
                     Domingo = @domingo,
                     Activo = @activo
                 WHERE IDPERFIL = @id"
-
                     Using cmd As New SqlCommand(sqlUpdateH, conn, transaction)
                         cmd.Parameters.AddWithValue("@id", id)
                         cmd.Parameters.AddWithValue("@horaInicio", txtHoraInicio.Text)
@@ -217,18 +214,16 @@ Public Class RegistrarPerfiles
                         cmd.ExecuteNonQuery()
                     End Using
                 Else
-                    ' Insertar nuevo horario
                     Dim sqlInsertH As String = "
-                INSERT INTO HorariosAcceso (
-                    IDPERFIL, HoraInicio, HoraFin, 
-                    Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo, 
-                    Activo
-                ) VALUES (
-                    @id, @horaInicio, @horaFin, 
-                    @lunes, @martes, @miercoles, @jueves, @viernes, @sabado, @domingo, 
-                    @activo
-                )"
-
+                                INSERT INTO HorariosAcceso (
+                                    IDPERFIL, HoraInicio, HoraFin, 
+                                    Lunes, Martes, Miércoles, Jueves, Viernes, Sábado, Domingo, 
+                                    Activo
+                                ) VALUES (
+                                    @id, @horaInicio, @horaFin, 
+                                    @lunes, @martes, @miercoles, @jueves, @viernes, @sabado, @domingo, 
+                                    @activo
+                               )"
                     Using cmd As New SqlCommand(sqlInsertH, conn, transaction)
                         cmd.Parameters.AddWithValue("@id", id)
                         cmd.Parameters.AddWithValue("@horaInicio", txtHoraInicio.Text)
@@ -250,7 +245,6 @@ Public Class RegistrarPerfiles
                     cmd.Parameters.AddWithValue("@id", id)
                     cmd.ExecuteNonQuery()
                 End Using
-                ' Luego insertar las nuevas opciones seleccionadas
                 GuardarOpcionesSeleccionadasEnTransaccion(id, usuario, fechaSql, conn, transaction)
                 ' 4. Log de la operación
                 Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
@@ -312,7 +306,6 @@ Public Class RegistrarPerfiles
             ocultarProcesamientoOk()
             reportarExito("Se eliminó correctamente el perfil seleccionado.")
             ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoPerfiles.aspx'; }, 3000);", True)
-
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
@@ -357,12 +350,10 @@ Public Class RegistrarPerfiles
             Dim dsHorario As DataSet = cls.CrearDS(sqlHorario)
             If dsHorario IsNot Nothing AndAlso dsHorario.Tables.Count > 0 AndAlso dsHorario.Tables(0).Rows.Count > 0 Then
                 Dim rowH As DataRow = dsHorario.Tables(0).Rows(0)
-
                 Dim horaInicio As TimeSpan = CType(rowH("HoraInicio"), TimeSpan)
                 Dim horaFin As TimeSpan = CType(rowH("HoraFin"), TimeSpan)
                 txtHoraInicio.Text = horaInicio.ToString("hh\:mm")
                 txtHoraFin.Text = horaFin.ToString("hh\:mm")
-
                 chkLunes.Checked = (rowH("Lunes") IsNot DBNull.Value AndAlso CBool(rowH("Lunes")))
                 chkMartes.Checked = (rowH("Martes") IsNot DBNull.Value AndAlso CBool(rowH("Martes")))
                 chkMiercoles.Checked = (rowH("Miércoles") IsNot DBNull.Value AndAlso CBool(rowH("Miércoles")))
@@ -375,7 +366,6 @@ Public Class RegistrarPerfiles
             reportarError(ex.Message)
         End Try
     End Sub
-
     Private Sub CargarOpciones()
         Dim sql As String = "SELECT CONCAT (CAST (IDOPCION AS VARCHAR (5)),' - ',DESCRIPCION) AS LINK,IDOPCION  FROM OPCIONES ORDER BY IDOPCION"
         Dim ds As DataSet = cls.CrearDS(sql)
