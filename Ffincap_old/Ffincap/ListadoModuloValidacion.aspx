@@ -56,7 +56,7 @@
         </tr>
         <tr>
             <td align="center"> 
-                <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla" DataKeyNames="ID,numrad" 
+                <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="4" CssClass="Grilla"    DataKeyNames="ID,numrad,NO_RADICACION,NitAportante,Cedula"
                     ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="17" Width="50%" AllowPaging="True" 
                     OnPageIndexChanging="grdConfi_PageIndexChanging">
                     <AlternatingRowStyle CssClass="alt" />
@@ -66,7 +66,7 @@
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
-                        <asp:BoundField DataField="numrad" HeaderText="Número radicado">
+                        <asp:BoundField DataField="NO_RADICACION" HeaderText="Número radicado">
                             <HeaderStyle HorizontalAlign="Center" />
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:BoundField>
@@ -112,20 +112,12 @@
                        </asp:BoundField>
                         <asp:TemplateField HeaderText="Selec">
                             <ItemTemplate>
-                                <asp:ImageButton ID="imgbttCorregirFechas" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
-                                    ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCorregirFechas_Click"  />
+                              <asp:ImageButton ID="imgbttCorregirFechas" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
+    ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCorregirFechas_Click"  />
                             </ItemTemplate>
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />
                         </asp:TemplateField> 
-                         <asp:TemplateField HeaderText="Nit">
-                         <ItemTemplate>
-                             <asp:ImageButton ID="imgbttCambiarNit" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
-                                 ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCambiarNit_Click"  />
-                         </ItemTemplate>
-                         <HeaderStyle HorizontalAlign="Center"/>
-                         <ItemStyle HorizontalAlign="Center" />
-                     </asp:TemplateField> 
                          <asp:TemplateField HeaderText="Crear">
                              <ItemTemplate>
                                  <asp:ImageButton ID="imgbttCrearIncapacidad_Click" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" 
@@ -154,6 +146,36 @@
                             <ItemTemplate>
                                 <asp:ImageButton ID="imgbttAsociar" runat="server" AlternateText="Asociar" ImageAlign="Middle" CssClass="imagenGrilla" 
                                     ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Asociar radicación" Height="15px" OnClick="imgbttAsociar_Click" />
+                            </ItemTemplate>
+                            <HeaderStyle HorizontalAlign="Center"/>
+                            <ItemStyle HorizontalAlign="Center" />
+                        </asp:TemplateField>
+                         <asp:TemplateField HeaderText="Pdf">
+                                 <ItemTemplate>
+                                     <asp:ImageButton ID="UnirYDescargarPdfs" runat="server" 
+                                         AlternateText="Selecionar" 
+                                         ImageAlign="Middle" 
+                                         CssClass="imagenGrilla" 
+                                         ImageUrl="~/Imagenes/pdf.png" 
+                                         ToolTip="Seleccionar" 
+                                         Height="15px" 
+                                         OnClick="UnirYDescargarPdfs_Click"  
+                                         Visible="false" />
+                                 </ItemTemplate>
+                                 <HeaderStyle HorizontalAlign="Center"/>
+                                 <ItemStyle HorizontalAlign="Center" />
+                             </asp:TemplateField>
+                        <asp:TemplateField HeaderText="Carta">
+                            <ItemTemplate>
+                                <asp:ImageButton ID="imgbttCartaProrroga" runat="server" 
+                                    AlternateText="Descargar Carta" 
+                                    ImageAlign="Middle" 
+                                    CssClass="imagenGrilla" 
+                                    ImageUrl="~/Imagenes/word.png" 
+                                    ToolTip="Descargar Carta de Prórroga" 
+                                    Height="15px" 
+                                    OnClick="imgbttCartaProrroga_Click"  
+                                    Visible='<%# Eval("Estado").ToString().Trim().ToUpper() = "PRORROGA" %>' />
                             </ItemTemplate>
                             <HeaderStyle HorizontalAlign="Center"/>
                             <ItemStyle HorizontalAlign="Center" />

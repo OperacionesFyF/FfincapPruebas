@@ -1,8 +1,24 @@
-﻿Imports System.Data.SqlClient
+﻿Imports System.Data
+Imports System.Data.SqlClient
 Imports System.IO
+Imports System.Text
+Imports System.Collections.Generic
+Imports System.Configuration
+Imports System.Web.UI
+Imports System.Web.UI.WebControls
+Imports System.Web.UI.HtmlControls
+Imports ClosedXML.Excel
+Imports Azure
+Imports Azure.Storage.Files.Shares
+Imports DocumentFormat.OpenXml
+Imports DocumentFormat.OpenXml.Packaging
+' NOTA: NO se importa DocumentFormat.OpenXml.Wordprocessing para evitar
+' conflictos con Paragraph, Run, Text, Control, etc. Todo se califica completo.
+' Tampoco se importan los namespaces de iTextSharp para evitar conflictos con
+' Document, Paragraph, Font, Image, etc. Todo se califica completo.
+
 Public Class ListadoModuloValidacion
     Inherits System.Web.UI.Page
-
 
 #Region "Propiedades Forma"
     Dim cls As New clsDatos
@@ -11,6 +27,9 @@ Public Class ListadoModuloValidacion
     Dim mdIncap As New ModelIncapacidad
     Dim database As String = ConfigurationManager.ConnectionStrings("database").ConnectionString
     Dim connectionString As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+
+    Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
+    Private shareName As String = "soportes"
 
     ' ============================================================
     ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
@@ -23,13 +42,8 @@ Public Class ListadoModuloValidacion
             Dim columna As String = ""
 
             Select Case accion
-                ' === CARGAS DE ARCHIVOS ===
                 Case "PAGOS_CARGADOS_TOTAL" : columna = "CANT_PAGOS_CARGADOS_TOTAL"
-
-                ' === PROCESAMIENTO ===
                 Case "PAGOS_PROCESADOS_OK" : columna = "CANT_PAGOS_PROCESADOS_OK"
-
-                ' === CAMBIOS DE ESTADO ===
                 Case "ESTADO_1" : columna = "CANT_ESTADO_1"
                 Case "ESTADO_2" : columna = "CANT_ESTADO_2"
                 Case "ESTADO_3" : columna = "CANT_ESTADO_3"
@@ -42,13 +56,10 @@ Public Class ListadoModuloValidacion
                 Case "ESTADO_11" : columna = "CANT_ESTADO_11"
                 Case "ESTADO_12" : columna = "CANT_ESTADO_12"
                 Case "ESTADO_14" : columna = "CANT_ESTADO_14"
-
-                ' === OTRAS ===
                 Case "REGISTRO_NUEVO" : columna = "CANT_REGISTROS_NUEVOS"
                 Case "ACTUALIZACION" : columna = "CANT_ACTUALIZACIONES"
                 Case "PDF_SUBIDO" : columna = "CANT_PDF_SUBIDOS"
                 Case "PDF_DESCARGADO" : columna = "CANT_PDF_DESCARGADOS"
-
                 Case Else : Return
             End Select
 
@@ -72,10 +83,10 @@ Public Class ListadoModuloValidacion
                 END
             "
 
-            Dim parametros As New List(Of SqlParameter)()
-            parametros.Add(New SqlParameter("@usuario", usuario))
-            parametros.Add(New SqlParameter("@fecha", fechaHoy))
-            parametros.Add(New SqlParameter("@cantidad", cantidad))
+            Dim parametros As New List(Of System.Data.SqlClient.SqlParameter)()
+            parametros.Add(New System.Data.SqlClient.SqlParameter("@usuario", usuario))
+            parametros.Add(New System.Data.SqlClient.SqlParameter("@fecha", fechaHoy))
+            parametros.Add(New System.Data.SqlClient.SqlParameter("@cantidad", cantidad))
             cls.EjecutarConParametros(sqlAud, parametros)
 
         Catch ex As Exception
@@ -83,8 +94,45 @@ Public Class ListadoModuloValidacion
         End Try
     End Sub
 #End Region
+
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
+
+        If Request.QueryString("vistaPDF") = "true" Then
+            Try
+                Dim nit As String = Request.QueryString("nit")
+                Dim numeroIdent As String = Request.QueryString("numeroIdent")
+                Dim radicacion As String = Request.QueryString("radicacion")
+
+                If Not String.IsNullOrEmpty(nit) AndAlso Not String.IsNullOrEmpty(numeroIdent) AndAlso Not String.IsNullOrEmpty(radicacion) Then
+                    Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+                    Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
+                    Dim fileClient As ShareFileClient = directoryClient.GetFileClient(radicacion & ".pdf")
+
+                    If fileClient.Exists() Then
+                        Dim downloadResponse = fileClient.Download()
+                        Response.Clear()
+                        Response.ContentType = "application/pdf"
+                        Response.AddHeader("Content-Disposition", $"inline; filename={radicacion}.pdf")
+
+                        Using stream As IO.Stream = downloadResponse.Value.Content
+                            stream.CopyTo(Response.OutputStream)
+                        End Using
+
+                        Response.Flush()
+                        Response.End()
+                    Else
+                        Response.Write("<script>alert('El archivo PDF no se encontró en Azure.'); window.close();</script>")
+                        Response.End()
+                    End If
+                End If
+            Catch ex As Exception
+                Response.Write($"<script>alert('Error al descargar el PDF: {ex.Message.Replace("'", "\'")}'); window.close();</script>")
+                Response.End()
+            End Try
+            Exit Sub
+        End If
+
         Try
             inicializarAdvertencia()
             inicializarError()
@@ -100,6 +148,7 @@ Public Class ListadoModuloValidacion
         End Try
     End Sub
 #End Region
+
 #Region "Acciones objetos"
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try
@@ -108,6 +157,7 @@ Public Class ListadoModuloValidacion
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
             Me.grdConfi.PageIndex = e.NewPageIndex
@@ -116,6 +166,7 @@ Public Class ListadoModuloValidacion
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub CargarNI()
         Try
             Using con As New SqlConnection(connectionString)
@@ -138,6 +189,7 @@ Public Class ListadoModuloValidacion
         End Try
     End Sub
 #End Region
+
 #Region "Funciones usuario"
     Private Sub cargarListado()
         Try
@@ -150,6 +202,7 @@ Public Class ListadoModuloValidacion
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub CargarEstado()
         Try
             Using con As New SqlConnection(connectionString)
@@ -168,6 +221,7 @@ Public Class ListadoModuloValidacion
             reportarError("Error al cargar ESTADO " & ex.Message)
         End Try
     End Sub
+
     Private Sub CargarEntidad()
         Try
             Using con As New SqlConnection(connectionString)
@@ -186,6 +240,7 @@ Public Class ListadoModuloValidacion
             reportarError("Error al cargar EntidadO: " & ex.Message)
         End Try
     End Sub
+
     Private Sub cargarBusqueda()
         Try
             Dim palabraAnd As String = " AND "
@@ -210,7 +265,6 @@ Public Class ListadoModuloValidacion
             If Me.txtBusNumIdent.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " Cedula = '" & Me.txtBusNumIdent.Text.Trim() & "' "
             End If
-
             If Me.txtBusFecIni.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " FechaInicio= '" & Me.txtBusFecIni.Text.Trim() & "' "
             End If
@@ -226,36 +280,17 @@ Public Class ListadoModuloValidacion
             End If
             Me.grdConfi.DataSource = ds
             Me.grdConfi.DataBind()
-            Dim whereParaResumen As String = queryInicio.Substring(queryInicio.IndexOf("WHERE"))
             cargarResumen(ds)
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
-    Protected Sub imgbttCambiarNit_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
-        Try
-            Dim lbttEditar As ImageButton = sender
-            Dim celda As TableCell = lbttEditar.Parent
-            Dim filaSeleccionar As GridViewRow = celda.Parent
-            Dim estadoCarga As String = filaSeleccionar.Cells(13).Text
-            Dim Nit As String = filaSeleccionar.Cells(1).Text
-            Dim noRadicacion As String = filaSeleccionar.Cells(2).Text
-            If estadoCarga = "Nit diferente" Then
-                sql = $"UPDATE {database}..RADICACIONES " &
-              $"SET NIT = '{Nit}' " &
-              $"WHERE NO_RADICACION = '{noRadicacion}' "
-                cls.Ejecutar(sql)
-                reportarExito("Se actualizó el nit para la incacidad: " & noRadicacion)
-            End If
-        Catch ex As Exception
-            reportarError(ex.Message)
-        End Try
-    End Sub
+
     Protected Sub imgbttCrearIncapacidad_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
-            Dim lbttEditar As ImageButton = sender
-            Dim celda As TableCell = lbttEditar.Parent
-            Dim filaSeleccionar As GridViewRow = celda.Parent
+            Dim lbttEditar As ImageButton = CType(sender, ImageButton)
+            Dim celda As TableCell = CType(lbttEditar.Parent, TableCell)
+            Dim filaSeleccionar As GridViewRow = CType(celda.Parent, GridViewRow)
             Dim estadoCarga As String = filaSeleccionar.Cells(14).Text
 
             Session("nitempresaC") = filaSeleccionar.Cells(1).Text
@@ -275,20 +310,26 @@ Public Class ListadoModuloValidacion
                 Session("FecPago") = fechaPagoText
             End If
 
-            If estadoCarga = "No existe incap" OrElse estadoCarga = "Doble Pago" Then
+            If estadoCarga = "NO_ENCONTRADA" Then
                 Response.Redirect("~/RegistrarIncapacidades.aspx?tramite=listadoCargaPagosN", False)
             End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Function obtenerFilaEstado(sender As Object, ByRef fila As GridViewRow, ByRef estado As String) As Boolean
-        Dim boton As ImageButton = CType(sender, ImageButton)
-        Dim celda As TableCell = boton.Parent
-        fila = CType(celda.Parent, GridViewRow)
-        estado = fila.Cells(14).Text
-        Return True
+        Try
+            Dim boton As ImageButton = CType(sender, ImageButton)
+            Dim celda As TableCell = CType(boton.Parent, TableCell)
+            fila = CType(celda.Parent, GridViewRow)
+            estado = fila.Cells(14).Text
+            Return True
+        Catch
+            Return False
+        End Try
     End Function
+
     Protected Sub imgbttCargar_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim fila As GridViewRow = Nothing
@@ -416,7 +457,6 @@ Public Class ListadoModuloValidacion
                 textoContenModal.InnerText = $"¿Acepta que este  pago con numero de radicacion {numRadicacion} sea Mayores dias pagados?"
                 hdfNumRadicado.Value = numRadicacion
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
-
                 Exit Sub
             End If
             If estado = "Prevaladicacion" Then
@@ -425,17 +465,17 @@ Public Class ListadoModuloValidacion
                 textoContenModal.InnerText = $"¿Acepta que este  pago con numero de radicacion {numRadicacion} este en Prevaladicacion?"
                 hdfNumRadicado.Value = numRadicacion
                 hdfId.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
-
                 Exit Sub
             End If
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub imgbttAsociar_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim boton As ImageButton = CType(sender, ImageButton)
-            Dim celda As TableCell = boton.Parent
+            Dim celda As TableCell = CType(boton.Parent, TableCell)
             Dim fila As GridViewRow = CType(celda.Parent, GridViewRow)
             hdfIdAsociar.Value = grdConfi.DataKeys(fila.RowIndex).Values(0).ToString()
             hdfNitAsociar.Value = fila.Cells(1).Text
@@ -451,6 +491,7 @@ Public Class ListadoModuloValidacion
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub btnBuscarAsociar_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim nuevoRad As String = txtNuevoNoRadicacion.Text.Trim()
@@ -514,6 +555,52 @@ Public Class ListadoModuloValidacion
             btnConfirmarAsociar.Visible = False
         End Try
     End Sub
+
+    Protected Sub grdConfi_RowDataBound(sender As Object, e As GridViewRowEventArgs) Handles grdConfi.RowDataBound
+        If e.Row.RowType = DataControlRowType.DataRow Then
+            Try
+                Dim nit As String = DataBinder.Eval(e.Row.DataItem, "NitAportante").ToString()
+                Dim numeroIdent As String = DataBinder.Eval(e.Row.DataItem, "Cedula").ToString()
+                Dim numeroRadicacion As String = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
+
+                Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+                Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
+                Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
+
+                Dim btnUnirYDescargarPdfs As ImageButton = CType(e.Row.FindControl("UnirYDescargarPdfs"), ImageButton)
+                If btnUnirYDescargarPdfs IsNot Nothing Then
+                    Try
+                        btnUnirYDescargarPdfs.Visible = fileClient.Exists()
+                    Catch ex As Exception
+                        btnUnirYDescargarPdfs.Visible = False
+                    End Try
+                End If
+            Catch ex As Exception
+            End Try
+        End If
+    End Sub
+
+    Protected Sub UnirYDescargarPdfs_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim boton As ImageButton = CType(sender, ImageButton)
+            Dim fila As GridViewRow = CType(boton.NamingContainer, GridViewRow)
+            If fila.RowIndex < 0 OrElse grdConfi.DataKeys Is Nothing OrElse grdConfi.DataKeys.Count <= fila.RowIndex Then
+                Throw New Exception("No se pudo obtener la fila seleccionada o los DataKeys.")
+            End If
+            Dim dataKey As DataKey = grdConfi.DataKeys(fila.RowIndex)
+            Dim nit As String = Convert.ToString(dataKey("NitAportante"))
+            Dim numeroIdent As String = Convert.ToString(dataKey("Cedula"))
+            Dim numeroRadicacion As String = Convert.ToString(dataKey("NO_RADICACION"))
+            If String.IsNullOrEmpty(nit) OrElse String.IsNullOrEmpty(numeroRadicacion) OrElse String.IsNullOrEmpty(numeroIdent) Then
+                Throw New Exception("Los valores NIT, NUM_RADICACION o NUMERO_IDENTIFICACION están vacíos o nulos.")
+            End If
+            Dim url As String = $"{Request.Url.AbsolutePath}?vistaPDF=true&nit={Server.UrlEncode(nit)}&numeroIdent={Server.UrlEncode(numeroIdent)}&radicacion={Server.UrlEncode(numeroRadicacion)}"
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirPDF", $"window.open('{url}', '_blank');", True)
+        Catch ex As Exception
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert", $"alert('Error al abrir el PDF: {ex.Message.Replace("'", "\'")}');", True)
+        End Try
+    End Sub
+
     Protected Sub btnConfirmarAsociar_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim nuevoRad As String = txtNuevoNoRadicacion.Text.Trim()
@@ -523,9 +610,9 @@ Public Class ListadoModuloValidacion
                 textoResultadoAsociar.InnerHtml = "<p style='color:red;'>Datos incompletos para confirmar.</p>"
                 Exit Sub
             End If
-            Dim sqlUpdate As String = $"UPDATE {database}..PAGOS_RESULTADO_CARGA " &
+            Dim sqlUpdate As String = $"UPDATE {database}..VALIDACION_CORREO_SISTEMA " &
                                   $"SET NO_RADICACION = '{nuevoRad}', " &
-                                  $"    ESTADO_CARGA = '{nuevoCargaEstado}' " &
+                                  $"    Estado = '{nuevoCargaEstado}' " &
                                   $"WHERE ID = '{id}'"
             cls.Ejecutar(sqlUpdate)
             Dim logSql As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
@@ -541,29 +628,28 @@ Public Class ListadoModuloValidacion
             reportarError("Error al confirmar asociación: " & ex.Message)
         End Try
     End Sub
+
     Protected Sub btnCerrarModalAsociar_Click(ByVal sender As Object, ByVal e As EventArgs)
         myModalAsociar.Style("display") = "none"
     End Sub
+
     Protected Sub imgbttCorregirFechas_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
-            Dim lbttEditar As ImageButton = sender
-            Dim celda As TableCell = lbttEditar.Parent
-            Dim filaSeleccionar As GridViewRow = celda.Parent
+            Dim lbttEditar As ImageButton = CType(sender, ImageButton)
+            Dim celda As TableCell = CType(lbttEditar.Parent, TableCell)
+            Dim filaSeleccionar As GridViewRow = CType(celda.Parent, GridViewRow)
             Dim id As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(0).ToString()
-            Dim noRadicacion As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(1).ToString()
+            Dim noRadicacion As String = grdConfi.DataKeys(filaSeleccionar.RowIndex).Values(2).ToString()
             Dim Nit As String = filaSeleccionar.Cells(1).Text
             Dim numeroIdentificacion As String = filaSeleccionar.Cells(3).Text
             Dim fecInicio As String = filaSeleccionar.Cells(4).Text
             Dim fecFinal As String = filaSeleccionar.Cells(5).Text
-
             Dim sqlBuscarNumRad As String =
             "SELECT TOP 1 NUMRAD FROM " & database & "..RADICACIONES " &
             "WHERE NO_RADICACION = '" & noRadicacion.Trim() & "'"
             Dim dsBuscar As DataSet = cls.CrearDS(sqlBuscarNumRad)
-
             If dsBuscar.Tables(0).Rows.Count > 0 Then
                 Dim numRad As String = dsBuscar.Tables(0).Rows(0)("NUMRAD").ToString()
-
                 Session("numRadicado") = numRad
                 Session("nitSel") = Nit
                 Session("ID") = id
@@ -571,8 +657,7 @@ Public Class ListadoModuloValidacion
                 Session("identificacion") = numeroIdentificacion
                 Session("fecInicio") = fecInicio
                 Session("fecFinal") = fecFinal
-
-                Response.Redirect("~/DetalleCargaPagos.aspx", False)
+                Response.Redirect("~/DetalleValidacion.aspx", False)
             Else
                 reportarError("No se encontró la radicación en la base de datos.")
             End If
@@ -580,11 +665,13 @@ Public Class ListadoModuloValidacion
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub mostrarModal(titulo As String, contenido As String)
         myModal.Style("display") = "block"
         tituloModal.InnerText = titulo
         textoContenModal.InnerHtml = contenido
     End Sub
+
     Protected Sub btnAceptarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnAceptarModal.Click
         Try
             If Me.hdfAccionModal.Value = "ELIMINAR" Then
@@ -594,7 +681,7 @@ Public Class ListadoModuloValidacion
                     myModal.Style("display") = "none"
                     Return
                 End If
-                Dim queryEliminar As String = "DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA WHERE ID = '" & id & "'"
+                Dim queryEliminar As String = "DELETE FROM " & database & "..VALIDACION_CORREO_SISTEMA WHERE ID = '" & id & "'"
                 Dim resultado As Integer = cls.Ejecutar(queryEliminar)
                 If resultado > 0 Then
                     reportarExito("El registro se eliminó correctamente")
@@ -610,8 +697,8 @@ Public Class ListadoModuloValidacion
                     Exit Sub
                 End If
                 Dim nit As String = ds.Tables(0).Rows(0)("NIT").ToString()
-                sql = $"UPDATE {database}..PAGOS_RESULTADO_CARGA " &
-                  $"SET ESTADO_CARGA = 'Ok' " &
+                sql = $"UPDATE {database}..VALIDACION_CORREO_SISTEMA " &
+                  $"SET ESTADO= 'Ok' " &
                   $"WHERE ID = '{hdfId.Value}' "
                 cls.Ejecutar(sql)
                 reportarExito("Se actualizó correctamente la incapacidad: " & hdfNumRadicado.Value)
@@ -651,14 +738,16 @@ Public Class ListadoModuloValidacion
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub btnCerrarModal_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCerrarModal.Click
         myModal.Style("display") = "none"
     End Sub
+
     Protected Sub imgbttEliminar_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
-            Dim lbttEditar As ImageButton = sender
-            Dim celda As TableCell = lbttEditar.Parent
-            Dim filaSeleccionar As GridViewRow = celda.Parent
+            Dim lbttEditar As ImageButton = CType(sender, ImageButton)
+            Dim celda As TableCell = CType(lbttEditar.Parent, TableCell)
+            Dim filaSeleccionar As GridViewRow = CType(celda.Parent, GridViewRow)
             Dim identificacion As String = filaSeleccionar.Cells(3).Text
             Dim fecInicio As String = filaSeleccionar.Cells(4).Text
             Me.hdfAccionModal.Value = "ELIMINAR"
@@ -674,6 +763,7 @@ Public Class ListadoModuloValidacion
             reportarError(ex.Message)
         End Try
     End Sub
+
     Protected Sub btnConfirmarEliminar_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim id As String = Me.hdfId.Value
@@ -681,7 +771,7 @@ Public Class ListadoModuloValidacion
                 reportarError("No se pudo obtener el ID del registro a eliminar")
                 Return
             End If
-            Dim queryEliminar As String = "DELETE FROM " & database & "..PAGOS_RESULTADO_CARGA WHERE ID = '" & id & "'"
+            Dim queryEliminar As String = "DELETE FROM " & database & "..VALIDACION_CORREO_SISTEMA WHERE ID = '" & id & "'"
             Dim resultado As Integer = cls.Ejecutar(queryEliminar)
             If resultado > 0 Then
                 reportarExito("El registro se eliminó correctamente")
@@ -694,11 +784,12 @@ Public Class ListadoModuloValidacion
             reportarError("Error al eliminar: " & ex.Message)
         End Try
     End Sub
+
     Protected Sub btnCargar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnCargar.Click
         Try
             sql = "SELECT COUNT(*) AS Cargados " &
-          "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-          "WHERE (ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria')"
+          "FROM " & database & "..VALIDACION_CORREO_SISTEMA " &
+          "WHERE (Estado='Ok')"
             ds = cls.CrearDS(sql)
             Dim cargados As Integer = ds.Tables(0).Rows(0)("Cargados")
 
@@ -708,8 +799,8 @@ Public Class ListadoModuloValidacion
             End If
 
             sql = "SELECT * " &
-          "FROM " & database & "..PAGOS_RESULTADO_CARGA " &
-          "WHERE (ESTADO_CARGA='Ok' OR ESTADO_CARGA='OkTesoreria')"
+          "FROM " & database & "..VALIDACION_CORREO_SISTEMA " &
+          "WHERE (Estado='Ok')"
             ds = cls.CrearDS(sql)
             Dim dataTable As DataTable = ds.Tables(0)
             Dim exitosos As Integer = 0
@@ -758,27 +849,27 @@ Public Class ListadoModuloValidacion
                         Continue For
                     End If
 
-                    Dim parametros As New List(Of SqlParameter)()
-                    parametros.Add(New SqlParameter("@Id", row("ID").ToString()))
-                    parametros.Add(New SqlParameter("@Identificacion", row("NUMERO_IDENTIFICACION").ToString().Trim()))
-                    parametros.Add(New SqlParameter("@Nit", row("NIT").ToString().Trim()))
-                    parametros.Add(New SqlParameter("@FechaInicio", fechaInicio))
-                    parametros.Add(New SqlParameter("@FechaFin", fechaFin))
-                    parametros.Add(New SqlParameter("@FechaCobro", fechaCobro))
-                    parametros.Add(New SqlParameter("@FechaPago", fechaPago))
-                    parametros.Add(New SqlParameter("@NumDiasReconocidos", numDiasReconocidos))
-                    parametros.Add(New SqlParameter("@NumAutorizacion", row("NO_AUTORIZADOR").ToString().Trim()))
-                    parametros.Add(New SqlParameter("@ValorPagado", valorPagado))
-                    parametros.Add(New SqlParameter("@Observaciones", row("OBSERVACION_EPS_ARL").ToString().Trim()))
-                    parametros.Add(New SqlParameter("@NumComprobante", row("RC_NO_COMPROBANTE_PAGO").ToString().Trim()))
-                    parametros.Add(New SqlParameter("@Usuario", Session("usuario").ToString()))
-                    parametros.Add(New SqlParameter("@NO_RADICACION", row("NO_RADICACION").ToString().Trim()))
+                    Dim parametros As New List(Of System.Data.SqlClient.SqlParameter)()
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@Id", row("ID").ToString()))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@Identificacion", row("NUMERO_IDENTIFICACION").ToString().Trim()))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@Nit", row("NIT").ToString().Trim()))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@FechaInicio", fechaInicio))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@FechaFin", fechaFin))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@FechaCobro", fechaCobro))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@FechaPago", fechaPago))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@NumDiasReconocidos", numDiasReconocidos))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@NumAutorizacion", row("NO_AUTORIZADOR").ToString().Trim()))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@ValorPagado", valorPagado))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@Observaciones", row("OBSERVACION_EPS_ARL").ToString().Trim()))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@NumComprobante", row("RC_NO_COMPROBANTE_PAGO").ToString().Trim()))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@Usuario", Session("usuario").ToString()))
+                    parametros.Add(New System.Data.SqlClient.SqlParameter("@NO_RADICACION", row("NO_RADICACION").ToString().Trim()))
 
-                    Dim paramMensaje As New SqlParameter("@Mensaje", SqlDbType.VarChar, 500)
+                    Dim paramMensaje As New System.Data.SqlClient.SqlParameter("@Mensaje", SqlDbType.VarChar, 500)
                     paramMensaje.Direction = ParameterDirection.Output
                     parametros.Add(paramMensaje)
 
-                    Dim paramExito As New SqlParameter("@Exito", SqlDbType.Bit)
+                    Dim paramExito As New System.Data.SqlClient.SqlParameter("@Exito", SqlDbType.Bit)
                     paramExito.Direction = ParameterDirection.Output
                     parametros.Add(paramExito)
 
@@ -825,10 +916,12 @@ Public Class ListadoModuloValidacion
             reportarError("Error general al cargar pagos: " & ex.Message)
         End Try
     End Sub
+
     Protected Sub btnActualizar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnActualizar.Click
         vertificarCorrecciones()
         cargarListado()
     End Sub
+
     Private Sub vertificarCorrecciones()
         Try
             sql = "SELECT * " &
@@ -939,6 +1032,7 @@ Public Class ListadoModuloValidacion
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub cargarResumen(ds As DataSet)
         Try
             If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
@@ -947,10 +1041,8 @@ Public Class ListadoModuloValidacion
                 Exit Sub
             End If
 
-            ' Diccionario para contar por estado
             Dim contadorEstados As New Dictionary(Of String, Integer)()
 
-            ' Contar cada estado
             For Each row As DataRow In ds.Tables(0).Rows
                 Dim estado As String = row("Estado").ToString()
                 If contadorEstados.ContainsKey(estado) Then
@@ -960,10 +1052,8 @@ Public Class ListadoModuloValidacion
                 End If
             Next
 
-            ' Total de registros
             Dim totalProcesados As Integer = ds.Tables(0).Rows.Count
 
-            ' Construir resumen SOLO con estados que tengan > 1
             Dim resumen As New StringBuilder()
             resumen.AppendLine("📊 RESUMEN DE VALIDACIONES")
             resumen.AppendLine($"Total procesados: {totalProcesados}")
@@ -971,7 +1061,6 @@ Public Class ListadoModuloValidacion
             resumen.AppendLine("📋 DETALLE POR ESTADO:")
             resumen.AppendLine("" & New String("-"c, 40))
 
-            ' Mostrar solo estados con más de 1 registro
             Dim hayEstadosFiltrados As Boolean = False
             For Each kvp As KeyValuePair(Of String, Integer) In contadorEstados
                 If kvp.Value > 1 Then
@@ -981,11 +1070,9 @@ Public Class ListadoModuloValidacion
                 End If
             Next
 
-            ' Si ningún estado tiene más de 1 registro
             If Not hayEstadosFiltrados Then
                 resumen.AppendLine("⚠️ Todos los estados tienen 1 registro o menos")
                 resumen.AppendLine("")
-                ' Opcional: mostrar todos los estados con su conteo
                 For Each kvp As KeyValuePair(Of String, Integer) In contadorEstados
                     Dim icono As String = ObtenerIconoEstado(kvp.Key)
                     resumen.AppendLine($"{icono} {kvp.Key}: {kvp.Value} registro")
@@ -995,7 +1082,6 @@ Public Class ListadoModuloValidacion
             resumen.AppendLine("")
             resumen.AppendLine($"📅 Actualizado: {DateTime.Now:dd/MM/yyyy HH:mm}")
 
-            ' Mostrar en el Label
             lblResumen.Text = resumen.ToString()
             lblResumen.Visible = True
 
@@ -1023,9 +1109,11 @@ Public Class ListadoModuloValidacion
                 Return "📌"
         End Select
     End Function
+
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
         descargarExcelPAGOS_RESULTADO_CARGA()
     End Sub
+
     Private Sub descargarExcelPAGOS_RESULTADO_CARGA()
         Try
             Dim sql As String = $"SELECT P.NO_RADICACION, P.NIT, E.EMPRESA, P.NUMERO_IDENTIFICACION, 
@@ -1132,12 +1220,179 @@ Public Class ListadoModuloValidacion
             reportarError("Error al generar Excel: " & ex.Message)
         End Try
     End Sub
+
+    Protected Sub imgbttCartaProrroga_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            ' ============================================================
+            ' 1. Obtener el ID del registro seleccionado
+            ' ============================================================
+            Dim btn As ImageButton = CType(sender, ImageButton)
+            Dim fila As GridViewRow = CType(btn.NamingContainer, GridViewRow)
+            Dim idRegistro As String = grdConfi.DataKeys(fila.RowIndex).Values("ID").ToString()
+
+            ' ============================================================
+            ' 2. Consultar datos del registro actual y de la empresa
+            ' ============================================================
+            Dim sqlDatos As String = $"
+            SELECT V.NO_RADICACION, V.Cedula, V.NitAportante, V.FechaInicio, V.FechaFin, V.DiasPagar, V.Eps,
+                   E.EMPRESA AS NombreEmpresa,
+                   (SELECT TOP 1 APELLIDOS_NOMBRES FROM {database}..EMPLEADO WHERE NUMERO_IDENTIFICACION = V.Cedula) AS NombreTrabajador
+            FROM {database}..VALIDACION_CORREO_SISTEMA V
+            LEFT JOIN {database}..EMPRESAS E ON V.NitAportante = E.NIT
+            WHERE V.ID = '{idRegistro}'"
+
+            Dim dsDatos As DataSet = cls.CrearDS(sqlDatos)
+            If dsDatos.Tables(0).Rows.Count = 0 Then
+                reportarError("No se encontraron los datos del registro.")
+                Exit Sub
+            End If
+
+            Dim row = dsDatos.Tables(0).Rows(0)
+            Dim empresa As String = If(IsDBNull(row("NombreEmpresa")), "EMPRESA DESCONOCIDA", row("NombreEmpresa").ToString())
+            Dim trabajador As String = If(IsDBNull(row("NombreTrabajador")), "TRABAJADOR DESCONOCIDO", row("NombreTrabajador").ToString())
+            Dim cedula As String = row("Cedula").ToString()
+            Dim noRadicado As String = row("NO_RADICACION").ToString()
+            Dim eps As String = row("Eps").ToString()
+            Dim nit As String = row("NitAportante").ToString()
+            Dim fecIni As String = CDate(row("FechaInicio")).ToString("dd/MM/yyyy")
+            Dim fecFin As String = CDate(row("FechaFin")).ToString("dd/MM/yyyy")
+            Dim dias As String = row("DiasPagar").ToString()
+
+            ' ============================================================
+            ' 3. Buscar la incapacidad ANTERIOR (prórroga)
+            ' ============================================================
+            Dim fechaInicioComparar As String = CDate(row("FechaInicio")).ToString("yyyy-MM-dd")
+            Dim sqlAnterior As String =
+            "SELECT TOP 1 NO_RADICACION, TXTNUMINCEPS, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD " &
+            "FROM " & database & "..RADICACIONES " &
+            "WHERE NUMERO_IDENTIFICACION = '" & cedula & "' " &
+            "  AND NIT = '" & nit & "' " &
+            "  AND NO_RADICACION <> '" & noRadicado & "' " &
+            "  AND FECHA_FIN_INCAPACIDAD < CONVERT(DATE, '" & fechaInicioComparar & "', 120) " &
+            "  AND DATEDIFF(DAY, FECHA_FIN_INCAPACIDAD, CONVERT(DATE, '" & fechaInicioComparar & "', 120)) BETWEEN 0 AND 30 " &
+            "ORDER BY FECHA_FIN_INCAPACIDAD DESC"
+
+            Dim dsAnterior As DataSet = cls.CrearDS(sqlAnterior)
+            Dim numIncAnterior As String = "XXXXXXXXX"
+            Dim fecIniAnterior As String = "XX/XX/XXXX"
+            Dim fecFinAnterior As String = "XX/XX/XXXX"
+            Dim diasAnterior As String = "XX"
+
+            If dsAnterior.Tables(0).Rows.Count > 0 Then
+                Dim rAnt = dsAnterior.Tables(0).Rows(0)
+                numIncAnterior = If(IsDBNull(rAnt("TXTNUMINCEPS")), "XXXXXXXXX", rAnt("TXTNUMINCEPS").ToString().Trim())
+                fecIniAnterior = CDate(rAnt("FECHA_INICIO_INCAPACIDAD")).ToString("dd/MM/yyyy")
+                fecFinAnterior = CDate(rAnt("FECHA_FIN_INCAPACIDAD")).ToString("dd/MM/yyyy")
+                diasAnterior = rAnt("DIAS_INCAPACIDAD").ToString().Trim()
+            End If
+
+            ' ============================================================
+            ' 4. Generar el PDF directamente con iTextSharp
+            ' ============================================================
+            Dim fileName As String = $"Carta_Prorroga_{cedula}_{DateTime.Now:yyyyMMddHHmmss}.pdf"
+            Dim tempFolder As String = Server.MapPath("~/TempDocs/")
+            If Not IO.Directory.Exists(tempFolder) Then IO.Directory.CreateDirectory(tempFolder)
+            Dim filePath As String = IO.Path.Combine(tempFolder, fileName)
+
+            ' --- Configurar documento (calificado completo para evitar conflicto con OpenXml) ---
+            Dim pdfDoc As New iTextSharp.text.Document(iTextSharp.text.PageSize.LETTER, 72, 72, 72, 72)
+            Dim writer As iTextSharp.text.pdf.PdfWriter = iTextSharp.text.pdf.PdfWriter.GetInstance(pdfDoc, New FileStream(filePath, FileMode.Create))
+            pdfDoc.Open()
+
+            ' --- Fuentes ---
+            Dim fontNormal As New iTextSharp.text.Font(iTextSharp.text.Font.FontFamily.HELVETICA, 11, iTextSharp.text.Font.NORMAL, iTextSharp.text.BaseColor.BLACK)
+            Dim fontNegrita As New iTextSharp.text.Font(iTextSharp.text.Font.FontFamily.HELVETICA, 11, iTextSharp.text.Font.BOLD, iTextSharp.text.BaseColor.BLACK)
+
+            ' --- Función auxiliar local para agregar párrafos ---
+            Dim AddParrafo = Sub(texto As String, esNegrita As Boolean, alineacion As Integer, espacioDespues As Single)
+                                 Dim p As New iTextSharp.text.Paragraph(texto, If(esNegrita, fontNegrita, fontNormal))
+                                 p.Alignment = alineacion
+                                 p.SpacingAfter = espacioDespues
+                                 pdfDoc.Add(p)
+                             End Sub
+
+            ' --- Encabezado ---
+            AddParrafo("Respetados señores:", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
+            AddParrafo($"EPS {eps} Atr. Prestaciones Económicas", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
+            AddParrafo("Ciudad", False, iTextSharp.text.Element.ALIGN_LEFT, 24)
+
+            AddParrafo("Asunto: Solicitud de revisión, validación, liquidación y pago de incapacidad – Prorroga Decreto 1427 de 2022", True, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
+            AddParrafo($"Trabajador: Sr(a). {trabajador} – CC {cedula}", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
+            AddParrafo($"Empleador: {empresa} – NIT {nit}", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 24)
+
+            ' --- Cuerpo ---
+            AddParrafo($"Atentamente, nos permitimos solicitar de manera formal la validación, liquidación y reconocimiento económico de la incapacidad médica No. {noRadicado}, correspondiente al Sr(a). {trabajador}, identificado(a) con cédula de ciudadanía No. {cedula}, expedida por el periodo comprendido entre el {fecIni} y el {fecFin}, por un total de {dias} días con número de incapacidad {noRadicado}.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
+
+            ' 👇 Datos de la incapacidad ANTERIOR
+            AddParrafo($"Lo anterior, en consideración a que dicha incapacidad constituye una prórroga de la incapacidad anterior No. {numIncAnterior}, emitida entre el {fecIniAnterior} y el {fecFinAnterior}, por {diasAnterior} días, circunstancia que, de conformidad con lo previsto en el Decreto 1427 de 2022, y normas concordantes, implica la continuidad del evento de salud.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
+
+            AddParrafo("En tal sentido, y atendiendo al principio de integralidad y continuidad en la prestación del servicio de salud, dicha incapacidad no procede como un evento nuevo, razón por la cual corresponde el reconocimiento económico de los días de incapacidad causados, en los términos establecidos por la normativa vigente y la interpretación reiterada del sistema frente a incapacidades prorrogadas.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
+            AddParrafo("Adicionalmente, se precisa que la correcta clasificación de la incapacidad como prórroga tiene efectos directos en la obligación de reconocimiento económico por parte de esa entidad, evitando la fragmentación indebida del evento de salud y garantizando la protección del trabajador frente a contingencias económicas derivadas de la pérdida de capacidad laboral temporal.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
+            AddParrafo($"Para efectos de verificación y trámite, se adjuntan las incapacidades médicas emitida previamente, con el fin de que se proceda a la validación integral del caso y se adelante la correspondiente liquidación y pago de los valores adeudados a favor de la empresa {empresa}, identificada con NIT {nit}.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
+            AddParrafo("En virtud de lo anterior, solicitamos se emita respuesta de fondo dentro de los términos legales establecidos en la Ley 1755 de 2015, informando el estado del trámite y, de ser procedente, la fecha estimada de pago.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
+            AddParrafo("Agradecemos remitir la respuesta al correo electrónico: xxxxxxxxx@xxxx.com.co", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 24)
+            AddParrafo("Atentamente.", False, iTextSharp.text.Element.ALIGN_LEFT, 48)
+
+            ' ============================================================
+            ' 5. Insertar la firma desde Azure directamente en el PDF
+            ' ============================================================
+            Try
+                Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+                Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient("FIRMAS/MARCE")
+                Dim fileClient As ShareFileClient = directoryClient.GetFileClient("firma.png")
+
+                If fileClient.Exists() Then
+                    Dim downloadResponse = fileClient.Download()
+                    Using ms As New IO.MemoryStream()
+                        downloadResponse.Value.Content.CopyTo(ms)
+                        Dim imgBytes As Byte() = ms.ToArray()
+
+                        Dim firmaImg As iTextSharp.text.Image = iTextSharp.text.Image.GetInstance(imgBytes)
+                        firmaImg.ScaleAbsolute(130.0F, 50.0F)
+                        firmaImg.Alignment = iTextSharp.text.Element.ALIGN_LEFT
+
+                        Dim pFirma As New iTextSharp.text.Paragraph()
+                        pFirma.Add(New iTextSharp.text.Chunk(firmaImg, 0, 0, True))
+                        pFirma.SpacingAfter = 6
+                        pdfDoc.Add(pFirma)
+                    End Using
+                Else
+                    AddParrafo("[Firma no encontrada en Azure]", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
+                End If
+            Catch exFirma As Exception
+                AddParrafo("[Error al cargar firma: " & exFirma.Message & "]", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
+            End Try
+
+            AddParrafo("Claudia Marcela Henao Jiménez", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
+            AddParrafo(empresa, False, iTextSharp.text.Element.ALIGN_LEFT, 12)
+            AddParrafo("Anexo: Lo enunciado", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
+
+            ' --- Cerrar documento ---
+            pdfDoc.Close()
+            writer.Close()
+
+            ' ============================================================
+            ' 6. Descargar el PDF generado
+            ' ============================================================
+            Response.Clear()
+            Response.ContentType = "application/pdf"
+            Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
+            Response.TransmitFile(filePath)
+            Response.End()
+
+            Try : IO.File.Delete(filePath) : Catch : End Try
+
+        Catch ex As Exception
+            reportarError("Error al generar la carta: " & ex.Message)
+        End Try
+    End Sub
 #End Region
+
 #Region "Procesamiento OK"
     Private Sub ocultarProcesamientoOk()
         Try
             Dim prefijos As String() = {"lbl", "txt", "img", "tbl", "btn", "ddl", "gv", "mvi", "check"}
-            Dim content As Control = Page.FindControl("ContentPlaceHolder2")
+            Dim content As System.Web.UI.Control = Page.FindControl("ContentPlaceHolder2")
             If content IsNot Nothing Then
                 OcultarControles(content.Controls, prefijos)
             End If
@@ -1145,8 +1400,9 @@ Public Class ListadoModuloValidacion
             reportarError(ex.Message)
         End Try
     End Sub
-    Private Sub OcultarControles(ByVal controls As ControlCollection, ByVal prefijos As String())
-        For Each ctrl As Control In controls
+
+    Private Sub OcultarControles(ByVal controls As System.Web.UI.ControlCollection, ByVal prefijos As String())
+        For Each ctrl As System.Web.UI.Control In controls
             If ctrl.ID IsNot Nothing Then
                 For Each prefijo As String In prefijos
                     If ctrl.ID.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) Then
@@ -1161,6 +1417,7 @@ Public Class ListadoModuloValidacion
         Next
     End Sub
 #End Region
+
 #Region "Control Error - Advertencia"
     Private Sub reportarError(ByVal pi_sError As String)
         Try
@@ -1173,6 +1430,7 @@ Public Class ListadoModuloValidacion
             Me.imgError.Visible = True
         End Try
     End Sub
+
     Private Sub inicializarError()
         Try
             Me.lblError.Visible = False
@@ -1183,6 +1441,7 @@ Public Class ListadoModuloValidacion
             Me.imgError.Visible = True
         End Try
     End Sub
+
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje
@@ -1194,6 +1453,7 @@ Public Class ListadoModuloValidacion
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
+
     Private Sub inicializarAdvertencia()
         Try
             Me.lblAdvertencia.Visible = False
@@ -1204,6 +1464,7 @@ Public Class ListadoModuloValidacion
             Me.imgAdvertencia.Visible = True
         End Try
     End Sub
+
     Private Sub reportarExito(ByVal pi_sMensaje As String)
         Try
             Me.lblExito.Text = pi_sMensaje
@@ -1215,6 +1476,7 @@ Public Class ListadoModuloValidacion
             Me.imgExito.Visible = True
         End Try
     End Sub
+
     Private Sub inicializarExito()
         Try
             Me.lblExito.Visible = False
@@ -1226,4 +1488,5 @@ Public Class ListadoModuloValidacion
         End Try
     End Sub
 #End Region
+
 End Class

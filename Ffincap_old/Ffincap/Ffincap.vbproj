@@ -597,6 +597,7 @@
     <Content Include="DescuadreTesoreria.aspx" />
     <Content Include="DetalleCargaPagos.aspx" />
     <Content Include="DetalleIncapacidad.aspx" />
+    <Content Include="DetalleValidacion.aspx" />
     <Content Include="DobleAutentificacion.aspx" />
     <Content Include="EditarDobleAutentificacion.aspx" />
     <Content Include="frmError.aspx" />
@@ -1051,6 +1052,13 @@
     </Compile>
     <Compile Include="DetalleIncapacidad.aspx.vb">
       <DependentUpon>DetalleIncapacidad.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="DetalleValidacion.aspx.designer.vb">
+      <DependentUpon>DetalleValidacion.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="DetalleValidacion.aspx.vb">
+      <DependentUpon>DetalleValidacion.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="DobleAutentificacion.aspx.designer.vb">
