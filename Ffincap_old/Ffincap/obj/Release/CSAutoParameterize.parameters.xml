@@ -1,9 +1,9 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <parameters>
-  <parameter name="sqlstr-Web.config Connection String" description="sqlstr Cadena de conexión que usa la aplicación en web.config para obtener acceso a la base de datos." defaultValue="server=gestionincapacidadesdb.database.windows.net; User Id=gestiondb;Password=r9#A6vp4;Initial Catalog=bdincapacidades_test_pruebasqa" tags="SqlConnectionString">
+  <parameter name="sqlstr-Web.config Connection String" description="sqlstr Cadena de conexión que usa la aplicación en web.config para obtener acceso a la base de datos." defaultValue="server=gestionincapacidadesdb.database.windows.net; User Id=gestiondb;Password=r9#A6vp4;Initial Catalog=bdincapacidades" tags="SqlConnectionString">
     <parameterEntry kind="XmlFile" scope="C:\\Users\\Public\\FfincapPruebas\\Ffincap_old\\Ffincap\\obj\\Release\\Package\\PackageTmp\\Web\.config$" match="/configuration/connectionStrings/add[@name='sqlstr']/@connectionString" />
   </parameter>
-  <parameter name="sqlstrFormWeb-Web.config Connection String" description="sqlstrFormWeb Cadena de conexión que usa la aplicación en web.config para obtener acceso a la base de datos." defaultValue="server=gestionincapacidadesdb.database.windows.net; User Id=gestiondb;Password=r9#A6vp4;Initial Catalog=bdincapacidades_test_pruebasqa" tags="SqlConnectionString">
+  <parameter name="sqlstrFormWeb-Web.config Connection String" description="sqlstrFormWeb Cadena de conexión que usa la aplicación en web.config para obtener acceso a la base de datos." defaultValue="server=gestionincapacidadesdb.database.windows.net; User Id=gestiondb;Password=r9#A6vp4;Initial Catalog=bdincapacidades" tags="SqlConnectionString">
     <parameterEntry kind="XmlFile" scope="C:\\Users\\Public\\FfincapPruebas\\Ffincap_old\\Ffincap\\obj\\Release\\Package\\PackageTmp\\Web\.config$" match="/configuration/connectionStrings/add[@name='sqlstrFormWeb']/@connectionString" />
   </parameter>
   <parameter name="azureFile-Web.config Connection String" description="azureFile Cadena de conexión que usa la aplicación en web.config para obtener acceso a la base de datos." defaultValue="DefaultEndpointsProtocol=https;AccountName=servidorarchivoforero;AccountKey=TKR29atB6eStFyi5m1EGd1qzTFJ34520P7FEnvd57ULbWVItiluCIf+kUv/VzzGchOe0DYVzGgDv6OnnbpC7Fw==;EndpointSuffix=core.windows.net" tags="SqlConnectionString">
@@ -15,7 +15,7 @@
   <parameter name="contraHusiOutlook-Web.config Connection String" description="contraHusiOutlook Cadena de conexión que usa la aplicación en web.config para obtener acceso a la base de datos." defaultValue="Husi2023*" tags="SqlConnectionString">
     <parameterEntry kind="XmlFile" scope="C:\\Users\\Public\\FfincapPruebas\\Ffincap_old\\Ffincap\\obj\\Release\\Package\\PackageTmp\\Web\.config$" match="/configuration/connectionStrings/add[@name='contraHusiOutlook']/@connectionString" />
   </parameter>
-  <parameter name="database-Web.config Connection String" description="database Cadena de conexión que usa la aplicación en web.config para obtener acceso a la base de datos." defaultValue="bdincapacidades_test_pruebasqa" tags="SqlConnectionString">
+  <parameter name="database-Web.config Connection String" description="database Cadena de conexión que usa la aplicación en web.config para obtener acceso a la base de datos." defaultValue="bdincapacidades" tags="SqlConnectionString">
     <parameterEntry kind="XmlFile" scope="C:\\Users\\Public\\FfincapPruebas\\Ffincap_old\\Ffincap\\obj\\Release\\Package\\PackageTmp\\Web\.config$" match="/configuration/connectionStrings/add[@name='database']/@connectionString" />
   </parameter>
   <parameter name="databaseAzure-Web.config Connection String" description="databaseAzure Cadena de conexión que usa la aplicación en web.config para obtener acceso a la base de datos." defaultValue="BDINCAPACIDADES" tags="SqlConnectionString">

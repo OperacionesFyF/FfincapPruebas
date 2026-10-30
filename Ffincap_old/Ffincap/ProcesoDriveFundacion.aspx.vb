@@ -2529,7 +2529,7 @@ Public Class ProcesoDriveFundacion
 
             ' Correos de notificación
             Dim dtCorreos As New DataTable()
-            Dim sqlCorreos As String = "SELECT email FROM usuarios WHERE idperfil <> '7' AND email IS NOT NULL AND email <> '' ORDER BY email"
+            Dim sqlCorreos As String = "SELECT email FROM usuarios WHERE idperfil <> '7' AND email IS NOT NULL AND email <> '' and estado='1' ORDER BY email"
             Using cn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
                 Using cmd As New SqlCommand(sqlCorreos, cn)
                     Using da As New SqlDataAdapter(cmd)

@@ -33,6 +33,8 @@ Public Class GestionarFormWeb
     Private shareName As String = "soportes"
     Private _correoRemitente As String = ""
 
+
+
     ' ============================================================
     ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
     ' ============================================================
@@ -379,7 +381,7 @@ Public Class GestionarFormWeb
             lstDocumentosAnexo.DataValueField = "DOCUMENTO_ANEXO"
             lstDocumentosAnexo.DataBind()
             Dim dtCorreos As New DataTable()
-            Dim sqlCorreos As String = "SELECT email FROM usuarios WHERE idperfil <> '7' AND email IS NOT NULL AND email <> '' ORDER BY email"
+            Dim sqlCorreos As String = "SELECT email FROM usuarios WHERE idperfil <> '7' AND email IS NOT NULL AND email <> '' and estado='1' ORDER BY email"
             Using cn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
                 Using cmd As New SqlCommand(sqlCorreos, cn)
                     Using da As New SqlDataAdapter(cmd)
@@ -1286,118 +1288,138 @@ Public Class GestionarFormWeb
         End If
     End Sub
     Private Function DesbloquearPdfParaFusion(pdfBytes As Byte(), password As String, nombreArchivo As String) As Byte()
+        Dim usuarioLog As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "SYSTEM")
+
+        ' ---------- 1. Verificar si está cifrado ----------
+        Dim estaCifrado As Boolean = False
         Try
             Using msTest As New MemoryStream(pdfBytes)
-                Dim testReader As New iText.Kernel.Pdf.PdfReader(msTest)
-                Using testDoc As New iText.Kernel.Pdf.PdfDocument(testReader)
-                    If Not testDoc.GetReader().IsEncrypted() Then
-                        RegistrarLog($"PDF {nombreArchivo} no está encriptado. Se devuelve sin cambios.",
-                             "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
-                        Return pdfBytes
-                    End If
-                End Using
-            End Using
-        Catch ex As Exception
-            RegistrarLog($"No se pudo verificar encriptación de {nombreArchivo}: {ex.Message}. Se intentará desbloquear.",
-                 "WARNING", Session("usuario"), "DesbloquearPDF", nombreArchivo)
-        End Try
-        Try
-            Using msInput As New MemoryStream(pdfBytes)
-                Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
-                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(password))
-                Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
-                    Using msOutput As New MemoryStream()
-                        Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
-                            pdfWriter.SetCloseStream(False)
-                            Using pdfDocSalida As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
-                                Dim merger As New iText.Kernel.Utils.PdfMerger(pdfDocSalida)
-                                Using pdfDocEntrada As New iText.Kernel.Pdf.PdfDocument(pdfReader)
-                                    Dim numPaginas As Integer = pdfDocEntrada.GetNumberOfPages()
-                                    merger.Merge(pdfDocEntrada, 1, numPaginas)
-                                    RegistrarLog($"Método 1 OK para {nombreArchivo}: {numPaginas} páginas copiadas.",
-                                         "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
-                                End Using
-                            End Using
-                        End Using
-                        Return msOutput.ToArray()
+                Using testReader As New iText.Kernel.Pdf.PdfReader(msTest)
+                    Using testDoc As New iText.Kernel.Pdf.PdfDocument(testReader)
+                        estaCifrado = testDoc.GetReader().IsEncrypted()
                     End Using
                 End Using
             End Using
+
+            If Not estaCifrado Then
+                RegistrarLog($"PDF {nombreArchivo} no está encriptado. Se devuelve sin cambios.",
+                         "INFO", usuarioLog, "DesbloquearPDF", nombreArchivo)
+                Return pdfBytes
+            End If
         Catch ex As Exception
-            RegistrarLog($"Método 1 (iText+PdfMerger) falló para {nombreArchivo}: {ex.Message}",
-                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
+            ' Si no se puede abrir sin contraseña, normalmente está cifrado con clave de usuario
+            estaCifrado = True
+            RegistrarLog($"No se pudo abrir {nombreArchivo} sin contraseña ({ex.GetType().Name}). Se intentará desbloquear.",
+                     "INFO", usuarioLog, "DesbloquearPDF", nombreArchivo)
         End Try
-        Try
-            Using msInput As New MemoryStream(pdfBytes)
-                Dim inputDoc = PdfSharp.Pdf.IO.PdfReader.Open(msInput,
-                                                          password,
-                                                          PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
-                Using msOutput As New MemoryStream()
-                    Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
-                    For i = 0 To inputDoc.PageCount - 1
-                        outputDoc.AddPage(inputDoc.Pages(i))
-                    Next
-                    outputDoc.Save(msOutput, False)
-                    RegistrarLog($"Método 2 (PdfSharp) OK para {nombreArchivo}: {inputDoc.PageCount} páginas copiadas.",
-                         "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
-                    Return msOutput.ToArray()
-                End Using
-            End Using
-        Catch ex As Exception
-            RegistrarLog($"Método 2 (PdfSharp) falló para {nombreArchivo}: {ex.Message}",
-                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
-        End Try
-        Try
-            Using msInput As New MemoryStream(pdfBytes)
+
+        ' ---------- 2. Contraseñas candidatas ----------
+        Dim candidatas As New List(Of Byte())
+        Dim pwd As String = If(password, "").Trim()
+
+        candidatas.Add(System.Text.Encoding.UTF8.GetBytes(pwd))
+        candidatas.Add(System.Text.Encoding.GetEncoding("ISO-8859-1").GetBytes(pwd))
+        If pwd <> password AndAlso password IsNot Nothing Then
+            candidatas.Add(System.Text.Encoding.UTF8.GetBytes(password))
+        End If
+        ' Sin contraseña (por si solo tiene contraseña de propietario)
+        candidatas.Add(New Byte() {})
+
+        Dim ultimoError As String = ""
+
+        ' ---------- 3. Método 1: PdfMerger ----------
+        For Each clave As Byte() In candidatas
+            Try
                 Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
-                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(password))
-                Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
-                    Using pdfDocEntrada As New iText.Kernel.Pdf.PdfDocument(pdfReader)
+                If clave.Length > 0 Then readerProps.SetPassword(clave)
+
+                Using msInput As New MemoryStream(pdfBytes)
+                    Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
+                        pdfReader.SetUnethicalReading(True)
                         Using msOutput As New MemoryStream()
-                            Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
-                                pdfWriter.SetCloseStream(False)
-                                Using pdfDocSalida As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
-                                    Dim numPaginas As Integer = pdfDocEntrada.GetNumberOfPages()
-                                    pdfDocEntrada.CopyPagesTo(1, numPaginas, pdfDocSalida)
-                                    RegistrarLog($"Método 3 (CopyPagesTo) OK para {nombreArchivo}: {numPaginas} páginas copiadas.",
-                                         "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
+                            Dim pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
+                            pdfWriter.SetCloseStream(False)
+                            Dim numPaginas As Integer
+                            Using pdfDocSalida As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
+                                Dim merger As New iText.Kernel.Utils.PdfMerger(pdfDocSalida)
+                                Using pdfDocEntrada As New iText.Kernel.Pdf.PdfDocument(pdfReader)
+                                    numPaginas = pdfDocEntrada.GetNumberOfPages()
+                                    merger.Merge(pdfDocEntrada, 1, numPaginas)
                                 End Using
-                            End Using
+                            End Using ' aquí se cierra y se escribe el PDF de salida
+                            RegistrarLog($"Método 1 OK para {nombreArchivo}: {numPaginas} páginas copiadas.",
+                                     "INFO", usuarioLog, "DesbloquearPDF", nombreArchivo)
                             Return msOutput.ToArray()
                         End Using
                     End Using
                 End Using
-            End Using
-        Catch ex As Exception
-            RegistrarLog($"Método 3 (CopyPagesTo) falló para {nombreArchivo}: {ex.Message}",
-                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
-        End Try
-        Try
-            Using msInput As New MemoryStream(pdfBytes)
+            Catch ex As Exception
+                ultimoError = $"{ex.GetType().Name}: {ex.Message}"
+            End Try
+        Next
+        RegistrarLog($"Método 1 (PdfMerger) falló para {nombreArchivo}: {ultimoError}",
+                 "WARNING", usuarioLog, "DesbloquearPDF", nombreArchivo)
+
+        ' ---------- 4. Método 2: CopyPagesTo ----------
+        For Each clave As Byte() In candidatas
+            Try
                 Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
-                readerProps.SetPassword(System.Text.Encoding.UTF8.GetBytes(password))
-                Dim pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
-                Using msOutput As New MemoryStream()
-                    Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
-                        pdfWriter.SetCloseStream(False)
-                        Using pdfDocSalida As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
-                            Dim merger As New iText.Kernel.Utils.PdfMerger(pdfDocSalida)
-                            Dim pdfDocEntrada As New iText.Kernel.Pdf.PdfDocument(pdfReader)
-                            Dim numPaginas As Integer = pdfDocEntrada.GetNumberOfPages()
-                            merger.Merge(pdfDocEntrada, 1, numPaginas)
-                            pdfDocEntrada.Close()
-                            RegistrarLog($"Método 4 OK para {nombreArchivo}: {numPaginas} páginas copiadas.",
-                                 "INFO", Session("usuario"), "DesbloquearPDF", nombreArchivo)
+                If clave.Length > 0 Then readerProps.SetPassword(clave)
+
+                Using msInput As New MemoryStream(pdfBytes)
+                    Using pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
+                        pdfReader.SetUnethicalReading(True)
+                        Using pdfDocEntrada As New iText.Kernel.Pdf.PdfDocument(pdfReader)
+                            Using msOutput As New MemoryStream()
+                                Dim pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
+                                pdfWriter.SetCloseStream(False)
+                                Dim numPaginas As Integer = pdfDocEntrada.GetNumberOfPages()
+                                Using pdfDocSalida As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
+                                    pdfDocEntrada.CopyPagesTo(1, numPaginas, pdfDocSalida)
+                                End Using
+                                RegistrarLog($"Método 2 (CopyPagesTo) OK para {nombreArchivo}: {numPaginas} páginas copiadas.",
+                                         "INFO", usuarioLog, "DesbloquearPDF", nombreArchivo)
+                                Return msOutput.ToArray()
+                            End Using
                         End Using
                     End Using
-                    Return msOutput.ToArray()
                 End Using
-            End Using
-        Catch ex As Exception
-            RegistrarLog($"Método 4 falló para {nombreArchivo}: {ex.Message}",
-                 "WARNING", Session("usuario"), "DesbloquearPDF", password)
-        End Try
-        Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible (contraseña: {password})")
+            Catch ex As Exception
+                ultimoError = $"{ex.GetType().Name}: {ex.Message}"
+            End Try
+        Next
+        RegistrarLog($"Método 2 (CopyPagesTo) falló para {nombreArchivo}: {ultimoError}",
+                 "WARNING", usuarioLog, "DesbloquearPDF", nombreArchivo)
+
+        ' ---------- 5. Método 3: reescritura directa (PdfDocument reader+writer) ----------
+        For Each clave As Byte() In candidatas
+            Try
+                Dim readerProps As New iText.Kernel.Pdf.ReaderProperties()
+                If clave.Length > 0 Then readerProps.SetPassword(clave)
+
+                Using msInput As New MemoryStream(pdfBytes)
+                    Using msOutput As New MemoryStream()
+                        Dim pdfReader As New iText.Kernel.Pdf.PdfReader(msInput, readerProps)
+                        pdfReader.SetUnethicalReading(True)
+                        Dim pdfWriter As New iText.Kernel.Pdf.PdfWriter(msOutput)
+                        pdfWriter.SetCloseStream(False)
+                        ' Sin WriterProperties de cifrado => la salida queda sin contraseña
+                        Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(pdfReader, pdfWriter)
+                        End Using
+                        RegistrarLog($"Método 3 (reescritura) OK para {nombreArchivo}.",
+                                 "INFO", usuarioLog, "DesbloquearPDF", nombreArchivo)
+                        Return msOutput.ToArray()
+                    End Using
+                End Using
+            Catch ex As Exception
+                ultimoError = $"{ex.GetType().Name}: {ex.Message}"
+            End Try
+        Next
+        RegistrarLog($"Método 3 (reescritura) falló para {nombreArchivo}: {ultimoError}",
+                 "WARNING", usuarioLog, "DesbloquearPDF", nombreArchivo)
+
+        ' ---------- 6. Todos fallaron ----------
+        Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible. Último error: {ultimoError}")
     End Function
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
         Try
@@ -1636,150 +1658,226 @@ Public Class GestionarFormWeb
         End Try
     End Sub
     Protected Sub btnDescargarPdfs_Click(sender As Object, e As EventArgs) Handles btnDescargarPdfs.Click
+        Dim rutaBaseLocal As String = ""
+        Dim zipPath As String = ""
         Try
-            Dim fechaIniSelec As Date = CDate(Me.txtFecDesde.Text)
-            Dim fechaStr As String = fechaIniSelec.ToString("yyyy-MM-dd")
+            If String.IsNullOrWhiteSpace(txtFecDesde.Text) Then
+                reportarAdvertencia("Debe ingresar la fecha desde.")
+                Return
+            End If
+
+            Dim fechaIni As Date = CDate(txtFecDesde.Text)
+            Dim fechaFin As Date = If(String.IsNullOrWhiteSpace(txtFecHasta.Text), fechaIni, CDate(txtFecHasta.Text))
+            Dim nombreZip As String = If(fechaIni = fechaFin,
+                                     fechaIni.ToString("yyyy-MM-dd"),
+                                     fechaIni.ToString("yyyyMMdd") & "_" & fechaFin.ToString("yyyyMMdd"))
+
+            Dim connStr As String = ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString
+
+            ' ---------- NIT de la empresa en sesión ----------
+            Dim nitEmpresa As String = ""
+            Using cn As New SqlConnection(connStr)
+                cn.Open()
+                Using cmd As New SqlCommand("SELECT NIT FROM EMPRESAS WHERE CODEMP=@CODEMP", cn)
+                    cmd.Parameters.Add("@CODEMP", SqlDbType.VarChar, 20).Value = Session("empresa").ToString()
+                    Dim r = cmd.ExecuteScalar()
+                    If r Is Nothing Then
+                        reportarError("No se encontró el NIT de la empresa.")
+                        Return
+                    End If
+                    nitEmpresa = r.ToString().Trim()
+                End Using
+            End Using
+
+            ' ---------- Carpeta temporal única ----------
             Dim carpetaServidor As String = Server.MapPath("~/TempPdfs/")
-            If Not Directory.Exists(carpetaServidor) Then
-                Directory.CreateDirectory(carpetaServidor)
-            End If
-            Dim rutaBaseLocal As String = Path.Combine(carpetaServidor, fechaStr)
-            If Directory.Exists(rutaBaseLocal) Then
-                Directory.Delete(rutaBaseLocal, True)
-            End If
+            If Not Directory.Exists(carpetaServidor) Then Directory.CreateDirectory(carpetaServidor)
+            Dim idTemp As String = Guid.NewGuid().ToString("N")
+            rutaBaseLocal = Path.Combine(carpetaServidor, idTemp)
+            zipPath = rutaBaseLocal & ".zip"
             Directory.CreateDirectory(rutaBaseLocal)
-            Dim totalUnidos As Integer = 0
-            Dim errores As New List(Of String)
-            Dim query As String = "SELECT NUM_RADICACION_WEB, NUMERO_IDENTIFICACION, NIT 
-                           FROM RADICACIONES_FORMULARIOS 
-                           WHERE CAST(FEC_RADICACION_SIST AS DATE) = @fecha"
-            Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
-                Using cmd As New SqlCommand(query, conn)
-                    cmd.Parameters.AddWithValue("@fecha", fechaIniSelec)
-                    conn.Open()
-                    Using rdr As SqlDataReader = cmd.ExecuteReader()
-                        While rdr.Read()
-                            Dim numRadicacion As String = rdr("NUM_RADICACION_WEB").ToString().Trim()
-                            Dim numeroIdent As String = rdr("NUMERO_IDENTIFICACION").ToString().Trim()
-                            Dim nit As String = rdr("NIT").ToString().Trim()
-                            If String.IsNullOrWhiteSpace(numRadicacion) OrElse
-                       String.IsNullOrWhiteSpace(numeroIdent) OrElse
-                       String.IsNullOrWhiteSpace(nit) Then
-                                errores.Add($"Faltan datos - Rad:{numRadicacion}, ID:{numeroIdent}, NIT:{nit}")
-                                Continue While
-                            End If
-                            Dim remoteDir As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
-                            Dim share As New ShareClient(connectionStringAzure, shareName)
-                            Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
-                            If Not dirClient.Exists().Value Then
-                                errores.Add($"No existe carpeta en Azure: {remoteDir}")
-                                Continue While
-                            End If
-                            Dim pdfStreams As New List(Of MemoryStream)
-                            Dim archivosProblematicos As New List(Of String)
-                            For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
-                                If Not item.IsDirectory AndAlso
-                           item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
-                                    Dim fileClient = dirClient.GetFileClient(item.Name)
-                                    Try
-                                        Using tmp As New MemoryStream()
-                                            Dim download = fileClient.Download()
-                                            Using stream As Stream = download.Value.Content
-                                                stream.CopyTo(tmp)
-                                            End Using
-                                            tmp.Position = 0
-                                            Dim pdfBytes As Byte() = tmp.ToArray()
-                                            Try
-                                                pdfBytes = DesbloquearPdfParaFusion(pdfBytes, numeroIdent, item.Name)
-                                                pdfStreams.Add(New MemoryStream(pdfBytes))
-                                            Catch ex As Exception
-                                                archivosProblematicos.Add($"{item.Name}: {ex.Message}")
-                                                errores.Add($"Error procesando {item.Name}: {ex.Message}")
-                                            End Try
-                                        End Using
-                                    Catch ex As Exception
-                                        errores.Add($"Error descargando {item.Name}: {ex.Message}")
-                                        Continue For
-                                    End Try
-                                End If
-                            Next
-                            If pdfStreams.Count = 0 Then
-                                errores.Add($"No hay PDFs válidos en {remoteDir}")
-                                If archivosProblematicos.Count > 0 Then
-                                    errores.Add($"Archivos problemáticos: {String.Join(", ", archivosProblematicos)}")
-                                End If
-                                Continue While
-                            End If
-                            Try
-                                Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
-                                For Each msStream In pdfStreams
-                                    Try
-                                        msStream.Position = 0
-                                        Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msStream,
-                                    PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
-                                        For i = 0 To input.PageCount - 1
-                                            outputDoc.AddPage(input.Pages(i))
-                                        Next
-                                    Catch ex As Exception
-                                        errores.Add($"Error procesando PDF en {numRadicacion}: {ex.Message}")
-                                    End Try
-                                Next
-                                If outputDoc.PageCount > 0 Then
-                                    Dim rutaIdent As String = Path.Combine(rutaBaseLocal, numeroIdent)
-                                    If Not Directory.Exists(rutaIdent) Then
-                                        Directory.CreateDirectory(rutaIdent)
-                                    End If
-                                    Dim rutaPDF As String = Path.Combine(rutaIdent, $"{numRadicacion}.pdf")
-                                    outputDoc.Save(rutaPDF)
-                                    totalUnidos += 1
-                                    If archivosProblematicos.Count > 0 Then
-                                        RegistrarLog($"PDF {numRadicacion} unido con advertencias: {String.Join(", ", archivosProblematicos)}",
-                                               "WARNING", Session("usuario"), "DescargarPdfs", numRadicacion)
-                                    End If
-                                End If
-                            Catch ex As Exception
-                                errores.Add($"Error uniendo PDF {numRadicacion}: {ex.Message}")
-                            End Try
-                        End While
+
+            ' ---------- Consultar registros (se carga todo en memoria) ----------
+            Dim dtRegs As New DataTable()
+            Using cn As New SqlConnection(connStr)
+                Using cmd As New SqlCommand("
+                SELECT NUM_RADICACION_WEB, NUMERO_IDENTIFICACION, NIT
+                FROM RADICACIONES_FORMULARIOS
+                WHERE CAST(FEC_RADICACION_SIST AS DATE) BETWEEN @FechaIni AND @FechaFin
+                  AND NIT = @NIT", cn)
+                    cmd.Parameters.Add("@FechaIni", SqlDbType.Date).Value = fechaIni
+                    cmd.Parameters.Add("@FechaFin", SqlDbType.Date).Value = fechaFin
+                    cmd.Parameters.Add("@NIT", SqlDbType.VarChar, 20).Value = nitEmpresa
+                    Using da As New SqlDataAdapter(cmd)
+                        da.Fill(dtRegs)
                     End Using
                 End Using
             End Using
+
+            If dtRegs.Rows.Count = 0 Then
+                reportarAdvertencia($"No hay radicaciones entre {fechaIni:dd/MM/yyyy} y {fechaFin:dd/MM/yyyy} para el NIT {nitEmpresa}.")
+                Return
+            End If
+
+            Dim totalUnidos As Integer = 0
+            Dim errores As New List(Of String)
+            Dim share As New ShareClient(connectionStringAzure, shareName)
+
+            ' ---------- Procesar cada radicación ----------
+            For Each reg As DataRow In dtRegs.Rows
+                Dim numRadicacion As String = reg("NUM_RADICACION_WEB").ToString().Trim()
+                Dim numeroIdent As String = reg("NUMERO_IDENTIFICACION").ToString().Trim()
+                Dim nit As String = reg("NIT").ToString().Trim()
+
+                Try
+                    If String.IsNullOrWhiteSpace(numRadicacion) OrElse
+                   String.IsNullOrWhiteSpace(numeroIdent) OrElse
+                   String.IsNullOrWhiteSpace(nit) Then
+                        errores.Add($"Faltan datos - Rad:{numRadicacion}, ID:{numeroIdent}, NIT:{nit}")
+                        Continue For
+                    End If
+
+                    Dim remoteDir As String = $"pruebaformdos/{nit}/{numeroIdent}/{numRadicacion}"
+                    Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
+                    If Not dirClient.Exists().Value Then
+                        errores.Add($"No existe carpeta en Azure: {remoteDir}")
+                        Continue For
+                    End If
+
+                    ' ----- Descargar y desbloquear PDFs -----
+                    Dim pdfBytesList As New List(Of Byte())
+                    Dim archivosProblematicos As New List(Of String)
+
+                    For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
+                        If item.IsDirectory OrElse
+                       Not item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then Continue For
+
+                        Try
+                            Dim fileClient = dirClient.GetFileClient(item.Name)
+                            Dim pdfBytes As Byte()
+                            Using tmp As New MemoryStream()
+                                Dim download = fileClient.Download()
+                                Using stream As Stream = download.Value.Content
+                                    stream.CopyTo(tmp)
+                                End Using
+                                pdfBytes = tmp.ToArray()
+                            End Using
+
+                            Try
+                                pdfBytes = DesbloquearPdfParaFusion(pdfBytes, numeroIdent, item.Name)
+                                pdfBytesList.Add(pdfBytes)
+                            Catch ex As Exception
+                                archivosProblematicos.Add($"{item.Name}: {ex.Message}")
+                                errores.Add($"Error procesando {item.Name}: {ex.Message}")
+                            End Try
+                        Catch ex As Exception
+                            errores.Add($"Error descargando {item.Name}: {ex.Message}")
+                        End Try
+                    Next
+
+                    If pdfBytesList.Count = 0 Then
+                        errores.Add($"No hay PDFs válidos en {remoteDir}")
+                        Continue For
+                    End If
+
+                    ' ----- Unir con iText -----
+                    Dim rutaIdent As String = Path.Combine(rutaBaseLocal, numeroIdent)
+                    If Not Directory.Exists(rutaIdent) Then Directory.CreateDirectory(rutaIdent)
+                    Dim rutaPDF As String = Path.Combine(rutaIdent, $"{numRadicacion}.pdf")
+
+                    Dim paginasTotales As Integer = 0
+                    Using fs As New FileStream(rutaPDF, FileMode.Create, FileAccess.Write)
+                        Using pdfWriter As New iText.Kernel.Pdf.PdfWriter(fs)
+                            Using mergedDoc As New iText.Kernel.Pdf.PdfDocument(pdfWriter)
+                                Dim merger As New iText.Kernel.Utils.PdfMerger(mergedDoc)
+                                For Each bytes In pdfBytesList
+                                    Try
+                                        Using msIn As New MemoryStream(bytes)
+                                            Using pdfDoc As New iText.Kernel.Pdf.PdfDocument(New iText.Kernel.Pdf.PdfReader(msIn))
+                                                Dim n As Integer = pdfDoc.GetNumberOfPages()
+                                                merger.Merge(pdfDoc, 1, n)
+                                                paginasTotales += n
+                                            End Using
+                                        End Using
+                                    Catch ex As Exception
+                                        errores.Add($"Error fusionando un PDF de {numRadicacion}: {ex.Message}")
+                                    End Try
+                                Next
+                            End Using
+                        End Using
+                    End Using
+
+                    If paginasTotales > 0 Then
+                        totalUnidos += 1
+                        If archivosProblematicos.Count > 0 Then
+                            RegistrarLog($"PDF {numRadicacion} unido con advertencias: {String.Join(", ", archivosProblematicos)}",
+                                     "WARNING", Session("usuario").ToString(), "DescargarPdfs", numRadicacion)
+                        End If
+                    Else
+                        If File.Exists(rutaPDF) Then File.Delete(rutaPDF)
+                        errores.Add($"No se generó ninguna página para {numRadicacion}")
+                    End If
+
+                Catch ex As Exception
+                    errores.Add($"Error uniendo PDF {numRadicacion}: {ex.Message}")
+                End Try
+            Next
+
+            ' ---------- Ningún PDF generado ----------
             If totalUnidos = 0 Then
-                reportarError("No se pudo procesar ningún PDF. Verifica los datos y la conexión a Azure.")
+                Dim detalle As String = If(errores.Count > 0,
+                                       "<br/>" & String.Join("<br/>", errores.Take(10)),
+                                       "")
+                reportarError("No se pudo procesar ningún PDF." & detalle)
                 If errores.Count > 0 Then
-                    RegistrarLog(String.Join(vbCrLf, errores), "ERROR", Session("usuario"), "DescargarPdfs", "")
+                    RegistrarLog(String.Join(vbCrLf, errores), "ERROR", Session("usuario").ToString(), "DescargarPdfs", "")
                 End If
                 Return
             End If
-            Dim zipPath As String = rutaBaseLocal & ".zip"
-            If File.Exists(zipPath) Then
-                File.Delete(zipPath)
-            End If
+
+            ' ---------- Crear ZIP y leerlo a memoria ----------
+            If File.Exists(zipPath) Then File.Delete(zipPath)
             ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath)
+
             If Not File.Exists(zipPath) OrElse New FileInfo(zipPath).Length = 0 Then
                 reportarError("Error: El archivo ZIP está vacío o no se creó correctamente.")
                 Return
             End If
-            Response.Clear()
-            Response.ContentType = "application/zip"
-            Response.AddHeader("Content-Disposition", $"attachment; filename={fechaStr}.zip")
-            Response.WriteFile(zipPath)
-            Response.Flush()
+
+            Dim zipBytes As Byte() = File.ReadAllBytes(zipPath)
+
+            ' ---------- Limpiar temporales ANTES de enviar ----------
             Try
                 Directory.Delete(rutaBaseLocal, True)
                 File.Delete(zipPath)
             Catch exClean As Exception
-                RegistrarLog($"Error limpiando temporales: {exClean.Message}", "WARNING", Session("usuario"), "DescargarPdfs", "")
+                RegistrarLog($"Error limpiando temporales: {exClean.Message}", "WARNING",
+                         Session("usuario").ToString(), "DescargarPdfs", "")
             End Try
+
+            If errores.Count > 0 Then
+                RegistrarLog($"Procesados: {totalUnidos} de {dtRegs.Rows.Count}. Errores: {String.Join("; ", errores)}",
+                         "WARNING", Session("usuario").ToString(), "DescargarPdfs", "")
+            End If
+
+            ' ---------- Enviar ZIP ----------
+            Response.Clear()
+            Response.ContentType = "application/zip"
+            Response.AddHeader("Content-Disposition", $"attachment; filename={nombreZip}.zip")
+            Response.AddHeader("Content-Length", zipBytes.Length.ToString())
+            Response.BinaryWrite(zipBytes)
+            Response.Flush()
             Response.SuppressContent = True
             HttpContext.Current.ApplicationInstance.CompleteRequest()
-            If errores.Count > 0 Then
-                RegistrarLog($"Procesados: {totalUnidos}. Errores: {String.Join("; ", errores)}",
-                    "WARNING", Session("usuario"), "DescargarPdfs", "")
-            End If
+
         Catch ex As Exception
             reportarError($"Error general: {ex.Message}")
-            RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "DescargarPdfs", "")
+            RegistrarLog(ex.ToString(), "ERROR", Session("usuario").ToString(), "DescargarPdfs", "")
+            Try
+                If rutaBaseLocal <> "" AndAlso Directory.Exists(rutaBaseLocal) Then Directory.Delete(rutaBaseLocal, True)
+                If zipPath <> "" AndAlso File.Exists(zipPath) Then File.Delete(zipPath)
+            Catch
+            End Try
         End Try
     End Sub
     Private Function DesbloquearPdfConPassword(pdfBytes As Byte(), password As String) As Byte()

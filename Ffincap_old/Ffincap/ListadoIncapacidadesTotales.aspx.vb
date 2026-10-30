@@ -163,11 +163,9 @@ Public Class ListadoIncapacidadesTotales
                 Dim nit As String = DataBinder.Eval(e.Row.DataItem, "NIT").ToString()
                 Dim numeroIdent As String = DataBinder.Eval(e.Row.DataItem, "NUMERO_IDENTIFICACION").ToString()
                 Dim numeroRadicacion As String = DataBinder.Eval(e.Row.DataItem, "NO_RADICACION").ToString()
-
                 Dim shareClient As New ShareClient(connectionStringAzure, shareName)
                 Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient($"{nit}/{numeroIdent}")
                 Dim fileClient As ShareFileClient = directoryClient.GetFileClient(numeroRadicacion & ".pdf")
-
                 Dim btnUnirYDescargarPdfs As ImageButton = CType(e.Row.FindControl("UnirYDescargarPdfs"), ImageButton)
                 If btnUnirYDescargarPdfs IsNot Nothing Then
                     Try
@@ -180,7 +178,6 @@ Public Class ListadoIncapacidadesTotales
             End Try
         End If
     End Sub
-
     Private Sub ConfigurarColumnaCondicional(ByRef query As String, ByVal nit As String)
         If nit = "860015536" Then
             query = query.Replace("R.NIT,", "R.TXTMEDTELCTO AS VALOR_DINAMICO,")

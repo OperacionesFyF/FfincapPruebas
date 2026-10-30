@@ -949,9 +949,7 @@ Public Class CierreContable
             End If
 
             ' ====================== HOJA 7: CIERRE PERIODO 2024 ======================
-            ' Reemplaza el bloque completo de la hoja 7 en GenerarExcel.
-            ' Agrega VALOR_NUEVO_CXC_PARCIAL (despues de VALOR_CERRADO): lo que quedo en
-            ' CXC PARCIAL (FALTANTE) para la misma incapacidad, posible castigo.
+
             Dim sqlContemplados As String = $"
             SELECT 
                 C.SECUENCIAL_INCAPACIDAD,
@@ -1322,7 +1320,7 @@ ORDER BY H.SECUENCIAL_KACTUS, HI.FECPAG"
                   fileName & "','" & urlArchivo & "',GETDATE(),'" & usuarioRegistro & "','" &
                   fileNameExcel & "','" & urlArchivoExcel & "')"
             cls.CrearDS(sql)
-            ' Crear ZIP y descargar
+
             Using zipStream As New MemoryStream()
                 Using archive As New ZipArchive(zipStream, ZipArchiveMode.Create, True)
                     Dim pdfEntry = archive.CreateEntry($"CierreContable_{fechaSegura}.pdf")

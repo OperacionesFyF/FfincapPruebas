@@ -487,9 +487,9 @@
                     <td><asp:TextBox ID="txtFECCAU" runat="server" CssClass="editable" TextMode="Date"/></td>
                 </tr>          
                  <tr>
-     <td><label>R. M. médico:</label></td>
-     <td><asp:TextBox ID="txtrmMedico" runat="server" CssClass="editable" /></td>
- </tr>      
+                         <td><label>R. M. médico:</label></td>
+                         <td><asp:TextBox ID="txtrmMedico" runat="server" CssClass="editable" /></td>
+                     </tr>      
             </table>
 
             <asp:Button ID="btnActualizarModal" runat="server" Text="Actualizar" CssClass="btn-accion" OnClick="btnActualizarModal_Click" />
