@@ -3,6 +3,8 @@ Imports Azure
 Imports Azure.Storage.Files.Shares
 Imports System.Diagnostics.Eventing.Reader
 Imports IO = System.IO
+Imports iText.Kernel.Pdf
+Imports iText.Kernel.Utils
 Public Class DetalleValidacion
     Inherits System.Web.UI.Page
 #Region "Propiedades Forma"
@@ -53,18 +55,28 @@ Public Class DetalleValidacion
 #Region "Acciones objetos"
     Private Function MergePdfs(firstPdf As Byte(), secondPdf As Byte()) As Byte()
         Using outputMs As New IO.MemoryStream()
-            Using doc As New iTextSharp.text.Document()
-                Dim copy As New iTextSharp.text.pdf.PdfCopy(doc, outputMs)
-                doc.Open()
-                Using reader As New iTextSharp.text.pdf.PdfReader(firstPdf)
-                    For i As Integer = 1 To reader.NumberOfPages
-                        copy.AddPage(copy.GetImportedPage(reader, i))
-                    Next
-                End Using
-                Using reader As New iTextSharp.text.pdf.PdfReader(secondPdf)
-                    For i As Integer = 1 To reader.NumberOfPages
-                        copy.AddPage(copy.GetImportedPage(reader, i))
-                    Next
+            Using pdfWriter As New PdfWriter(outputMs)
+                pdfWriter.SetCloseStream(False)
+                Using pdfDocSalida As New PdfDocument(pdfWriter)
+                    Dim merger As New PdfMerger(pdfDocSalida)
+
+                    ' Fusionar primer PDF
+                    Using msIn1 As New IO.MemoryStream(firstPdf)
+                        Using reader1 As New PdfReader(msIn1)
+                            Using pdfDoc1 As New PdfDocument(reader1)
+                                merger.Merge(pdfDoc1, 1, pdfDoc1.GetNumberOfPages())
+                            End Using
+                        End Using
+                    End Using
+
+                    ' Fusionar segundo PDF
+                    Using msIn2 As New IO.MemoryStream(secondPdf)
+                        Using reader2 As New PdfReader(msIn2)
+                            Using pdfDoc2 As New PdfDocument(reader2)
+                                merger.Merge(pdfDoc2, 1, pdfDoc2.GetNumberOfPages())
+                            End Using
+                        End Using
+                    End Using
                 End Using
             End Using
             Return outputMs.ToArray()

@@ -12,10 +12,15 @@ Imports Azure
 Imports Azure.Storage.Files.Shares
 Imports DocumentFormat.OpenXml
 Imports DocumentFormat.OpenXml.Packaging
-' NOTA: NO se importa DocumentFormat.OpenXml.Wordprocessing para evitar
-' conflictos con Paragraph, Run, Text, Control, etc. Todo se califica completo.
-' Tampoco se importan los namespaces de iTextSharp para evitar conflictos con
-' Document, Paragraph, Font, Image, etc. Todo se califica completo.
+Imports iText.Kernel.Pdf
+Imports iText.Kernel.Utils
+Imports iText.Layout
+Imports iText.Layout.Element
+Imports iText.Layout.Properties
+Imports iText.IO.Image
+Imports iText.Kernel.Font
+Imports iText.IO.Font.Constants
+Imports iText.Kernel.Colors
 
 Public Class ListadoModuloValidacion
     Inherits System.Web.UI.Page
@@ -183,7 +188,7 @@ Public Class ListadoModuloValidacion
                 ddlEMPRESA.DataBind()
                 reader.Close()
             End Using
-            ddlEMPRESA.Items.Insert(0, New ListItem("--Seleccionar Empresa--", ""))
+            ddlEMPRESA.Items.Insert(0, New System.Web.UI.WebControls.ListItem("--Seleccionar Empresa--", ""))
         Catch ex As Exception
             reportarError("Error al cargar Empresas: " & ex.Message)
         End Try
@@ -216,7 +221,7 @@ Public Class ListadoModuloValidacion
                 ddlEstado.DataBind()
                 reader.Close()
             End Using
-            ddlEstado.Items.Insert(0, New ListItem("--Seleccionar ESTADO--", ""))
+            ddlEstado.Items.Insert(0, New System.Web.UI.WebControls.ListItem("--Seleccionar ESTADO--", ""))
         Catch ex As Exception
             reportarError("Error al cargar ESTADO " & ex.Message)
         End Try
@@ -235,7 +240,7 @@ Public Class ListadoModuloValidacion
                 ddlentidad.DataBind()
                 reader.Close()
             End Using
-            ddlentidad.Items.Insert(0, New ListItem("--Seleccionar Entidad--", ""))
+            ddlentidad.Items.Insert(0, New System.Web.UI.WebControls.ListItem("--Seleccionar Entidad--", ""))
         Catch ex As Exception
             reportarError("Error al cargar EntidadO: " & ex.Message)
         End Try
@@ -1221,6 +1226,7 @@ Public Class ListadoModuloValidacion
         End Try
     End Sub
 
+
     Protected Sub imgbttCartaProrroga_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             ' ============================================================
@@ -1234,12 +1240,12 @@ Public Class ListadoModuloValidacion
             ' 2. Consultar datos del registro actual y de la empresa
             ' ============================================================
             Dim sqlDatos As String = $"
-            SELECT V.NO_RADICACION, V.Cedula, V.NitAportante, V.FechaInicio, V.FechaFin, V.DiasPagar, V.Eps,
-                   E.EMPRESA AS NombreEmpresa,
-                   (SELECT TOP 1 APELLIDOS_NOMBRES FROM {database}..EMPLEADO WHERE NUMERO_IDENTIFICACION = V.Cedula) AS NombreTrabajador
-            FROM {database}..VALIDACION_CORREO_SISTEMA V
-            LEFT JOIN {database}..EMPRESAS E ON V.NitAportante = E.NIT
-            WHERE V.ID = '{idRegistro}'"
+        SELECT V.NO_RADICACION, V.Cedula, V.NitAportante, V.FechaInicio, V.FechaFin, V.DiasPagar, V.Eps,
+               E.EMPRESA AS NombreEmpresa,
+               (SELECT TOP 1 APELLIDOS_NOMBRES FROM {database}..EMPLEADO WHERE NUMERO_IDENTIFICACION = V.Cedula) AS NombreTrabajador
+        FROM {database}..VALIDACION_CORREO_SISTEMA V
+        LEFT JOIN {database}..EMPRESAS E ON V.NitAportante = E.NIT
+        WHERE V.ID = '{idRegistro}'"
 
             Dim dsDatos As DataSet = cls.CrearDS(sqlDatos)
             If dsDatos.Tables(0).Rows.Count = 0 Then
@@ -1263,14 +1269,14 @@ Public Class ListadoModuloValidacion
             ' ============================================================
             Dim fechaInicioComparar As String = CDate(row("FechaInicio")).ToString("yyyy-MM-dd")
             Dim sqlAnterior As String =
-            "SELECT TOP 1 NO_RADICACION, TXTNUMINCEPS, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD " &
-            "FROM " & database & "..RADICACIONES " &
-            "WHERE NUMERO_IDENTIFICACION = '" & cedula & "' " &
-            "  AND NIT = '" & nit & "' " &
-            "  AND NO_RADICACION <> '" & noRadicado & "' " &
-            "  AND FECHA_FIN_INCAPACIDAD < CONVERT(DATE, '" & fechaInicioComparar & "', 120) " &
-            "  AND DATEDIFF(DAY, FECHA_FIN_INCAPACIDAD, CONVERT(DATE, '" & fechaInicioComparar & "', 120)) BETWEEN 0 AND 30 " &
-            "ORDER BY FECHA_FIN_INCAPACIDAD DESC"
+        "SELECT TOP 1 NO_RADICACION, TXTNUMINCEPS, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD " &
+        "FROM " & database & "..RADICACIONES " &
+        "WHERE NUMERO_IDENTIFICACION = '" & cedula & "' " &
+        "  AND NIT = '" & nit & "' " &
+        "  AND NO_RADICACION <> '" & noRadicado & "' " &
+        "  AND FECHA_FIN_INCAPACIDAD < CONVERT(DATE, '" & fechaInicioComparar & "', 120) " &
+        "  AND DATEDIFF(DAY, FECHA_FIN_INCAPACIDAD, CONVERT(DATE, '" & fechaInicioComparar & "', 120)) BETWEEN 0 AND 30 " &
+        "ORDER BY FECHA_FIN_INCAPACIDAD DESC"
 
             Dim dsAnterior As DataSet = cls.CrearDS(sqlAnterior)
             Dim numIncAnterior As String = "XXXXXXXXX"
@@ -1287,92 +1293,96 @@ Public Class ListadoModuloValidacion
             End If
 
             ' ============================================================
-            ' 4. Generar el PDF directamente con iTextSharp
+            ' 4. Generar el PDF con iText 7
             ' ============================================================
             Dim fileName As String = $"Carta_Prorroga_{cedula}_{DateTime.Now:yyyyMMddHHmmss}.pdf"
             Dim tempFolder As String = Server.MapPath("~/TempDocs/")
             If Not IO.Directory.Exists(tempFolder) Then IO.Directory.CreateDirectory(tempFolder)
             Dim filePath As String = IO.Path.Combine(tempFolder, fileName)
 
-            ' --- Configurar documento (calificado completo para evitar conflicto con OpenXml) ---
-            Dim pdfDoc As New iTextSharp.text.Document(iTextSharp.text.PageSize.LETTER, 72, 72, 72, 72)
-            Dim writer As iTextSharp.text.pdf.PdfWriter = iTextSharp.text.pdf.PdfWriter.GetInstance(pdfDoc, New FileStream(filePath, FileMode.Create))
-            pdfDoc.Open()
+            Using fs As New IO.FileStream(filePath, IO.FileMode.Create)
+                Dim writer As New PdfWriter(fs)
+                writer.SetCloseStream(False)
+                Using pdfDoc As New PdfDocument(writer)
+                    Dim document As New Document(pdfDoc, iText.Kernel.Geom.PageSize.LETTER)
+                    document.SetMargins(72, 72, 72, 72)
 
-            ' --- Fuentes ---
-            Dim fontNormal As New iTextSharp.text.Font(iTextSharp.text.Font.FontFamily.HELVETICA, 11, iTextSharp.text.Font.NORMAL, iTextSharp.text.BaseColor.BLACK)
-            Dim fontNegrita As New iTextSharp.text.Font(iTextSharp.text.Font.FontFamily.HELVETICA, 11, iTextSharp.text.Font.BOLD, iTextSharp.text.BaseColor.BLACK)
+                    Dim fontNormal As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
+                    Dim fontNegrita As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
 
-            ' --- Función auxiliar local para agregar párrafos ---
-            Dim AddParrafo = Sub(texto As String, esNegrita As Boolean, alineacion As Integer, espacioDespues As Single)
-                                 Dim p As New iTextSharp.text.Paragraph(texto, If(esNegrita, fontNegrita, fontNormal))
-                                 p.Alignment = alineacion
-                                 p.SpacingAfter = espacioDespues
-                                 pdfDoc.Add(p)
-                             End Sub
+                    ' --- Función auxiliar para agregar párrafos (CORREGIDA) ---
+                    Dim AddParrafo = Sub(texto As String, esNegrita As Boolean, alineacion As Integer, espacioDespues As Single)
+                                         Dim p As New Paragraph(texto)
+                                         p.SetFont(If(esNegrita, fontNegrita, fontNormal))
+                                         p.SetFontSize(11)
+                                         p.SetTextAlignment(alineacion)
+                                         p.SetMarginBottom(espacioDespues)
+                                         document.Add(p)
+                                     End Sub
 
-            ' --- Encabezado ---
-            AddParrafo("Respetados señores:", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
-            AddParrafo($"EPS {eps} Atr. Prestaciones Económicas", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
-            AddParrafo("Ciudad", False, iTextSharp.text.Element.ALIGN_LEFT, 24)
+                    ' --- Encabezado ---
+                    AddParrafo("Respetados señores:", False, TextAlignment.LEFT, 12)
+                    AddParrafo($"EPS {eps} Atr. Prestaciones Económicas", False, TextAlignment.LEFT, 12)
+                    AddParrafo("Ciudad", False, TextAlignment.LEFT, 24)
 
-            AddParrafo("Asunto: Solicitud de revisión, validación, liquidación y pago de incapacidad – Prorroga Decreto 1427 de 2022", True, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
-            AddParrafo($"Trabajador: Sr(a). {trabajador} – CC {cedula}", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
-            AddParrafo($"Empleador: {empresa} – NIT {nit}", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 24)
+                    AddParrafo("Asunto: Solicitud de revisión, validación, liquidación y pago de incapacidad – Prorroga Decreto 1427 de 2022", True, TextAlignment.JUSTIFIED, 12)
+                    AddParrafo($"Trabajador: Sr(a). {trabajador} – CC {cedula}", False, TextAlignment.JUSTIFIED, 12)
+                    AddParrafo($"Empleador: {empresa} – NIT {nit}", False, TextAlignment.JUSTIFIED, 24)
 
-            ' --- Cuerpo ---
-            AddParrafo($"Atentamente, nos permitimos solicitar de manera formal la validación, liquidación y reconocimiento económico de la incapacidad médica No. {noRadicado}, correspondiente al Sr(a). {trabajador}, identificado(a) con cédula de ciudadanía No. {cedula}, expedida por el periodo comprendido entre el {fecIni} y el {fecFin}, por un total de {dias} días con número de incapacidad {noRadicado}.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
+                    ' --- Cuerpo ---
+                    AddParrafo($"Atentamente, nos permitimos solicitar de manera formal la validación, liquidación y reconocimiento económico de la incapacidad médica No. {noRadicado}, correspondiente al Sr(a). {trabajador}, identificado(a) con cédula de ciudadanía No. {cedula}, expedida por el periodo comprendido entre el {fecIni} y el {fecFin}, por un total de {dias} días con número de incapacidad {noRadicado}.", False, TextAlignment.JUSTIFIED, 12)
 
-            ' 👇 Datos de la incapacidad ANTERIOR
-            AddParrafo($"Lo anterior, en consideración a que dicha incapacidad constituye una prórroga de la incapacidad anterior No. {numIncAnterior}, emitida entre el {fecIniAnterior} y el {fecFinAnterior}, por {diasAnterior} días, circunstancia que, de conformidad con lo previsto en el Decreto 1427 de 2022, y normas concordantes, implica la continuidad del evento de salud.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
+                    AddParrafo($"Lo anterior, en consideración a que dicha incapacidad constituye una prórroga de la incapacidad anterior No. {numIncAnterior}, emitida entre el {fecIniAnterior} y el {fecFinAnterior}, por {diasAnterior} días, circunstancia que, de conformidad con lo previsto en el Decreto 1427 de 2022, y normas concordantes, implica la continuidad del evento de salud.", False, TextAlignment.JUSTIFIED, 12)
 
-            AddParrafo("En tal sentido, y atendiendo al principio de integralidad y continuidad en la prestación del servicio de salud, dicha incapacidad no procede como un evento nuevo, razón por la cual corresponde el reconocimiento económico de los días de incapacidad causados, en los términos establecidos por la normativa vigente y la interpretación reiterada del sistema frente a incapacidades prorrogadas.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
-            AddParrafo("Adicionalmente, se precisa que la correcta clasificación de la incapacidad como prórroga tiene efectos directos en la obligación de reconocimiento económico por parte de esa entidad, evitando la fragmentación indebida del evento de salud y garantizando la protección del trabajador frente a contingencias económicas derivadas de la pérdida de capacidad laboral temporal.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
-            AddParrafo($"Para efectos de verificación y trámite, se adjuntan las incapacidades médicas emitida previamente, con el fin de que se proceda a la validación integral del caso y se adelante la correspondiente liquidación y pago de los valores adeudados a favor de la empresa {empresa}, identificada con NIT {nit}.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
-            AddParrafo("En virtud de lo anterior, solicitamos se emita respuesta de fondo dentro de los términos legales establecidos en la Ley 1755 de 2015, informando el estado del trámite y, de ser procedente, la fecha estimada de pago.", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 12)
-            AddParrafo("Agradecemos remitir la respuesta al correo electrónico: xxxxxxxxx@xxxx.com.co", False, iTextSharp.text.Element.ALIGN_JUSTIFIED, 24)
-            AddParrafo("Atentamente.", False, iTextSharp.text.Element.ALIGN_LEFT, 48)
+                    AddParrafo("En tal sentido, y atendiendo al principio de integralidad y continuidad en la prestación del servicio de salud, dicha incapacidad no procede como un evento nuevo, razón por la cual corresponde el reconocimiento económico de los días de incapacidad causados, en los términos establecidos por la normativa vigente y la interpretación reiterada del sistema frente a incapacidades prorrogadas.", False, TextAlignment.JUSTIFIED, 12)
+
+                    AddParrafo("Adicionalmente, se precisa que la correcta clasificación de la incapacidad como prórroga tiene efectos directos en la obligación de reconocimiento económico por parte de esa entidad, evitando la fragmentación indebida del evento de salud y garantizando la protección del trabajador frente a contingencias económicas derivadas de la pérdida de capacidad laboral temporal.", False, TextAlignment.JUSTIFIED, 12)
+
+                    AddParrafo($"Para efectos de verificación y trámite, se adjuntan las incapacidades médicas emitida previamente, con el fin de que se proceda a la validación integral del caso y se adelante la correspondiente liquidación y pago de los valores adeudados a favor de la empresa {empresa}, identificada con NIT {nit}.", False, TextAlignment.JUSTIFIED, 12)
+
+                    AddParrafo("En virtud de lo anterior, solicitamos se emita respuesta de fondo dentro de los términos legales establecidos en la Ley 1755 de 2015, informando el estado del trámite y, de ser procedente, la fecha estimada de pago.", False, TextAlignment.JUSTIFIED, 12)
+
+                    AddParrafo("Agradecemos remitir la respuesta al correo electrónico: xxxxxxxxx@xxxx.com.co", False, TextAlignment.JUSTIFIED, 24)
+
+                    AddParrafo("Atentamente.", False, TextAlignment.LEFT, 48)
+
+                    ' ============================================================
+                    ' 5. Insertar la firma desde Azure
+                    ' ============================================================
+                    Try
+                        Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+                        Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient("FIRMAS/MARCE")
+                        Dim fileClient As ShareFileClient = directoryClient.GetFileClient("firma.png")
+
+                        If fileClient.Exists() Then
+                            Dim downloadResponse = fileClient.Download()
+                            Using ms As New IO.MemoryStream()
+                                downloadResponse.Value.Content.CopyTo(ms)
+                                Dim imgBytes As Byte() = ms.ToArray()
+
+                                Dim firmaImg As iText.Layout.Element.Image = New iText.Layout.Element.Image(ImageDataFactory.Create(imgBytes))
+                                firmaImg.SetWidth(130)
+                                firmaImg.SetHeight(50)
+                                firmaImg.SetHorizontalAlignment(TextAlignment.LEFT)
+                                document.Add(firmaImg)
+                            End Using
+                        Else
+                            AddParrafo("[Firma no encontrada en Azure]", False, TextAlignment.LEFT, 12)
+                        End If
+                    Catch exFirma As Exception
+                        AddParrafo("[Error al cargar firma: " & exFirma.Message & "]", False, TextAlignment.LEFT, 12)
+                    End Try
+
+                    AddParrafo("Claudia Marcela Henao Jiménez", False, TextAlignment.LEFT, 12)
+                    AddParrafo(empresa, False, TextAlignment.LEFT, 12)
+                    AddParrafo("Anexo: Lo enunciado", False, TextAlignment.LEFT, 12)
+
+                    document.Close()
+                End Using
+            End Using
 
             ' ============================================================
-            ' 5. Insertar la firma desde Azure directamente en el PDF
-            ' ============================================================
-            Try
-                Dim shareClient As New ShareClient(connectionStringAzure, shareName)
-                Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient("FIRMAS/MARCE")
-                Dim fileClient As ShareFileClient = directoryClient.GetFileClient("firma.png")
-
-                If fileClient.Exists() Then
-                    Dim downloadResponse = fileClient.Download()
-                    Using ms As New IO.MemoryStream()
-                        downloadResponse.Value.Content.CopyTo(ms)
-                        Dim imgBytes As Byte() = ms.ToArray()
-
-                        Dim firmaImg As iTextSharp.text.Image = iTextSharp.text.Image.GetInstance(imgBytes)
-                        firmaImg.ScaleAbsolute(130.0F, 50.0F)
-                        firmaImg.Alignment = iTextSharp.text.Element.ALIGN_LEFT
-
-                        Dim pFirma As New iTextSharp.text.Paragraph()
-                        pFirma.Add(New iTextSharp.text.Chunk(firmaImg, 0, 0, True))
-                        pFirma.SpacingAfter = 6
-                        pdfDoc.Add(pFirma)
-                    End Using
-                Else
-                    AddParrafo("[Firma no encontrada en Azure]", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
-                End If
-            Catch exFirma As Exception
-                AddParrafo("[Error al cargar firma: " & exFirma.Message & "]", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
-            End Try
-
-            AddParrafo("Claudia Marcela Henao Jiménez", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
-            AddParrafo(empresa, False, iTextSharp.text.Element.ALIGN_LEFT, 12)
-            AddParrafo("Anexo: Lo enunciado", False, iTextSharp.text.Element.ALIGN_LEFT, 12)
-
-            ' --- Cerrar documento ---
-            pdfDoc.Close()
-            writer.Close()
-
-            ' ============================================================
-            ' 6. Descargar el PDF generado
+            ' 6. Descargar el PDF
             ' ============================================================
             Response.Clear()
             Response.ContentType = "application/pdf"
@@ -1386,6 +1396,7 @@ Public Class ListadoModuloValidacion
             reportarError("Error al generar la carta: " & ex.Message)
         End Try
     End Sub
+
 #End Region
 
 #Region "Procesamiento OK"
