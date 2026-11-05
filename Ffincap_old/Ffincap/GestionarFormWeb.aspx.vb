@@ -924,25 +924,26 @@ Public Class GestionarFormWeb
         Using cn As New SqlConnection(connectionString)
             cn.Open()
             Dim selectQuery As String = "
-                SELECT 
-                    E.*,
-                    R.CODEPS,
-                    R.FECHA_CAUSACION,
-                    R.OBSERVACIONES_DOCS,
-                    R.DOC_INCAP_MEDICA,
-                    R.DOC_RESUMEN_ATENCION,
-                    R.DOC_FOTO_CEDULA,
-                    R.DOC_REG_CIV_NACIMIENTO,
-                    R.DOC_FURIPS,
-                    R.TOTAL_DOC_ENTREGADOS,
-                    R.DOC_INCAP_MEDICA_MADRE,
-                    R.FEC_RADICACION_SIST
-                FROM RADICACIONES_RESULTADO_CARGA E
-                LEFT JOIN RADICACIONES_FORMULARIOS R
-                    ON E.NO_RADICACION = R.NUM_RADICACION_WEB 
-                   AND E.NIT = R.NIT
-                    WHERE E.NO_RADICACION = @NO_RADICACION
-                      AND E.NUMERO_IDENTIFICACION = @NUMERO_IDENTIFICACION"
+            SELECT 
+                E.*,
+                R.CODEPS,
+                R.FECHA_CAUSACION,
+                R.OBSERVACIONES_DOCS,
+                R.DOC_INCAP_MEDICA,
+                R.DOC_RESUMEN_ATENCION,
+                R.DOC_FOTO_CEDULA,
+                R.DOC_REG_CIV_NACIMIENTO,
+                R.DOC_FURIPS,
+                R.TOTAL_DOC_ENTREGADOS,
+                R.DOC_INCAP_MEDICA_MADRE,
+                R.FEC_RADICACION_SIST
+            FROM RADICACIONES_RESULTADO_CARGA E
+            LEFT JOIN RADICACIONES_FORMULARIOS R
+                ON E.NO_RADICACION = R.NUM_RADICACION_WEB 
+               AND E.NIT = R.NIT
+               AND E.NUMERO_IDENTIFICACION = R.NUMERO_IDENTIFICACION
+            WHERE E.NO_RADICACION = @NO_RADICACION
+              AND E.NUMERO_IDENTIFICACION = @NUMERO_IDENTIFICACION"
             Using cmd As New SqlCommand(selectQuery, cn)
                 cmd.Parameters.AddWithValue("@NO_RADICACION", noRadicacion)
                 cmd.Parameters.AddWithValue("@NUMERO_IDENTIFICACION", numeroIdent)

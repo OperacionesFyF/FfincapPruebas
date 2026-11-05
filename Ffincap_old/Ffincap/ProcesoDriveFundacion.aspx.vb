@@ -1718,8 +1718,7 @@ Public Class ProcesoDriveFundacion
             LEFT JOIN TIPOS_CONTINGENCIAS T ON R.TIPO_CONTINGENCIA = T.TIPO_CONTINGENCIA
             LEFT JOIN TIPOS_ATENCION A ON R.TIPO_ATENCION = A.TIPO_ATENCION
             LEFT JOIN TRAMITES I ON R.TRAMITE = I.TRAMITE
-            WHERE CONVERT(DATE, R.FECHA_RECEPCION) = '{fechaIniSelec:yyyy-MM-dd}'
-              AND R.NIT IN ({listaNITs})
+            WHERE  R.NIT IN ({listaNITs})
               AND R.ESTADO_CARGA IN ('DUPLICADA', 'Ya fue ingresada' ,'Posible existe')"
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
