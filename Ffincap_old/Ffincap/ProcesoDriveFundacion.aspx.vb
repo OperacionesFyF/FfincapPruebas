@@ -1805,163 +1805,106 @@ Public Class ProcesoDriveFundacion
             End Using
         End Using
     End Function
+    Private Function ObtenerDirectorioAzure(share As ShareClient, ruta As String) As ShareDirectoryClient
+        Dim dir = share.GetRootDirectoryClient()
+        For Each parte In ruta.Trim("/"c).Split("/"c)
+            If String.IsNullOrEmpty(parte) Then Continue For
+            dir = dir.GetSubdirectoryClient(parte)
+            dir.CreateIfNotExists()
+        Next
+        Return dir
+    End Function
+
     Protected Sub btnAzure_Click(sender As Object, e As EventArgs) Handles btnAzure.Click
-        Dim share As New ShareClient(connectionStringAzure, shareName)
-        Dim archivosProcesados As Integer = 0
+        OcultarMensajes()
         Dim errores As New List(Of String)
+        Dim subidos As Integer = 0
+        Dim seleccionados As Integer = 0
 
-        Dim registrosSeleccionados As New List(Of (numRadicacion As String, numeroIdent As String, nit As String))
+        Try
+            Dim share As New ShareClient(connectionStringAzure, shareName)
 
-        For Each row As GridViewRow In GridView1.Rows
-            If row.RowType = DataControlRowType.DataRow Then
+            For Each row As GridViewRow In GridView1.Rows
+                If row.RowType <> DataControlRowType.DataRow Then Continue For
                 Dim chk As CheckBox = TryCast(row.FindControl("chkSeleccionar"), CheckBox)
-                If chk IsNot Nothing AndAlso chk.Checked Then
-                    Dim numRad As String = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
-                    Dim numId As String = GridView1.DataKeys(row.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
-                    Dim nitVal As String = GridView1.DataKeys(row.RowIndex).Values("NIT").ToString().Trim()
-                    registrosSeleccionados.Add((numRad, numId, nitVal))
-                End If
-            End If
-        Next
+                If chk Is Nothing OrElse Not chk.Checked Then Continue For
+                seleccionados += 1
 
-        If registrosSeleccionados.Count = 0 Then
-            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
-            "alert('Debe seleccionar al menos un registro.');", True)
-            Return
-        End If
+                Dim numRadicacion As String = GridView1.DataKeys(row.RowIndex).Values("NO_RADICACION").ToString().Trim()
+                Dim numeroIdent As String = GridView1.DataKeys(row.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
+                Dim nit As String = GridView1.DataKeys(row.RowIndex).Values("NIT").ToString().Trim()
 
-
-        For Each reg In registrosSeleccionados
-            Dim numRadicacion As String = reg.numRadicacion
-            Dim numeroIdent As String = reg.numeroIdent
-            Dim nit As String = reg.nit
-
-            If String.IsNullOrEmpty(numRadicacion) OrElse
-           String.IsNullOrEmpty(numeroIdent) OrElse
-           String.IsNullOrEmpty(nit) Then
-                errores.Add($"Datos incompletos - Rad:{numRadicacion}, ID:{numeroIdent}, NIT:{nit}")
-                Continue For
-            End If
-
-            Dim remoteDirOrigen As String = $"PROCESOS_RADICACION/{nit}/{numeroIdent}"
-            Dim remoteDirDestino As String = $"{nit}/{numeroIdent}"
-            Dim pdfNameBuscado As String = $"{numRadicacion}.pdf"
-
-            Try
-                Dim dirOrigen = share.GetDirectoryClient(remoteDirOrigen)
-
-                If Not dirOrigen.Exists().Value Then
-                    errores.Add($"No existe carpeta origen para radicación {numRadicacion}: {remoteDirOrigen}")
-                    Continue For
-                End If
-
-                Dim dirDestino = share.GetDirectoryClient(remoteDirDestino)
-                If Not dirDestino.Exists().Value Then
-                    dirDestino.Create()
-                    LogInfo($"Directorio destino creado: {remoteDirDestino}")
-                End If
-
-                Dim pdfsEncontrados As Integer = 0
-
-                For Each item As ShareFileItem In dirOrigen.GetFilesAndDirectories()
-                    If Not item.IsDirectory AndAlso
-                   item.Name.Equals(pdfNameBuscado, StringComparison.OrdinalIgnoreCase) Then
-
-                        pdfsEncontrados += 1
-                        Try
-                            Dim fileClientOrigen = dirOrigen.GetFileClient(item.Name)
-                            Using tmpStream As New MemoryStream()
-                                Dim download = fileClientOrigen.Download()
-                                Using stream As Stream = download.Value.Content
-                                    stream.CopyTo(tmpStream)
-                                End Using
-                                tmpStream.Position = 0
-                                Dim pdfBytes As Byte() = tmpStream.ToArray()
-
-                                Try
-                                    Dim tieneContrasena As Boolean = VerificarPdfContra(pdfBytes)
-                                    If tieneContrasena Then
-                                        Try
-                                            pdfBytes = DesbloquearPdfParaFusion(pdfBytes, numeroIdent, item.Name)
-                                        Catch ex As Exception
-                                            LogWarning($"No se pudo desbloquear {item.Name}: {ex.Message}")
-                                        End Try
-                                    End If
-                                Catch ex As Exception
-                                    LogWarning($"No se pudo verificar contraseña {item.Name}: {ex.Message}")
-                                End Try
-
-                                Dim fileClientDestino = dirDestino.GetFileClient(item.Name)
-                                Dim bytesAEscribir As Byte() = pdfBytes
-
-                                If fileClientDestino.Exists() Then
-                                    Try
-                                        Using tmpStreamDestino As New MemoryStream()
-                                            Dim downloadDestino = fileClientDestino.Download()
-                                            Using streamDestino As Stream = downloadDestino.Value.Content
-                                                streamDestino.CopyTo(tmpStreamDestino)
-                                            End Using
-                                            tmpStreamDestino.Position = 0
-                                            Dim pdfBytesExistente As Byte() = tmpStreamDestino.ToArray()
-
-                                            bytesAEscribir = FusionarPdfs(pdfBytesExistente, pdfBytes)
-                                            LogInfo($"PDF existente encontrado en destino, se fusionó con el nuevo: {remoteDirDestino}/{item.Name}")
-                                        End Using
-                                    Catch ex As Exception
-                                        LogWarning($"No se pudo fusionar PDF existente {item.Name}, se sobrescribirá con el nuevo: {ex.Message}")
-                                        bytesAEscribir = pdfBytes
-                                    End Try
-
-                                    ' Azure Files requiere tamaño fijo al crear; como cambió el tamaño, se elimina y recrea
-                                    fileClientDestino.Delete()
-                                    fileClientDestino.Create(bytesAEscribir.Length)
-                                Else
-                                    fileClientDestino.Create(bytesAEscribir.Length)
-                                End If
-
-                                Using uploadStream As New MemoryStream(bytesAEscribir)
-                                    Dim httpRange As New HttpRange(0, bytesAEscribir.Length)
-                                    fileClientDestino.UploadRange(httpRange, uploadStream)
-                                End Using
-
-                                archivosProcesados += 1
-                                LogInfo($"PDF copiado: {item.Name} -> {remoteDirDestino}/{item.Name}")
-                            End Using
-                        Catch ex As Exception
-                            errores.Add($"Error procesando {item.Name} (Rad:{numRadicacion}): {ex.Message}")
-                            RegistrarLog($"Error copiando {item.Name}: {ex.Message}", "ERROR",
-                            Session("usuario"), "btnAzure_Click", numRadicacion)
-                        End Try
+                Try
+                    Dim dirOrigen = share.GetDirectoryClient($"PROCESOS_RADICACION/{nit}/{numeroIdent}")
+                    If Not dirOrigen.Exists().Value Then
+                        errores.Add($"{numRadicacion}: no existe PROCESOS_RADICACION/{nit}/{numeroIdent}")
+                        Continue For
                     End If
-                Next
 
-                If pdfsEncontrados = 0 Then
-                    errores.Add($"No se encontró el PDF '{pdfNameBuscado}' en: {remoteDirOrigen}")
-                End If
+                    ' 1) PDF con el nombre exacto; si no, el único PDF de la carpeta
+                    Dim nombreOrigen As String = $"{numRadicacion}.pdf"
+                    If Not dirOrigen.GetFileClient(nombreOrigen).Exists().Value Then
+                        Dim pdfs As New List(Of String)
+                        For Each item As ShareFileItem In dirOrigen.GetFilesAndDirectories()
+                            If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+                                pdfs.Add(item.Name)
+                            End If
+                        Next
+                        If pdfs.Count = 1 Then
+                            nombreOrigen = pdfs(0)
+                        Else
+                            errores.Add($"{numRadicacion}: no existe {numRadicacion}.pdf y hay {pdfs.Count} PDFs en la carpeta ({String.Join(", ", pdfs)})")
+                            Continue For
+                        End If
+                    End If
 
-            Catch ex As Exception
-                errores.Add($"Error general con radicación {numRadicacion}: {ex.Message}")
-                RegistrarLog($"Error en btnAzure_Click para {numRadicacion}: {ex.Message}",
-                "ERROR", Session("usuario"), "btnAzure_Click", numRadicacion)
-            End Try
-        Next
+                    ' 2) Descargar y desbloquear
+                    Dim bytes As Byte()
+                    Using tmp As New MemoryStream()
+                        Using stream As Stream = dirOrigen.GetFileClient(nombreOrigen).Download().Value.Content
+                            stream.CopyTo(tmp)
+                        End Using
+                        bytes = tmp.ToArray()
+                    End Using
+                    If VerificarPdfContra(bytes) Then
+                        bytes = DesbloquearPdfParaFusion(bytes, numeroIdent, nombreOrigen)
+                    End If
 
-        Dim mensajeFinal As String =
-        $"Proceso completado.{vbCrLf}" &
-        $"Registros seleccionados: {registrosSeleccionados.Count}{vbCrLf}" &
-        $"PDFs copiados exitosamente: {archivosProcesados}"
+                    ' 3) Destino: {nit}/{cedula}/{numRadicacion}.pdf (sobrescribe, no fusiona)
+                    Dim dirDestino = ObtenerDirectorioAzure(share, $"{nit}/{numeroIdent}")
+                    Dim fileDestino = dirDestino.GetFileClient($"{numRadicacion}.pdf")
+                    If fileDestino.Exists().Value Then fileDestino.Delete()
+                    fileDestino.Create(bytes.Length)
 
-        If errores.Count > 0 Then
-            mensajeFinal &= $"{vbCrLf}Errores ({errores.Count}):{vbCrLf}" &
-                        String.Join(vbCrLf, errores)
-            RegistrarLog(String.Join(vbCrLf, errores), "WARNING",
-            Session("usuario"), "btnAzure_Click", "")
-        End If
+                    Const blockSize As Integer = 4 * 1024 * 1024
+                    Dim offset As Long = 0
+                    Do While offset < bytes.Length
+                        Dim tam As Integer = CInt(Math.Min(blockSize, bytes.Length - offset))
+                        Using chunk As New MemoryStream(bytes, CInt(offset), tam)
+                            fileDestino.UploadRange(New HttpRange(offset, tam), chunk)
+                        End Using
+                        offset += tam
+                    Loop
 
-        mensajeFinal = mensajeFinal.Replace("'", "\'")
+                    subidos += 1
+                Catch ex As Exception
+                    errores.Add($"{numRadicacion} ({numeroIdent}): {ex.Message}")
+                    RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "btnAzure_Click", numRadicacion)
+                End Try
+            Next
 
-        ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alert",
-        $"alert('{mensajeFinal}');", True)
+            If seleccionados = 0 Then
+                reportarAdvertencia("Debe seleccionar al menos un registro.")
+            ElseIf errores.Count > 0 Then
+                reportarAdvertencia($"Subidos: {subidos} de {seleccionados}<br/>" & String.Join("<br/>", errores))
+            Else
+                reportarExito($"Proceso completado. Archivos subidos: {subidos} de {seleccionados}")
+            End If
+
+        Catch ex As Exception
+            reportarError("Error general en Cargar Azure: " & ex.Message)
+            RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "btnAzure_Click", "")
+        End Try
     End Sub
     Private Function DesbloquearPdfConPassword(pdfBytes As Byte(), password As String) As Byte()
         Try
@@ -3062,59 +3005,48 @@ Public Class ProcesoDriveFundacion
         End Try
     End Sub
 
+
     Private Function ObtenerPdfSoporteAzure(nit As String, numeroIdent As String, noRadicacion As String) As Byte()
         Try
             Dim share As New ShareClient(connectionStringAzure, shareName)
             Dim nombrePdf As String = $"{noRadicacion}.pdf"
 
+            ' Primero el destino final, luego el origen
             Dim carpetas As String() = {
-            $"{nit}/{numeroIdent}"
+            $"{nit}/{numeroIdent}",
+            $"{RUTA_AZURE_BASE}{nit}/{numeroIdent}"
         }
 
             For Each carpeta In carpetas
                 Dim dir As ShareDirectoryClient = share.GetDirectoryClient(carpeta)
                 If Not dir.Exists().Value Then Continue For
 
-                Dim nombreEncontrado As String = Nothing
+                Dim fileClient = dir.GetFileClient(nombrePdf)
+                If Not fileClient.Exists().Value Then Continue For
 
-                If dir.GetFileClient(nombrePdf).Exists().Value Then
-                    nombreEncontrado = nombrePdf
-                Else
-                    ' Respaldo: primer PDF de la carpeta
-                    For Each item As ShareFileItem In dir.GetFilesAndDirectories()
-                        If Not item.IsDirectory AndAlso
-                       item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
-                            nombreEncontrado = item.Name
-                            Exit For
-                        End If
-                    Next
-                End If
-
-                If nombreEncontrado Is Nothing Then Continue For
-
+                Dim bytes As Byte()
                 Using tmp As New MemoryStream()
-                    Using stream As Stream = dir.GetFileClient(nombreEncontrado).Download().Value.Content
+                    Using stream As Stream = fileClient.Download().Value.Content
                         stream.CopyTo(tmp)
                     End Using
-                    Dim bytes As Byte() = tmp.ToArray()
-
-                    If VerificarPdfContra(bytes) Then
-                        Try
-                            bytes = DesbloquearPdfParaFusion(bytes, numeroIdent, nombreEncontrado)
-                        Catch ex As Exception
-                            LogWarning($"No se pudo desbloquear {nombreEncontrado}: {ex.Message}")
-                            Return Nothing
-                        End Try
-                    End If
-                    Return bytes
+                    bytes = tmp.ToArray()
                 End Using
+
+                If VerificarPdfContra(bytes) Then
+                    bytes = DesbloquearPdfParaFusion(bytes, numeroIdent, nombrePdf)
+                End If
+                Return bytes
             Next
+
+            RegistrarLog($"No se encontró {nombrePdf} en {nit}/{numeroIdent} ni en PROCESOS_RADICACION",
+                     "WARNING", Session("usuario"), "CartaAlcance", noRadicacion)
         Catch ex As Exception
             RegistrarLog($"Error obteniendo PDF soporte de Azure: {ex.Message}", "WARNING",
                      Session("usuario"), "CartaAlcance", noRadicacion)
         End Try
         Return Nothing
     End Function
+
     Private Sub UnirYDescargarPdfs(numeroIdent As String, numRadicacion As String, nit As String)
         numeroIdent = numeroIdent.Trim()
         numRadicacion = numRadicacion.Trim()

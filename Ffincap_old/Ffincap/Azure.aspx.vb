@@ -63,67 +63,44 @@ Partial Class Azure
                     Await cedulaDirectory.CreateIfNotExistsAsync()
                     totalCarpetasCreadas += 1
 
-                    For Each subcarpeta As String In Directory.GetDirectories(carpetaCedula)
-                        For Each archivo As String In Directory.GetFiles(subcarpeta).Where(Function(f) f.ToLower().EndsWith(".pdf"))
-                            Dim nombreArchivoPDF As String = Path.GetFileName(archivo)
-                            Dim fileClient As ShareFileClient = cedulaDirectory.GetFileClient(nombreArchivoPDF)
-                            Dim archivoTemporalAzure As String = $"\\FILE-SERVER\Operaciones\SUBIR-PDF-AZURE-TEMP\AZURE_{nombreArchivoPDF}"
-                            Dim archivoCombinado As String = $"\\FILE-SERVER\Operaciones\SUBIR-PDF-AZURE-TEMP\COMBINADO_{nombreArchivoPDF}"
+                    ' CAMBIO HUSI: busca PDFs directamente en la carpeta de la cedula y tambien en subcarpetas
+                    For Each archivo As String In Directory.GetFiles(carpetaCedula, "*.pdf", SearchOption.AllDirectories)
+                        Dim nombreArchivoPDF As String = Path.GetFileName(archivo)
+                        Dim fileClient As ShareFileClient = cedulaDirectory.GetFileClient(nombreArchivoPDF)
+                        Dim archivoTemporalAzure As String = $"\\FILE-SERVER\Operaciones\SUBIR-PDF-AZURE-TEMP\AZURE_{nombreArchivoPDF}"
+                        Dim archivoCombinado As String = $"\\FILE-SERVER\Operaciones\SUBIR-PDF-AZURE-TEMP\COMBINADO_{nombreArchivoPDF}"
 
-                            Try
-                                If Await fileClient.ExistsAsync() Then
-                                    ' Descargar versión actual
-                                    Dim downloadResponse = Await fileClient.DownloadAsync()
-                                    Using azureFileStream As FileStream = File.Create(archivoTemporalAzure)
-                                        Await downloadResponse.Value.Content.CopyToAsync(azureFileStream)
-                                    End Using
-                                    If Not EsPdfValido(archivoTemporalAzure) Then
-                                        ' Reemplazar archivo corrupto
-                                        Using fileStream As FileStream = File.OpenRead(archivo)
-                                            Await fileClient.DeleteIfExistsAsync()
-                                            Await fileClient.CreateAsync(fileStream.Length)
-                                            Dim offset As Long = 0
-                                            Dim bytesRead As Integer
-                                            Dim buffer As Byte() = New Byte(bufferSize - 1) {}
-                                            Do
-                                                bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
-                                                If bytesRead > 0 Then
-                                                    Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
-                                                        Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
-                                                    End Using
-                                                    offset += bytesRead
-                                                End If
-                                            Loop While bytesRead > 0
-                                        End Using
-                                    Else
-                                        ' Unir PDFs si ya existe válido
-                                        UnirPDFs(New List(Of String) From {archivoTemporalAzure, archivo}, archivoCombinado)
-                                        archivosRepetidos.Add(cedula & "/" & nombreArchivoPDF)
-                                        Using fileStream As FileStream = File.OpenRead(archivoCombinado)
-                                            Await fileClient.DeleteIfExistsAsync()
-                                            Await fileClient.CreateAsync(fileStream.Length)
-                                            Dim offset As Long = 0
-                                            Dim bytesRead As Integer
-                                            Dim buffer As Byte() = New Byte(bufferSize - 1) {}
-                                            Do
-                                                bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
-                                                If bytesRead > 0 Then
-                                                    Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
-                                                        Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
-                                                    End Using
-                                                    offset += bytesRead
-                                                End If
-                                            Loop While bytesRead > 0
-                                        End Using
-                                    End If
-                                    Try
-                                        If File.Exists(archivoTemporalAzure) Then File.Delete(archivoTemporalAzure)
-                                        If File.Exists(archivoCombinado) Then File.Delete(archivoCombinado)
-                                    Catch ex As IOException
-                                    End Try
-                                Else
-                                    ' Subida normal
+                        Try
+                            If Await fileClient.ExistsAsync() Then
+                                ' Descargar versión actual
+                                Dim downloadResponse = Await fileClient.DownloadAsync()
+                                Using azureFileStream As FileStream = File.Create(archivoTemporalAzure)
+                                    Await downloadResponse.Value.Content.CopyToAsync(azureFileStream)
+                                End Using
+                                If Not EsPdfValido(archivoTemporalAzure) Then
+                                    ' Reemplazar archivo corrupto
                                     Using fileStream As FileStream = File.OpenRead(archivo)
+                                        Await fileClient.DeleteIfExistsAsync()
+                                        Await fileClient.CreateAsync(fileStream.Length)
+                                        Dim offset As Long = 0
+                                        Dim bytesRead As Integer
+                                        Dim buffer As Byte() = New Byte(bufferSize - 1) {}
+                                        Do
+                                            bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
+                                            If bytesRead > 0 Then
+                                                Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
+                                                    Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
+                                                End Using
+                                                offset += bytesRead
+                                            End If
+                                        Loop While bytesRead > 0
+                                    End Using
+                                Else
+                                    ' Unir PDFs si ya existe válido
+                                    UnirPDFs(New List(Of String) From {archivoTemporalAzure, archivo}, archivoCombinado)
+                                    archivosRepetidos.Add(cedula & "/" & nombreArchivoPDF)
+                                    Using fileStream As FileStream = File.OpenRead(archivoCombinado)
+                                        Await fileClient.DeleteIfExistsAsync()
                                         Await fileClient.CreateAsync(fileStream.Length)
                                         Dim offset As Long = 0
                                         Dim bytesRead As Integer
@@ -139,16 +116,38 @@ Partial Class Azure
                                         Loop While bytesRead > 0
                                     End Using
                                 End If
-                                ' MARCAR EXITOSO
-                                If Not archivosSubidosPorCedula.ContainsKey(cedula) Then archivosSubidosPorCedula(cedula) = New List(Of String)()
-                                archivosSubidosPorCedula(cedula).Add(nombreArchivoPDF)
-                            Catch exSubida As Exception
-                                archivosFallidos.Add(cedula & "/" & nombreArchivoPDF & " - " & exSubida.Message)
-                            End Try
-                            contador += 1
-                            If Not archivosPorCedula.ContainsKey(cedula) Then archivosPorCedula(cedula) = 0
-                            archivosPorCedula(cedula) += 1
-                        Next
+                                Try
+                                    If File.Exists(archivoTemporalAzure) Then File.Delete(archivoTemporalAzure)
+                                    If File.Exists(archivoCombinado) Then File.Delete(archivoCombinado)
+                                Catch ex As IOException
+                                End Try
+                            Else
+                                ' Subida normal
+                                Using fileStream As FileStream = File.OpenRead(archivo)
+                                    Await fileClient.CreateAsync(fileStream.Length)
+                                    Dim offset As Long = 0
+                                    Dim bytesRead As Integer
+                                    Dim buffer As Byte() = New Byte(bufferSize - 1) {}
+                                    Do
+                                        bytesRead = Await fileStream.ReadAsync(buffer, 0, bufferSize)
+                                        If bytesRead > 0 Then
+                                            Using memoryStream As New MemoryStream(buffer, 0, bytesRead)
+                                                Await fileClient.UploadRangeAsync(New HttpRange(offset, bytesRead), memoryStream)
+                                            End Using
+                                            offset += bytesRead
+                                        End If
+                                    Loop While bytesRead > 0
+                                End Using
+                            End If
+                            ' MARCAR EXITOSO
+                            If Not archivosSubidosPorCedula.ContainsKey(cedula) Then archivosSubidosPorCedula(cedula) = New List(Of String)()
+                            archivosSubidosPorCedula(cedula).Add(nombreArchivoPDF)
+                        Catch exSubida As Exception
+                            archivosFallidos.Add(cedula & "/" & nombreArchivoPDF & " - " & exSubida.Message)
+                        End Try
+                        contador += 1
+                        If Not archivosPorCedula.ContainsKey(cedula) Then archivosPorCedula(cedula) = 0
+                        archivosPorCedula(cedula) += 1
                     Next
                 Next
             Else

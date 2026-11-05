@@ -6,8 +6,8 @@
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-<AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-<GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
     <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
     <ProductVersion>
     </ProductVersion>
@@ -737,6 +737,7 @@
     <Content Include="MensajeRadicacionMuestra.aspx" />
     <Content Include="ProcesoDriveFundacion.aspx" />
     <Content Include="ProcesoDriveOMNITEMPUS.aspx" />
+    <Content Include="ProcesoDriveQuala.aspx" />
     <Content Include="ProcesoDriveSai.aspx" />
     <Content Include="ProcesoDriveTalma.aspx" />
     <Content Include="RadicacionIncapacidad.aspx" />
@@ -1643,6 +1644,13 @@
     <Compile Include="ProcesoDriveOMNITEMPUS.aspx.vb">
       <DependentUpon>ProcesoDriveOMNITEMPUS.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ProcesoDriveQuala.aspx.designer.vb">
+      <DependentUpon>ProcesoDriveQuala.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ProcesoDriveQuala.aspx.vb">
+      <DependentUpon>ProcesoDriveQuala.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ProcesoDriveSai.aspx.designer.vb">
       <DependentUpon>ProcesoDriveSai.aspx</DependentUpon>
