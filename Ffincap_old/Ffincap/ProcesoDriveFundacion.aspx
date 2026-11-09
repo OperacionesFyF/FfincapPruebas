@@ -384,7 +384,7 @@
                                     Width="18px"
                                     ToolTip="Generar carta de alcance"
                                     CommandName="CartaAlcance"
-                                    Visible='<%# Eval("ESTADO_CARGA").ToString().ToUpper() = "DUPLICADA" %>'
+                                    Visible='<%# Convert.ToString(Eval("ESTADO_CARGA")).ToUpper().Contains("DUPLICADA") OrElse Convert.ToString(Eval("ESTADO_CARGA")).ToUpper().Contains("YA FUE INGRESADA") %>'
                                     CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
                             </ItemTemplate>
                         </asp:TemplateField>

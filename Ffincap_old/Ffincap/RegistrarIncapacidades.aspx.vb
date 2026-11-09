@@ -1355,36 +1355,57 @@ Public Class RegistrarIncapacidades
                         ' --- CORRECCIÓN APLICADA AQUÍ ---
                         Dim rechazo As String = ObtenerCodigoRechazo()
                         sql = " UPDATE " & database & "..RTAEPS SET " &
-                                " CAUDEV = '" & rechazo & "', " &
-                                " OBSERV = '" & Me.txtOservacionesDos.Text.Trim().Replace("'", "''") & "' " &
-                                " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
-                        cls.Ejecutar(sql)
+        " CAUDEV = '" & rechazo & "', " &
+        " OBSERV = '" & Me.txtOservacionesDos.Text.Trim().Replace("'", "''") & "' " &
+        " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
+                        Dim filasRtaeps As Integer = cls.Ejecutar(sql)
+
+                        RegistrarLog($"listadoRechazadas - UPDATE RTAEPS NUMRAD={Me.hdfNumRad.Value.Trim()}, CODREC={rechazo}, filas={filasRtaeps}",
+             "INFO", "SISTEMA", "RECHAZADA", Me.hdfNumRadicado.Value)
+
+                        If filasRtaeps = 0 Then
+                            reportarAdvertencia("No se actualizó RTAEPS: el NUMRAD no coincide.")
+                            Exit Sub
+                        End If
+
                         RegistrarLog(
-                                    $"la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()}, para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text} fue rechazada con la causal {rechazo} con la observacion{Me.txtOservacionesDos.Text.Trim()}",
-                                    "INFO",
-                                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "OPERACIONES"),
-                                    "RECHAZADA",
-                                    Me.hdfNumRadicado.Value)
+    $"la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{Me.hdfNitSesion.Value.Trim()}, para el trabajador con número de identificación {Me.txtNumIdentificacion.Text} fue rechazada con la causal {rechazo} con la observacion{Me.txtOservacionesDos.Text.Trim()}",
+    "INFO",
+    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "OPERACIONES"),
+    "RECHAZADA",
+    Me.hdfNumRadicado.Value)
+
                         sql = " UPDATE " & database & "..RADICACIONES SET " &
-                                " ESTADO_INCAPACIDAD = '4'" &
-                                " WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
-                                " NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
-                                " NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &
-                                " NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
-                                " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
-                                " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
-                        cls.Ejecutar(sql)
+        " ESTADO_INCAPACIDAD = '4'" &
+        " WHERE NO_RADICACION = '" & Me.hdfNumRadicado.Value & "' AND " &
+        " NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "' AND " &
+        " NIT = '" & Me.hdfNitSesion.Value.Trim() & "' AND " &
+        " NUMERO_IDENTIFICACION = '" & Me.txtNumIdentificacion.Text & "' AND " &
+        " FECHA_INICIO_INCAPACIDAD = '" & Me.txtFecInicia.Text & "' AND " &
+        " FECHA_FIN_INCAPACIDAD = '" & Me.txtFecFinal.Text & "'"
+                        Dim filasRad As Integer = cls.Ejecutar(sql)
+
+                        RegistrarLog($"listadoRechazadas - UPDATE RADICACIONES NUMRAD={Me.hdfNumRad.Value.Trim()}, filas={filasRad}",
+             "INFO", "SISTEMA", "RECHAZADA", Me.hdfNumRadicado.Value)
+
+                        If filasRad = 0 Then
+                            reportarAdvertencia("No se actualizó RADICACIONES a estado 4.")
+                            Exit Sub
+                        End If
+
                         RegistrarAccionUsuario("ESTADO_4")
                         RegistrarLog(
-                                    $"Se realizó el cambio de estado a '4' para la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{ Me.hdfNitSesion.Value.Trim()} , para el trabajador con número de identificación  {Me.txtNumIdentificacion.Text} se  ",
-                                    "INFO",
-                                    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
-                                    "RECHAZADA",
-                                    Me.hdfNumRadicado.Value)
+    $"Se realizó el cambio de estado a '4' para la incapacidad con el número de radicación {Me.txtNumRadicado.Text} , de la empresa con NIT{Me.hdfNitSesion.Value.Trim()} , para el trabajador con número de identificación {Me.txtNumIdentificacion.Text} se  ",
+    "INFO",
+    If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "RadicacionManual"),
+    "RECHAZADA",
+    Me.hdfNumRadicado.Value)
+
                         mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
                         Me.hdfNombreGestion.Value = "PasoEstadoDosACuatro"
                         ocultarProcesamientoOk()
                         reportarExito("Se actualizó correctamente")
+
                         Me.btnRegresar.Visible = True
                         ' --- FIN DE LA CORRECCIÓN ---
                     End If
@@ -1812,10 +1833,15 @@ Public Class RegistrarIncapacidades
 
     Private Function ObtenerCodigoRechazo() As String
         Dim valor As String = Me.ddlCausalRechazo.SelectedValue.Trim()
+        If valor = "" Then
+            valor = Me.ddlCausalRechazo.SelectedItem.Text.Trim()
+        End If
+
         Dim idx As Integer = valor.IndexOf(" - ")
-        If idx > 0 AndAlso valor.Substring(0, idx).Trim().All(AddressOf Char.IsDigit) Then
+        If idx > 0 Then
             Return valor.Substring(0, idx).Trim()
         End If
+
         Dim ps As New List(Of SqlParameter) From {New SqlParameter("@desrec", valor)}
         Dim d As DataSet = cls.CrearDSParametros(
         "SELECT CODREC FROM " & database & "..TIPOSREC WHERE DESREC = @desrec", ps)
@@ -1918,8 +1944,13 @@ Public Class RegistrarIncapacidades
         End If
         Return True
     End Function
+
     Private Function ObtenerCausalDevolucion() As String
         Dim valor As String = Me.ddlCausalDevol.SelectedValue.Trim()
+
+        If valor <> "" AndAlso valor.All(AddressOf Char.IsDigit) Then
+            Return valor
+        End If
 
         Dim idx As Integer = valor.IndexOf(" - ")
         If idx > 0 Then
@@ -3122,6 +3153,7 @@ Public Class RegistrarIncapacidades
                     parametros.Add(New SqlParameter("@TipoCatalogo", "CAUSALES_RECHAZO"))
                     Dim dsRec = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
                     Me.ddlCausalRechazo.DataSource = dsRec
+                    Me.ddlCausalRechazo.DataValueField = "CODREC"
                     Me.ddlCausalRechazo.DataTextField = "DESREC"
                     Me.ddlCausalRechazo.DataBind()
                 Case "listadoPagos", "listadoPagosTotales", "listadoEliminadas", "eliminar"
@@ -3504,6 +3536,7 @@ Public Class RegistrarIncapacidades
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Sub cargarListadoReenviadas()
         Try
             bloquearCampos()
@@ -3517,21 +3550,30 @@ Public Class RegistrarIncapacidades
             Me.btnEliminar.Visible = False
             Me.btnPendiente.Visible = False
             Me.btnRegresar.Visible = True
-            sql = " SELECT CAUDEV, OBSERV FROM " & database & "..RTAEPS " &
-                " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
+
+            sql = "SELECT CAUDEV, OBSERV FROM " & database & "..RTAEPS " &
+              " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
             ds = cls.CrearDS(sql)
+
             If ds.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = ds.Tables(0).Rows(0)
                 Me.txtObservacionesUno.Text = If(IsDBNull(row("OBSERV")), "", row("OBSERV").ToString())
                 Dim caudevActual As String = If(IsDBNull(row("CAUDEV")), "", row("CAUDEV").ToString())
+
+
                 If Not String.IsNullOrWhiteSpace(caudevActual) Then
-                    sql = "SELECT DESDEV FROM " & database & "..TIPOSDEV ORDER BY " &
-                      " CASE WHEN CODDEV = '" & caudevActual & "' THEN 0 ELSE 1 END, DESDEV"
+                    sql = "SELECT CODDEV, CONCAT(CAST(CODDEV AS VARCHAR(5)), ' - ', DESDEV) AS DESDEV " &
+                      "FROM " & database & "..TIPOSDEV " &
+                      "ORDER BY CASE WHEN CODDEV = '" & caudevActual & "' THEN 0 ELSE 1 END, CODDEV"
                 Else
-                    sql = "SELECT DESDEV FROM " & database & "..TIPOSDEV ORDER BY DESDEV"
+                    sql = "SELECT CODDEV, CONCAT(CAST(CODDEV AS VARCHAR(5)), ' - ', DESDEV) AS DESDEV " &
+                      "FROM " & database & "..TIPOSDEV " &
+                      "ORDER BY CODDEV"
                 End If
+
                 ds = cls.CrearDS(sql)
                 Me.ddlCausalDevol.DataSource = ds
+                Me.ddlCausalDevol.DataValueField = "CODDEV"
                 Me.ddlCausalDevol.DataTextField = "DESDEV"
                 Me.ddlCausalDevol.DataBind()
             End If
@@ -3796,29 +3838,55 @@ Public Class RegistrarIncapacidades
             Me.ddlCausalRechazo.Enabled = True
             Me.txtOservacionesDos.Enabled = False
             Me.txtFecRtaEpsAct.Enabled = False
+
             Dim sql1 As String = "SELECT CAUDEV, OBSERV, FECACTEST FROM " & database & "..RTAEPS " &
                              "WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
             Dim ds1 As DataSet = cls.CrearDS(sql1)
+
             If ds1 IsNot Nothing AndAlso ds1.Tables.Count > 0 AndAlso ds1.Tables(0).Rows.Count > 0 Then
-                Dim row = ds1.Tables(0).Rows(0)
-                Me.txtOservacionesDos.Text = row("OBSERV").ToString()
-                Me.txtFecRtaEpsAct.Text = CDate(row("FECACTEST")).ToString("yyyy-MM-dd")
-                Dim codRecActual As String = row("CAUDEV").ToString()
-                Dim sql2 As String = "SELECT DESREC FROM " & database & "..TIPOSREC " &
-                                 "ORDER BY CASE WHEN CODREC = " & codRecActual & " THEN 0 ELSE 1 END, DESREC"
-                Dim ds2 As DataSet = cls.CrearDS(sql2)
+                Dim row As DataRow = ds1.Tables(0).Rows(0)
+
+                Me.txtOservacionesDos.Text = If(IsDBNull(row("OBSERV")), "", row("OBSERV").ToString())
+
+                ' FECACTEST puede ser NULL -> evitar CDate(NULL)
+                If Not IsDBNull(row("FECACTEST")) AndAlso row("FECACTEST").ToString() <> "" Then
+                    Me.txtFecRtaEpsAct.Text = CDate(row("FECACTEST")).ToString("yyyy-MM-dd")
+                Else
+                    Me.txtFecRtaEpsAct.Text = ""
+                End If
+
+                Dim codRecActual As String = If(IsDBNull(row("CAUDEV")), "", row("CAUDEV").ToString().Trim())
+
+                ' Traemos CODREC + texto concatenado, y ordenamos con comillas simples
+                If Not String.IsNullOrWhiteSpace(codRecActual) Then
+                    sql = "SELECT CODREC, CONCAT(CAST(CODREC AS VARCHAR(10)), ' - ', DESREC) AS DESREC " &
+                      "FROM " & database & "..TIPOSREC " &
+                      "ORDER BY CASE WHEN CODREC = '" & codRecActual.Replace("'", "''") & "' THEN 0 ELSE 1 END, CODREC"
+                Else
+                    sql = "SELECT CODREC, CONCAT(CAST(CODREC AS VARCHAR(10)), ' - ', DESREC) AS DESREC " &
+                      "FROM " & database & "..TIPOSREC " &
+                      "ORDER BY CODREC"
+                End If
+
+                Dim ds2 As DataSet = cls.CrearDS(sql)
                 Me.ddlCausalRechazo.DataSource = ds2
+                Me.ddlCausalRechazo.DataValueField = "CODREC"   ' <-- CLAVE
                 Me.ddlCausalRechazo.DataTextField = "DESREC"
                 Me.ddlCausalRechazo.DataBind()
             Else
                 Throw New Exception("No se encontraron datos para el número de radicado.")
             End If
-            Dim emailUsuario As String = Session("Email").ToString()
-            Dim sql3 As String = "SELECT IDPERFIL FROM " & database & "..USUARIOS WHERE EMAIL = '" & emailUsuario & "'"
-            Dim ds3 As DataSet = cls.CrearDS(sql3)
-            If ds3 IsNot Nothing AndAlso ds3.Tables.Count > 0 AndAlso ds3.Tables(0).Rows.Count > 0 Then
-                Dim Idperfil As String = ds3.Tables(0).Rows(0)("IDPERFIL").ToString()
-                Me.btnActualizar.Visible = (Idperfil = "1")
+
+            Dim emailUsuario As String = If(Session("Email") IsNot Nothing, Session("Email").ToString(), "")
+            If emailUsuario <> "" Then
+                Dim sql3 As String = "SELECT IDPERFIL FROM " & database & "..USUARIOS WHERE EMAIL = '" & emailUsuario.Replace("'", "''") & "'"
+                Dim ds3 As DataSet = cls.CrearDS(sql3)
+                If ds3 IsNot Nothing AndAlso ds3.Tables.Count > 0 AndAlso ds3.Tables(0).Rows.Count > 0 Then
+                    Dim Idperfil As String = ds3.Tables(0).Rows(0)("IDPERFIL").ToString()
+                    Me.btnActualizar.Visible = (Idperfil = "1")
+                Else
+                    Me.btnActualizar.Visible = False
+                End If
             Else
                 Me.btnActualizar.Visible = False
             End If
