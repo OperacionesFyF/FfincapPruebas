@@ -23674,6 +23674,24 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ProcesoDriveQuala._ScriptManager1">
+<summary>
+Control ScriptManager1.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.ProcesoDriveQuala._UpdatePanelProceso">
+<summary>
+Control UpdatePanelProceso.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ProcesoDriveQuala._tblExcepcion">
 <summary>
 Control tblExcepcion.
@@ -24025,351 +24043,45 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ProcesoDriveQuala._Table1">
+<member name="F:Ffincap.ProcesoDriveQuala._UpdateProgress1">
 <summary>
-Control Table1.
+Control UpdateProgress1.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ProcesoDriveQuala._Label1">
+<member name="F:Ffincap.ProcesoDriveQuala._hfCorreoNoRadicacion">
 <summary>
-Control Label1.
+Control hfCorreoNoRadicacion.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox1">
+<member name="F:Ffincap.ProcesoDriveQuala._hfCorreoNumIdent">
 <summary>
-Control TextBox1.
+Control hfCorreoNumIdent.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ProcesoDriveQuala._Label2">
+<member name="F:Ffincap.ProcesoDriveQuala._ddlTipoCorreo">
 <summary>
-Control Label2.
+Control ddlTipoCorreo.
 </summary>
 <remarks>
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox2">
+<member name="F:Ffincap.ProcesoDriveQuala._btnEnviarCorreoConfirmar">
 <summary>
-Control TextBox2.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Button1">
-<summary>
-Control Button1.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Label3">
-<summary>
-Control Label3.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Image1">
-<summary>
-Control Image1.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Label4">
-<summary>
-Control Label4.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Image2">
-<summary>
-Control Image2.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Label5">
-<summary>
-Control Label5.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Image3">
-<summary>
-Control Image3.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Label6">
-<summary>
-Control Label6.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._GridView2">
-<summary>
-Control GridView2.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Button2">
-<summary>
-Control Button2.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Button3">
-<summary>
-Control Button3.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Button4">
-<summary>
-Control Button4.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Button5">
-<summary>
-Control Button5.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Button6">
-<summary>
-Control Button6.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Label7">
-<summary>
-Control Label7.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Div1">
-<summary>
-Control Div1.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._HiddenField1">
-<summary>
-Control HiddenField1.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._HiddenField2">
-<summary>
-Control HiddenField2.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox3">
-<summary>
-Control TextBox3.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox4">
-<summary>
-Control TextBox4.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox5">
-<summary>
-Control TextBox5.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox6">
-<summary>
-Control TextBox6.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox7">
-<summary>
-Control TextBox7.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox8">
-<summary>
-Control TextBox8.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox9">
-<summary>
-Control TextBox9.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox10">
-<summary>
-Control TextBox10.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox11">
-<summary>
-Control TextBox11.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox12">
-<summary>
-Control TextBox12.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox13">
-<summary>
-Control TextBox13.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox14">
-<summary>
-Control TextBox14.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox15">
-<summary>
-Control TextBox15.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox16">
-<summary>
-Control TextBox16.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._TextBox17">
-<summary>
-Control TextBox17.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ProcesoDriveQuala._Button7">
-<summary>
-Control Button7.
+Control btnEnviarCorreoConfirmar.
 </summary>
 <remarks>
 Campo generado automáticamente.

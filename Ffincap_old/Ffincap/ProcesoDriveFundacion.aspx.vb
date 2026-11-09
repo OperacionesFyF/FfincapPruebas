@@ -1814,10 +1814,12 @@ Public Class ProcesoDriveFundacion
         Return dir
     End Function
 
+
     Protected Sub btnAzure_Click(sender As Object, e As EventArgs) Handles btnAzure.Click
         OcultarMensajes()
         Dim errores As New List(Of String)
         Dim subidos As Integer = 0
+        Dim fusionados As Integer = 0
         Dim seleccionados As Integer = 0
 
         Try
@@ -1857,7 +1859,7 @@ Public Class ProcesoDriveFundacion
                         End If
                     End If
 
-                    ' 2) Descargar y desbloquear
+                    ' 2) Descargar y desbloquear el PDF origen
                     Dim bytes As Byte()
                     Using tmp As New MemoryStream()
                         Using stream As Stream = dirOrigen.GetFileClient(nombreOrigen).Download().Value.Content
@@ -1869,23 +1871,65 @@ Public Class ProcesoDriveFundacion
                         bytes = DesbloquearPdfParaFusion(bytes, numeroIdent, nombreOrigen)
                     End If
 
-                    ' 3) Destino: {nit}/{cedula}/{numRadicacion}.pdf (sobrescribe, no fusiona)
+
                     Dim dirDestino = ObtenerDirectorioAzure(share, $"{nit}/{numeroIdent}")
                     Dim fileDestino = dirDestino.GetFileClient($"{numRadicacion}.pdf")
+
+                    Dim bytesFinales As Byte() = bytes
+                    Dim seFusiono As Boolean = False
+
+                    If fileDestino.Exists().Value Then
+                        ' Descargar el PDF que ya está en destino
+                        Dim bytesExistentes As Byte()
+                        Using tmpDest As New MemoryStream()
+                            Using streamDest As Stream = fileDestino.Download().Value.Content
+                                streamDest.CopyTo(tmpDest)
+                            End Using
+                            bytesExistentes = tmpDest.ToArray()
+                        End Using
+
+                        ' Si el existente tiene contraseña, desbloquearlo antes de fusionar
+                        If VerificarPdfContra(bytesExistentes) Then
+                            Try
+                                bytesExistentes = DesbloquearPdfParaFusion(bytesExistentes, numeroIdent, $"{numRadicacion}.pdf")
+                            Catch ex As Exception
+                                RegistrarLog($"No se pudo desbloquear PDF destino existente {numRadicacion}: {ex.Message}",
+                                         "WARNING", Session("usuario"), "btnAzure_Click", numRadicacion)
+                                ' Se continúa y se intenta fusionar igual
+                            End Try
+                        End If
+
+                        ' Fusionar: existente primero, nuevo después
+                        Try
+                            bytesFinales = FusionarPdfs(bytesExistentes, bytes)
+                            seFusiono = True
+                            RegistrarLog($"PDF fusionado en destino: {numRadicacion}.pdf " &
+                                     $"({bytesExistentes.Length} + {bytes.Length} = {bytesFinales.Length} bytes)",
+                                     "INFO", Session("usuario"), "btnAzure_Click", numRadicacion)
+                        Catch ex As Exception
+                            RegistrarLog($"Error fusionando PDF destino {numRadicacion}: {ex.Message}. Se sube solo el nuevo.",
+                                     "ERROR", Session("usuario"), "btnAzure_Click", numRadicacion)
+                            bytesFinales = bytes   ' fallback: al menos no se pierde el nuevo
+                        End Try
+                    End If
+
+                    ' Subir el resultado (sobrescribe con el PDF ya fusionado)
                     If fileDestino.Exists().Value Then fileDestino.Delete()
-                    fileDestino.Create(bytes.Length)
+                    fileDestino.Create(bytesFinales.Length)
 
                     Const blockSize As Integer = 4 * 1024 * 1024
                     Dim offset As Long = 0
-                    Do While offset < bytes.Length
-                        Dim tam As Integer = CInt(Math.Min(blockSize, bytes.Length - offset))
-                        Using chunk As New MemoryStream(bytes, CInt(offset), tam)
+                    Do While offset < bytesFinales.Length
+                        Dim tam As Integer = CInt(Math.Min(blockSize, bytesFinales.Length - offset))
+                        Using chunk As New MemoryStream(bytesFinales, CInt(offset), tam)
                             fileDestino.UploadRange(New HttpRange(offset, tam), chunk)
                         End Using
                         offset += tam
                     Loop
 
                     subidos += 1
+                    If seFusiono Then fusionados += 1
+
                 Catch ex As Exception
                     errores.Add($"{numRadicacion} ({numeroIdent}): {ex.Message}")
                     RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "btnAzure_Click", numRadicacion)
@@ -1895,9 +1939,11 @@ Public Class ProcesoDriveFundacion
             If seleccionados = 0 Then
                 reportarAdvertencia("Debe seleccionar al menos un registro.")
             ElseIf errores.Count > 0 Then
-                reportarAdvertencia($"Subidos: {subidos} de {seleccionados}<br/>" & String.Join("<br/>", errores))
+                reportarAdvertencia($"Subidos: {subidos} de {seleccionados} (fusionados: {fusionados})<br/>" &
+                                String.Join("<br/>", errores))
             Else
-                reportarExito($"Proceso completado. Archivos subidos: {subidos} de {seleccionados}")
+                reportarExito($"Proceso completado. Archivos subidos: {subidos} de {seleccionados} " &
+                          $"(fusionados con documento previo: {fusionados})")
             End If
 
         Catch ex As Exception

@@ -34,6 +34,8 @@ Public Class GestorEmpresas
                 Response.Redirect("ProcesoDriveSai.aspx")
             ElseIf idEmpresa = 34 Then
                 Response.Redirect("ProcesoDriveTalma.aspx")
+            ElseIf idEmpresa = 32 Then
+                Response.Redirect("ProcesoDriveQuala.aspx")
             Else
                 CargarEmpresas()
             End If
@@ -102,6 +104,8 @@ Public Class GestorEmpresas
                 Response.Redirect("GestionarFormWeb.aspx")
             ElseIf nitSeleccionado = "800139545" Then
                 Response.Redirect("ProcesoDriveTalma.aspx")
+            ElseIf nitSeleccionado = "860074450" Then
+                Response.Redirect("ProcesoDriveQuala.aspx")
             Else
                 reportarAdvertencia("La empresa seleccionada no tiene un proceso asignado.")
             End If

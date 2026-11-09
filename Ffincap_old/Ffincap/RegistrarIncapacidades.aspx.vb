@@ -981,6 +981,8 @@ Public Class RegistrarIncapacidades
         "SELECT TOP 1 1 FROM " & database & "..ARLS WHERE UPPER(NOMBRE_ARL) = @nombre", ps)
         Return d IsNot Nothing AndAlso d.Tables.Count > 0 AndAlso d.Tables(0).Rows.Count > 0
     End Function
+
+
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
             If Request.QueryString.Item("tramite") = "listadoCargaPagosN" Then
@@ -1008,7 +1010,6 @@ Public Class RegistrarIncapacidades
             Dim fechaFinProrroga As DateTime
             Dim empConsul As Integer = 0
             Dim empNitConsul As Integer = 0
-            Dim numRadicado As String = Session("numRadicado")
             Dim Nit As String = Session("nit")
             ocultarMensajes()
             If nuevoRegistro Then
@@ -1351,14 +1352,11 @@ Public Class RegistrarIncapacidades
                     If Me.ddlCausalRechazo.SelectedValue = "" Or Me.txtOservacionesDos.Text.Trim() = "" Then
                         reportarAdvertencia("Todos los campos deben estar completos.")
                     Else
-                        Dim rechazo As String
-                        sql = "SELECT CODREC FROM " & database & "..TIPOSREC" &
-                                " WHERE DESREC = '" & Me.ddlCausalRechazo.SelectedValue.Trim() & "'"
-                        ds = cls.CrearDS(sql)
-                        rechazo = ds.Tables(0).Rows(0)("CODREC").ToString()
+                        ' --- CORRECCIÓN APLICADA AQUÍ ---
+                        Dim rechazo As String = ObtenerCodigoRechazo()
                         sql = " UPDATE " & database & "..RTAEPS SET " &
                                 " CAUDEV = '" & rechazo & "', " &
-                                " OBSERV = '" & Me.txtOservacionesDos.Text.Trim() & "' " &
+                                " OBSERV = '" & Me.txtOservacionesDos.Text.Trim().Replace("'", "''") & "' " &
                                 " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                         cls.Ejecutar(sql)
                         RegistrarLog(
@@ -1388,6 +1386,7 @@ Public Class RegistrarIncapacidades
                         ocultarProcesamientoOk()
                         reportarExito("Se actualizó correctamente")
                         Me.btnRegresar.Visible = True
+                        ' --- FIN DE LA CORRECCIÓN ---
                     End If
                 ElseIf Request.QueryString.Item("tramite") = "autorizaPago" Then
                     If Me.txtNumDiasRec.Text.Trim() = "" Or Me.txtValorAprobado.Text.Trim() = "" Or Me.txtNumAutPago.Text.Trim() = "" Or Me.txtFechaCobro.Text.Trim() = "" Or Me.txtObservacionesTres.Text.Trim() = "" Then
@@ -1644,13 +1643,10 @@ Public Class RegistrarIncapacidades
                     If Me.ddlCausalDevol.SelectedValue = "" Or Me.txtObservacionesUno.Text.Trim() = "" Then
                         reportarAdvertencia("Todos los campos deben estar completos.")
                     Else
-                        Dim causalDevolucíon As String
-                        sql = "SELECT CODDEV FROM " & database & "..TIPOSDEV" & " WHERE DESDEV = '" & Me.ddlCausalDevol.SelectedValue.Trim() & "'"
-                        ds = cls.CrearDS(sql)
-                        causalDevolucíon = ds.Tables(0).Rows(0)("CODDEV").ToString()
+                        Dim causalDevolucíon As String = ObtenerCausalDevolucion()
                         sql = " UPDATE " & database & "..RTAEPS SET " &
                                 " CAUDEV = '" & causalDevolucíon & "', " &
-                                " OBSERV = '" & Me.txtObservacionesUno.Text.Trim() & "' " &
+                                " OBSERV = '" & Me.txtObservacionesUno.Text.Trim().Replace("'", "''") & "' " &
                                 " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                         cls.Ejecutar(sql)
                         Dim logSql1 As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
@@ -1679,6 +1675,7 @@ Public Class RegistrarIncapacidades
                         ocultarProcesamientoOk()
                         reportarExito("Se actualizó correctamente")
                         Me.btnRegresar.Visible = True
+                        ' --- FIN DE LA CORRECCIÓN ---
                     End If
                 ElseIf Request.QueryString.Item("tramite") = "listadoAutorizadasSinPago" Then
                     If Me.txtObservacionesTres.Text.Trim() = "" Then
@@ -1788,13 +1785,14 @@ Public Class RegistrarIncapacidades
                             ", DIAS_INCAPACIDAD: " & diasIncapacidad & ", FECCAU: " & Me.txtFecCausacion.Text & ", DIAGNOSTICO: " & diagnostico & ", ORIGEN_ENFERMEDAD: " & origenEnfermedad & ", TIPO_CONTINGENCIA: " & tipoContingencia & ", TIPO_ATENCION: " & tipoAtencion & ", TRAMITE: " & tramite & ", PRORGA: " & Me.ddlProrroga.SelectedValue & ", OBSERV: " & Me.txtObservacion.Text.ToUpper & ", TXTNUMINCEPS: " & Me.txtNumIncEps.Text.ToUpper &
                             "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ACTUALIZACION', '" & Me.hdfNumRadicado.Value.Trim() & "')"
                             cls.Ejecutar(logSql1)
+                            ' --- CORRECCIÓN APLICADA AQUÍ: Se usa Me.hdfNumRad.Value en lugar de numRadicado ---
                             sql = "UPDATE " & database & "..RADICACIONES_DOCUMENTOS_ANEXOS SET " &
                             " DOCUMENTO_ANEXO = '" & documentos & "'" &
-                            " WHERE NO_RADICACION = '" & numRadicado & "'"
+                            " WHERE NO_RADICACION = '" & Me.hdfNumRad.Value.Trim() & "'"
                             cls.Ejecutar(sql)
                             Dim logSql2 As String = "INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO, IDENTIFICADOR) " &
-                            "VALUES ('Actualización en RADICACIONES_DOCUMENTOS_ANEXOS - NO_RADICACION: " & numRadicado.Trim() &
-                            "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarDocumentosAnexos', '" & numRadicado.Trim() & "')"
+                            "VALUES ('Actualización en RADICACIONES_DOCUMENTOS_ANEXOS - NO_RADICACION: " & Me.hdfNumRad.Value.Trim() &
+                            "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ActualizarDocumentosAnexos', '" & Me.hdfNumRad.Value.Trim() & "')"
                             cls.Ejecutar(logSql2)
                             mdIncap.ActualizarFecRtaeps(Me.hdfNumRad.Value)
                             Me.hdfNombreGestion.Value = "PasoEstadoUnoADos"
@@ -1811,15 +1809,20 @@ Public Class RegistrarIncapacidades
             reportarError(ex.Message)
         End Try
     End Sub
+
     Private Function ObtenerCodigoRechazo() As String
         Dim valor As String = Me.ddlCausalRechazo.SelectedValue.Trim()
         Dim idx As Integer = valor.IndexOf(" - ")
         If idx > 0 AndAlso valor.Substring(0, idx).Trim().All(AddressOf Char.IsDigit) Then
             Return valor.Substring(0, idx).Trim()
         End If
-        Dim ds As DataSet = cls.CrearDS("SELECT CODREC FROM " & database & "..TIPOSREC WHERE DESREC = '" & valor.Replace("'", "''") & "'")
-        If ds.Tables(0).Rows.Count = 0 Then Throw New Exception("No se encontró la causal de rechazo: " & valor)
-        Return ds.Tables(0).Rows(0)("CODREC").ToString()
+        Dim ps As New List(Of SqlParameter) From {New SqlParameter("@desrec", valor)}
+        Dim d As DataSet = cls.CrearDSParametros(
+        "SELECT CODREC FROM " & database & "..TIPOSREC WHERE DESREC = @desrec", ps)
+        If d Is Nothing OrElse d.Tables.Count = 0 OrElse d.Tables(0).Rows.Count = 0 Then
+            Throw New Exception("No se encontró la causal de rechazo: " & valor)
+        End If
+        Return d.Tables(0).Rows(0)("CODREC").ToString()
     End Function
     Private Sub ActualizarRadicacion()
         Dim sql As String = ""
@@ -2188,7 +2191,6 @@ Public Class RegistrarIncapacidades
     End Function
     Private Sub registrarLisTotal()
         Try
-            Dim numRadicado As String
             Dim nitEmpresa As String = Me.hdfNitSesion.Value
             Dim nombre As String
             Dim diasIncapacidad As String
@@ -2365,7 +2367,7 @@ Public Class RegistrarIncapacidades
                             cls.Ejecutar(log)
                             sql = "UPDATE " & database & "..RADICACIONES_DOCUMENTOS_ANEXOS SET " &
                             " DOCUMENTO_ANEXO = '" & documentos & "'" &
-                            " WHERE NO_RADICACION = '" & numRadicado & "'"
+                            " WHERE NO_RADICACION = '" & Me.hdfNumRad.Value.Trim() & "'"
                             cls.Ejecutar(sql)
                             Me.hdfNombreGestion.Value = "ActualizadoListadoTotal"
                             ocultarProcesamientoOk()
@@ -2407,7 +2409,7 @@ Public Class RegistrarIncapacidades
                         cls.Ejecutar(log)
                         sql = "UPDATE " & database & "..RADICACIONES_DOCUMENTOS_ANEXOS SET " &
                         " DOCUMENTO_ANEXO = '" & documentos & "'" &
-                        " WHERE NO_RADICACION = '" & numRadicado & "'"
+                        " WHERE NO_RADICACION = '" & Me.hdfNumRad.Value.Trim() & "'"
                         cls.Ejecutar(sql)
                         Me.hdfNombreGestion.Value = "ActualizadoListadoTotal"
                         ocultarProcesamientoOk()
@@ -2475,7 +2477,7 @@ Public Class RegistrarIncapacidades
 
                                 sql = "UPDATE " & database & "..RADICACIONES_DOCUMENTOS_ANEXOS SET " &
                                 " DOCUMENTO_ANEXO = '" & documentos & "'" &
-                                " WHERE NO_RADICACION = '" & numRadicado & "'"
+                                " WHERE NO_RADICACION = '" & Me.hdfNumRad.Value.Trim() & "'"
                                 cls.Ejecutar(sql)
                                 Me.hdfNombreGestion.Value = "ActualizadoListadoTotal"
                                 ocultarProcesamientoOk()
@@ -2526,7 +2528,7 @@ Public Class RegistrarIncapacidades
                         cls.Ejecutar(log)
                         sql = "UPDATE " & database & "..RADICACIONES_DOCUMENTOS_ANEXOS SET " &
                             " DOCUMENTO_ANEXO = '" & documentos & "'" &
-                            " WHERE NO_RADICACION = '" & numRadicado & "'"
+                            " WHERE NO_RADICACION = '" & Me.hdfNumRad.Value.Trim() & "'"
                         cls.Ejecutar(sql)
                         Me.hdfNombreGestion.Value = "ActualizadoListadoTotal"
                         ocultarProcesamientoOk()
@@ -3826,15 +3828,9 @@ Public Class RegistrarIncapacidades
     End Sub
     Protected Sub btnActualizar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnActualizar.Click
         Try
-            Dim Caudal As String = Me.ddlCausalRechazo.SelectedValue
-            Dim sql As String = "SELECT CODREC FROM " & database & "..TIPOSREC WHERE DESREC = '" & Caudal & "'"
-            Dim ds As DataSet = cls.CrearDS(sql)
-            If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
-                Throw New Exception("No se encontró CODREC para la descripción '" & Caudal & "'.")
-            End If
-            Dim Desrec As String = ds.Tables(0).Rows(0)("CODREC").ToString()
-            sql = "UPDATE " & database & "..RTAEPS SET CAUDEV = '" & Desrec & "' WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
-            cls.CrearDS(sql)
+            Dim Desrec As String = ObtenerCodigoRechazo()
+            Dim sql As String = "UPDATE " & database & "..RTAEPS SET CAUDEV = '" & Desrec & "' WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
+            cls.Ejecutar(sql)
         Catch ex As Exception
             reportarError(ex.Message)
         End Try

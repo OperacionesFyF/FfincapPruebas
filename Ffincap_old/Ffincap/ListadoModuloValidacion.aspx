@@ -166,20 +166,34 @@
                                  <ItemStyle HorizontalAlign="Center" />
                              </asp:TemplateField>
                         <asp:TemplateField HeaderText="Carta">
-                            <ItemTemplate>
-                                <asp:ImageButton ID="imgbttCartaProrroga" runat="server" 
-                                    AlternateText="Descargar Carta" 
-                                    ImageAlign="Middle" 
-                                    CssClass="imagenGrilla" 
-                                    ImageUrl="~/Imagenes/word.png" 
-                                    ToolTip="Descargar Carta de Prórroga" 
-                                    Height="15px" 
-                                    OnClick="imgbttCartaProrroga_Click"  
-                                    Visible='<%# Eval("Estado").ToString().Trim().ToUpper() = "PRORROGA" %>' />
-                            </ItemTemplate>
-                            <HeaderStyle HorizontalAlign="Center"/>
-                            <ItemStyle HorizontalAlign="Center" />
-                        </asp:TemplateField>
+    <ItemTemplate>
+
+        <asp:ImageButton ID="imgbttCartaProrroga" runat="server" 
+            AlternateText="Descargar Carta" 
+            ImageAlign="Middle" 
+            CssClass="imagenGrilla" 
+            ImageUrl="~/Imagenes/cartaP.png" 
+            ToolTip="Descargar Carta de Prórroga" 
+            Height="15px" 
+            OnClick="imgbttCartaProrroga_Click"  
+            Visible='<%# Eval("Estado").ToString().Trim().ToUpper() = "PRORROGA" %>' />
+            
+        <!-- NUEVO: Carta de Faltan Días (Validación No. 3) -->
+        <asp:ImageButton ID="imgbttCartaFaltanDias" runat="server" 
+            AlternateText="Carta Faltan Días" 
+            ImageAlign="Middle" 
+            CssClass="imagenGrilla" 
+            ImageUrl="~/Imagenes/SegundoCor.png" 
+            ToolTip="Descargar Carta de Faltan Días" 
+            Height="15px" 
+            OnClick="imgbttCartaFaltanDias_Click"  
+            Visible='<%# Eval("Estado").ToString().Trim().ToUpper() = "VALIDAR PDF" %>' />
+
+        
+    </ItemTemplate>
+    <HeaderStyle HorizontalAlign="Center"/>
+    <ItemStyle HorizontalAlign="Center" />
+</asp:TemplateField>
                         <asp:BoundField DataField="RC_NO_COMPROBANTE_PAGO" HeaderText="Num comprobante pago" Visible="False" />
                         <asp:BoundField DataField="OBSERVACION_EPS_ARL" HeaderText="Observacion" Visible="False" />
                     </Columns>

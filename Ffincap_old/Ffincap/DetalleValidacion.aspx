@@ -591,7 +591,7 @@
             <asp:ListItem Value="ultimo" Text="⬇️ Insertar al final" />
         </asp:RadioButtonList>
         <br />
-        <asp:Button ID="btnConfirmarSubida" runat="server" Text="✅ Confirmar Subida"
+        <asp:Button ID="btnConfirmarSubida" runat="server" Text=" Confirmar Subida"
             CssClass="BotonModerno" OnClick="btnConfirmarSubida_Click"
             ClientIDMode="Static" style="display:none;" />
     </div>

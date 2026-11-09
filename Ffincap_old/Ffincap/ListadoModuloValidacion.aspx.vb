@@ -1060,10 +1060,10 @@ Public Class ListadoModuloValidacion
             Dim totalProcesados As Integer = ds.Tables(0).Rows.Count
 
             Dim resumen As New StringBuilder()
-            resumen.AppendLine("📊 RESUMEN DE VALIDACIONES")
+            resumen.AppendLine(" RESUMEN DE VALIDACIONES")
             resumen.AppendLine($"Total procesados: {totalProcesados}")
             resumen.AppendLine("")
-            resumen.AppendLine("📋 DETALLE POR ESTADO:")
+            resumen.AppendLine(" DETALLE POR ESTADO:")
             resumen.AppendLine("" & New String("-"c, 40))
 
             Dim hayEstadosFiltrados As Boolean = False
@@ -1076,7 +1076,7 @@ Public Class ListadoModuloValidacion
             Next
 
             If Not hayEstadosFiltrados Then
-                resumen.AppendLine("⚠️ Todos los estados tienen 1 registro o menos")
+                resumen.AppendLine(" Todos los estados tienen 1 registro o menos")
                 resumen.AppendLine("")
                 For Each kvp As KeyValuePair(Of String, Integer) In contadorEstados
                     Dim icono As String = ObtenerIconoEstado(kvp.Key)
@@ -1085,7 +1085,7 @@ Public Class ListadoModuloValidacion
             End If
 
             resumen.AppendLine("")
-            resumen.AppendLine($"📅 Actualizado: {DateTime.Now:dd/MM/yyyy HH:mm}")
+            resumen.AppendLine($" Actualizado: {DateTime.Now:dd/MM/yyyy HH:mm}")
 
             lblResumen.Text = resumen.ToString()
             lblResumen.Visible = True
@@ -1226,7 +1226,139 @@ Public Class ListadoModuloValidacion
         End Try
     End Sub
 
+    Protected Sub imgbttCartaFaltanDias_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            ' 1. Obtener el ID del registro seleccionado
+            Dim btn As ImageButton = CType(sender, ImageButton)
+            Dim fila As GridViewRow = CType(btn.NamingContainer, GridViewRow)
+            Dim idRegistro As String = grdConfi.DataKeys(fila.RowIndex).Values("ID").ToString()
 
+            ' 2. Consultar datos del registro y la empresa
+            Dim sqlDatos As String = $"
+                SELECT V.NO_RADICACION, V.Cedula, V.NitAportante, V.FechaInicio, V.FechaFin, V.DiasPagar, V.Eps, V.NumeroEps,
+                       E.EMPRESA AS NombreEmpresa,
+                       (SELECT TOP 1 APELLIDOS_NOMBRES FROM {database}..EMPLEADO WHERE NUMERO_IDENTIFICACION = V.Cedula) AS NombreTrabajador
+                FROM {database}..VALIDACION_CORREO_SISTEMA V
+                LEFT JOIN {database}..EMPRESAS E ON V.NitAportante = E.NIT
+                WHERE V.ID = '{idRegistro}'"
+
+            Dim dsDatos As DataSet = cls.CrearDS(sqlDatos)
+            If dsDatos.Tables(0).Rows.Count = 0 Then
+                reportarError("No se encontraron los datos del registro.")
+                Exit Sub
+            End If
+
+            Dim row = dsDatos.Tables(0).Rows(0)
+            Dim empresa As String = If(IsDBNull(row("NombreEmpresa")), "EMPRESA DESCONOCIDA", row("NombreEmpresa").ToString())
+            Dim trabajador As String = If(IsDBNull(row("NombreTrabajador")), "TRABAJADOR DESCONOCIDO", row("NombreTrabajador").ToString())
+            Dim cedula As String = row("Cedula").ToString()
+            Dim noRadicado As String = row("NO_RADICACION").ToString()
+            Dim eps As String = row("Eps").ToString()
+            Dim nit As String = row("NitAportante").ToString()
+            Dim fecIni As String = CDate(row("FechaInicio")).ToString("dd/MM/yyyy")
+            Dim fecFin As String = CDate(row("FechaFin")).ToString("dd/MM/yyyy")
+
+            ' Días reconocidos por la EPS (viene en NumeroEps según el SP)
+            Dim diasSistema As Integer = 0
+            Integer.TryParse(row("DiasPagar").ToString(), diasSistema)
+
+            ' Simulamos los días autorizados por la EPS como 0 para el ejemplo
+            Dim diasAutorizadosEps As Integer = 0
+            Dim diasFaltantes As Integer = diasSistema - diasAutorizadosEps
+
+            ' 3. Generar PDF
+            Dim fileName As String = $"Carta_FaltanDias_{cedula}_{DateTime.Now:yyyyMMddHHmmss}.pdf"
+            Dim tempFolder As String = Server.MapPath("~/TempDocs/")
+            If Not IO.Directory.Exists(tempFolder) Then IO.Directory.CreateDirectory(tempFolder)
+            Dim filePath As String = IO.Path.Combine(tempFolder, fileName)
+
+            Using fs As New IO.FileStream(filePath, IO.FileMode.Create)
+                Dim writer As New PdfWriter(fs)
+                writer.SetCloseStream(False)
+                Using pdfDoc As New PdfDocument(writer)
+                    Dim document As New Document(pdfDoc, iText.Kernel.Geom.PageSize.LETTER)
+                    document.SetMargins(72, 72, 72, 72)
+
+                    Dim fontNormal As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA)
+                    Dim fontNegrita As PdfFont = PdfFontFactory.CreateFont(StandardFonts.HELVETICA_BOLD)
+
+                    Dim AddParrafo = Sub(texto As String, esNegrita As Boolean, alineacion As Integer, espacioDespues As Single)
+                                         Dim p As New Paragraph(texto)
+                                         p.SetFont(If(esNegrita, fontNegrita, fontNormal))
+                                         p.SetFontSize(11)
+                                         p.SetTextAlignment(alineacion)
+                                         p.SetMarginBottom(espacioDespues)
+                                         document.Add(p)
+                                     End Sub
+
+                    ' Encabezado
+                    AddParrafo($"Bogotá, D.C., {DateTime.Now:dd} de {DateTime.Now:MMMM} de {DateTime.Now.Year}", False, TextAlignment.LEFT, 12)
+                    AddParrafo("Señores", False, TextAlignment.LEFT, 12)
+                    AddParrafo($"{eps}", False, TextAlignment.LEFT, 12)
+                    AddParrafo("Prestaciones Económicas", False, TextAlignment.LEFT, 12)
+                    AddParrafo("Ciudad.", False, TextAlignment.LEFT, 24)
+
+                    AddParrafo("Asunto: Solicitud de Revisión, validación y pago de días faltantes de incapacidad y/o Licencias Médicas.", True, TextAlignment.JUSTIFIED, 12)
+                    AddParrafo($"Trabajador: {trabajador} -- C.C. {cedula}", False, TextAlignment.JUSTIFIED, 12)
+                    AddParrafo($"Empresa: {empresa} -- NIT {nit}", False, TextAlignment.JUSTIFIED, 12)
+                    AddParrafo("Reciban un cordial saludo.", False, TextAlignment.JUSTIFIED, 24)
+
+                    ' Cuerpo
+                    AddParrafo($"Por medio del presente, solicitamos de manera respetuosa la revisión, validación y reconocimiento económico de la incapacidad médica otorgada al(la) señor(a) {trabajador}, identificado(a) con cédula de ciudadanía No. {cedula}, cuya incapacidad fue emitida con fecha de inicio {fecIni} y fecha de finalización {fecFin}.", False, TextAlignment.JUSTIFIED, 12)
+
+                    AddParrafo($"Conforme a la información suministrada por {eps}, mediante radicado No. {noRadicado}, únicamente fueron reconocidos económicamente ({diasAutorizadosEps}) días de incapacidad. Sin embargo, el médico tratante autorizó un total de ({diasSistema}) días, quedando ({diasFaltantes}) días pendientes de liquidación y pago.", False, TextAlignment.JUSTIFIED, 12)
+
+                    AddParrafo("Es importante señalar que, en el Artículo 206 de la Ley 100 de 1993 establece expresamente que las EPS deben reconocer las incapacidades por enfermedad general cuando estas han sido debidamente certificadas por el médico tratante.", False, TextAlignment.JUSTIFIED, 12)
+
+                    AddParrafo("Así mismo, el Decreto 780 de 2016, en el Libro 2, Parte 5, Título 3, determina que la EPS no puede negar, reducir o fraccionar el pago de incapacidades sin una justificación médica y jurídica plenamente fundada y notificada.", False, TextAlignment.JUSTIFIED, 12)
+
+                    AddParrafo("Para el caso que nos ocupa, la incapacidad cuenta con los soportes médicos requeridos y ha sido otorgada dentro del marco legal vigente.", False, TextAlignment.JUSTIFIED, 12)
+
+                    AddParrafo($"Por lo anterior, solicitamos respetuosamente que se proceda con la transcripción, reconocimiento y pago de los días faltantes, en aras de garantizar los derechos del(la) trabajador(a) {trabajador}, así como el cumplimiento de las obligaciones legales a cargo de la EPS.", False, TextAlignment.JUSTIFIED, 12)
+
+                    AddParrafo("Agradecemos su atención y quedamos atentos a sus comentarios y al trámite correspondiente.", False, TextAlignment.JUSTIFIED, 24)
+
+                    ' Firma
+                    AddParrafo("Atentamente,", False, TextAlignment.LEFT, 48)
+                    Try
+                        Dim shareClient As New ShareClient(connectionStringAzure, shareName)
+                        Dim directoryClient As ShareDirectoryClient = shareClient.GetDirectoryClient("FIRMAS/MARCE")
+                        Dim fileClient As ShareFileClient = directoryClient.GetFileClient("firma.png")
+                        If fileClient.Exists() Then
+                            Dim downloadResponse = fileClient.Download()
+                            Using ms As New IO.MemoryStream()
+                                downloadResponse.Value.Content.CopyTo(ms)
+                                Dim imgBytes As Byte() = ms.ToArray()
+                                Dim firmaImg As iText.Layout.Element.Image = New iText.Layout.Element.Image(ImageDataFactory.Create(imgBytes))
+                                firmaImg.SetWidth(130)
+                                firmaImg.SetHeight(50)
+                                firmaImg.SetHorizontalAlignment(TextAlignment.LEFT)
+                                document.Add(firmaImg)
+                            End Using
+                        End If
+                    Catch
+                    End Try
+
+                    AddParrafo("Claudia Marcela Henao Jiménez", False, TextAlignment.LEFT, 12)
+                    AddParrafo(empresa, False, TextAlignment.LEFT, 12)
+
+                    document.Close()
+                End Using
+            End Using
+
+            ' 4. Descargar
+            Response.Clear()
+            Response.ContentType = "application/pdf"
+            Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
+            Response.TransmitFile(filePath)
+            Response.End()
+
+            Try : IO.File.Delete(filePath) : Catch : End Try
+
+        Catch ex As Exception
+            reportarError("Error al generar la carta de faltan días: " & ex.Message)
+        End Try
+    End Sub
     Protected Sub imgbttCartaProrroga_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             ' ============================================================

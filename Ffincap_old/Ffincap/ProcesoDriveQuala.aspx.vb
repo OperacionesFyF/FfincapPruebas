@@ -27,8 +27,7 @@ Public Class ProcesoDriveQuala
 
     ' ---- API QUALA ----
     Private Shared ReadOnly httpApi As New HttpClient With {.Timeout = TimeSpan.FromMinutes(5)}
-    Private Const API_QUALA_URL As String =
-        "https://apivalidacion-hmctfdfqc4dbhzcj.westus3-01.azurewebsites.net/incapacidad/procesar-quala"
+    Private Const API_QUALA_URL As String = "http://localhost:8000/incapacidad/procesar-quala"
     Private Const NIT_QUALA As String = "860074450"
 
     ' ============================================================
@@ -101,7 +100,7 @@ Public Class ProcesoDriveQuala
         End If
     End Sub
 
-    Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
+    Protected Async Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         Try
             Dim fechaIniSelec As Date
             Dim fechaFinSelec As Date
@@ -118,8 +117,8 @@ Public Class ProcesoDriveQuala
             Dim Nit As String = NIT_QUALA
             Dim fechaFormateada As String = fechaIniSelec.ToString("yyyy-MM-dd")
             Dim sql As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
-                            "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
-                            "AND NIT='" & Nit & "'"
+                        "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
+                        "AND NIT='" & Nit & "'"
 
             ds = cls.CrearDS(sql)
             Dim existeRegistro As Boolean = (ds.Tables(0).Rows.Count > 0 AndAlso CInt(ds.Tables(0).Rows(0)(0)) > 0)
@@ -128,17 +127,25 @@ Public Class ProcesoDriveQuala
                 CargarGridFormularios(fechaIniSelec, fechaFinSelec, Nit)
                 MostrarBotones()
             Else
-                procesoQuala()
+                btnDescargarBD.Enabled = False
+
+                Await procesoQuala()
+
+                ' Volver a habilitar el botón al terminar
+                btnDescargarBD.Enabled = True
             End If
         Catch ex As Exception
             MostrarAdvertencia("Error al consultar: " & ex.Message)
+        Finally
+            ' Asegurarnos de que el botón siempre se vuelva a habilitar
+            btnDescargarBD.Enabled = True
         End Try
     End Sub
 
     ' ============================================================
     ' PROCESO QUALA: correos de la carpeta QUALA -> adjuntos -> API -> BD + Azure
     ' ============================================================
-    Protected Async Sub procesoQuala()
+    Protected Async Function procesoQuala() As Task
         OcultarMensajes()
 
         If String.IsNullOrEmpty(txtFecDesde.Text) Then
@@ -295,7 +302,12 @@ Public Class ProcesoDriveQuala
             End If
 
             If registros.Count > 0 Then
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "info",
+        $"alert('Insertando {registros.Count} registro(s) en la base de datos...');", True)
                 InsertarRegistrosSaiBD(registros, fechaSeleccionada)
+            Else
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "info",
+        "alert('La API procesó los PDFs pero no devolvió registros válidos para insertar.');", True)
             End If
             CargarGridFormularios(fechaSeleccionada, fechaSeleccionada, NIT_QUALA)
             MostrarBotones()
@@ -310,7 +322,7 @@ Public Class ProcesoDriveQuala
             MostrarError("Error en el proceso QUALA: " & ex.Message)
             RegistrarLog($"Error procesoQuala: {ex.Message}", "ERROR", Session("usuario"), "procesoQuala", "")
         End Try
-    End Sub
+    End Function
 
     Private Async Function LlamarApiQuala(contenido As Byte(), nombre As String, asunto As String) As Task(Of JsonDocument)
         Using form As New MultipartFormDataContent()
@@ -655,8 +667,11 @@ Public Class ProcesoDriveQuala
             End Using
 
         Catch ex As Exception
+            ' AGREGAR ESTO: Mostrar el error exacto en pantalla
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "errorInsert",
+                $"alert('ERROR AL INSERTAR: {ex.Message.Replace("'", "\'")}');", True)
             MostrarError("Error en bulk insert: " & ex.Message)
-            RegistrarLog($"Error bulk insert QUALA: {ex.Message}", "ERROR",
+            RegistrarLog($"Error bulk insert QUALA: {ex.Message} | Stack: {ex.StackTrace}", "ERROR",
                      Session("usuario"), "InsertarBD", "")
             Throw
         End Try
@@ -825,6 +840,15 @@ Public Class ProcesoDriveQuala
         BindGrid()
     End Sub
 
+    Protected Sub GridView1_RowCreated(sender As Object, e As GridViewRowEventArgs) Handles GridView1.RowCreated
+        If e.Row.RowType = DataControlRowType.DataRow Then
+            Dim btn As ImageButton = TryCast(e.Row.FindControl("UnirYDescargarPdfs"), ImageButton)
+            If btn IsNot Nothing Then
+                ScriptManager.GetCurrent(Me.Page).RegisterPostBackControl(btn)
+            End If
+        End If
+    End Sub
+
     Protected Sub GridView1_RowCommand(ByVal sender As Object, ByVal e As GridViewCommandEventArgs) Handles GridView1.RowCommand
         If e.CommandName = "UnirPDF" Then
             Dim args As String() = e.CommandArgument.ToString().Split("|")
@@ -832,49 +856,76 @@ Public Class ProcesoDriveQuala
             Dim numIdent As String = If(args.Length > 1, args(1).Trim(), "")
             Dim rowIndex As Integer = CType(CType(e.CommandSource, ImageButton).NamingContainer, GridViewRow).RowIndex
             Dim nit As String = GridView1.DataKeys(rowIndex).Values("NIT").ToString()
+
+            ' Ya NO lleva el ChildrenAsTriggers = False
             UnirYDescargarPdfs(numIdent, noRadicacion, nit)
+
         ElseIf e.CommandName = "EditarRegistro" Then
-            Dim args As String() = e.CommandArgument.ToString().Split("|")
-            Dim noRadicacion As String = args(0).Trim()
-            Dim numIdent As String = If(args.Length > 1, args(1).Trim(), "")
-            hfNoRadicacion.Value = noRadicacion
-            hfNumeroIdent.Value = numIdent
-            sql = $"SELECT TOP 1 * FROM RADICACIONES_RESULTADO_CARGA
-                WHERE NO_RADICACION = '{noRadicacion}'
-                AND NUMERO_IDENTIFICACION = '{numIdent}'"
-            ds = cls.CrearDS(sql)
-            If ds.Tables(0).Rows.Count > 0 Then
-                Dim row As DataRow = ds.Tables(0).Rows(0)
-                txtNO_RADICACION.Text = row("NO_RADICACION").ToString()
-                txtIDENTIFICACION.Text = row("NUMERO_IDENTIFICACION").ToString()
-                txtModalNIT.Text = row("NIT").ToString()
-                txtModalOBSERV.Text = row("OBSERV").ToString()
-                txtModalDiagnostico.Text = row("DIAGNOSTICO").ToString()
-                txtModalDias.Text = row("DIAS_INCAPACIDAD").ToString()
-                Dim fecCau As Date
-                If Date.TryParse(row("FECCAU").ToString(), fecCau) Then
-                    txtFECCAU.Text = fecCau.ToString("yyyy-MM-dd")
+            Try
+                Dim args As String() = e.CommandArgument.ToString().Split("|")
+                Dim noRadicacion As String = args(0).Trim()
+                Dim numIdent As String = If(args.Length > 1, args(1).Trim(), "")
+
+                hfNoRadicacion.Value = noRadicacion
+                hfNumeroIdent.Value = numIdent
+
+                ' Consulta usando parámetros directos
+                sql = $"SELECT TOP 1 * FROM RADICACIONES_RESULTADO_CARGA 
+                       WHERE LTRIM(RTRIM(NO_RADICACION)) = '{noRadicacion}' 
+                       AND LTRIM(RTRIM(NUMERO_IDENTIFICACION)) = '{numIdent}'"
+
+                ds = cls.CrearDS(sql)
+
+                If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
+                    Dim row As DataRow = ds.Tables(0).Rows(0)
+
+                    ' Llenar los campos
+                    txtNO_RADICACION.Text = row("NO_RADICACION").ToString()
+                    txtIDENTIFICACION.Text = row("NUMERO_IDENTIFICACION").ToString()
+                    txtModalNIT.Text = row("NIT").ToString()
+                    txtModalOBSERV.Text = row("OBSERV").ToString()
+                    txtModalDiagnostico.Text = row("DIAGNOSTICO").ToString()
+                    txtModalDias.Text = row("DIAS_INCAPACIDAD").ToString()
+
+                    Dim fecCau As Date
+                    If Date.TryParse(row("FECCAU").ToString(), fecCau) Then
+                        txtFECCAU.Text = fecCau.ToString("yyyy-MM-dd")
+                    Else
+                        txtFECCAU.Text = ""
+                    End If
+
+                    txtrmMedico.Text = row("TXTMEDRM").ToString()
+
+                    Dim fecIni As Date
+                    If Date.TryParse(row("FECHA_INICIO_INCAPACIDAD").ToString(), fecIni) Then
+                        txtModalFechaIni.Text = fecIni.ToString("yyyy-MM-dd")
+                    End If
+
+                    Dim fecFin As Date
+                    If Date.TryParse(row("FECHA_FIN_INCAPACIDAD").ToString(), fecFin) Then
+                        txtModalFechaFin.Text = fecFin.ToString("yyyy-MM-dd")
+                    End If
+
+                    Dim fecRec As Date
+                    If Date.TryParse(row("FECHA_RECEPCION").ToString(), fecRec) Then
+                        txtFECHA_RECEPCION.Text = fecRec.ToString("yyyy-MM-dd")
+                    End If
+
+                    txtORIGEN_ENFERMEDAD.Text = row("ORIGEN_ENFERMEDAD").ToString()
+                    txtTIPO_CONTINGENCIA.Text = row("TIPO_CONTINGENCIA").ToString()
+                    txtTIPO_ATENCION.Text = row("TIPO_ATENCION").ToString()
+                    txtTRAMITE.Text = row("TRAMITE").ToString()
+
+                    ' Registrar el script para abrir el modal
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal",
+                                                        "document.getElementById('modalEditar').classList.add('show');", True)
+                Else
+                    MostrarAdvertencia($"No se encontró el registro en la BD. Rad: {noRadicacion} - Ident: {numIdent}")
                 End If
-                txtrmMedico.Text = row("TXTMEDRM").ToString()
-                Dim fecIni As Date
-                If Date.TryParse(row("FECHA_INICIO_INCAPACIDAD").ToString(), fecIni) Then
-                    txtModalFechaIni.Text = fecIni.ToString("yyyy-MM-dd")
-                End If
-                Dim fecFin As Date
-                If Date.TryParse(row("FECHA_FIN_INCAPACIDAD").ToString(), fecFin) Then
-                    txtModalFechaFin.Text = fecFin.ToString("yyyy-MM-dd")
-                End If
-                Dim fecRec As Date
-                If Date.TryParse(row("FECHA_RECEPCION").ToString(), fecRec) Then
-                    txtFECHA_RECEPCION.Text = fecRec.ToString("yyyy-MM-dd")
-                End If
-                txtORIGEN_ENFERMEDAD.Text = row("ORIGEN_ENFERMEDAD").ToString()
-                txtTIPO_CONTINGENCIA.Text = row("TIPO_CONTINGENCIA").ToString()
-                txtTIPO_ATENCION.Text = row("TIPO_ATENCION").ToString()
-                txtTRAMITE.Text = row("TRAMITE").ToString()
-                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal",
-                "document.getElementById('modalEditar').classList.add('show');", True)
-            End If
+
+            Catch ex As Exception
+                MostrarError("Error al cargar el registro para editar: " & ex.Message)
+            End Try
         End If
     End Sub
 
@@ -885,19 +936,18 @@ Public Class ProcesoDriveQuala
 
         Dim fechaIniSelec As Date
         If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
-            lblMensaje.Text = "Fecha inválida."
-            lblMensaje.ForeColor = System.Drawing.Color.Red
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "errorFecha", "alert('Fecha inválida.');", True)
             Exit Sub
         End If
 
         Dim fechaCarpeta As String = fechaIniSelec.ToString("yyyyMMdd")
         Dim remoteDir As String = $"PROCESOS_RADICACION/{nit}/{fechaCarpeta}/{numeroIdent}"
+
         Dim share As New ShareClient(connectionStringAzure, shareName)
         Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
 
         If Not dirClient.Exists().Value Then
-            lblMensaje.Text = $"No existe la carpeta: {remoteDir}"
-            lblMensaje.ForeColor = System.Drawing.Color.Red
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "noCarpeta", $"alert('No existe la carpeta en Azure: {remoteDir}');", True)
             Exit Sub
         End If
 
@@ -912,11 +962,12 @@ Public Class ProcesoDriveQuala
                     Exit For
                 End If
             Next
+
             If primerPdf Is Nothing Then
-                lblMensaje.Text = $"No se encontró ningún PDF en: {remoteDir}"
-                lblMensaje.ForeColor = System.Drawing.Color.Red
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "noPdf", $"alert('No se encontró ningún archivo PDF en: {remoteDir}');", True)
                 Exit Sub
             End If
+
             fileClient = dirClient.GetFileClient(primerPdf)
             nombreArchivoPdf = primerPdf
         End If
@@ -928,21 +979,28 @@ Public Class ProcesoDriveQuala
                     stream.CopyTo(tmpStream)
                 End Using
                 tmpStream.Position = 0
+
+                If tmpStream.Length = 0 Then
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "vacio", "alert('El archivo en Azure está vacío (0 bytes).');", True)
+                    Exit Sub
+                End If
+
                 Dim pdfBytes As Byte() = DesbloquearPdfParaFusion(tmpStream.ToArray(), numeroIdent, nombreArchivoPdf)
+
                 Response.Clear()
                 Response.ContentType = "application/pdf"
-                Response.AddHeader("Content-Disposition", $"attachment; filename={nombreArchivoPdf}")
+                Response.AddHeader("Content-Disposition", $"attachment; filename=""{nombreArchivoPdf}""")
                 Response.BinaryWrite(pdfBytes)
-                Response.Flush()
+
+                ' AQUÍ EL CAMBIO CLAVE:
                 Response.End()
+
             End Using
         Catch ex As Exception
-            lblMensaje.Text = $"Error descargando PDF: {ex.Message}"
-            lblMensaje.ForeColor = System.Drawing.Color.Red
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "errorDescarga", $"alert('Error descargando el PDF: {ex.Message.Replace("'", "\'")}');", True)
             RegistrarLog(ex.Message, "ERROR", Session("usuario"), "DescargarPDF", numRadicacion)
         End Try
     End Sub
-
     Protected Sub btnActualizarModal_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim noRad As String = hfNoRadicacion.Value
@@ -1902,6 +1960,434 @@ Public Class ProcesoDriveQuala
             reportarError(ex.Message)
         End Try
     End Sub
+
+
+    ' 1. Evento del botón en la grilla para abrir el modal
+    Protected Sub imgbttEnviarCorreo_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
+        Try
+            Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
+            Dim celda As TableCell = DirectCast(lbttEditar.Parent, TableCell)
+            Dim filaSeleccionar As GridViewRow = DirectCast(celda.Parent, GridViewRow)
+
+            Dim noRad As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NO_RADICACION").ToString().Trim()
+            Dim numIdent As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
+
+            ' Se guarda en los 3 lugares: HiddenField (servidor), ViewState y HiddenField (cliente, por JS)
+            hfCorreoNoRadicacion.Value = noRad
+            hfCorreoNumIdent.Value = numIdent
+            ViewState("correoNoRad") = noRad
+            ViewState("correoNumIdent") = numIdent
+            ddlTipoCorreo.SelectedIndex = 0
+
+            Dim js As String =
+            $"document.getElementById('{hfCorreoNoRadicacion.ClientID}').value='{noRad.Replace("'", "\'")}';" &
+            $"document.getElementById('{hfCorreoNumIdent.ClientID}').value='{numIdent.Replace("'", "\'")}';" &
+            "document.getElementById('modalCorreo').style.display='flex';"
+
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalCorreo", js, True)
+        Catch ex As Exception
+            reportarError("Error al abrir el correo: " & ex.Message)
+        End Try
+    End Sub
+
+    Protected Async Sub btnEnviarCorreoConfirmar_Click(ByVal sender As Object, ByVal e As EventArgs)
+        Try
+            Dim tipo As String = ddlTipoCorreo.SelectedValue
+            Dim numIdent As String = hfCorreoNumIdent.Value
+            Dim numRad As String = hfCorreoNoRadicacion.Value
+
+            ' Respaldo si el HiddenField llegó vacío
+            If String.IsNullOrWhiteSpace(numRad) AndAlso ViewState("correoNoRad") IsNot Nothing Then
+                numRad = ViewState("correoNoRad").ToString()
+            End If
+            If String.IsNullOrWhiteSpace(numIdent) AndAlso ViewState("correoNumIdent") IsNot Nothing Then
+                numIdent = ViewState("correoNumIdent").ToString()
+            End If
+
+            If String.IsNullOrEmpty(tipo) Then
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alerta", "alert('Debe seleccionar un tipo de correo.');", True)
+                Exit Sub
+            End If
+            If String.IsNullOrWhiteSpace(numRad) Then
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alerta", "alert('No se pudo identificar la radicación. Vuelva a abrir el correo desde la grilla.');", True)
+                Exit Sub
+            End If
+
+            Dim correoDestino As String = "operaciones@foreroconsultores.com"
+            Dim asunto As String = $"Gestión de Incapacidad - QUALA - Rad: {numRad}"
+
+            Dim datos = ObtenerDatosIncapacidad(numRad, numIdent)
+            Dim cuerpo As String = ConstruirCorreoHtml(tipo, numRad, datos.Ini, datos.Fin, datos.Dias)
+
+            Await EnviarCorreoGraph(correoDestino, asunto, cuerpo)
+
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "cerrarModalCorreo",
+            "document.getElementById('modalCorreo').style.display='none'; alert('Correo enviado exitosamente a Operaciones');", True)
+
+        Catch ex As Exception
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alerta", $"alert('Error enviando correo: {ex.Message.Replace("'", "\'")}');", True)
+        End Try
+    End Sub
+
+    ' ============================================================
+    ' DATOS DE LA INCAPACIDAD PARA EL CORREO
+    ' ============================================================
+    Private Function ObtenerDatosIncapacidad(noRad As String, numIdent As String) _
+        As (Ini As Date?, Fin As Date?, Dias As Integer)
+        Dim ini As Date? = Nothing
+        Dim fin As Date? = Nothing
+        Dim dias As Integer = 0
+        Try
+            Using conn As New SqlConnection(databaseO)
+                conn.Open()
+                Dim q As String =
+                "SELECT TOP 1 FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD " &
+                "FROM RADICACIONES_RESULTADO_CARGA " &
+                "WHERE NO_RADICACION = @noRad AND NUMERO_IDENTIFICACION = @ident AND NIT = @nit"
+                Using cmd As New SqlCommand(q, conn)
+                    cmd.Parameters.AddWithValue("@noRad", noRad)
+                    cmd.Parameters.AddWithValue("@ident", numIdent)
+                    cmd.Parameters.AddWithValue("@nit", NIT_QUALA)
+                    Using rdr = cmd.ExecuteReader()
+                        If rdr.Read() Then
+                            Dim d As Date
+                            If Date.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), d) Then ini = d
+                            If Date.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), d) Then fin = d
+                            Integer.TryParse(rdr("DIAS_INCAPACIDAD").ToString(), dias)
+                        End If
+                    End Using
+                End Using
+            End Using
+            ' Si los días no vienen, se calculan
+            If dias <= 0 AndAlso ini.HasValue AndAlso fin.HasValue Then
+                dias = (fin.Value - ini.Value).Days + 1
+            End If
+        Catch ex As Exception
+            RegistrarLog($"Error consultando datos para correo: {ex.Message}", "ERROR",
+                     Session("usuario"), "ObtenerDatosIncapacidad", noRad)
+        End Try
+        Return (ini, fin, dias)
+    End Function
+
+    ' ============================================================
+    ' HELPERS HTML
+    ' ============================================================
+    Private Const COLOR_AZUL As String = "#0070C0"
+    Private Const COLOR_AZUL_OSCURO As String = "#004E8C"
+    Private Const COLOR_TEXTO As String = "#333333"
+
+    Private Function HtmlP(textoHtml As String) As String
+        Return $"<p style=""margin:0 0 16px 0;font-size:15px;line-height:1.6;color:{COLOR_TEXTO};"">{textoHtml}</p>"
+    End Function
+
+    Private Function HtmlLista(items As IEnumerable(Of String), Optional numerada As Boolean = False) As String
+        Dim tag As String = If(numerada, "ol", "ul")
+        Dim sb As New System.Text.StringBuilder()
+        sb.Append($"<{tag} style=""margin:0 0 16px 0;padding-left:22px;font-size:15px;line-height:1.6;color:{COLOR_TEXTO};"">")
+        For Each it In items
+            sb.Append($"<li style=""margin-bottom:6px;"">{it}</li>")
+        Next
+        sb.Append($"</{tag}>")
+        Return sb.ToString()
+    End Function
+
+    Private Function HtmlCaja(titulo As String, contenidoHtml As String) As String
+        Return $"<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""margin:0 0 18px 0;"">" &
+           $"<tr><td style=""background:#EAF3FB;border-left:4px solid {COLOR_AZUL};padding:14px 18px;"">" &
+           $"<div style=""font-size:13px;font-weight:bold;color:{COLOR_AZUL_OSCURO};text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;"">{titulo}</div>" &
+           contenidoHtml &
+           "</td></tr></table>"
+    End Function
+
+    Private Function HtmlTarjetaFechas(numRad As String, fIni As Date?, fFin As Date?, dias As Integer) As String
+        If Not fIni.HasValue OrElse Not fFin.HasValue Then Return ""
+        Dim lbl As String = "font-size:11px;color:#6B7785;text-transform:uppercase;letter-spacing:.5px;padding-bottom:4px;"
+        Dim val As String = $"font-size:16px;font-weight:bold;color:{COLOR_AZUL_OSCURO};"
+        Dim diasTxt As String = dias.ToString() & If(dias = 1, " día", " días")
+
+        Return $"<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""margin:0 0 18px 0;border:1px solid #D5E3F1;border-radius:6px;"">" &
+           "<tr>" &
+           $"<td style=""padding:12px 16px;border-right:1px solid #D5E3F1;""><div style=""{lbl}"">Radicación</div><div style=""{val}"">{H(numRad)}</div></td>" &
+           $"<td style=""padding:12px 16px;border-right:1px solid #D5E3F1;""><div style=""{lbl}"">Fecha inicio</div><div style=""{val}"">{fIni.Value:dd/MM/yyyy}</div></td>" &
+           $"<td style=""padding:12px 16px;border-right:1px solid #D5E3F1;""><div style=""{lbl}"">Fecha fin</div><div style=""{val}"">{fFin.Value:dd/MM/yyyy}</div></td>" &
+           $"<td style=""padding:12px 16px;""><div style=""{lbl}"">Duración</div><div style=""{val}"">{diasTxt}</div></td>" &
+           "</tr></table>"
+    End Function
+
+    Private Function H(s As String) As String
+        Return System.Web.HttpUtility.HtmlEncode(If(s, ""))
+    End Function
+
+    ' ============================================================
+    ' PLANTILLAS (contenido según el formato Modelo_Rta_Correos_QUALA)
+    ' ============================================================
+    Private Function ConstruirCorreoHtml(tipo As String, numRad As String,
+                                     fIni As Date?, fFin As Date?, dias As Integer) As String
+        Dim c As New System.Text.StringBuilder()
+        Dim saludo As String = "Buen día estimado colaborador,"
+        Dim agradece As Boolean = True
+        Dim tarjetaFechas As String = HtmlTarjetaFechas(numRad, fIni, fFin, dias)
+
+        ' Texto "de fecha 01/03/2026 al 01/03/2026 por 1 día" (solo para tipo 2)
+        Dim fechaInline As String = ""
+        If fIni.HasValue AndAlso fFin.HasValue Then
+            fechaInline = $" de fecha <strong>{fIni.Value:dd/MM/yyyy}</strong> al <strong>{fFin.Value:dd/MM/yyyy}</strong> por <strong>{dias} {If(dias = 1, "día", "días")}</strong>"
+        End If
+
+        Select Case tipo
+            Case "1" ' Confirmación recibido
+                saludo = "Cordial saludo,"
+                agradece = False
+                c.Append(HtmlP("Confirmo recibido."))
+
+            Case "2" ' Cumple requisitos
+                c.Append(HtmlP("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad" & fechaInline &
+                           ", con la documentación para el trámite. Se procede a radicar en el sistema y en la entidad de seguridad social correspondiente; en caso de presentar alguna novedad, me comunicaré nuevamente con usted."))
+
+            Case "3" ' No cumple requisitos
+                c.Append(HtmlP("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad quedando pendiente la siguiente documentación para el trámite:"))
+                c.Append(HtmlCaja("Documentación pendiente", HtmlLista({
+                "Certificado de incapacidad <strong>LEGIBLE</strong>",
+                "Certificado de incapacidad. El documento remitido es Historia clínica",
+                "Soporte resumen de la atención (Historia clínica). Conforme al Decreto 1427 de 2022"
+            })))
+                c.Append(tarjetaFechas)
+
+            Case "4" ' Es Historia Clínica
+                c.Append(HtmlP("Deseo que tenga un buen día, el documento solicitado es el <strong>Certificado de incapacidad</strong>, el cual no corresponde al archivo adjunto, puesto que el documento anexo es la Historia clínica."))
+                c.Append(HtmlP("Es importante aclarar que el Certificado de incapacidad es un documento indispensable para el respectivo trámite ante la entidad de seguridad social. En caso de <strong>no</strong> contar con esta, favor comunicarse con la IPS que le emitió la incapacidad para que le sea entregada."))
+                c.Append(tarjetaFechas)
+
+            Case "5" ' Se niega a remitir HC
+                c.Append(HtmlP("Deseo que tenga un buen día, el documento solicitado (Resumen de atención y/o Historia clínica) es un requisito para la transcripción de la incapacidad ante NUEVA EPS. Este mismo lo puede solicitar ante la IPS que le expidió la incapacidad o realizar el trámite de transcripción ante su EPS."))
+                c.Append(tarjetaFechas)
+
+            Case "6" ' Menor a 2 días
+                c.Append(HtmlP("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo, y colocando en copia a su jefe inmediato, consultora y digitador si aplica, su incapacidad original en un formato legible, en un tiempo no mayor a <strong>3 días</strong> para poder radicarla en el sistema."))
+
+            Case "7" ' Mayor a 2 días o prórrogas
+                c.Append(HtmlP("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo, y colocando en copia a su jefe inmediato, consultora y digitador si aplica:"))
+                c.Append(HtmlCaja("Documentos requeridos", HtmlLista({
+                "Incapacidad original en formato legible",
+                "Resumen de atención en formato legible",
+                "En caso de tener medicina prepagada, copia del carnet"
+            })))
+                c.Append(HtmlP("Plazo: un tiempo no mayor a <strong>3 días</strong> para poder radicar la incapacidad en el sistema."))
+
+            Case "8" ' Licencia de maternidad / paternidad
+                c.Append(HtmlP("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo, y colocando en copia a su jefe inmediato, consultora y digitador si aplica:"))
+                c.Append(HtmlCaja("Documentos requeridos", HtmlLista({
+                "Incapacidad original en formato legible",
+                "Resumen de atención en formato legible",
+                "Registro civil del menor en formato legible",
+                "En caso de tener medicina prepagada, copia del carnet"
+            })))
+                c.Append(HtmlP("Plazo: un tiempo no mayor a <strong>3 días</strong> para poder radicar la incapacidad en el sistema."))
+
+            Case "9" ' Enfermedad laboral / accidente de trabajo
+                c.Append(HtmlP("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo, y colocando en copia a su jefe inmediato y consultora y/o digitador si aplica:"))
+                c.Append(HtmlCaja("Documentos requeridos", HtmlLista({
+                "Incapacidad original",
+                "Resumen de atención"
+            })))
+                c.Append(HtmlP("Plazo: un tiempo no mayor a <strong>3 días</strong> para poder radicar la incapacidad en el sistema."))
+
+            Case "10" ' FURIPS
+                c.Append(HtmlP("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad quedando pendiente la siguiente documentación para el trámite:"))
+                c.Append(HtmlCaja("Documentación pendiente", HtmlLista({
+                "<strong>Copia del FURIPS</strong> (Formulario Único de Reclamación de las Instituciones Prestadoras de Servicios de Salud). Este mismo lo puede solicitar ante la IPS que le expidió la incapacidad."
+            })))
+                c.Append(tarjetaFechas)
+
+            Case "11" ' No anexa PDF
+                c.Append(HtmlP("Deseo que tenga un buen día, solicitamos nuevamente el envío del PDF de la incapacidad, dado que no llegó adjunto."))
+
+            Case "12" ' Temporal
+                c.Append(HtmlP("Deseo que tenga un buen día, le confirmo que su incapacidad debe ser tramitada ante su temporal. Este nuevo proceso solo aplica para incapacidades de los trabajadores de la empresa QUALA. Por favor continúe con el proceso establecido por la temporal."))
+
+            Case "13" ' Decreto 1427
+                c.Append(HtmlP("Deseo que tenga un excelente día, agradecemos su interés por realizar el debido trámite de formalización de la ausencia registrada. Sin embargo, es necesario que nos remita la siguiente documentación para completar el proceso ante la EPS y/o ARL:"))
+                c.Append(HtmlCaja("Documentación pendiente", HtmlLista({
+                "<strong>Certificado de incapacidad corregido.</strong>"
+            })))
+                c.Append(HtmlP("<strong>Motivo de devolución:</strong> el soporte de incapacidad médica no cumple con los requisitos."))
+                c.Append(HtmlP("De acuerdo con el Decreto 1427 de 2022 (Capítulo 3, Art. 2.2.3.3.2), el soporte de incapacidad médica debe contener:"))
+                c.Append(HtmlLista({
+                "Razón social o apellidos y nombres del prestador de servicios de salud que atendió al paciente",
+                "NIT del prestador de servicios de salud",
+                "Código del prestador asignado en el Registro Especial de Prestadores de Servicios de Salud (REPS)",
+                "Nombre de la entidad promotora de salud o entidad adaptada",
+                "Lugar y fecha de expedición",
+                "Nombre del afiliado, tipo y número de su documento de identidad",
+                "Grupo de servicios: Consulta externa, Apoyo diagnóstico clínico y complementación terapéutica, Internación, Quirúrgico, Atención inmediata",
+                "Modalidad de la prestación del servicio: Intramural, Extramural unidad móvil, Extramural domiciliaria, Extramural jornada de salud, Telemedicina interactiva, no interactiva, telexperticia o telemonitoreo",
+                "Código de diagnóstico principal (CIE vigente)",
+                "Código de diagnóstico relacionado (CIE vigente)",
+                "Presunto origen de la incapacidad (común o laboral)",
+                "Causa que motiva la atención, de acuerdo con el presunto origen común o laboral",
+                "Fecha de inicio y terminación de la incapacidad",
+                "Prórroga: Sí o No",
+                "Incapacidad retroactiva: urgencias o internación del paciente, trastorno de memoria, confusión mental, desorientación en persona, tiempo y lugar, otras alteraciones de la esfera psíquica, orgánica o funcional según criterio médico u odontólogo, evento catastrófico y terrorista",
+                "Nombres y apellidos, tipo y número de identificación y firma del médico u odontólogo que lo expide"
+            }, True))
+                c.Append(HtmlP("Agradecemos el envío del documento con las correcciones mencionadas por medio de este correo, para así poder gestionar en el menor tiempo posible la incapacidad."))
+                c.Append(tarjetaFechas)
+
+            Case Else
+                c.Append(HtmlP("Se ha recibido su solicitud."))
+        End Select
+
+        Dim cierre As String = ""
+        If agradece Then cierre = HtmlP("Agradezco su colaboración,")
+
+        Dim sb As New System.Text.StringBuilder()
+        sb.Append("<!DOCTYPE html><html lang=""es""><head><meta charset=""utf-8"">")
+        sb.Append("<meta name=""viewport"" content=""width=device-width,initial-scale=1""></head>")
+        sb.Append("<body style=""margin:0;padding:0;background:#F3F6FA;font-family:'Segoe UI',Calibri,Arial,sans-serif;"">")
+        sb.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""background:#F3F6FA;""><tr><td align=""center"" style=""padding:24px 12px;"">")
+        sb.Append("<table role=""presentation"" width=""640"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""width:100%;max-width:640px;background:#FFFFFF;border-radius:8px;overflow:hidden;border:1px solid #DDE6EF;"">")
+
+        ' Encabezado
+        sb.Append($"<tr><td style=""background:{COLOR_AZUL};padding:22px 28px;"">")
+        sb.Append("<div style=""font-size:22px;font-weight:bold;color:#FFFFFF;"">Incapacidades Quala</div>")
+        sb.Append("<div style=""font-size:13px;color:#D6E8F7;margin-top:2px;"">Gestión de incapacidades</div>")
+        sb.Append("</td></tr>")
+        sb.Append($"<tr><td style=""background:{COLOR_AZUL_OSCURO};height:4px;line-height:4px;font-size:0;"">&nbsp;</td></tr>")
+
+        ' Cuerpo
+        sb.Append("<tr><td style=""padding:28px 28px 8px 28px;"">")
+        sb.Append(HtmlP($"<strong>{H(saludo)}</strong>"))
+        sb.Append(c.ToString())
+        sb.Append(cierre)
+        sb.Append("</td></tr>")
+
+        ' Firma
+        sb.Append("<tr><td style=""padding:0 28px 28px 28px;"">")
+        sb.Append($"<table role=""presentation"" cellpadding=""0"" cellspacing=""0"" border=""0""><tr><td style=""border-top:2px solid {COLOR_AZUL};padding-top:12px;"">")
+        sb.Append($"<div style=""font-size:15px;color:{COLOR_TEXTO};"">Cordialmente,</div>")
+        sb.Append($"<div style=""font-size:15px;font-weight:bold;color:{COLOR_AZUL_OSCURO};margin-top:2px;"">Incapacidades Quala</div>")
+        sb.Append("</td></tr></table></td></tr>")
+
+        ' Pie
+        sb.Append("<tr><td style=""background:#F7F9FC;padding:14px 28px;border-top:1px solid #E5ECF3;"">")
+        sb.Append("<div style=""font-size:11px;line-height:1.5;color:#8A96A3;"">Este correo es exclusivo para la recepción y gestión de incapacidades de los trabajadores de la empresa QUALA.</div>")
+        sb.Append("</td></tr>")
+
+        sb.Append("</table></td></tr></table></body></html>")
+        Return sb.ToString()
+    End Function
+    Private Function ObtenerPlantillaCorreo(tipo As String, numIdent As String) As String
+        Dim sb As New System.Text.StringBuilder()
+
+        ' Puedes personalizar estas plantillas para que tomen datos dinámicos de la BD (fechas, etc.)
+        Select Case tipo
+            Case "1" ' Confirmación Recibido
+                sb.AppendLine("Cordial saludo.")
+                sb.AppendLine("Confirmo recibido.")
+                sb.AppendLine("Cordialmente.")
+                sb.AppendLine("Incapacidades Quala")
+            Case "2" ' Cumple requisitos
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad y la documentación para el trámite, se procede a radicar en el sistema y en la entidad de seguridad social correspondiente, en caso de presentar alguna novedad, me comunicare nuevamente con usted.")
+                sb.AppendLine("Agradezco su colaboración.")
+                sb.AppendLine("Cordialmente. Incapacidades Quala")
+            Case "3" ' No cumple requisitos
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad quedando pendiente la siguiente documentación para el trámite:")
+                sb.AppendLine("- Certificado de incapacidad LEGIBLE")
+                sb.AppendLine("- Certificado de incapacidad. El documento remitido es Historia clínica")
+                sb.AppendLine("- Soporte resumen de la atención (Historia clínica). Conforme al Decreto 1427 de 2022.")
+                sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
+            Case "4" ' Es Historia Clínica
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga un buen día, el documento solicitado es el Certificado de incapacidad el cual no corresponde al archivo adjunto puesto que el documento anexo es la Historia clínica.")
+                sb.AppendLine("Es importante aclarar que el Certificado de incapacidad es un documento indispensable para el respectivo trámite ante la entidad de seguridad social.")
+                sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
+            Case "5" ' Se niega HC
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga buen día, el documento solicitado Resumen de atención y/o Historia clínica es un requisito para la trascripción de la incapacidad ante NUEVA EPS, este mismo lo puede solicitar ante la IPS que le expidió la incapacidad.")
+                sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
+            Case "6" ' Menor a 2 días
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo su incapacidad original en un formato legible, en un tiempo no mayor a 3 días para poder radicarla en el sistema.")
+                sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
+            Case "7" ' Mayor a 2 días
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo su incapacidad original, resumen de atención en formatos legibles y en caso de tener medicina prepagada adjuntar una copia del carnet, en un tiempo no mayor a 3 días.")
+                sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
+            Case "8" ' Maternidad/Paternidad
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo su incapacidad original, resumen de atención y registro civil del menor en formatos legibles, en un tiempo no mayor a 3 días.")
+                sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
+            Case "9" ' Enfermedad laboral
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo su incapacidad original y resumen de atención en un tiempo no mayor a 3 días.")
+                sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
+            Case "10" ' FURIPS
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad quedando pendiente la siguiente documentación para el trámite:")
+                sb.AppendLine("- Copia del FURIPS (Formulario Único de Reclamación de las IPS), este mismo lo puede solicitar ante la IPS que le expidió la incapacidad.")
+                sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
+            Case "11" ' No anexa PDF
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga un buen día, solicitamos nuevamente el envío del PDF de la incapacidad, dado que no llegó adjunto.")
+                sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
+            Case "12" ' Temporal
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga un buen día, le confirmo que su incapacidad debe ser tramitada ante su temporal. Este nuevo proceso solo aplica para incapacidades de los trabajadores de la empresa QUALA.")
+                sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
+            Case "13" ' Decreto 1427
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Deseo que tenga un excelente día, agradecemos su interés por realizar el debido trámite. Sin embargo, es necesario que nos remita la siguiente documentación:")
+                sb.AppendLine("- Certificado de incapacidad corregido.")
+                sb.AppendLine("Motivo de devolución: Soporte de Incapacidad médica no cumple con requisitos del Decreto 1427 de 2022.")
+                sb.AppendLine("Agradecemos el envío del documento con las correcciones mencionadas.")
+                sb.AppendLine("Cordialmente, Incapacidades Quala")
+            Case Else
+                sb.AppendLine("Buen día estimado colaborador.")
+                sb.AppendLine("Se ha recibido su solicitud.")
+                sb.AppendLine("Cordialmente, Incapacidades Quala")
+        End Select
+
+        Return sb.ToString()
+    End Function
+
+    ' 4. Función para enviar el correo usando la config de Graph
+    Private Async Function EnviarCorreoGraph(destinatario As String, asunto As String, cuerpo As String) As Task
+        Try
+            Dim cfg = Await ObtenerConfiguracionSAI()
+            Dim graph As GraphServiceClient = cfg.GraphClient
+            Dim correoEmisor As String = cfg.Correo
+
+            ' 1. Crear el mensaje
+            Dim message As New Microsoft.Graph.Models.Message()
+            message.Subject = asunto
+            message.Body = New Microsoft.Graph.Models.ItemBody With {
+    .ContentType = Microsoft.Graph.Models.BodyType.Html,
+    .Content = cuerpo
+}
+            message.ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
+                New Microsoft.Graph.Models.Recipient With {
+                    .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {
+                        .Address = destinatario
+                    }
+                }
+            }
+
+            ' 2. Crear el cuerpo de la petición con el nombre completo de la clase
+            Dim requestBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
+                .Message = message,
+                .SaveToSentItems = True
+            }
+
+            ' 3. Enviar usando PostAsync
+            Await graph.Users(correoEmisor).SendMail.PostAsync(requestBody)
+
+        Catch ex As Exception
+            RegistrarLog($"Error enviando correo a {destinatario}: {ex.Message}", "ERROR", Session("usuario"), "EnviarCorreo", destinatario)
+            Throw New Exception("No se pudo enviar el correo. " & ex.Message)
+        End Try
+    End Function
 
     Private Sub CargarGridFormularios(ByVal fechaIni As Date, ByVal fechaFin As Date, ByVal nit As String)
         Try
