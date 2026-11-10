@@ -1833,20 +1833,26 @@ Public Class RegistrarIncapacidades
 
     Private Function ObtenerCodigoRechazo() As String
         Dim valor As String = Me.ddlCausalRechazo.SelectedValue.Trim()
-        If valor = "" Then
-            valor = Me.ddlCausalRechazo.SelectedItem.Text.Trim()
+
+
+        If valor <> "" AndAlso valor.All(AddressOf Char.IsDigit) Then
+            Return valor
         End If
 
         Dim idx As Integer = valor.IndexOf(" - ")
         If idx > 0 Then
-            Return valor.Substring(0, idx).Trim()
+            Dim codigo As String = valor.Substring(0, idx).Trim()
+            If codigo <> "" AndAlso codigo.All(AddressOf Char.IsDigit) Then
+                Return codigo
+            End If
         End If
 
         Dim ps As New List(Of SqlParameter) From {New SqlParameter("@desrec", valor)}
         Dim d As DataSet = cls.CrearDSParametros(
         "SELECT CODREC FROM " & database & "..TIPOSREC WHERE DESREC = @desrec", ps)
+
         If d Is Nothing OrElse d.Tables.Count = 0 OrElse d.Tables(0).Rows.Count = 0 Then
-            Throw New Exception("No se encontró la causal de rechazo: " & valor)
+            Throw New Exception("No se encontró la causal de rechazo para el valor: " & valor)
         End If
         Return d.Tables(0).Rows(0)("CODREC").ToString()
     End Function

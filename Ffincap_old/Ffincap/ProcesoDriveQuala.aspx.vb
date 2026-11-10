@@ -29,7 +29,18 @@ Public Class ProcesoDriveQuala
     Private Shared ReadOnly httpApi As New HttpClient With {.Timeout = TimeSpan.FromMinutes(5)}
     Private Const API_QUALA_URL As String = "http://localhost:8000/incapacidad/procesar-quala"
     Private Const NIT_QUALA As String = "860074450"
+    Private Structure ParametrosValorizacion
+        Public Anio As Integer
+        Public SMLV As Decimal
+        Public ValorDiaMinimo As Decimal
+        Public Porc66 As Decimal
+        Public Porc50 As Decimal
+    End Structure
 
+    Private Shared _paramCache As ParametrosValorizacion? = Nothing
+    Private Shared ReadOnly _paramLock As New Object()
+    Private Shared _paramCacheFecha As DateTime = DateTime.MinValue
+    Private Const PARAM_CACHE_MINUTOS As Integer = 60
     ' ============================================================
     ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
     ' ============================================================
@@ -926,9 +937,345 @@ Public Class ProcesoDriveQuala
             Catch ex As Exception
                 MostrarError("Error al cargar el registro para editar: " & ex.Message)
             End Try
+        ElseIf e.CommandName = "CalcularIBC" Then
+        Try
+            Dim args As String() = e.CommandArgument.ToString().Split("|")
+            Dim noRad As String = args(0).Trim()
+            Dim numIdent As String = args(1).Trim()
+            Dim nit As String = args(2).Trim()
+            CargarValorizacionIBC(noRad, numIdent, nit)
+        Catch ex As Exception
+            MostrarError("Error al calcular IBC: " & ex.Message)
+        End Try
         End If
     End Sub
 
+    ' ============================================================
+    ' CARGAR VALORIZACIÓN IBC EN EL MODAL
+    ' ============================================================
+
+    Private Sub CargarValorizacionIBC(noRad As String, numIdent As String, nit As String)
+        Try
+            ' 1. Datos de la radicación
+            Dim sqlRad As String =
+            "SELECT TOP 1 DIAS_INCAPACIDAD, DIAGNOSTICO, FECHA_INICIO_INCAPACIDAD, " &
+            "FECHA_FIN_INCAPACIDAD, TIPO_CONTINGENCIA, VALINC " &
+            "FROM RADICACIONES_RESULTADO_CARGA " &
+            "WHERE NO_RADICACION=@noRad AND NUMERO_IDENTIFICACION=@ident AND NIT=@nit"
+            Dim pRad As New List(Of SqlParameter) From {
+            New SqlParameter("@noRad", noRad),
+            New SqlParameter("@ident", numIdent),
+            New SqlParameter("@nit", nit)
+        }
+            Dim dsRad = cls.CrearDSParametros(sqlRad, pRad)
+
+            If dsRad Is Nothing OrElse dsRad.Tables.Count = 0 OrElse dsRad.Tables(0).Rows.Count = 0 Then
+                MostrarAdvertencia($"No se encontró el registro {noRad} / {numIdent}")
+                Return
+            End If
+            Dim rowRad As DataRow = dsRad.Tables(0).Rows(0)
+
+            Dim dias As Integer = 0
+            Integer.TryParse(rowRad("DIAS_INCAPACIDAD").ToString(), dias)
+            Dim diagnostico As String = rowRad("DIAGNOSTICO").ToString().Trim()
+            Dim tipoCont As String = rowRad("TIPO_CONTINGENCIA").ToString().Trim()
+
+            Dim fIni As Date = Date.MinValue
+            Dim fFin As Date = Date.MinValue
+            Date.TryParse(rowRad("FECHA_INICIO_INCAPACIDAD").ToString(), fIni)
+            Date.TryParse(rowRad("FECHA_FIN_INCAPACIDAD").ToString(), fFin)
+
+            ' 2. IBC del empleado
+            Dim sqlEmp As String =
+            "SELECT IBC FROM EMPLEADO " &
+            "WHERE NUMERO_IDENTIFICACION=@ident AND NIT_EMPRESA=@nit"
+            Dim pEmp As New List(Of SqlParameter) From {
+            New SqlParameter("@ident", numIdent),
+            New SqlParameter("@nit", nit)
+        }
+            Dim dsEmp = cls.CrearDSParametros(sqlEmp, pEmp)
+
+            Dim ibc As Decimal = 0D
+            If dsEmp IsNot Nothing AndAlso dsEmp.Tables.Count > 0 AndAlso dsEmp.Tables(0).Rows.Count > 0 Then
+                Decimal.TryParse(dsEmp.Tables(0).Rows(0)("IBC").ToString(), ibc)
+            End If
+
+            If ibc <= 0D Then
+                MostrarAdvertencia($"El empleado {numIdent} no tiene IBC registrado o es cero. No se puede valorizar.")
+                Return
+            End If
+
+            ' 3. ¿Es prórroga? Y si es así, ¿cuántos días acumulados trae?
+            Dim esProrroga As Boolean = False
+            Dim diasAcumulados As Integer = dias
+
+            If fIni <> Date.MinValue AndAlso Not String.IsNullOrEmpty(diagnostico) Then
+                Dim sqlPror As String =
+                "SELECT TOP 1 FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD FROM RADICACIONES " &
+                "WHERE NUMERO_IDENTIFICACION=@ident AND NIT=@nit AND DIAGNOSTICO=@diag " &
+                "AND FECHA_FIN_INCAPACIDAD < @fIni " &
+                "ORDER BY FECHA_FIN_INCAPACIDAD DESC"
+                Dim pPror As New List(Of SqlParameter) From {
+                New SqlParameter("@ident", numIdent),
+                New SqlParameter("@nit", nit),
+                New SqlParameter("@diag", diagnostico),
+                New SqlParameter("@fIni", fIni)
+            }
+                Dim dsPror = cls.CrearDSParametros(sqlPror, pPror)
+                If dsPror IsNot Nothing AndAlso dsPror.Tables.Count > 0 AndAlso dsPror.Tables(0).Rows.Count > 0 Then
+                    Dim fFinAnt As Date
+                    If Date.TryParse(dsPror.Tables(0).Rows(0)("FECHA_FIN_INCAPACIDAD").ToString(), fFinAnt) Then
+                        If (fIni - fFinAnt).Days <= 30 Then
+                            esProrroga = True
+                            Dim diasAnt As Integer = 0
+                            Integer.TryParse(dsPror.Tables(0).Rows(0)("DIAS_INCAPACIDAD").ToString(), diasAnt)
+                            diasAcumulados = diasAnt + dias
+                        End If
+                    End If
+                End If
+            End If
+
+            ' 4. Calcular
+            Dim resultado = CalcularValorizacionIncapacidad(ibc, dias, tipoCont, esProrroga, diasAcumulados)
+
+            ' 5. Poblar el modal
+            hfIBCNoRad.Value = noRad
+            hfIBCNumIdent.Value = numIdent
+            hfIBCNit.Value = nit
+
+            lblIBCIdent.Text = numIdent
+            lblIBCValor.Text = ibc.ToString("C0", New Globalization.CultureInfo("es-CO"))
+            lblIBCValorDia.Text = resultado.ValorDia.ToString("N4", New Globalization.CultureInfo("es-CO"))
+
+            ' CORRECCIÓN: Mostrar los días de ESTA incapacidad, no los acumulados
+            lblIBCDias.Text = dias.ToString()
+
+            lblIBCDiasPago.Text = resultado.DiasPago.ToString()
+            lblIBCTipoCont.Text = tipoCont
+            lblIBCPorcentaje.Text = resultado.PorcentajeTexto
+            lblIBCEsProrroga.Text = If(esProrroga, "Sí", "No")
+            lblIBCObservacion.Text = resultado.Observacion
+
+            Dim valorEntero As Decimal = Math.Round(resultado.ValorFinal, 0)
+            txtIBCValorCalc.Text = valorEntero.ToString("0", Globalization.CultureInfo.InvariantCulture)
+
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalIBC",
+            "document.getElementById('modalIBC').style.display='flex';", True)
+
+        Catch ex As Exception
+            MostrarError("Error en CargarValorizacionIBC: " & ex.Message)
+            RegistrarLog($"Error CargarValorizacionIBC {noRad}: {ex.Message} | Stack: {ex.StackTrace}",
+                     "ERROR", Session("usuario"), "IBC", noRad)
+        End Try
+    End Sub
+
+    ' ============================================================
+    ' GUARDAR VALINC DESDE EL MODAL IBC
+    ' ============================================================
+    Protected Sub btnAceptarIBC_Click(sender As Object, e As EventArgs)
+        Try
+            Dim noRad As String = hfIBCNoRad.Value
+            Dim numIdent As String = hfIBCNumIdent.Value
+            Dim nit As String = hfIBCNit.Value
+            Dim valorTxt As String = If(txtIBCValorCalc.Text, "").Trim()
+
+            If String.IsNullOrEmpty(noRad) OrElse String.IsNullOrEmpty(numIdent) Then
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alertaIBC",
+                "alert('No se pudo identificar el registro.');", True)
+                Return
+            End If
+
+            ' Limpieza por si el usuario escribe puntos o comas
+            valorTxt = valorTxt.Replace(".", "").Replace(",", ".")
+
+            Dim valorFinal As Decimal = 0D
+            If Not Decimal.TryParse(valorTxt, Globalization.NumberStyles.Any,
+                                Globalization.CultureInfo.InvariantCulture, valorFinal) Then
+                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alertaIBC",
+                "alert('El valor ingresado no es válido.');", True)
+                Return
+            End If
+
+            ' Como la BD es BIGINT, redondeamos a 0 decimales antes de guardar
+            Dim valorBd As Long = CLng(Math.Round(valorFinal, 0))
+
+            Dim sqlUpd As String =
+            "UPDATE RADICACIONES_RESULTADO_CARGA SET VALINC=@val " &
+            "WHERE NO_RADICACION=@noRad AND NUMERO_IDENTIFICACION=@ident AND NIT=@nit"
+
+            Dim p As New List(Of SqlParameter) From {
+                New SqlParameter("@val", valorBd),
+                New SqlParameter("@noRad", noRad),
+                New SqlParameter("@ident", numIdent),
+                New SqlParameter("@nit", nit)
+            }
+
+            cls.EjecutarConParametros(sqlUpd, p)
+
+            RegistrarLog($"VALINC actualizado a {valorBd} para {noRad} / {numIdent}",
+                     "INFO", Session("usuario"), "IBC", noRad)
+
+            ' Cerrar modal y avisar
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "cerrarIBC",
+            "document.getElementById('modalIBC').style.display='none';" &
+            "alert('Valor guardado en VALINC correctamente.');", True)
+
+            ' Refrescar la grilla con las fechas del filtro
+            Dim fIni As Date, fFin As Date
+            If Date.TryParse(txtFecDesde.Text, fIni) Then
+                If Not Date.TryParse(txtFecHasta.Text, fFin) Then fFin = fIni
+                CargarGridFormularios(fIni, fFin, NIT_QUALA)
+            End If
+
+        Catch ex As Exception
+            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alertaIBC",
+            $"alert('Error guardando VALINC: {ex.Message.Replace("'", "\'")}');", True)
+            RegistrarLog($"Error btnAceptarIBC: {ex.Message}", "ERROR",
+                     Session("usuario"), "IBC", "")
+        End Try
+    End Sub
+
+
+
+    Private Function ObtenerParametrosValorizacion() As ParametrosValorizacion
+        SyncLock _paramLock
+            ' Cache válido
+            If _paramCache.HasValue AndAlso
+           (DateTime.Now - _paramCacheFecha).TotalMinutes < PARAM_CACHE_MINUTOS Then
+                Return _paramCache.Value
+            End If
+
+            Try
+                Dim anioActual As Integer = Date.Today.Year
+                Dim sql As String =
+                "SELECT TOP 1 ANIO, SMLV, VALOR_DIA_MINIMO, PORC_66, PORC_50 " &
+                "FROM PARAMETROS_VALORIZACION " &
+                "WHERE ACTIVO = 1 AND ANIO <= @anio " &
+                "ORDER BY ANIO DESC"
+
+                Dim p As New List(Of SqlParameter) From {
+                New SqlParameter("@anio", anioActual)
+            }
+                Dim ds = cls.CrearDSParametros(sql, p)
+
+                If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                    ' Fallback: primer registro activo
+                    Dim sqlFallback As String =
+                    "SELECT TOP 1 ANIO, SMLV, VALOR_DIA_MINIMO, PORC_66, PORC_50 " &
+                    "FROM PARAMETROS_VALORIZACION WHERE ACTIVO = 1 " &
+                    "ORDER BY ANIO DESC"
+                    ds = cls.CrearDS(sqlFallback)
+                End If
+
+                If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
+                    Throw New Exception("No existen parámetros de valorización activos en PARAMETROS_VALORIZACION. " &
+                                    "Debe registrar al menos un año activo.")
+                End If
+
+                Dim row As DataRow = ds.Tables(0).Rows(0)
+                Dim par As New ParametrosValorizacion With {
+                .Anio = CInt(row("ANIO")),
+                .SMLV = Convert.ToDecimal(row("SMLV")),
+                .ValorDiaMinimo = Convert.ToDecimal(row("VALOR_DIA_MINIMO")),
+                .Porc66 = Convert.ToDecimal(row("PORC_66")),
+                .Porc50 = Convert.ToDecimal(row("PORC_50"))
+            }
+
+                _paramCache = par
+                _paramCacheFecha = DateTime.Now
+                Return par
+
+            Catch ex As Exception
+                RegistrarLog($"Error cargando parámetros de valorización: {ex.Message}",
+                         "ERROR", "SISTEMA", "ParametrosValorizacion", "")
+
+                If _paramCache.HasValue Then Return _paramCache.Value
+                Throw
+            End Try
+        End SyncLock
+    End Function
+
+
+    Private Function CalcularValorizacionIncapacidad(ibc As Decimal, dias As Integer,
+                                                  tipoCont As String, esProrroga As Boolean,
+                                                  diasAcumulados As Integer) _
+    As (ValorDia As Decimal, DiasPago As Integer, PorcentajeTexto As String,
+        ValorFinal As Decimal, Observacion As String)
+
+        Dim par As ParametrosValorizacion = ObtenerParametrosValorizacion()
+
+        ' 1. Calcular el valor del día (IBC / 30)
+        Dim valorDiaOriginal As Decimal = ibc / 30D
+        Dim valorDia As Decimal = valorDiaOriginal
+        Dim aplicoMinimo As Boolean = False
+
+        ' 2. Validar el Valor Día Mínimo
+        If valorDia < par.ValorDiaMinimo Then
+            valorDia = par.ValorDiaMinimo
+            aplicoMinimo = True
+        End If
+
+        Dim tc As String = If(tipoCont, "").Trim()
+        Dim valorFinal As Decimal = 0D
+        Dim porcTxt As String = ""
+        Dim obs As String = ""
+
+        ' --- Texto de la observación base ---
+        If aplicoMinimo Then
+            obs = $"El IBC/30 ({valorDiaOriginal:N2}) es menor al mínimo. Se aplica Valor Día Mínimo: {par.ValorDiaMinimo:N0}. "
+        Else
+            obs = $"Valor día: {valorDia:N2}. "
+        End If
+
+        ' 3. Origen profesional / licencias: TIPO_CONTINGENCIA 2, 3, 5, 6
+        If tc = "2" OrElse tc = "3" OrElse tc = "5" OrElse tc = "6" Then
+            valorFinal = valorDia * dias
+            porcTxt = "100%"
+            obs &= $"Origen profesional/licencia → {valorDia:N2} × {dias} días = {valorFinal:N0} " &
+                  $"(Pago del 100% de los días de esta incapacidad)"
+            Return (valorDia, dias, porcTxt, Math.Round(valorFinal, 0), obs)
+        End If
+
+        ' 4. Incapacidad Común (TIPO 1 o 4)
+        Dim diasParaPagarTotal As Integer = Math.Max(0, diasAcumulados - 2)
+        Dim diasDeEstaIncapacidadQueSePagan As Integer = Math.Min(dias, diasParaPagarTotal)
+        Dim diasEmpleador As Integer = diasAcumulados - diasParaPagarTotal
+
+        obs &= $"Días acumulados: {diasAcumulados}. "
+        If diasEmpleador > 0 Then
+            obs &= $"Descuento de {diasEmpleador} día(s) de empleador. "
+        End If
+
+        If diasAcumulados <= 2 Then
+            valorFinal = 0D
+            porcTxt = "0%"
+            obs &= "Total ≤ 2 días → valor 0"
+        ElseIf diasAcumulados <= 90 Then
+            valorFinal = valorDia * diasDeEstaIncapacidadQueSePagan * par.Porc66
+            porcTxt = "66,67%"
+            obs &= $"(Tramo 3-90 días) {valorDia:N2} × {diasDeEstaIncapacidadQueSePagan} día(s) × 66,67% = {valorFinal:N0}"
+        ElseIf diasAcumulados <= 180 Then
+            valorFinal = valorDia * diasDeEstaIncapacidadQueSePagan * par.Porc50
+            porcTxt = "50%"
+            obs &= $"(Tramo 91-180 días) {valorDia:N2} × {diasDeEstaIncapacidadQueSePagan} día(s) × 50% = {valorFinal:N0}"
+        ElseIf diasAcumulados <= 540 Then
+            valorFinal = 0D
+            porcTxt = "0%"
+            obs &= "(Tramo 181-540 días) → valor 0"
+        Else
+            valorFinal = valorDia * diasDeEstaIncapacidadQueSePagan * par.Porc50
+            porcTxt = "50%"
+            obs &= $"(Tramo 541+ días) {valorDia:N2} × {diasDeEstaIncapacidadQueSePagan} día(s) × 50% = {valorFinal:N0}"
+        End If
+
+        Return (valorDia, diasDeEstaIncapacidadQueSePagan, porcTxt, Math.Round(valorFinal, 0), obs)
+    End Function
+    Public Shared Sub InvalidarCacheParametros()
+        SyncLock _paramLock
+            _paramCache = Nothing
+            _paramCacheFecha = DateTime.MinValue
+        End SyncLock
+    End Sub
     Private Sub UnirYDescargarPdfs(numeroIdent As String, numRadicacion As String, nit As String)
         numeroIdent = numeroIdent.Trim()
         numRadicacion = numRadicacion.Trim()
@@ -1015,8 +1362,6 @@ Public Class ProcesoDriveQuala
             Dim fecIniCalc As Date
             Dim fecFinCalc As Date
             Dim NIT As String = NIT_QUALA
-
-            ' Calcular días si las fechas son válidas
             If Date.TryParse(txtModalFechaIni.Text, fecIniCalc) AndAlso
            Date.TryParse(txtModalFechaFin.Text, fecFinCalc) AndAlso
            fecFinCalc >= fecIniCalc Then

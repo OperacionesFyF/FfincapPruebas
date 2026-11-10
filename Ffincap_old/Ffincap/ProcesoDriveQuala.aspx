@@ -132,6 +132,18 @@
                                     <asp:ImageButton ID="btnEditarRegistro" runat="server" ImageUrl="~/Imagenes/editar.png" Width="18px" ToolTip="Editar" CommandName="EditarRegistro" CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") %>' />
                                 </ItemTemplate>
                             </asp:TemplateField>
+                            <asp:TemplateField HeaderText="IBC" HeaderStyle-Width="50px" ItemStyle-Width="50px">
+                                <ItemTemplate>
+                                    <asp:ImageButton ID="imgbttCalcularIBC" runat="server" 
+                                        ImageUrl="~/Imagenes/dinero.png" 
+                                        ToolTip="Calcular valorización IBC" 
+                                        Height="18px"
+                                        CommandName="CalcularIBC"
+                                        CommandArgument='<%# Eval("NO_RADICACION") & "|" & Eval("NUMERO_IDENTIFICACION") & "|" & Eval("NIT") %>' />
+                                </ItemTemplate>
+                                <HeaderStyle HorizontalAlign="Center"/>
+                                <ItemStyle HorizontalAlign="Center" />
+                            </asp:TemplateField>
                             <asp:TemplateField HeaderText="Crear empleado" HeaderStyle-Width="65px" ItemStyle-Width="65px">
                                 <ItemTemplate>
                                     <asp:ImageButton ID="imgbttCrearUsuario" runat="server" AlternateText="Seleccionar" ImageAlign="Middle" CssClass="imagenGrilla" ImageUrl="~/Imagenes/seleccionar.png" ToolTip="Seleccionar" Height="15px" OnClick = "imgbttCrearUsuario_Click"  />
@@ -202,7 +214,7 @@
             </div>
             <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" />
 
-            <!-- CAMBIO 1: El modal ahora está DENTRO del UpdatePanel -->
+
             <div id="modalEditar" runat="server" ClientIDMode="Static">
                 <div class="modal-content">
                     <span class="close" onclick="document.getElementById('modalEditar').classList.remove('show');">&times;</span>
@@ -260,6 +272,59 @@
                     <asp:Button ID="btnActualizarModal" runat="server" Text="Actualizar" CssClass="btn-accion" OnClick="btnActualizarModal_Click" />
                 </div>
             </div>
+
+<div id="modalIBC" runat="server" ClientIDMode="Static" style="display:none; position:fixed; z-index:99999; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); justify-content:center; align-items:center; padding:20px; overflow-y:auto;">
+    <div class="modal-content" style="max-width:650px;">
+        <span class="close" onclick="document.getElementById('modalIBC').style.display='none';">&times;</span>
+        <h3>Valorización IBC</h3>
+
+        <asp:HiddenField ID="hfIBCNoRad" runat="server" />
+        <asp:HiddenField ID="hfIBCNumIdent" runat="server" />
+        <asp:HiddenField ID="hfIBCNit" runat="server" />
+
+        <table class="modal-table" style="display:block;">
+            <tr style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                <td><label>Identificación:</label>
+                    <asp:Label ID="lblIBCIdent" runat="server" Font-Bold="true" /></td>
+                <td><label>IBC Empleado:</label>
+                    <asp:Label ID="lblIBCValor" runat="server" Font-Bold="true" /></td>
+            </tr>
+            <tr style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                <td><label>Valor día:</label>
+                    <asp:Label ID="lblIBCValorDia" runat="server" Font-Bold="true" /></td>
+                <td><label>Días incapacidad:</label>
+                    <asp:Label ID="lblIBCDias" runat="server" Font-Bold="true" /></td>
+            </tr>
+            <tr style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                <td><label>Días a pagar (post-prorroga/deducción):</label>
+                    <asp:Label ID="lblIBCDiasPago" runat="server" Font-Bold="true" /></td>
+                <td><label>Tipo contingencia:</label>
+                    <asp:Label ID="lblIBCTipoCont" runat="server" Font-Bold="true" /></td>
+            </tr>
+            <tr style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                <td><label>% Aplicado:</label>
+                    <asp:Label ID="lblIBCPorcentaje" runat="server" Font-Bold="true" /></td>
+                <td><label>Es prórroga:</label>
+                    <asp:Label ID="lblIBCEsProrroga" runat="server" Font-Bold="true" /></td>
+            </tr>
+            <tr style="display:block;">
+                <td><label>Observación / Fórmula aplicada:</label>
+                    <asp:Label ID="lblIBCObservacion" runat="server" ForeColor="#555" Font-Size="Small" /></td>
+            </tr>
+            <tr style="display:block; margin-top:10px;">
+                <td><label>Valor calculado (editable):</label>
+                    <asp:TextBox ID="txtIBCValorCalc" runat="server" CssClass="editable" Width="100%" Font-Size="16px" Font-Bold="true" />
+                </td>
+            </tr>
+        </table>
+
+        <asp:Button ID="btnAceptarIBC" runat="server" Text="Aceptar y Guardar" 
+            CssClass="btn-accion" OnClick="btnAceptarIBC_Click" 
+            style="margin-top:20px;" />
+    </div>
+</div>
+            
+        
         </ContentTemplate>
         <Triggers>
             <asp:AsyncPostBackTrigger ControlID="btnDescargarBD" EventName="Click" />

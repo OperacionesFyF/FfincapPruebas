@@ -3840,3 +3840,9 @@ C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\obj\Release\Ffincap.dll
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\obj\Release\Ffincap.xml
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\obj\Release\Ffincap.pdb
 C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\obj\Release\Ffincap.dll.config
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.DataSet.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.dll
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.pdb
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.xml
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.DataSet.pdb
+C:\Users\Public\FfincapPruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.DataSet.xml

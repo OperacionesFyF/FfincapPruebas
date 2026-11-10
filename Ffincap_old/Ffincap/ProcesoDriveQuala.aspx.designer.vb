@@ -383,6 +383,141 @@ Partial Public Class ProcesoDriveQuala
     Protected WithEvents btnActualizarModal As Global.System.Web.UI.WebControls.Button
 
     '''<summary>
+    '''Control modalIBC.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents modalIBC As Global.System.Web.UI.HtmlControls.HtmlGenericControl
+
+    '''<summary>
+    '''Control hfIBCNoRad.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfIBCNoRad As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hfIBCNumIdent.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfIBCNumIdent As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control hfIBCNit.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents hfIBCNit As Global.System.Web.UI.WebControls.HiddenField
+
+    '''<summary>
+    '''Control lblIBCIdent.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblIBCIdent As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblIBCValor.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblIBCValor As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblIBCValorDia.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblIBCValorDia As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblIBCDias.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblIBCDias As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblIBCDiasPago.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblIBCDiasPago As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblIBCTipoCont.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblIBCTipoCont As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblIBCPorcentaje.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblIBCPorcentaje As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblIBCEsProrroga.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblIBCEsProrroga As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control lblIBCObservacion.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblIBCObservacion As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control txtIBCValorCalc.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents txtIBCValorCalc As Global.System.Web.UI.WebControls.TextBox
+
+    '''<summary>
+    '''Control btnAceptarIBC.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents btnAceptarIBC As Global.System.Web.UI.WebControls.Button
+
+    '''<summary>
     '''Control UpdateProgress1.
     '''</summary>
     '''<remarks>
