@@ -23,11 +23,7 @@ Public Class CajaSincuadrar
                 CargarEPS()
                 CargarARL()
                 CargarNI()
-
-                ' Reset de modo edición al entrar limpio a la página
                 Session("ModoEdicion") = Nothing
-                btnGuardarCaja.Text = "Ingresar"
-                btnGuardarCaja.CommandArgument = ""
             End If
 
             inicializarAdvertencia()
@@ -54,15 +50,33 @@ Public Class CajaSincuadrar
                 Session("RefrescarGrilla") = Nothing
             End If
 
-            ' Restaurar botón según modo edición persistente
+            ' Restaurar botón y modal según modo edición persistente
             If Session("ModoEdicion") IsNot Nothing AndAlso Session("ModoEdicion").ToString().Trim() <> "" Then
                 btnGuardarCaja.Text = "Actualizar"
+                btnCancelar.Visible = True
                 btnGuardarCaja.CommandArgument = Session("ModoEdicion").ToString()
+                AplicarModalEdicion(True)
+            Else
+                AplicarModalEdicion(False)
             End If
 
         Catch ex As Exception
             reportarError(ex.Message)
         End Try
+    End Sub
+
+    ''' <summary>
+    ''' Activa o desactiva la presentación del formulario como ventana modal.
+    ''' </summary>
+    Private Sub AplicarModalEdicion(activo As Boolean)
+        overlayEdicion.Visible = activo
+        cajaForm.Attributes("class") = If(activo, "cajaOpaca modal-edicion", "cajaOpaca")
+    End Sub
+
+    Protected Sub btnCancelar_Click(sender As Object, e As EventArgs) Handles btnCancelar.Click
+        Session("ModoEdicion") = Nothing
+        Response.Redirect(Request.RawUrl, False)
+        Context.ApplicationInstance.CompleteRequest()
     End Sub
 
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
@@ -124,14 +138,23 @@ Public Class CajaSincuadrar
             Return False
         End If
 
-        If String.IsNullOrEmpty(txtValor.Text) Then
+        Dim textoValor As String = txtValor.Text.Trim()
+        If String.IsNullOrEmpty(textoValor) Then
             reportarError("Debe ingresar el Valor Pagado")
             Return False
         End If
 
+        ' Un punto sin coma solo es válido como separador de miles (grupos de 3 dígitos)
+        If textoValor.Contains(".") AndAlso Not textoValor.Contains(",") Then
+            If textoValor.Split("."c).Last().Length <> 3 Then
+                reportarError("Formato de valor inválido. Use coma para decimales (ej: 73.273,50).")
+                Return False
+            End If
+        End If
+
         Dim valor As Decimal
-        If Not Decimal.TryParse(txtValor.Text, NumberStyles.Number,
-                                CultureInfo.GetCultureInfo("es-CO"), valor) Then
+        If Not Decimal.TryParse(textoValor, NumberStyles.Number,
+                            CultureInfo.GetCultureInfo("es-CO"), valor) Then
             reportarError("El Valor Pagado debe ser un número válido")
             Return False
         End If
@@ -141,14 +164,13 @@ Public Class CajaSincuadrar
             Return False
         End If
 
-        If String.IsNullOrEmpty(txtRecibocaja.Text) Then
+        If String.IsNullOrEmpty(txtRecibocaja.Text.Trim()) Then
             reportarError("Debe ingresar el Recibo de Caja")
             Return False
         End If
 
         Return True
     End Function
-
 #End Region
 
 #Region "Funciones usuario"
@@ -244,7 +266,7 @@ Public Class CajaSincuadrar
         Try
             If Not ValidarCamposObligatorios() Then Return
 
-            ' ── Parse fecha con cultura es-CO ──────────────────────────
+            ' ── Parse fecha ────────────────────────────────────────────
             Dim fechaPago As DateTime
             If Not DateTime.TryParseExact(txtFechaPago.Text.Trim(),
                                           {"dd/MM/yyyy", "d/MM/yyyy", "yyyy-MM-dd"},
@@ -258,24 +280,23 @@ Public Class CajaSincuadrar
                 End If
             End If
 
-            ' ── Parse valor con cultura es-CO ──────────────────────────
+            ' ── Parse valor ────────────────────────────────────────────
             Dim valor As Decimal
-            If Not Decimal.TryParse(txtValor.Text.Trim(),
-                                    NumberStyles.Number,
+            If Not Decimal.TryParse(txtValor.Text.Trim(), NumberStyles.Number,
                                     CultureInfo.GetCultureInfo("es-CO"), valor) Then
                 reportarError("El Valor Pagado no es un número válido.")
                 Return
             End If
 
-            Dim recibo As String = Me.txtRecibocaja.Text.Trim()
+            Dim recibo As String = txtRecibocaja.Text.Trim()
             Dim nit As Long
             If Not Long.TryParse(ddlEMPRESA.SelectedValue.Trim(), nit) Then
                 reportarError("El NIT seleccionado no es válido.")
                 Return
             End If
 
-            ' ── Determina entidad (EPS o ARL) ──────────────────────────
-            Dim nombreEntidad As String = ""
+            ' ── Entidad (EPS o ARL) ────────────────────────────────────
+            Dim nombreEntidad As String
             If ddlEPS.SelectedValue <> "" AndAlso ddlARL.SelectedValue <> "" Then
                 reportarError("No puede seleccionar EPS y ARL al mismo tiempo.")
                 Return
@@ -288,6 +309,7 @@ Public Class CajaSincuadrar
                 Return
             End If
 
+            Dim usuario As String = If(String.IsNullOrEmpty(CStr(Session("usuario"))), "SISTEMA", CStr(Session("usuario")))
             Dim modoEdicion As String = TryCast(Session("ModoEdicion"), String)
 
             Using con As New SqlConnection(connectionString)
@@ -295,6 +317,17 @@ Public Class CajaSincuadrar
 
                 If Not String.IsNullOrEmpty(modoEdicion) Then
                     ' ══════════ MODO EDICIÓN (UPDATE) ══════════
+                    If recibo <> modoEdicion Then
+                        Using cmdDup As New SqlCommand(
+                            $"SELECT COUNT(*) FROM {database}..TESORERIA_CONFLICTO WHERE RECIBO_CAJA = @r AND activo = 1", con)
+                            cmdDup.Parameters.AddWithValue("@r", recibo)
+                            If Convert.ToInt32(cmdDup.ExecuteScalar()) > 0 Then
+                                reportarError($"El recibo '{recibo}' ya existe en otro registro.")
+                                Return
+                            End If
+                        End Using
+                    End If
+
                     Dim sqlUpdate As String =
                         $"UPDATE {database}..TESORERIA_CONFLICTO SET " &
                         "NIT = @nit, FECHA_PAGO = @fecha, NOMBRE_ENTIDAD = @entidad, " &
@@ -308,24 +341,28 @@ Public Class CajaSincuadrar
                         cmd.Parameters.AddWithValue("@valor", valor)
                         cmd.Parameters.AddWithValue("@reciboNuevo", recibo)
                         cmd.Parameters.AddWithValue("@reciboOriginal", modoEdicion)
-                        cmd.ExecuteNonQuery()
+
+                        Dim filas As Integer = cmd.ExecuteNonQuery()
+                        If filas = 0 Then
+                            Session("ModoEdicion") = Nothing
+                            btnCancelar.Visible = False
+                            btnGuardarCaja.Text = "Ingresar"
+                            AplicarModalEdicion(False)
+                            reportarError("El registro ya no existe o fue modificado por otro usuario.")
+                            Return
+                        End If
                     End Using
 
                     InsertarLog("INFO",
                         $"UPDATE caja - Recibo: {modoEdicion} → {recibo} | NIT: {nit} | Entidad: {nombreEntidad} | Valor: {valor}",
-                        If(String.IsNullOrEmpty(CStr(Session("usuario"))), "SISTEMA", CStr(Session("usuario"))),
-                        "EditarCaja")
+                        usuario, "EditarCaja")
 
                     Session("ModoEdicion") = Nothing
                     Session("MensajeExito") = "Registro actualizado correctamente."
                 Else
                     ' ══════════ MODO NUEVO (INSERT) ══════════
-
-                    ' ── Validar duplicado por RECIBO_CAJA ──────────────
-                    Dim sqlExiste As String =
-                        $"SELECT COUNT(*) FROM {database}..TESORERIA_CONFLICTO " &
-                        "WHERE RECIBO_CAJA = @recibo AND activo = 1"
-                    Using cmdChk As New SqlCommand(sqlExiste, con)
+                    Using cmdChk As New SqlCommand(
+                        $"SELECT COUNT(*) FROM {database}..TESORERIA_CONFLICTO WHERE RECIBO_CAJA = @recibo AND activo = 1", con)
                         cmdChk.Parameters.AddWithValue("@recibo", recibo)
                         If Convert.ToInt32(cmdChk.ExecuteScalar()) > 0 Then
                             Session("MensajeAdvertencia") = $"El recibo de caja '{recibo}' ya existe. No se insertó un duplicado."
@@ -336,7 +373,6 @@ Public Class CajaSincuadrar
                         End If
                     End Using
 
-                    ' ── INSERT con parámetros ──────────────────────────
                     Dim sqlInsert As String =
                         $"INSERT INTO {database}..TESORERIA_CONFLICTO " &
                         "(RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO, ACTIVO, FECHA_RESUELTA) " &
@@ -353,25 +389,15 @@ Public Class CajaSincuadrar
 
                     InsertarLog("INFO",
                         $"INSERT caja - Recibo: {recibo} | NIT: {nit} | Entidad: {nombreEntidad} | Valor: {valor}",
-                        If(String.IsNullOrEmpty(CStr(Session("usuario"))), "SISTEMA", CStr(Session("usuario"))),
-                        "GuardarCaja")
+                        usuario, "GuardarCaja")
 
                     Session("MensajeExito") = "Registro guardado correctamente."
                 End If
             End Using
 
-            ' Limpieza de campos
-            txtRecibocaja.Text = ""
-            txtValor.Text = ""
-            ddlEPS.SelectedIndex = 0
-            ddlARL.SelectedIndex = 0
-            ddlEMPRESA.SelectedIndex = 0
-            btnGuardarCaja.Text = "Ingresar"
-            btnGuardarCaja.CommandArgument = ""
-
             Session("RefrescarGrilla") = True
 
-            ' ── Post/Redirect/Get: evita re-inserción con F5 ──────────
+            ' Post/Redirect/Get: evita re-inserción con F5 (y cierra el modal)
             Response.Redirect(Request.RawUrl, False)
             Context.ApplicationInstance.CompleteRequest()
 
@@ -438,13 +464,21 @@ Public Class CajaSincuadrar
             Select Case e.CommandName
                 Case "Editar"
                     CargarParaEditar(recibo)
+                    Return
 
                 Case "Eliminar"
-                    EliminarRegistro(recibo)
-                    Session("MensajeExito") = $"Registro '{recibo}' eliminado correctamente."
-                    Session("RefrescarGrilla") = True
-                    Response.Redirect(Request.RawUrl, False)
-                    Context.ApplicationInstance.CompleteRequest()
+                    If EliminarRegistro(recibo) Then
+                        If String.Equals(TryCast(Session("ModoEdicion"), String), recibo) Then
+                            Session("ModoEdicion") = Nothing
+                        End If
+                        Session("MensajeExito") = $"Registro '{recibo}' eliminado correctamente."
+                        Session("RefrescarGrilla") = True
+                        Response.Redirect(Request.RawUrl, False)
+                        Context.ApplicationInstance.CompleteRequest()
+                    Else
+                        cargarListadoCargaPagos()
+                    End If
+                    Return
             End Select
 
         Catch ex As Exception
@@ -455,9 +489,9 @@ Public Class CajaSincuadrar
     Private Sub CargarParaEditar(recibo As String)
         Try
             Dim sqlSel As String =
-                $"SELECT RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO " &
-                $"FROM {database}..TESORERIA_CONFLICTO " &
-                "WHERE RECIBO_CAJA = @recibo AND activo = 1"
+            $"SELECT RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO " &
+            $"FROM {database}..TESORERIA_CONFLICTO " &
+            "WHERE RECIBO_CAJA = @recibo AND activo = 1"
 
             Dim dt As New DataTable()
             Using con As New SqlConnection(connectionString)
@@ -471,6 +505,7 @@ Public Class CajaSincuadrar
 
             If dt.Rows.Count = 0 Then
                 reportarAdvertencia("No se encontró el registro a editar.")
+                cargarListadoCargaPagos()
                 Return
             End If
 
@@ -481,6 +516,7 @@ Public Class CajaSincuadrar
             txtValor.Text = Convert.ToDecimal(r("VALOR_PAGADO")).ToString("N2", CultureInfo.GetCultureInfo("es-CO"))
 
             Dim nit As String = r("NIT").ToString()
+            ddlEMPRESA.SelectedIndex = 0
             If ddlEMPRESA.Items.FindByValue(nit) IsNot Nothing Then
                 ddlEMPRESA.SelectedValue = nit
             End If
@@ -495,42 +531,53 @@ Public Class CajaSincuadrar
                 ddlARL.SelectedValue = entidad
             End If
 
+            ' Estado del modo edición
             Session("ModoEdicion") = recibo
             btnGuardarCaja.Text = "Actualizar"
             btnGuardarCaja.CommandArgument = recibo
+            btnCancelar.Visible = True
+            AplicarModalEdicion(True)
 
-            reportarAdvertencia($"Modo edición activo para el recibo '{recibo}'. Modifique y presione 'Actualizar'.")
+
 
         Catch ex As Exception
             reportarError("Error al cargar para editar: " & ex.Message)
         End Try
     End Sub
 
-    Private Sub EliminarRegistro(recibo As String)
+    Private Function EliminarRegistro(recibo As String) As Boolean
         Try
-            ' Borrado lógico: conserva trazabilidad
-            Dim sqlDel As String =
-                $"UPDATE {database}..TESORERIA_CONFLICTO SET activo = 0 " &
-                "WHERE RECIBO_CAJA = @recibo"
 
+            Dim sqlDel As String =
+            $"UPDATE {database}..TESORERIA_CONFLICTO SET activo = 0 " &
+            "WHERE RECIBO_CAJA = @recibo AND activo = 1"
+
+            Dim filas As Integer
             Using con As New SqlConnection(connectionString)
                 Using cmd As New SqlCommand(sqlDel, con)
                     cmd.Parameters.AddWithValue("@recibo", recibo)
                     con.Open()
-                    cmd.ExecuteNonQuery()
+                    filas = cmd.ExecuteNonQuery()
                 End Using
             End Using
 
+            If filas = 0 Then
+                reportarAdvertencia($"El registro '{recibo}' ya no existe o ya fue eliminado.")
+                Return False
+            End If
+
             InsertarLog("INFO",
-                $"DELETE lógico caja - Recibo: {recibo}",
-                If(String.IsNullOrEmpty(CStr(Session("usuario"))), "SISTEMA", CStr(Session("usuario"))),
-                "EliminarCaja")
+            $"DELETE lógico caja - Recibo: {recibo}",
+            If(String.IsNullOrEmpty(CStr(Session("usuario"))), "SISTEMA", CStr(Session("usuario"))),
+            "EliminarCaja")
+
+            Return True
 
         Catch ex As Exception
             reportarError("Error al eliminar: " & ex.Message)
+            Return False
         End Try
-    End Sub
-
+    End Function
 #End Region
 
 #Region "Procesamiento OK"

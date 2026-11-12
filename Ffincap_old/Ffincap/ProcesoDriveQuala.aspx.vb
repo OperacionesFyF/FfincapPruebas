@@ -25,13 +25,9 @@ Public Class ProcesoDriveQuala
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
     Private Const AZURE_RUTA_BASE As String = "PROCESOS_RADICACION/860074450/"
-
-    ' ---- API QUALA ----
     Private Shared ReadOnly httpApi As New HttpClient With {.Timeout = TimeSpan.FromMinutes(5)}
     Private Const API_QUALA_URL As String = "http://localhost:8000/incapacidad/procesar-quala"
     Private Const NIT_QUALA As String = "860074450"
-
-    ' === NUEVO ===
     Private Const MAX_PARALELO As Integer = 4
 
     Private Structure ParametrosValorizacion
@@ -47,7 +43,6 @@ Public Class ProcesoDriveQuala
     Private Shared _paramCacheFecha As DateTime = DateTime.MinValue
     Private Const PARAM_CACHE_MINUTOS As Integer = 60
 
-    ' === NUEVO: clase auxiliar para procesar adjuntos en paralelo ===
     Private Class AdjuntoQuala
         Public Asunto As String
         Public Nombre As String
