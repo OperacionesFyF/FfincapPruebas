@@ -24,6 +24,11 @@
             flex: 1 1 100%;
         }
     }
+    .btnAccion {
+        margin: 2px;
+        padding: 4px 10px;
+        cursor: pointer;
+    }
 </style>
 </asp:Content>
 
@@ -33,7 +38,7 @@
         <div class="fila-completa" id="titulo-caja">
             <h2 class="titulo-form">Reporte sin soporte EPS</h2>
         </div>
-  
+
         <table id="tblExcepcion"  runat="server" width="100%">
             <tr>
                 <td>&nbsp;</td>
@@ -53,11 +58,11 @@
                     <asp:Label ID="lblEmpresa" runat="server" Text="Empresa: *" CssClass="SeguFijoLabel" />
                    <asp:DropDownList ID="ddlEMPRESA" runat="server" CssClass="textBoxDatosIngreso"  Width="100px" AutoPostBack="True" />
                 </td>
-              
+
                 <td>
                     <asp:Label ID="lblFechaPago" runat="server" Text="Fecha Pago: *" CssClass="SeguFijoLabel" />
                     <asp:TextBox ID="txtFechaPago" runat="server" type="date"
-                        CssClass="textBoxDatosIngreso" Width="100px" 
+                        CssClass="textBoxDatosIngreso" Width="100px"
                         AutoPostBack="True" />
                 </td>
 
@@ -158,9 +163,10 @@
      <table class="datagridListado" width="100%" >
      <tr>
          <td align="center">
-             <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="9" CssClass="Grilla" 
-                 ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="5" Width="50%" AllowPaging="True" 
-                 OnPageIndexChanging="grdConfi_PageIndexChanging">
+             <asp:GridView ID="grdConfi" runat="server" AutoGenerateColumns="False" CellPadding="9" CssClass="Grilla"
+                 ForeColor="#333333"  GridLines="None" ShowFooter="True" PageSize="5" Width="60%" AllowPaging="True"
+                 OnPageIndexChanging="grdConfi_PageIndexChanging"
+                 OnRowCommand="grdConfi_RowCommand">
                  <AlternatingRowStyle CssClass="alt" />
                  <Columns>
                      <asp:BoundField DataField="RECIBO_CAJA" HeaderText="RECIBO CAJA">
@@ -179,10 +185,28 @@
                          <HeaderStyle HorizontalAlign="Center" />
                          <ItemStyle HorizontalAlign="Center" />
                      </asp:BoundField>
-                     <asp:BoundField DataField="VALOR_PAGADO" HeaderText="VALOR PAGADO">
+                     <asp:BoundField DataField="VALOR_PAGADO" HeaderText="VALOR PAGADO" DataFormatString="{0:N2}">
                          <HeaderStyle HorizontalAlign="Center" />
                          <ItemStyle HorizontalAlign="Center" />
-                     </asp:BoundField>                            
+                     </asp:BoundField>
+
+                     <asp:TemplateField HeaderText="Acciones">
+                         <HeaderStyle HorizontalAlign="Center" />
+                         <ItemStyle HorizontalAlign="Center" />
+                         <ItemTemplate>
+                             <asp:Button ID="btnEditar" runat="server"
+                                 Text="Editar"
+                                 CssClass="miBoton btnAccion"
+                                 CommandName="Editar"
+                                 CommandArgument='<%# Eval("RECIBO_CAJA") %>' />
+                             <asp:Button ID="btnEliminar" runat="server"
+                                 Text="Eliminar"
+                                 CssClass="miBoton btnAccion"
+                                 CommandName="Eliminar"
+                                 CommandArgument='<%# Eval("RECIBO_CAJA") %>'
+                                 OnClientClick="return confirm('¿Está seguro de eliminar este registro?');" />
+                         </ItemTemplate>
+                     </asp:TemplateField>
                  </Columns>
                  <FooterStyle CssClass="footer" />
                  <HeaderStyle HorizontalAlign="Center" />

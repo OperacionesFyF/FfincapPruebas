@@ -24430,6 +24430,15 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.ProcesoDriveQuala._chkListDocumentos">
+<summary>
+Control chkListDocumentos.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.ProcesoDriveQuala._btnEnviarCorreoConfirmar">
 <summary>
 Control btnEnviarCorreoConfirmar.
@@ -24792,6 +24801,12 @@ Control btnActualizarModal.
 Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
+</member>
+<member name="M:Ffincap.ProcesoDriveSai.DescargarDirectorioAzureRecursivo(Azure.Storage.Files.Shares.ShareDirectoryClient,System.String,System.Int32@)">
+ <summary>
+ Descarga recursivamente todo el contenido de un directorio de Azure Files
+ manteniendo la estructura de carpetas local.
+ </summary>
 </member>
 <member name="F:Ffincap.ProcesoDriveTalma._tblExcepcion">
 <summary>

@@ -187,7 +187,7 @@
             ToolTip="Descargar Carta de Faltan Días" 
             Height="15px" 
             OnClick="imgbttCartaFaltanDias_Click"  
-            Visible='<%# Eval("Estado").ToString().Trim().ToUpper() = "VALIDAR PDF" %>' />
+            Visible='<%# Eval("Estado").ToString().Trim().ToUpper() = "VALIDAR PDF DIAS" %>' />
 
         
     </ItemTemplate>

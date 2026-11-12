@@ -2,6 +2,7 @@
 Imports System.Globalization
 Imports ClosedXML.Excel
 
+Imports System.Diagnostics
 Public Class CajaSincuadrar
     Inherits System.Web.UI.Page
 

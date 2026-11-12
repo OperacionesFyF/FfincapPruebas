@@ -1734,255 +1734,97 @@ Public Class ProcesoDriveSai
     End Function
     Protected Sub btnDescargarPdfs_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarPdfs.Click
         Try
-            Dim fechaIniSelec As Date = CDate(Me.txtFecDesde.Text)
+            Dim fechaIniSelec As Date
+            If Not Date.TryParse(Me.txtFecDesde.Text, fechaIniSelec) Then
+                reportarError("Fecha inválida.")
+                Return
+            End If
+
             Dim fechaStr As String = fechaIniSelec.ToString("yyyy-MM-dd")
             Dim fechaCarpeta As String = fechaIniSelec.ToString("yyyyMMdd")
-            Dim carpetaServidor As String = Server.MapPath("~/TempPdfs/")
+            Dim nit As String = "892400643"
 
+            Dim carpetaServidor As String = Server.MapPath("~/TempPdfs/")
             If Not Directory.Exists(carpetaServidor) Then Directory.CreateDirectory(carpetaServidor)
+
             Dim rutaBaseLocal As String = Path.Combine(carpetaServidor, fechaStr)
             If Directory.Exists(rutaBaseLocal) Then Directory.Delete(rutaBaseLocal, True)
             Directory.CreateDirectory(rutaBaseLocal)
 
-            Dim totalUnidos As Integer = 0
-            Dim errores As New List(Of String)
+            Dim share As New ShareClient(connectionStringAzure, shareName)
+            Dim remoteDirDia As String = $"PROCESOS_RADICACION/{nit}/{fechaCarpeta}"
+            Dim dirDia As ShareDirectoryClient = share.GetDirectoryClient(remoteDirDia)
 
-            Dim registrosCSV As New List(Of String)()
-            Dim delimitador As String = ";"
-            registrosCSV.Add(String.Join(delimitador, {
-            "NO_RADICACION", "NIT", "NUMERO_IDENTIFICACION", "FECRECEMP", "FECHA_RECEPCION",
-            "FECHA_INICIO_INCAPACIDAD", "FECHA_FIN_INCAPACIDAD", "DIAS_INCAPACIDAD", "DIAGNOSTICO",
-            "ORIGEN_ENFERMEDAD", "TIPO_CONTINGENCIA", "TIPO_ATENCION", "TRAMITE", "DOCUMENTO_ANEXO",
-            "TOTAL_DOCUMENTOS_ENTREGADOS", "OBSERV", "TXTMEDNUMIDE", "TXTMEDNOM", "TXTMEDRM", "TXTMEDTELCTO",
-            "TXTNUMINCEPS", "FLGREL", "FECCAU", "VALINC"}))
-
-            Dim query As String = "SELECT NO_RADICACION, NUMERO_IDENTIFICACION, NIT, FECHA_RECEPCION, " &
-                          "FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, " &
-                          "DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, " &
-                          "TRAMITE, TOTAL_DOCUMENTOS_ENTREGADOS, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, " &
-                          "TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS, FLGREL, FECCAU, VALINC " &
-                          "FROM RADICACIONES_RESULTADO_CARGA WHERE CAST(FECHA_RECEPCION AS DATE) = @fecha"
-
-            Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
-                Using cmd As New SqlCommand(query, conn)
-                    cmd.Parameters.AddWithValue("@fecha", fechaIniSelec)
-                    conn.Open()
-                    Using rdr As SqlDataReader = cmd.ExecuteReader()
-                        While rdr.Read()
-                            Dim numRadicacion As String = rdr("NO_RADICACION").ToString().Trim()
-                            Dim numeroIdent As String = rdr("NUMERO_IDENTIFICACION").ToString().Trim()
-                            Dim nit As String = rdr("NIT").ToString().Trim()
-
-                            If String.IsNullOrWhiteSpace(numRadicacion) OrElse String.IsNullOrWhiteSpace(numeroIdent) OrElse String.IsNullOrWhiteSpace(nit) Then
-                                errores.Add($"Faltan datos - Rad:{numRadicacion}")
-                                Continue While
-                            End If
-                            Dim fechaRecepcion As DateTime
-                            DateTime.TryParse(rdr("FECHA_RECEPCION").ToString(), fechaRecepcion)
-                            Dim fechaInicio As DateTime
-                            DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicio)
-                            Dim fechaFin As DateTime
-                            DateTime.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin)
-                            Dim fechaCausacion As DateTime = ObtenerFechaFECCAUSai(fechaRecepcion)
-                            Dim fechaRadicacion As String = fechaInicio.ToString("ddMMyy")
-                            Dim ultimos4 As String = If(numeroIdent.Length >= 4,
-                        numeroIdent.Substring(numeroIdent.Length - 4), numeroIdent).TrimStart("0"c)
-                            If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
-                            Dim noRadicacionCalculado As String = $"{ultimos4}{fechaRadicacion}"
-
-                            Dim dias As Integer = 0
-                            Integer.TryParse(rdr("DIAS_INCAPACIDAD").ToString(), dias)
-
-                            Dim diagnostico As String = EscapeCsvField(rdr("DIAGNOSTICO").ToString())
-                            Dim observ As String = EscapeCsvField(rdr("OBSERV").ToString())
-                            Dim txtmednumide As String = EscapeCsvField(rdr("TXTMEDNUMIDE").ToString())
-                            Dim txtmednom As String = EscapeCsvField(rdr("TXTMEDNOM").ToString())
-                            Dim txtmedrm As String = EscapeCsvField(rdr("TXTMEDRM").ToString())
-                            Dim txtmedtelcto As String = EscapeCsvField(rdr("TXTMEDTELCTO").ToString())
-                            Dim txtnuminceps As String = EscapeCsvField(rdr("TXTNUMINCEPS").ToString())
-
-                            Dim campos As String() = {
-                            noRadicacionCalculado,
-                            "892400643",
-                            numeroIdent,
-                            fechaRecepcion.ToString("yyyyMMdd"),
-                            fechaRecepcion.ToString("yyyyMMdd"),
-                            fechaInicio.ToString("yyyyMMdd"),
-                            fechaFin.ToString("yyyyMMdd"),
-                            dias.ToString(),
-                            diagnostico,
-                            "1",
-                            "1",
-                            "1",
-                            "1",
-                            "1",
-                            "1",
-                            observ,
-                            txtmednumide,
-                            txtmednom,
-                            txtmedrm,
-                            txtmedtelcto,
-                            txtnuminceps,
-                            "S",
-                            fechaCausacion.ToString("yyyyMMdd"),
-                            "1"
-                        }
-
-                            Dim lineaCSV As String = String.Join(delimitador, campos)
-                            registrosCSV.Add(lineaCSV)
-
-                            Dim remoteDir As String = $"PROCESOS_RADICACION/{nit}/{fechaCarpeta}/{numeroIdent}"
-                            Dim share As New ShareClient(connectionStringAzure, shareName)
-                            Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
-
-                            If Not dirClient.Exists().Value Then
-                                errores.Add($"No existe carpeta en Azure: {remoteDir}")
-                                Continue While
-                            End If
-
-                            Dim pdfStreams As New List(Of MemoryStream)
-                            Dim nombreArchivoPdf As String = $"{numRadicacion}.pdf"
-                            Dim fileClientDirecto = dirClient.GetFileClient(nombreArchivoPdf)
-
-                            If fileClientDirecto.Exists().Value Then
-                                Try
-                                    Using tmp As New MemoryStream()
-                                        Dim download = fileClientDirecto.Download()
-                                        Using stream As Stream = download.Value.Content : stream.CopyTo(tmp) : End Using
-                                        tmp.Position = 0
-                                        Try
-                                            Dim pdfBytes As Byte() = DesbloquearPdfParaFusion(tmp.ToArray(), numeroIdent, nombreArchivoPdf)
-                                            pdfStreams.Add(New MemoryStream(pdfBytes))
-                                        Catch ex As Exception
-                                            errores.Add($"Error procesando {nombreArchivoPdf}: {ex.Message}")
-                                        End Try
-                                    End Using
-                                Catch ex As Exception
-                                    errores.Add($"Error descargando {nombreArchivoPdf}: {ex.Message}")
-                                End Try
-                            Else
-                                For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
-                                    If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
-                                        Try
-                                            Using tmp As New MemoryStream()
-                                                Dim download = dirClient.GetFileClient(item.Name).Download()
-                                                Using stream As Stream = download.Value.Content : stream.CopyTo(tmp) : End Using
-                                                tmp.Position = 0
-                                                Try
-                                                    Dim pdfBytes As Byte() = DesbloquearPdfParaFusion(tmp.ToArray(), numeroIdent, item.Name)
-                                                    pdfStreams.Add(New MemoryStream(pdfBytes))
-                                                Catch ex As Exception
-                                                    errores.Add($"Error procesando {item.Name}: {ex.Message}")
-                                                End Try
-                                            End Using
-                                        Catch ex As Exception
-                                            errores.Add($"Error descargando {item.Name}: {ex.Message}")
-                                        End Try
-                                    End If
-                                Next
-                            End If
-
-                            If pdfStreams.Count = 0 Then
-                                errores.Add($"No hay PDFs válidos en {remoteDir}")
-                                Continue While
-                            End If
-                            Try
-                                Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
-                                For Each msStream In pdfStreams
-                                    Try
-                                        msStream.Position = 0
-                                        Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msStream, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
-                                        For i = 0 To input.PageCount - 1
-                                            outputDoc.AddPage(input.Pages(i))
-                                        Next
-                                    Catch ex As Exception
-                                        errores.Add($"Error procesando PDF en {numRadicacion}: {ex.Message}")
-                                    End Try
-                                Next
-                                If outputDoc.PageCount > 0 Then
-                                    Dim rutaIdent As String = Path.Combine(rutaBaseLocal, numeroIdent)
-                                    If Not Directory.Exists(rutaIdent) Then Directory.CreateDirectory(rutaIdent)
-                                    Dim rutaPDF As String = Path.Combine(rutaIdent, $"{numRadicacion}.pdf")
-                                    outputDoc.Save(rutaPDF)
-                                    totalUnidos += 1
-                                End If
-                            Catch ex As Exception
-                                errores.Add($"Error uniendo PDF {numRadicacion}: {ex.Message}")
-                            End Try
-                        End While
-                    End Using
-                End Using
-            End Using
-            Try
-                Dim remoteDirPendientes As String = $"PROCESOS_RADICACION/892400643/{fechaCarpeta}/PENDIENTES"
-                Dim sharePendientes As New ShareClient(connectionStringAzure, shareName)
-                Dim dirPendientes As ShareDirectoryClient = sharePendientes.GetDirectoryClient(remoteDirPendientes)
-
-                If dirPendientes.Exists().Value Then
-                    Dim rutaPendientesLocal As String = Path.Combine(rutaBaseLocal, "PENDIENTES")
-                    If Not Directory.Exists(rutaPendientesLocal) Then Directory.CreateDirectory(rutaPendientesLocal)
-
-                    For Each item As ShareFileItem In dirPendientes.GetFilesAndDirectories()
-                        If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
-                            Try
-                                Dim fileClientPend = dirPendientes.GetFileClient(item.Name)
-                                Using tmp As New MemoryStream()
-                                    Dim download = fileClientPend.Download()
-                                    Using stream As Stream = download.Value.Content
-                                        stream.CopyTo(tmp)
-                                    End Using
-                                    tmp.Position = 0
-                                    Dim rutaDestino As String = Path.Combine(rutaPendientesLocal, item.Name)
-                                    File.WriteAllBytes(rutaDestino, tmp.ToArray())
-                                    totalUnidos += 1
-                                End Using
-                            Catch ex As Exception
-                                errores.Add($"Error descargando pendiente {item.Name}: {ex.Message}")
-                            End Try
-                        End If
-                    Next
-                End If
-            Catch ex As Exception
-                errores.Add($"Error al procesar carpeta PENDIENTES: {ex.Message}")
-            End Try
-            If registrosCSV.Count > 1 Then
-                Try
-                    Dim rutaCSV As String = Path.Combine(rutaBaseLocal, $"Incapacidades_{fechaCarpeta}.csv")
-                    Dim sb As New System.Text.StringBuilder()
-                    Dim utf8WithBom As New System.Text.UTF8Encoding(True)
-                    Using writer As New StreamWriter(rutaCSV, False, utf8WithBom)
-                        For Each linea As String In registrosCSV
-                            writer.WriteLine(linea)
-                        Next
-                    End Using
-                Catch ex As Exception
-                    errores.Add($"Error al generar CSV: {ex.Message}")
-                End Try
-            End If
-            If totalUnidos = 0 Then
-                Dim msgError As String = "No se pudo procesar ningún PDF."
-                If errores.Count > 0 Then msgError &= "<br/>" & String.Join("<br/>", errores)
-                reportarError(msgError)
+            If Not dirDia.Exists().Value Then
+                reportarError($"No existe la carpeta del día en Azure: {remoteDirDia}")
                 Return
             End If
+
+            Dim archivosDescargados As Integer = 0
+
+            ' Descarga recursiva de la carpeta del día (incluye PENDIENTES y todas las subcarpetas)
+            DescargarDirectorioAzureRecursivo(dirDia, rutaBaseLocal, archivosDescargados)
+
+            If archivosDescargados = 0 Then
+                reportarAdvertencia($"La carpeta {fechaCarpeta} está vacía en Azure.")
+                Return
+            End If
+
+            ' Comprimir y descargar
             Dim zipPath As String = rutaBaseLocal & ".zip"
             If File.Exists(zipPath) Then File.Delete(zipPath)
             ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath)
+
             Response.Clear()
             Response.ContentType = "application/zip"
             Response.AddHeader("Content-Disposition", $"attachment; filename={fechaCarpeta}.zip")
             Response.WriteFile(zipPath)
             Response.Flush()
             Response.End()
+
+            ' Limpieza (solo llega aquí si End no corta la respuesta)
             Try
                 Directory.Delete(rutaBaseLocal, True)
                 File.Delete(zipPath)
             Catch
             End Try
+
         Catch ex As Exception
             reportarError($"Error general: {ex.Message}")
             RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "DescargarPdfs", "")
         End Try
+    End Sub
+
+    ''' <summary>
+    ''' Descarga recursivamente todo el contenido de un directorio de Azure Files
+    ''' manteniendo la estructura de carpetas local.
+    ''' </summary>
+    Private Sub DescargarDirectorioAzureRecursivo(dirAzure As ShareDirectoryClient,
+                                                rutaLocal As String,
+                                                ByRef contador As Integer)
+        If Not Directory.Exists(rutaLocal) Then Directory.CreateDirectory(rutaLocal)
+
+        For Each item As ShareFileItem In dirAzure.GetFilesAndDirectories()
+            If item.IsDirectory Then
+                Dim subDir As ShareDirectoryClient = dirAzure.GetSubdirectoryClient(item.Name)
+                Dim subLocal As String = Path.Combine(rutaLocal, item.Name)
+                DescargarDirectorioAzureRecursivo(subDir, subLocal, contador)
+            Else
+                Try
+                    Dim destino As String = Path.Combine(rutaLocal, item.Name)
+                    Using tmp As New MemoryStream()
+                        Using stream As Stream = dirAzure.GetFileClient(item.Name).Download().Value.Content
+                            stream.CopyTo(tmp)
+                        End Using
+                        File.WriteAllBytes(destino, tmp.ToArray())
+                    End Using
+                    contador += 1
+                Catch ex As Exception
+                    RegistrarLog($"Error descargando '{item.Name}' de '{rutaLocal}': {ex.Message}",
+                             "ERROR", Session("usuario"), "DescargarPdfs", item.Name)
+                End Try
+            End If
+        Next
     End Sub
     Private Function EscapeCsvField(campo As String) As String
         If String.IsNullOrEmpty(campo) Then Return ""
