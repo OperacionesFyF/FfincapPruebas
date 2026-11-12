@@ -35,9 +35,10 @@
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
-    <asp:ScriptManager ID="ScriptManager1" runat="server" />
+    <asp:ScriptManager ID="ScriptManager1" runat="server" AsyncPostBackTimeout="900" />
 
-    <asp:UpdatePanel ID="UpdatePanelProceso" runat="server" UpdateMode="Conditional">
+    <!-- CAMBIO AQUÍ: ID="UpdatePanelProceso" -->
+<asp:UpdatePanel ID="UpdatePanelProceso" runat="server" UpdateMode="Conditional">
         <ContentTemplate>
             <div class="SegundaCajaOpaca" style="width: 750px; margin: 0 auto;">
                 <div class="fila-completa" id="titulo-caja">
@@ -325,12 +326,14 @@
 </div>
             
         
-        </ContentTemplate>
+               </ContentTemplate>
         <Triggers>
             <asp:AsyncPostBackTrigger ControlID="btnDescargarBD" EventName="Click" />
+            <asp:PostBackTrigger ControlID="btnDescargarPdfs" />
         </Triggers>
     </asp:UpdatePanel>
 
+    <!-- CAMBIO AQUÍ: AssociatedUpdatePanelID="UpdatePanelProceso" -->
     <asp:UpdateProgress ID="UpdateProgress1" runat="server" AssociatedUpdatePanelID="UpdatePanelProceso" DisplayAfter="100">
         <ProgressTemplate>
             <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.85); z-index: 99999; display: flex; flex-direction: column; justify-content: center; align-items: center;">
@@ -347,7 +350,8 @@
             <pre id="modalMensaje"></pre>
         </div>
     </div>
-        <!-- MODAL ENVIAR CORREO -->
+    
+    <!-- MODAL ENVIAR CORREO -->
     <div id="modalCorreo" ClientIDMode="Static" style="display:none; position: fixed; z-index: 99999; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); justify-content: center; align-items: center; padding: 20px; overflow-y: auto;">
         <div class="modal-content">
             <span class="close" onclick="document.getElementById('modalCorreo').style.display='none';">&times;</span>
@@ -357,28 +361,41 @@
             
             <div style="margin-bottom: 20px;">
                 <label style="font-weight: bold;">Seleccione el tipo de correo a enviar:</label><br /><br />
-                <asp:DropDownList ID="ddlTipoCorreo" runat="server" CssClass="textBoxDatosIngreso" style="width: 100%; padding: 8px; font-size: 14px;">
+                <asp:DropDownList ID="ddlTipoCorreo" runat="server" CssClass="textBoxDatosIngreso" style="width: 100%; padding: 8px; font-size: 14px;" onchange="mostrarChecklist(this.value)">
                     <asp:ListItem Text="-- Seleccione una opción --" Value="" />
-                    <asp:ListItem Text="Confirmación Recibido" Value="1" />
-                    <asp:ListItem Text="Incapacidad cumple requisitos" Value="2" />
-                    <asp:ListItem Text="Incapacidad no cumple (Falta documentación)" Value="3" />
-                    <asp:ListItem Text="No corresponde al certificado (Es HC)" Value="4" />
-                    <asp:ListItem Text="Se niega a remitir HC" Value="5" />
-                    <asp:ListItem Text="EG Incapacidad menor a 2 días" Value="6" />
-                    <asp:ListItem Text="EG Incapacidad mayor a 2 días o prórrogas" Value="7" />
-                    <asp:ListItem Text="Licencia de maternidad/paternidad" Value="8" />
-                    <asp:ListItem Text="Enfermedad laboral o Accidente de trabajo" Value="9" />
-                    <asp:ListItem Text="Falta FURIPS" Value="10" />
-                    <asp:ListItem Text="No anexa PDF" Value="11" />
-                    <asp:ListItem Text="Temporal (Remitir a temporal)" Value="12" />
-                    <asp:ListItem Text="Incapacidad no cumple Decreto 1427" Value="13" />
+                    <asp:ListItem Text="1. La incapacidad cumple con los requisitos" Value="1" />
+                    <asp:ListItem Text="2. La incapacidad no cumple con los requisitos" Value="2" />
+                    <asp:ListItem Text="3. Incapacidad no cumple Decreto 1427" Value="3" />
                 </asp:DropDownList>
+            </div>
+
+            <!-- Checklist de documentos pendientes (oculto por defecto) -->
+            <div id="divChecklist" style="display: none; margin-bottom: 20px; border: 1px solid #ccc; padding: 15px; border-radius: 8px; background-color: #f9f9f9;">
+                <label style="font-weight: bold; margin-bottom: 10px; display: block;">Seleccione los documentos pendientes:</label>
+                <asp:CheckBoxList ID="chkListDocumentos" runat="server" CssClass="checklist-correo">
+                    <asp:ListItem Text="Certificado de incapacidad LEGIBLE" Value="Certificado de incapacidad LEGIBLE" />
+                    <asp:ListItem Text="Certificado de incapacidad. El documento remitido es Historia clínica" Value="Certificado de incapacidad. El documento remitido es Historia clínica" />
+                    <asp:ListItem Text="Soporte resumen de la atención (Historia clínica). Conforme al Decreto 1427 de 2022. IPS no adscrita (atención por fuera de la red)" Value="Soporte resumen de la atención (Historia clínica). Conforme al Decreto 1427 de 2022. IPS no adscrita (atención por fuera de la red)" />
+                    <asp:ListItem Text="Copia del FURIPS" Value="Copia del FURIPS" />
+                    <asp:ListItem Text="Registro civil de nacimiento del menor" Value="Registro civil de nacimiento del menor" />
+                    <asp:ListItem Text="Resumen de atención que indique las semanas de gestación" Value="Resumen de atención que indique las semanas de gestación" />
+                    <asp:ListItem Text="Copia cédula de ciudadanía del trabajador" Value="Copia cédula de ciudadanía del trabajador" />
+                </asp:CheckBoxList>
             </div>
 
             <asp:Button ID="btnEnviarCorreoConfirmar" runat="server" Text="Enviar Correo" CssClass="btn-accion" OnClick="btnEnviarCorreoConfirmar_Click" />
         </div>
     </div>
    <script type="text/javascript">
+       function mostrarChecklist(valor) {
+           var div = document.getElementById('divChecklist');
+           if (valor === '2') {
+               div.style.display = 'block';
+           } else {
+               div.style.display = 'none';
+           }
+       }
+
        function guardarValor(cell) { console.log("Nuevo valor:", cell.innerText); }
        function seleccionarTodos(chk) {
            var grid = chk.closest("table");
@@ -392,18 +409,18 @@
        function mostrarModal(mensaje) {
            var modal = document.getElementById("resultadoModal");
            document.getElementById("modalMensaje").textContent = mensaje;
-    modal.classList.add("show");
-}
-document.addEventListener("DOMContentLoaded", function() {
-    var cerrarModal = document.getElementById("cerrarModal");
-    var cerrarModalEditar = document.getElementById("cerrarModalEditar");
-    var modalEditar = document.getElementById("modalEditar");
-    var resultadoModal = document.getElementById("resultadoModal");
-    if (cerrarModal) cerrarModal.addEventListener("click", function() { resultadoModal.classList.remove("show"); });
-    if (cerrarModalEditar) cerrarModalEditar.addEventListener("click", function() { modalEditar.classList.remove("show"); });
-    window.addEventListener("click", function(event) {
-        if (event.target === resultadoModal) resultadoModal.classList.remove("show");
-        if (event.target === modalEditar) modalEditar.classList.remove("show");
+           modal.classList.add("show");
+       }
+       document.addEventListener("DOMContentLoaded", function () {
+           var cerrarModal = document.getElementById("cerrarModal");
+           var cerrarModalEditar = document.getElementById("cerrarModalEditar");
+           var modalEditar = document.getElementById("modalEditar");
+           var resultadoModal = document.getElementById("resultadoModal");
+           if (cerrarModal) cerrarModal.addEventListener("click", function () { resultadoModal.classList.remove("show"); });
+           if (cerrarModalEditar) cerrarModalEditar.addEventListener("click", function () { modalEditar.classList.remove("show"); });
+           window.addEventListener("click", function (event) {
+               if (event.target === resultadoModal) resultadoModal.classList.remove("show");
+               if (event.target === modalEditar) modalEditar.classList.remove("show");
            });
        });
    </script>

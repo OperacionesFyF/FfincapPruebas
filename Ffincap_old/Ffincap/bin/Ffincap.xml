@@ -24439,9 +24439,6 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="M:Ffincap.ProcesoDriveQuala.ConstruirRegistroQuala(System.Text.Json.JsonElement,System.DateTime)">
- <summary>Convierte un registro de la API en el diccionario que consume InsertarRegistrosSaiBD.</summary>
-</member>
 <member name="M:Ffincap.ProcesoDriveQuala.G(System.Collections.Generic.Dictionary{System.String,System.String},System.String,System.String)">
  <summary>Devuelve el valor del diccionario o un valor por defecto si no existe.</summary>
 </member>

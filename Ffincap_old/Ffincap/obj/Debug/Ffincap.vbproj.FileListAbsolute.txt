@@ -1824,3 +1824,9 @@ C:\Users\Public\Ffincap_Pruebas\Ffincap_old\Ffincap\obj\Debug\Ffincap.vbproj.Up2
 C:\Users\Public\Ffincap_Pruebas\Ffincap_old\Ffincap\obj\Debug\Ffincap.dll
 C:\Users\Public\Ffincap_Pruebas\Ffincap_old\Ffincap\obj\Debug\Ffincap.xml
 C:\Users\Public\Ffincap_Pruebas\Ffincap_old\Ffincap\obj\Debug\Ffincap.pdb
+C:\Users\Public\Ffincap_Pruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.DataSet.dll
+C:\Users\Public\Ffincap_Pruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.dll
+C:\Users\Public\Ffincap_Pruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.pdb
+C:\Users\Public\Ffincap_Pruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.xml
+C:\Users\Public\Ffincap_Pruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.DataSet.pdb
+C:\Users\Public\Ffincap_Pruebas\Ffincap_old\Ffincap\bin\ExcelDataReader.DataSet.xml

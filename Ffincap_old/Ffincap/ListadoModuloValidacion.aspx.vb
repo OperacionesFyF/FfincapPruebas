@@ -1226,6 +1226,7 @@ Public Class ListadoModuloValidacion
         End Try
     End Sub
 
+
     Protected Sub imgbttCartaFaltanDias_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             ' 1. Obtener el ID del registro seleccionado
@@ -1234,13 +1235,15 @@ Public Class ListadoModuloValidacion
             Dim idRegistro As String = grdConfi.DataKeys(fila.RowIndex).Values("ID").ToString()
 
             ' 2. Consultar datos del registro y la empresa
+            ' ── CORRECCIÓN: Se agrega V.DiasTotales al SELECT ──
             Dim sqlDatos As String = $"
-                SELECT V.NO_RADICACION, V.Cedula, V.NitAportante, V.FechaInicio, V.FechaFin, V.DiasPagar, V.Eps, V.NumeroEps,
-                       E.EMPRESA AS NombreEmpresa,
-                       (SELECT TOP 1 APELLIDOS_NOMBRES FROM {database}..EMPLEADO WHERE NUMERO_IDENTIFICACION = V.Cedula) AS NombreTrabajador
-                FROM {database}..VALIDACION_CORREO_SISTEMA V
-                LEFT JOIN {database}..EMPRESAS E ON V.NitAportante = E.NIT
-                WHERE V.ID = '{idRegistro}'"
+            SELECT V.NO_RADICACION, V.Cedula, V.NitAportante, V.FechaInicio, V.FechaFin, 
+                   V.DiasPagar, V.DiasTotales, V.Eps, V.NumeroEps,
+                   E.EMPRESA AS NombreEmpresa,
+                   (SELECT TOP 1 APELLIDOS_NOMBRES FROM {database}..EMPLEADO WHERE NUMERO_IDENTIFICACION = V.Cedula) AS NombreTrabajador
+            FROM {database}..VALIDACION_CORREO_SISTEMA V
+            LEFT JOIN {database}..EMPRESAS E ON V.NitAportante = E.NIT
+            WHERE V.ID = '{idRegistro}'"
 
             Dim dsDatos As DataSet = cls.CrearDS(sqlDatos)
             If dsDatos.Tables(0).Rows.Count = 0 Then
@@ -1252,21 +1255,34 @@ Public Class ListadoModuloValidacion
             Dim empresa As String = If(IsDBNull(row("NombreEmpresa")), "EMPRESA DESCONOCIDA", row("NombreEmpresa").ToString())
             Dim trabajador As String = If(IsDBNull(row("NombreTrabajador")), "TRABAJADOR DESCONOCIDO", row("NombreTrabajador").ToString())
             Dim cedula As String = row("Cedula").ToString()
-            Dim noRadicado As String = row("NO_RADICACION").ToString()
+            Dim noRadicado As String = row("NO_RADICACION").ToString() ' Radicado EPS (ej: 2414)
             Dim eps As String = row("Eps").ToString()
             Dim nit As String = row("NitAportante").ToString()
             Dim fecIni As String = CDate(row("FechaInicio")).ToString("dd/MM/yyyy")
             Dim fecFin As String = CDate(row("FechaFin")).ToString("dd/MM/yyyy")
 
-            ' Días reconocidos por la EPS (viene en NumeroEps según el SP)
-            Dim diasSistema As Integer = 0
-            Integer.TryParse(row("DiasPagar").ToString(), diasSistema)
+            ' ── CORRECCIÓN: Asignar correctamente los días ──
+            ' Días autorizados por el médico / que vienen en el PDF (DiasTotales)
+            Dim diasPdf As Integer = 0
+            If Not IsDBNull(row("DiasTotales")) Then
+                Integer.TryParse(row("DiasTotales").ToString(), diasPdf)
+            End If
+            ' Fallback por si DiasTotales está en 0 por algún error
+            If diasPdf = 0 Then
+                diasPdf = CInt(DateDiff(DateInterval.Day, CDate(row("FechaInicio")), CDate(row("FechaFin"))) + 1)
+            End If
 
-            ' Simulamos los días autorizados por la EPS como 0 para el ejemplo
-            Dim diasAutorizadosEps As Integer = 0
-            Dim diasFaltantes As Integer = diasSistema - diasAutorizadosEps
+            ' Días reconocidos económicamente por la EPS (DiasPagar)
+            Dim diasReconocidosEps As Integer = 0
+            If Not IsDBNull(row("DiasPagar")) Then
+                Integer.TryParse(row("DiasPagar").ToString(), diasReconocidosEps)
+            End If
 
-            ' 3. Generar PDF
+            ' Cálculo de días pendientes
+            Dim diasFaltantes As Integer = diasPdf - diasReconocidosEps
+            If diasFaltantes < 0 Then diasFaltantes = 0
+
+            ' 3. Generar PDF con iText 7
             Dim fileName As String = $"Carta_FaltanDias_{cedula}_{DateTime.Now:yyyyMMddHHmmss}.pdf"
             Dim tempFolder As String = Server.MapPath("~/TempDocs/")
             If Not IO.Directory.Exists(tempFolder) Then IO.Directory.CreateDirectory(tempFolder)
@@ -1298,15 +1314,15 @@ Public Class ListadoModuloValidacion
                     AddParrafo("Prestaciones Económicas", False, TextAlignment.LEFT, 12)
                     AddParrafo("Ciudad.", False, TextAlignment.LEFT, 24)
 
-                    AddParrafo("Asunto: Solicitud de Revisión, validación y pago de días faltantes de incapacidad y/o Licencias Médicas.", True, TextAlignment.JUSTIFIED, 12)
+                    AddParrafo("Asunto: Solicitud de Revisión, validación y pago de días faltantes por transcribir y/o liquidar de incapacidad y/o Licencias Médicas.", True, TextAlignment.JUSTIFIED, 12)
                     AddParrafo($"Trabajador: {trabajador} -- C.C. {cedula}", False, TextAlignment.JUSTIFIED, 12)
                     AddParrafo($"Empresa: {empresa} -- NIT {nit}", False, TextAlignment.JUSTIFIED, 12)
                     AddParrafo("Reciban un cordial saludo.", False, TextAlignment.JUSTIFIED, 24)
 
-                    ' Cuerpo
+                    ' Cuerpo (Texto ajustado con las variables correctas)
                     AddParrafo($"Por medio del presente, solicitamos de manera respetuosa la revisión, validación y reconocimiento económico de la incapacidad médica otorgada al(la) señor(a) {trabajador}, identificado(a) con cédula de ciudadanía No. {cedula}, cuya incapacidad fue emitida con fecha de inicio {fecIni} y fecha de finalización {fecFin}.", False, TextAlignment.JUSTIFIED, 12)
 
-                    AddParrafo($"Conforme a la información suministrada por {eps}, mediante radicado No. {noRadicado}, únicamente fueron reconocidos económicamente ({diasAutorizadosEps}) días de incapacidad. Sin embargo, el médico tratante autorizó un total de ({diasSistema}) días, quedando ({diasFaltantes}) días pendientes de liquidación y pago.", False, TextAlignment.JUSTIFIED, 12)
+                    AddParrafo($"Conforme a la información suministrada por {eps}, mediante radicado No. {noRadicado}, únicamente fueron reconocidos económicamente ({diasReconocidosEps}) días de incapacidad. Sin embargo, el médico tratante autorizó un total de ({diasPdf}) días, quedando ({diasFaltantes}) días pendientes de liquidación y pago.", False, TextAlignment.JUSTIFIED, 12)
 
                     AddParrafo("Es importante señalar que, en el Artículo 206 de la Ley 100 de 1993 establece expresamente que las EPS deben reconocer las incapacidades por enfermedad general cuando estas han sido debidamente certificadas por el médico tratante.", False, TextAlignment.JUSTIFIED, 12)
 

@@ -554,6 +554,15 @@ Partial Public Class ProcesoDriveQuala
     Protected WithEvents ddlTipoCorreo As Global.System.Web.UI.WebControls.DropDownList
 
     '''<summary>
+    '''Control chkListDocumentos.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents chkListDocumentos As Global.System.Web.UI.WebControls.CheckBoxList
+
+    '''<summary>
     '''Control btnEnviarCorreoConfirmar.
     '''</summary>
     '''<remarks>

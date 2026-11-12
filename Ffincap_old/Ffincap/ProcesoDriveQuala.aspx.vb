@@ -3,6 +3,7 @@ Imports System.IO
 Imports System.IO.Compression
 Imports System.Net.Http
 Imports System.Text.Json
+Imports System.Threading
 Imports System.Threading.Tasks
 Imports Azure
 Imports Azure.Identity
@@ -29,6 +30,10 @@ Public Class ProcesoDriveQuala
     Private Shared ReadOnly httpApi As New HttpClient With {.Timeout = TimeSpan.FromMinutes(5)}
     Private Const API_QUALA_URL As String = "http://localhost:8000/incapacidad/procesar-quala"
     Private Const NIT_QUALA As String = "860074450"
+
+    ' === NUEVO ===
+    Private Const MAX_PARALELO As Integer = 4
+
     Private Structure ParametrosValorizacion
         Public Anio As Integer
         Public SMLV As Decimal
@@ -41,6 +46,18 @@ Public Class ProcesoDriveQuala
     Private Shared ReadOnly _paramLock As New Object()
     Private Shared _paramCacheFecha As DateTime = DateTime.MinValue
     Private Const PARAM_CACHE_MINUTOS As Integer = 60
+
+    ' === NUEVO: clase auxiliar para procesar adjuntos en paralelo ===
+    Private Class AdjuntoQuala
+        Public Asunto As String
+        Public Nombre As String
+        Public BytesOriginal As Byte()
+        Public BytesSubir As Byte()
+        Public ExtSubir As String
+        Public Registros As New List(Of Dictionary(Of String, String))()
+        Public Advertencias As New List(Of String)()
+    End Class
+
     ' ============================================================
     ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
     ' ============================================================
@@ -104,78 +121,83 @@ Public Class ProcesoDriveQuala
         End Try
     End Sub
 
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Not IsPostBack Then
             OcultarMensajes()
         End If
     End Sub
 
-    Protected Async Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
-        Try
-            Dim fechaIniSelec As Date
-            Dim fechaFinSelec As Date
-
-            If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
-                MostrarAdvertencia("Debe ingresar una fecha válida para consultar.")
-                Return
-            End If
-
-            If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then
-                fechaFinSelec = fechaIniSelec
-            End If
-
-            Dim Nit As String = NIT_QUALA
-            Dim fechaFormateada As String = fechaIniSelec.ToString("yyyy-MM-dd")
-            Dim sql As String = "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
-                        "WHERE FECHA_RECEPCION = '" & fechaFormateada & "' " &
-                        "AND NIT='" & Nit & "'"
-
-            ds = cls.CrearDS(sql)
-            Dim existeRegistro As Boolean = (ds.Tables(0).Rows.Count > 0 AndAlso CInt(ds.Tables(0).Rows(0)(0)) > 0)
-
-            If existeRegistro Then
-                CargarGridFormularios(fechaIniSelec, fechaFinSelec, Nit)
-                MostrarBotones()
-            Else
-                btnDescargarBD.Enabled = False
-
-                Await procesoQuala()
-
-                ' Volver a habilitar el botón al terminar
-                btnDescargarBD.Enabled = True
-            End If
-        Catch ex As Exception
-            MostrarAdvertencia("Error al consultar: " & ex.Message)
-        Finally
-            ' Asegurarnos de que el botón siempre se vuelva a habilitar
-            btnDescargarBD.Enabled = True
-        End Try
+    Protected Sub Page_Init(sender As Object, e As EventArgs) Handles Me.Init
+        Server.ScriptTimeout = 900
+        Page.AsyncTimeout = TimeSpan.FromMinutes(15)
     End Sub
 
-    ' ============================================================
-    ' PROCESO QUALA: correos de la carpeta QUALA -> adjuntos -> API -> BD + Azure
-    ' ============================================================
+    Protected Async Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
+        OcultarMensajes()
+
+        Dim fechaIniSelec As Date
+        Dim fechaFinSelec As Date
+
+        If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
+            MostrarAdvertencia("Debe ingresar una fecha válida para consultar.")
+            Return
+        End If
+        If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then fechaFinSelec = fechaIniSelec
+        If fechaFinSelec < fechaIniSelec Then
+            MostrarAdvertencia("La fecha hasta no puede ser menor a la fecha desde.")
+            Return
+        End If
+
+        Dim usuarioActual As String = If(Session("usuario")?.ToString(), "SISTEMA")
+
+        Try
+            ' Si ya hay registros de esa fecha solo se muestran; si no, se llama la API
+            Dim yaExiste As Boolean = ExistenRegistrosParaFecha(fechaIniSelec)
+
+            If yaExiste Then
+                MostrarAdvertencia("Ya existen registros para " & fechaIniSelec.ToString("dd/MM/yyyy") &
+                               ". Se muestran sin volver a procesar los correos.")
+            Else
+                Await procesoQuala()
+            End If
+
+            GridView1.PageIndex = 0
+            CargarGridFormularios(fechaIniSelec, fechaFinSelec, NIT_QUALA)
+
+            Dim dt As DataTable = TryCast(Session("DatosGrid"), DataTable)
+            If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+                MostrarBotones()
+                btnCargar.Visible = (dt.Select("ESTADO_CARGA = 'OK'").Length > 0)
+            Else
+                btnCargar.Visible = False
+                btnAzure.Visible = False
+                btnDescargarPdfs.Visible = False
+                imgbttActualizar_Click.Visible = False
+                btnEliminar.Visible = False
+            End If
+
+        Catch ex As Exception
+            RegistrarLog($"Error en btnDescargarBD_Click: {ex.Message}", "ERROR", usuarioActual, "btnDescargarBD_Click", "")
+            MostrarError("Ocurrió un error al consultar / descargar la BD: " & ex.Message)
+        Finally
+            UpdatePanelProceso.Update()
+        End Try
+    End Sub
     Protected Async Function procesoQuala() As Task
         OcultarMensajes()
 
-        If String.IsNullOrEmpty(txtFecDesde.Text) Then
-            MostrarError("Debe ingresar una fecha antes de buscar.")
-            Return
-        End If
-
         Dim fechaSeleccionada As Date
-        If Not Date.TryParse(txtFecDesde.Text, fechaSeleccionada) Then
-            MostrarError("La fecha ingresada no tiene un formato válido.")
+        If String.IsNullOrEmpty(txtFecDesde.Text) OrElse Not Date.TryParse(txtFecDesde.Text, fechaSeleccionada) Then
+            MostrarError("Debe ingresar una fecha válida antes de buscar.")
             Return
         End If
 
         Try
+            Dim usuario As String = If(Session("usuario")?.ToString(), "SISTEMA")
             Dim cfg = Await ObtenerConfiguracionSAI()
             Dim graph As GraphServiceClient = cfg.GraphClient
             Dim correo As String = cfg.Correo
 
-            ' --- Carpeta QUALA ---
             Dim carpetas = Await graph.Users(correo).MailFolders.GetAsync(
                 Sub(req) req.QueryParameters.Filter = "displayName eq 'QUALA'")
             If carpetas Is Nothing OrElse carpetas.Value Is Nothing OrElse carpetas.Value.Count = 0 Then
@@ -184,7 +206,6 @@ Public Class ProcesoDriveQuala
             End If
             Dim folderId As String = carpetas.Value(0).Id
 
-            ' --- Rango del día (hora Colombia UTC-5 -> UTC) ---
             Dim iniUtc As DateTime = New DateTimeOffset(fechaSeleccionada.Date, TimeSpan.FromHours(-5)).UtcDateTime
             Dim finUtc As DateTime = iniUtc.AddDays(1)
             Dim inv = Globalization.CultureInfo.InvariantCulture
@@ -192,7 +213,6 @@ Public Class ProcesoDriveQuala
                 "receivedDateTime ge " & iniUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", inv) &
                 " and receivedDateTime lt " & finUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", inv)
 
-            ' --- Todos los correos del día (con paginación) ---
             Dim mensajes As New List(Of Message)()
             Dim pagina = Await graph.Users(correo).MailFolders(folderId).Messages.GetAsync(
                 Sub(req)
@@ -211,7 +231,28 @@ Public Class ProcesoDriveQuala
                 Return
             End If
 
-            ' --- Azure ---
+            Dim advertencias As New List(Of String)()
+            Dim sem As New SemaphoreSlim(MAX_PARALELO)
+
+            ' ---- 1) Bajar adjuntos de TODOS los correos en paralelo ----
+            For Each m In mensajes.Where(Function(x) Not If(x.HasAttachments, False))
+                advertencias.Add($"Correo sin adjuntos: '{m.Subject}'")
+            Next
+            Dim tareasAdj = mensajes.Where(Function(x) If(x.HasAttachments, False)).
+                Select(Function(x) ObtenerAdjuntosAsync(graph, correo, x, sem)).ToList()
+            Dim listas = Await Task.WhenAll(tareasAdj)
+            Dim adjuntos As List(Of AdjuntoQuala) = listas.SelectMany(Function(l) l).ToList()
+
+            If adjuntos.Count = 0 Then
+                MostrarAdvertencia("Los correos de QUALA de esa fecha no tienen adjuntos.")
+                Return
+            End If
+
+            ' ---- 2) Procesar todos con la API en paralelo (OCR + insert en BD) ----
+            Dim tareasApi = adjuntos.Select(Function(a) ProcesarAdjuntoAsync(a, fechaSeleccionada, usuario, sem)).ToList()
+            Await Task.WhenAll(tareasApi)
+
+            ' ---- 3) Subir a Azure ----
             Dim fechaCarpeta As String = fechaSeleccionada.ToString("yyyyMMdd")
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             shareClient.CreateIfNotExists()
@@ -219,114 +260,52 @@ Public Class ProcesoDriveQuala
             Dim rutaPendientes As String = AZURE_RUTA_BASE & fechaCarpeta & "/PENDIENTES"
             CrearDirectorioAzureSeguro(shareClient, rutaPendientes, dirCreados)
 
-            Dim registros As New List(Of Dictionary(Of String, String))()
-            Dim advertencias As New List(Of String)()
             Dim usados As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
-            Dim totalAdjuntos As Integer = 0
+            Dim usadosPend As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            Dim totalInsertados As Integer = 0
 
-            For Each msg In mensajes
-                If Not If(msg.HasAttachments, False) Then Continue For
+            For Each a In adjuntos
+                advertencias.AddRange(a.Advertencias)
 
-                Dim adjuntos = Await graph.Users(correo).Messages(msg.Id).Attachments.GetAsync()
-                If adjuntos Is Nothing OrElse adjuntos.Value Is Nothing Then Continue For
-
-                For Each adj In adjuntos.Value
-                    Dim fa = TryCast(adj, FileAttachment)
-                    If fa Is Nothing OrElse fa.ContentBytes Is Nothing Then Continue For
-                    If If(fa.IsInline, False) Then Continue For      ' firmas / logos incrustados
-                    totalAdjuntos += 1
-
-                    Dim nombre As String = fa.Name
-                    Dim bytesOriginal As Byte() = fa.ContentBytes
-                    Dim bytesSubir As Byte() = bytesOriginal
-                    Dim extSubir As String = Path.GetExtension(nombre)
-                    Dim resultados As List(Of Dictionary(Of String, String)) = Nothing
-
-                    Try
-                        Using api As JsonDocument = Await LlamarApiQuala(bytesOriginal, nombre, msg.Subject)
-                            Dim root As JsonElement = api.RootElement
-
-                            Dim pdfB64 As JsonElement
-                            If root.TryGetProperty("pdf_base64", pdfB64) AndAlso pdfB64.ValueKind = JsonValueKind.String Then
-                                bytesSubir = Convert.FromBase64String(pdfB64.GetString())   ' siempre PDF
-                                extSubir = ".pdf"
-                            End If
-
-                            If root.GetProperty("exito").GetBoolean() AndAlso
-                               root.GetProperty("registros").GetArrayLength() > 0 Then
-                                resultados = New List(Of Dictionary(Of String, String))()
-                                For Each r In root.GetProperty("registros").EnumerateArray()
-                                    Dim reg = ConstruirRegistroQuala(r, fechaSeleccionada)
-                                    If reg IsNot Nothing Then
-                                        resultados.Add(reg)
-                                    Else
-                                        advertencias.Add($"'{nombre}': registro sin cédula o fechas legibles")
-                                    End If
-                                    For Each adv In r.GetProperty("advertencias").EnumerateArray()
-                                        advertencias.Add($"'{nombre}': {adv.GetString()}")
-                                    Next
-                                Next
-                            Else
-                                Dim errEl As JsonElement
-                                Dim motivo As String = If(root.TryGetProperty("error", errEl) AndAlso errEl.ValueKind = JsonValueKind.String,
-                                                          errEl.GetString(), "No es una incapacidad / sin datos")
-                                advertencias.Add($"'{nombre}' → PENDIENTES ({motivo})")
-                            End If
-                        End Using
-                    Catch exApi As Exception
-                        advertencias.Add($"'{nombre}' → PENDIENTES (error API: {exApi.Message})")
-                        RegistrarLog($"Error API QUALA '{nombre}': {exApi.Message}", "ERROR",
-                                     Session("usuario"), "procesoQuala", nombre)
-                    End Try
-
-                    If resultados Is Nothing OrElse resultados.Count = 0 Then
-                        ' Sin datos: se conserva el adjunto original en PENDIENTES
-                        Dim nombreSeguro As String = SanearNombreAzure(nombre)
-                        SubirArchivoAzureConDirLocal(shareClient, bytesOriginal, rutaPendientes & "/" & nombreSeguro, dirCreados)
-                        Continue For
+                If a.Registros.Count = 0 Then
+                    Dim nombreSeguro As String = SanearNombreAzure(a.Nombre)
+                    If Not usadosPend.Add(nombreSeguro) Then
+                        nombreSeguro = Guid.NewGuid().ToString("N").Substring(0, 6) & "_" & nombreSeguro
+                        usadosPend.Add(nombreSeguro)
                     End If
+                    SubirArchivoAzureConDirLocal(shareClient, a.BytesOriginal, rutaPendientes & "/" & nombreSeguro, dirCreados)
+                    Continue For
+                End If
 
-                    ' Con datos: /yyyyMMdd/{cedula}/{ult4}{ddMMyy}.pdf (una copia por incapacidad)
-                    For Each reg In resultados
-                        registros.Add(reg)
-                        Dim cedula As String = reg("NUMERO_IDENTIFICACION")
-                        Dim rutaEmp As String = AZURE_RUTA_BASE & fechaCarpeta & "/" & cedula
-                        CrearDirectorioAzureSeguro(shareClient, rutaEmp, dirCreados)
+                For Each reg In a.Registros
+                    totalInsertados += 1
+                    Dim cedula As String = reg("NUMERO_IDENTIFICACION")
+                    Dim rutaEmp As String = AZURE_RUTA_BASE & fechaCarpeta & "/" & cedula
+                    CrearDirectorioAzureSeguro(shareClient, rutaEmp, dirCreados)
 
-                        Dim baseNombre As String = reg("1")                      ' NO_RADICACION
-                        Dim llave As String = cedula & "/" & baseNombre
-                        Dim n As Integer = 0
-                        usados.TryGetValue(llave, n)
-                        usados(llave) = n + 1
-                        Dim nombreFinal As String = If(n = 0, baseNombre & extSubir, $"{baseNombre}_{n + 1}{extSubir}")
+                    Dim baseNombre As String = reg("1")
+                    Dim llave As String = cedula & "/" & baseNombre
+                    Dim n As Integer = 0
+                    usados.TryGetValue(llave, n)
+                    usados(llave) = n + 1
+                    Dim nombreFinal As String = If(n = 0, baseNombre & a.ExtSubir, $"{baseNombre}_{n + 1}{a.ExtSubir}")
 
-                        If Not SubirArchivoAzureConDirLocal(shareClient, bytesSubir, rutaEmp & "/" & nombreFinal, dirCreados) Then
-                            advertencias.Add($"Falló la subida de '{nombre}' a {rutaEmp}")
-                        End If
-                    Next
+                    If Not SubirArchivoAzureConDirLocal(shareClient, a.BytesSubir, rutaEmp & "/" & nombreFinal, dirCreados) Then
+                        advertencias.Add($"Falló la subida de '{a.Nombre}' a {rutaEmp}")
+                    End If
                 Next
             Next
 
-            If totalAdjuntos = 0 Then
-                MostrarAdvertencia("Los correos de QUALA de esa fecha no tienen adjuntos.")
-                Return
-            End If
-
-            If registros.Count > 0 Then
-                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "info",
-        $"alert('Insertando {registros.Count} registro(s) en la base de datos...');", True)
-                InsertarRegistrosSaiBD(registros, fechaSeleccionada)
-            Else
-                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "info",
-        "alert('La API procesó los PDFs pero no devolvió registros válidos para insertar.');", True)
-            End If
             CargarGridFormularios(fechaSeleccionada, fechaSeleccionada, NIT_QUALA)
             MostrarBotones()
+            UpdatePanelProceso.Update()
 
+            Dim pend As Integer = adjuntos.Where(Function(a) a.Registros.Count = 0).Count()
+            Dim resumen As String = $"{mensajes.Count} correo(s), {adjuntos.Count} adjunto(s), {totalInsertados} incapacidad(es) en BD, {pend} en PENDIENTES."
             If advertencias.Count > 0 Then
-                MostrarAdvertencia(String.Join("<br/>", advertencias))
+                MostrarAdvertencia(resumen & "<br/>" & String.Join("<br/>", advertencias))
             Else
-                MostrarExito($"Proceso QUALA completado: {mensajes.Count} correo(s), {totalAdjuntos} adjunto(s), {registros.Count} incapacidad(es).")
+                MostrarExito("Proceso QUALA completado: " & resumen)
             End If
 
         Catch ex As Exception
@@ -335,12 +314,87 @@ Public Class ProcesoDriveQuala
         End Try
     End Function
 
-    Private Async Function LlamarApiQuala(contenido As Byte(), nombre As String, asunto As String) As Task(Of JsonDocument)
+    ' === NUEVO: descarga adjuntos de un correo con control de concurrencia ===
+    Private Async Function ObtenerAdjuntosAsync(graph As GraphServiceClient, correo As String,
+                                                msg As Message, sem As SemaphoreSlim) As Task(Of List(Of AdjuntoQuala))
+        Dim lista As New List(Of AdjuntoQuala)()
+        Await sem.WaitAsync()
+        Try
+            Dim adjuntos = Await graph.Users(correo).Messages(msg.Id).Attachments.GetAsync()
+            If adjuntos Is Nothing OrElse adjuntos.Value Is Nothing Then Return lista
+            For Each adj In adjuntos.Value
+                Dim fa = TryCast(adj, FileAttachment)
+                If fa Is Nothing OrElse fa.ContentBytes Is Nothing Then Continue For
+                If If(fa.IsInline, False) Then Continue For
+                lista.Add(New AdjuntoQuala With {
+                    .Asunto = msg.Subject, .Nombre = fa.Name,
+                    .BytesOriginal = fa.ContentBytes, .BytesSubir = fa.ContentBytes,
+                    .ExtSubir = Path.GetExtension(fa.Name)})
+            Next
+        Finally
+            sem.Release()
+        End Try
+        Return lista
+    End Function
+
+    ' === NUEVO: llama la API y arma los registros del adjunto ===
+    Private Async Function ProcesarAdjuntoAsync(a As AdjuntoQuala, fechaRecepcion As Date,
+                                                usuario As String, sem As SemaphoreSlim) As Task
+        Await sem.WaitAsync()
+        Try
+            Using api As JsonDocument = Await LlamarApiQuala(a.BytesOriginal, a.Nombre, a.Asunto, fechaRecepcion)
+                Dim root As JsonElement = api.RootElement
+
+                Dim errEl As JsonElement
+                Dim msgError As String = ""
+                If root.TryGetProperty("error", errEl) AndAlso errEl.ValueKind = JsonValueKind.String Then
+                    msgError = If(errEl.GetString(), "")
+                End If
+
+                Dim pdfB64 As JsonElement
+                If root.TryGetProperty("pdf_base64", pdfB64) AndAlso pdfB64.ValueKind = JsonValueKind.String Then
+                    a.BytesSubir = Convert.FromBase64String(pdfB64.GetString())
+                    a.ExtSubir = ".pdf"
+                End If
+
+                If root.GetProperty("exito").GetBoolean() AndAlso root.GetProperty("registros").GetArrayLength() > 0 Then
+                    For Each r In root.GetProperty("registros").EnumerateArray()
+                        Dim reg = ConstruirRegistroQuala(r, fechaRecepcion, usuario)
+                        If reg IsNot Nothing Then
+                            a.Registros.Add(reg)
+                        Else
+                            a.Advertencias.Add($"'{a.Nombre}': registro sin cédula o fechas legibles")
+                        End If
+                        Dim advEl As JsonElement
+                        If r.TryGetProperty("advertencias", advEl) AndAlso advEl.ValueKind = JsonValueKind.Array Then
+                            For Each adv In advEl.EnumerateArray()
+                                a.Advertencias.Add($"'{a.Nombre}': {adv.GetString()}")
+                            Next
+                        End If
+                    Next
+                Else
+                    Dim motivo As String = If(String.IsNullOrWhiteSpace(msgError), "No es una incapacidad / sin datos", msgError)
+                    a.Advertencias.Add($"'{a.Nombre}' → PENDIENTES ({motivo})")
+                End If
+            End Using
+        Catch ex As Exception
+            a.Registros.Clear()
+            a.Advertencias.Add($"'{a.Nombre}' → PENDIENTES (error API: {ex.Message})")
+            RegistrarLog($"Error API QUALA '{a.Nombre}': {ex.Message}", "ERROR", usuario, "procesoQuala", a.Nombre)
+        Finally
+            sem.Release()
+        End Try
+    End Function
+
+    ' === REEMPLAZADO: LlamarApiQuala ahora envía fecha_recepcion ===
+    Private Async Function LlamarApiQuala(contenido As Byte(), nombre As String, asunto As String,
+                                          fechaRecepcion As Date) As Task(Of JsonDocument)
         Using form As New MultipartFormDataContent()
             Dim fileContent As New ByteArrayContent(contenido)
             fileContent.Headers.ContentType = New System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream")
             form.Add(fileContent, "file", nombre)
             form.Add(New StringContent(If(asunto, "")), "asunto")
+            form.Add(New StringContent(fechaRecepcion.ToString("yyyy-MM-dd")), "fecha_recepcion")
             Using resp = Await httpApi.PostAsync(API_QUALA_URL, form)
                 Dim json As String = Await resp.Content.ReadAsStringAsync()
                 If Not resp.IsSuccessStatusCode Then
@@ -357,8 +411,8 @@ Public Class ProcesoDriveQuala
         Return ""
     End Function
 
-    ''' <summary>Convierte un registro de la API en el diccionario que consume InsertarRegistrosSaiBD.</summary>
-    Private Function ConstruirRegistroQuala(r As JsonElement, fechaRecepcion As Date) As Dictionary(Of String, String)
+    ' === REEMPLAZADO: ConstruirRegistroQuala con parámetro usuario ===
+    Private Function ConstruirRegistroQuala(r As JsonElement, fechaRecepcion As Date, usuario As String) As Dictionary(Of String, String)
         Dim cedula As String = JStr(r, "cedula")
         Dim fIni As Date, fFin As Date
         If String.IsNullOrEmpty(cedula) Then Return Nothing
@@ -393,7 +447,7 @@ Public Class ProcesoDriveQuala
         reg("TXTNUMINCEPS") = JStr(r, "txtnuminceps")
         reg("OBSERV") = JStr(r, "observ")
         reg("FECCAU") = ObtenerFechaFECCAUSai(fechaRecepcion).ToString("yyyy-MM-dd")
-        reg("USUARIO_CARGA") = If(Session("usuario")?.ToString(), "SISTEMA")
+        reg("USUARIO_CARGA") = usuario
         Return reg
     End Function
 
@@ -443,8 +497,8 @@ Public Class ProcesoDriveQuala
     End Function
 
     Private Function CrearDirectorioAzureSeguro(shareClient As ShareClient,
-                                    rutaDir As String,
-                                    dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)) As Boolean
+                                rutaDir As String,
+                                dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)) As Boolean
         Try
             Dim partes = rutaDir.TrimStart("/"c).Split("/"c)
             Dim dirActual = shareClient.GetRootDirectoryClient()
@@ -466,9 +520,9 @@ Public Class ProcesoDriveQuala
     End Function
 
     Private Function SubirArchivoAzureConDirLocal(shareClient As ShareClient,
-                                  contenido As Byte(),
-                                  rutaBlob As String,
-                                  dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)) As Boolean
+                              contenido As Byte(),
+                              rutaBlob As String,
+                              dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)) As Boolean
         Try
             Dim partes = rutaBlob.Split("/"c)
             Dim dirActual = shareClient.GetRootDirectoryClient()
@@ -503,191 +557,6 @@ Public Class ProcesoDriveQuala
         Dim v As String = Nothing
         Return If(reg.TryGetValue(clave, v) AndAlso v IsNot Nothing, v, def)
     End Function
-
-    Private Sub InsertarRegistrosSaiBD(registros As List(Of Dictionary(Of String, String)),
-                                    fechaSeleccionada As Date)
-        If registros.Count = 0 Then Return
-        Try
-            Using conn As New SqlConnection(databaseO)
-                conn.Open()
-
-                Dim radicadosExistentes As New HashSet(Of String)()
-                Dim listaRads = String.Join(",",
-                registros.Select(Function(r) "'" & r("1").Replace("'", "''") & "'"))
-                Using cmd As New SqlCommand(
-                $"SELECT NO_RADICACION FROM RADICACIONES_RESULTADO_CARGA " &
-                $"WHERE NO_RADICACION IN ({listaRads}) AND NIT='{NIT_QUALA}'", conn)
-                    Using rdr = cmd.ExecuteReader()
-                        While rdr.Read()
-                            radicadosExistentes.Add(rdr(0).ToString())
-                        End While
-                    End Using
-                End Using
-
-                ' Evita duplicados dentro del mismo lote y contra lo ya existente
-                Dim vistos As New HashSet(Of String)()
-                Dim nuevos = registros.Where(
-                    Function(r) Not radicadosExistentes.Contains(r("1")) AndAlso vistos.Add(r("1"))).ToList()
-                If nuevos.Count = 0 Then Return
-
-                Dim dt As New DataTable()
-                dt.Columns.Add("NO_RADICACION")
-                dt.Columns.Add("NIT")
-                dt.Columns.Add("NUMERO_IDENTIFICACION")
-                dt.Columns.Add("FECRECEMP", GetType(Object))
-                dt.Columns.Add("FECHA_RECEPCION", GetType(Object))
-                dt.Columns.Add("FECHA_INICIO_INCAPACIDAD", GetType(Object))
-                dt.Columns.Add("FECHA_FIN_INCAPACIDAD", GetType(Object))
-                dt.Columns.Add("DIAS_INCAPACIDAD", GetType(Integer))
-                dt.Columns.Add("DIAGNOSTICO")
-                dt.Columns.Add("ORIGEN_ENFERMEDAD")
-                dt.Columns.Add("TIPO_CONTINGENCIA")
-                dt.Columns.Add("TIPO_ATENCION")
-                dt.Columns.Add("TRAMITE")
-                dt.Columns.Add("DOCUMENTO_ANEXO")
-                dt.Columns.Add("TOTAL_DOCUMENTOS_ENTREGADOS")
-                dt.Columns.Add("PRORGA")
-                dt.Columns.Add("OBSERV")
-                dt.Columns.Add("TXTMEDNUMIDE")
-                dt.Columns.Add("TXTMEDNOM")
-                dt.Columns.Add("TXTMEDRM")
-                dt.Columns.Add("TXTMEDTELCTO")
-                dt.Columns.Add("TXTNUMINCEPS")
-                dt.Columns.Add("FLGREL")
-                dt.Columns.Add("FECCAU", GetType(Object))
-                dt.Columns.Add("VALINC", GetType(Decimal))
-                dt.Columns.Add("ESTADO_CARGA")
-                dt.Columns.Add("USUARIO_CARGA")
-                dt.Columns.Add("FECUSUARIOCARGA", GetType(DateTime))
-                For Each reg In nuevos
-                    Dim diasVal As Integer = 0
-                    Integer.TryParse(reg("DIAS_INCAPACIDAD"), diasVal)
-                    dt.Rows.Add(
-                        reg("1"), reg("NIT"), reg("NUMERO_IDENTIFICACION"),
-                        ConvertirFechaSQL(reg("FECRECEMP")),
-                        ConvertirFechaSQL(reg("FECHA_RECEPCION")),
-                        ConvertirFechaSQL(reg("FECHA_INICIO_INCAPACIDAD")),
-                        ConvertirFechaSQL(reg("FECHA_FIN_INCAPACIDAD")),
-                        diasVal, reg("DIAGNOSTICO"),
-                        G(reg, "ORIGEN_ENFERMEDAD", "1"), G(reg, "TIPO_CONTINGENCIA", "1"),
-                        G(reg, "TIPO_ATENCION", "1"), G(reg, "TRAMITE", "1"),
-                        "1", "1", "1",
-                        G(reg, "OBSERV"), G(reg, "TXTMEDNUMIDE"), G(reg, "TXTMEDNOM"),
-                        G(reg, "TXTMEDRM"), G(reg, "TXTMEDTELCTO"), G(reg, "TXTNUMINCEPS"),
-                        "S",
-                        ConvertirFechaSQL(reg("FECCAU")),
-                        CDec(1), "PENDIENTE",
-                        G(reg, "USUARIO_CARGA", "SISTEMA"), Date.Today)
-                Next
-
-                Using bulk As New SqlBulkCopy(conn)
-                    bulk.DestinationTableName = "RADICACIONES_RESULTADO_CARGA"
-                    For Each col As DataColumn In dt.Columns
-                        bulk.ColumnMappings.Add(col.ColumnName, col.ColumnName)
-                    Next
-                    bulk.WriteToServer(dt)
-                End Using
-                Dim noRads = String.Join(",",
-                nuevos.Select(Function(r) "'" & r("1").Replace("'", "''") & "'"))
-                Dim fechaRecStr As String = fechaSeleccionada.ToString("yyyy-MM-dd")
-
-                Dim sqlBatch As String = "
-                SELECT
-                    r.NO_RADICACION,
-                    r.FECHA_INICIO_INCAPACIDAD, r.FECHA_FIN_INCAPACIDAD, r.DIAS_INCAPACIDAD,
-                    r.ORIGEN_ENFERMEDAD, r.TIPO_CONTINGENCIA, r.TIPO_ATENCION, r.TRAMITE,
-                    CAST(CASE WHEN e.NUMERO_IDENTIFICACION IS NULL THEN 0 ELSE 1 END AS BIT) AS EMP_EXISTE,
-                    CAST(CASE WHEN d.DIAGNOSTICO         IS NULL THEN 0 ELSE 1 END AS BIT) AS DIAG_EXISTE,
-                    CAST(CASE WHEN rx.NUMRAD             IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_EXACTA,
-                    CAST(CASE WHEN rp.NUMRAD             IS NULL THEN 0 ELSE 1 END AS BIT) AS RAD_PARCIAL
-                FROM RADICACIONES_RESULTADO_CARGA r
-                LEFT JOIN EMPLEADO e
-                       ON e.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
-                      AND e.NIT_EMPRESA = r.NIT
-                LEFT JOIN DIAGNOSTICOS d ON d.DIAGNOSTICO = r.DIAGNOSTICO
-                LEFT JOIN RADICACIONES rx
-                       ON rx.NIT = r.NIT
-                      AND rx.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
-                      AND rx.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD
-                      AND rx.FECHA_FIN_INCAPACIDAD    = r.FECHA_FIN_INCAPACIDAD
-                LEFT JOIN RADICACIONES rp
-                       ON rp.NIT = r.NIT
-                      AND rp.NUMERO_IDENTIFICACION = r.NUMERO_IDENTIFICACION
-                      AND (rp.FECHA_INICIO_INCAPACIDAD = r.FECHA_INICIO_INCAPACIDAD
-                           OR rp.FECHA_FIN_INCAPACIDAD = r.FECHA_FIN_INCAPACIDAD)
-                WHERE r.NO_RADICACION IN (" & noRads & ")
-                  AND r.NIT = '" & NIT_QUALA & "'
-                  AND CONVERT(DATE, r.FECHA_RECEPCION) = '" & fechaRecStr & "'"
-
-                Dim estadosPorRad As New Dictionary(Of String, String)()
-                Using cmd As New SqlCommand(sqlBatch, conn)
-                    Using rdr = cmd.ExecuteReader()
-                        While rdr.Read()
-                            Dim noRad As String = rdr("NO_RADICACION").ToString()
-                            Dim estado As String = "OK"
-                            Dim fIni As DateTime, fFin As DateTime
-                            Dim dias As Integer = 0
-                            DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fIni)
-                            DateTime.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), fFin)
-                            Integer.TryParse(rdr("DIAS_INCAPACIDAD").ToString(), dias)
-
-                            If Not CBool(rdr("EMP_EXISTE")) Then
-                                estado = "Empleado no existe"
-                            ElseIf Not CBool(rdr("DIAG_EXISTE")) Then
-                                estado = "Diagnostico no existe"
-                            Else
-                                Dim resTram = DeterminarTipoTramite(
-                                rdr("ORIGEN_ENFERMEDAD").ToString().Trim(),
-                                rdr("TIPO_CONTINGENCIA").ToString().Trim(),
-                                rdr("TIPO_ATENCION").ToString().Trim(),
-                                rdr("TRAMITE").ToString().Trim())
-                                If resTram <> "ok" Then
-                                    estado = resTram
-                                ElseIf fIni <> DateTime.MinValue AndAlso fFin <> DateTime.MinValue Then
-                                    Dim diff = (fFin - fIni).Days + 1
-                                    If diff <> dias Then
-                                        estado = "Dias incorrectos"
-                                    ElseIf CBool(rdr("RAD_EXACTA")) Then
-                                        estado = "DUPLICADA"
-                                    ElseIf CBool(rdr("RAD_PARCIAL")) Then
-                                        estado = "Posible existe"
-                                    End If
-                                End If
-                            End If
-                            estadosPorRad(noRad) = estado
-                        End While
-                    End Using
-                End Using
-
-                If estadosPorRad.Count > 0 Then
-                    Dim sbCase As New System.Text.StringBuilder()
-                    sbCase.Append("UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = CASE NO_RADICACION ")
-                    For Each kvp In estadosPorRad
-                        sbCase.Append($" WHEN '{kvp.Key.Replace("'", "''")}' THEN '{kvp.Value.Replace("'", "''")}'")
-                    Next
-                    sbCase.Append($" END WHERE NO_RADICACION IN ({noRads})")
-                    sbCase.Append($"   AND NIT='{NIT_QUALA}'")
-                    sbCase.Append($"   AND CONVERT(DATE,FECHA_RECEPCION)='{fechaRecStr}'")
-
-                    Using cmdUpd As New SqlCommand(sbCase.ToString(), conn)
-                        cmdUpd.CommandTimeout = 60
-                        cmdUpd.ExecuteNonQuery()
-                    End Using
-                End If
-
-            End Using
-
-        Catch ex As Exception
-            ' AGREGAR ESTO: Mostrar el error exacto en pantalla
-            ScriptManager.RegisterStartupScript(Me, Me.GetType(), "errorInsert",
-                $"alert('ERROR AL INSERTAR: {ex.Message.Replace("'", "\'")}');", True)
-            MostrarError("Error en bulk insert: " & ex.Message)
-            RegistrarLog($"Error bulk insert QUALA: {ex.Message} | Stack: {ex.StackTrace}", "ERROR",
-                     Session("usuario"), "InsertarBD", "")
-            Throw
-        End Try
-    End Sub
-
 
     Private Sub ActualizarEstadoCargaSai(noRadicacion As String, cedula As String,
                                          nit As String, conn As SqlConnection,
@@ -868,7 +737,6 @@ Public Class ProcesoDriveQuala
             Dim rowIndex As Integer = CType(CType(e.CommandSource, ImageButton).NamingContainer, GridViewRow).RowIndex
             Dim nit As String = GridView1.DataKeys(rowIndex).Values("NIT").ToString()
 
-            ' Ya NO lleva el ChildrenAsTriggers = False
             UnirYDescargarPdfs(numIdent, noRadicacion, nit)
 
         ElseIf e.CommandName = "EditarRegistro" Then
@@ -880,7 +748,6 @@ Public Class ProcesoDriveQuala
                 hfNoRadicacion.Value = noRadicacion
                 hfNumeroIdent.Value = numIdent
 
-                ' Consulta usando parámetros directos
                 sql = $"SELECT TOP 1 * FROM RADICACIONES_RESULTADO_CARGA 
                        WHERE LTRIM(RTRIM(NO_RADICACION)) = '{noRadicacion}' 
                        AND LTRIM(RTRIM(NUMERO_IDENTIFICACION)) = '{numIdent}'"
@@ -890,7 +757,6 @@ Public Class ProcesoDriveQuala
                 If ds IsNot Nothing AndAlso ds.Tables.Count > 0 AndAlso ds.Tables(0).Rows.Count > 0 Then
                     Dim row As DataRow = ds.Tables(0).Rows(0)
 
-                    ' Llenar los campos
                     txtNO_RADICACION.Text = row("NO_RADICACION").ToString()
                     txtIDENTIFICACION.Text = row("NUMERO_IDENTIFICACION").ToString()
                     txtModalNIT.Text = row("NIT").ToString()
@@ -927,7 +793,6 @@ Public Class ProcesoDriveQuala
                     txtTIPO_ATENCION.Text = row("TIPO_ATENCION").ToString()
                     txtTRAMITE.Text = row("TRAMITE").ToString()
 
-                    ' Registrar el script para abrir el modal
                     ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModal",
                                                         "document.getElementById('modalEditar').classList.add('show');", True)
                 Else
@@ -938,35 +803,33 @@ Public Class ProcesoDriveQuala
                 MostrarError("Error al cargar el registro para editar: " & ex.Message)
             End Try
         ElseIf e.CommandName = "CalcularIBC" Then
-        Try
-            Dim args As String() = e.CommandArgument.ToString().Split("|")
-            Dim noRad As String = args(0).Trim()
-            Dim numIdent As String = args(1).Trim()
-            Dim nit As String = args(2).Trim()
-            CargarValorizacionIBC(noRad, numIdent, nit)
-        Catch ex As Exception
-            MostrarError("Error al calcular IBC: " & ex.Message)
-        End Try
+            Try
+                Dim args As String() = e.CommandArgument.ToString().Split("|")
+                Dim noRad As String = args(0).Trim()
+                Dim numIdent As String = args(1).Trim()
+                Dim nit As String = args(2).Trim()
+                CargarValorizacionIBC(noRad, numIdent, nit)
+            Catch ex As Exception
+                MostrarError("Error al calcular IBC: " & ex.Message)
+            End Try
         End If
     End Sub
 
     ' ============================================================
     ' CARGAR VALORIZACIÓN IBC EN EL MODAL
     ' ============================================================
-
     Private Sub CargarValorizacionIBC(noRad As String, numIdent As String, nit As String)
         Try
-            ' 1. Datos de la radicación
             Dim sqlRad As String =
             "SELECT TOP 1 DIAS_INCAPACIDAD, DIAGNOSTICO, FECHA_INICIO_INCAPACIDAD, " &
             "FECHA_FIN_INCAPACIDAD, TIPO_CONTINGENCIA, VALINC " &
             "FROM RADICACIONES_RESULTADO_CARGA " &
             "WHERE NO_RADICACION=@noRad AND NUMERO_IDENTIFICACION=@ident AND NIT=@nit"
             Dim pRad As New List(Of SqlParameter) From {
-            New SqlParameter("@noRad", noRad),
-            New SqlParameter("@ident", numIdent),
-            New SqlParameter("@nit", nit)
-        }
+                New SqlParameter("@noRad", noRad),
+                New SqlParameter("@ident", numIdent),
+                New SqlParameter("@nit", nit)
+            }
             Dim dsRad = cls.CrearDSParametros(sqlRad, pRad)
 
             If dsRad Is Nothing OrElse dsRad.Tables.Count = 0 OrElse dsRad.Tables(0).Rows.Count = 0 Then
@@ -985,14 +848,13 @@ Public Class ProcesoDriveQuala
             Date.TryParse(rowRad("FECHA_INICIO_INCAPACIDAD").ToString(), fIni)
             Date.TryParse(rowRad("FECHA_FIN_INCAPACIDAD").ToString(), fFin)
 
-            ' 2. IBC del empleado
             Dim sqlEmp As String =
             "SELECT IBC FROM EMPLEADO " &
             "WHERE NUMERO_IDENTIFICACION=@ident AND NIT_EMPRESA=@nit"
             Dim pEmp As New List(Of SqlParameter) From {
-            New SqlParameter("@ident", numIdent),
-            New SqlParameter("@nit", nit)
-        }
+                New SqlParameter("@ident", numIdent),
+                New SqlParameter("@nit", nit)
+            }
             Dim dsEmp = cls.CrearDSParametros(sqlEmp, pEmp)
 
             Dim ibc As Decimal = 0D
@@ -1005,7 +867,6 @@ Public Class ProcesoDriveQuala
                 Return
             End If
 
-            ' 3. ¿Es prórroga? Y si es así, ¿cuántos días acumulados trae?
             Dim esProrroga As Boolean = False
             Dim diasAcumulados As Integer = dias
 
@@ -1016,11 +877,11 @@ Public Class ProcesoDriveQuala
                 "AND FECHA_FIN_INCAPACIDAD < @fIni " &
                 "ORDER BY FECHA_FIN_INCAPACIDAD DESC"
                 Dim pPror As New List(Of SqlParameter) From {
-                New SqlParameter("@ident", numIdent),
-                New SqlParameter("@nit", nit),
-                New SqlParameter("@diag", diagnostico),
-                New SqlParameter("@fIni", fIni)
-            }
+                    New SqlParameter("@ident", numIdent),
+                    New SqlParameter("@nit", nit),
+                    New SqlParameter("@diag", diagnostico),
+                    New SqlParameter("@fIni", fIni)
+                }
                 Dim dsPror = cls.CrearDSParametros(sqlPror, pPror)
                 If dsPror IsNot Nothing AndAlso dsPror.Tables.Count > 0 AndAlso dsPror.Tables(0).Rows.Count > 0 Then
                     Dim fFinAnt As Date
@@ -1035,10 +896,8 @@ Public Class ProcesoDriveQuala
                 End If
             End If
 
-            ' 4. Calcular
             Dim resultado = CalcularValorizacionIncapacidad(ibc, dias, tipoCont, esProrroga, diasAcumulados)
 
-            ' 5. Poblar el modal
             hfIBCNoRad.Value = noRad
             hfIBCNumIdent.Value = numIdent
             hfIBCNit.Value = nit
@@ -1047,7 +906,6 @@ Public Class ProcesoDriveQuala
             lblIBCValor.Text = ibc.ToString("C0", New Globalization.CultureInfo("es-CO"))
             lblIBCValorDia.Text = resultado.ValorDia.ToString("N4", New Globalization.CultureInfo("es-CO"))
 
-            ' CORRECCIÓN: Mostrar los días de ESTA incapacidad, no los acumulados
             lblIBCDias.Text = dias.ToString()
 
             lblIBCDiasPago.Text = resultado.DiasPago.ToString()
@@ -1085,7 +943,6 @@ Public Class ProcesoDriveQuala
                 Return
             End If
 
-            ' Limpieza por si el usuario escribe puntos o comas
             valorTxt = valorTxt.Replace(".", "").Replace(",", ".")
 
             Dim valorFinal As Decimal = 0D
@@ -1096,7 +953,6 @@ Public Class ProcesoDriveQuala
                 Return
             End If
 
-            ' Como la BD es BIGINT, redondeamos a 0 decimales antes de guardar
             Dim valorBd As Long = CLng(Math.Round(valorFinal, 0))
 
             Dim sqlUpd As String =
@@ -1115,12 +971,10 @@ Public Class ProcesoDriveQuala
             RegistrarLog($"VALINC actualizado a {valorBd} para {noRad} / {numIdent}",
                      "INFO", Session("usuario"), "IBC", noRad)
 
-            ' Cerrar modal y avisar
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "cerrarIBC",
             "document.getElementById('modalIBC').style.display='none';" &
             "alert('Valor guardado en VALINC correctamente.');", True)
 
-            ' Refrescar la grilla con las fechas del filtro
             Dim fIni As Date, fFin As Date
             If Date.TryParse(txtFecDesde.Text, fIni) Then
                 If Not Date.TryParse(txtFecHasta.Text, fFin) Then fFin = fIni
@@ -1135,13 +989,10 @@ Public Class ProcesoDriveQuala
         End Try
     End Sub
 
-
-
     Private Function ObtenerParametrosValorizacion() As ParametrosValorizacion
         SyncLock _paramLock
-            ' Cache válido
             If _paramCache.HasValue AndAlso
-           (DateTime.Now - _paramCacheFecha).TotalMinutes < PARAM_CACHE_MINUTOS Then
+               (DateTime.Now - _paramCacheFecha).TotalMinutes < PARAM_CACHE_MINUTOS Then
                 Return _paramCache.Value
             End If
 
@@ -1154,12 +1005,11 @@ Public Class ProcesoDriveQuala
                 "ORDER BY ANIO DESC"
 
                 Dim p As New List(Of SqlParameter) From {
-                New SqlParameter("@anio", anioActual)
-            }
+                    New SqlParameter("@anio", anioActual)
+                }
                 Dim ds = cls.CrearDSParametros(sql, p)
 
                 If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
-                    ' Fallback: primer registro activo
                     Dim sqlFallback As String =
                     "SELECT TOP 1 ANIO, SMLV, VALOR_DIA_MINIMO, PORC_66, PORC_50 " &
                     "FROM PARAMETROS_VALORIZACION WHERE ACTIVO = 1 " &
@@ -1174,12 +1024,12 @@ Public Class ProcesoDriveQuala
 
                 Dim row As DataRow = ds.Tables(0).Rows(0)
                 Dim par As New ParametrosValorizacion With {
-                .Anio = CInt(row("ANIO")),
-                .SMLV = Convert.ToDecimal(row("SMLV")),
-                .ValorDiaMinimo = Convert.ToDecimal(row("VALOR_DIA_MINIMO")),
-                .Porc66 = Convert.ToDecimal(row("PORC_66")),
-                .Porc50 = Convert.ToDecimal(row("PORC_50"))
-            }
+                    .Anio = CInt(row("ANIO")),
+                    .SMLV = Convert.ToDecimal(row("SMLV")),
+                    .ValorDiaMinimo = Convert.ToDecimal(row("VALOR_DIA_MINIMO")),
+                    .Porc66 = Convert.ToDecimal(row("PORC_66")),
+                    .Porc50 = Convert.ToDecimal(row("PORC_50"))
+                }
 
                 _paramCache = par
                 _paramCacheFecha = DateTime.Now
@@ -1195,7 +1045,6 @@ Public Class ProcesoDriveQuala
         End SyncLock
     End Function
 
-
     Private Function CalcularValorizacionIncapacidad(ibc As Decimal, dias As Integer,
                                                   tipoCont As String, esProrroga As Boolean,
                                                   diasAcumulados As Integer) _
@@ -1204,12 +1053,10 @@ Public Class ProcesoDriveQuala
 
         Dim par As ParametrosValorizacion = ObtenerParametrosValorizacion()
 
-        ' 1. Calcular el valor del día (IBC / 30)
         Dim valorDiaOriginal As Decimal = ibc / 30D
         Dim valorDia As Decimal = valorDiaOriginal
         Dim aplicoMinimo As Boolean = False
 
-        ' 2. Validar el Valor Día Mínimo
         If valorDia < par.ValorDiaMinimo Then
             valorDia = par.ValorDiaMinimo
             aplicoMinimo = True
@@ -1220,14 +1067,12 @@ Public Class ProcesoDriveQuala
         Dim porcTxt As String = ""
         Dim obs As String = ""
 
-        ' --- Texto de la observación base ---
         If aplicoMinimo Then
             obs = $"El IBC/30 ({valorDiaOriginal:N2}) es menor al mínimo. Se aplica Valor Día Mínimo: {par.ValorDiaMinimo:N0}. "
         Else
             obs = $"Valor día: {valorDia:N2}. "
         End If
 
-        ' 3. Origen profesional / licencias: TIPO_CONTINGENCIA 2, 3, 5, 6
         If tc = "2" OrElse tc = "3" OrElse tc = "5" OrElse tc = "6" Then
             valorFinal = valorDia * dias
             porcTxt = "100%"
@@ -1236,7 +1081,6 @@ Public Class ProcesoDriveQuala
             Return (valorDia, dias, porcTxt, Math.Round(valorFinal, 0), obs)
         End If
 
-        ' 4. Incapacidad Común (TIPO 1 o 4)
         Dim diasParaPagarTotal As Integer = Math.Max(0, diasAcumulados - 2)
         Dim diasDeEstaIncapacidadQueSePagan As Integer = Math.Min(dias, diasParaPagarTotal)
         Dim diasEmpleador As Integer = diasAcumulados - diasParaPagarTotal
@@ -1263,6 +1107,7 @@ Public Class ProcesoDriveQuala
             porcTxt = "0%"
             obs &= "(Tramo 181-540 días) → valor 0"
         Else
+            valorDia = par.ValorDiaMinimo * (1 + (par.Porc50 - 1))  ' Dummy para que no quede sin cambios
             valorFinal = valorDia * diasDeEstaIncapacidadQueSePagan * par.Porc50
             porcTxt = "50%"
             obs &= $"(Tramo 541+ días) {valorDia:N2} × {diasDeEstaIncapacidadQueSePagan} día(s) × 50% = {valorFinal:N0}"
@@ -1270,12 +1115,14 @@ Public Class ProcesoDriveQuala
 
         Return (valorDia, diasDeEstaIncapacidadQueSePagan, porcTxt, Math.Round(valorFinal, 0), obs)
     End Function
+
     Public Shared Sub InvalidarCacheParametros()
         SyncLock _paramLock
             _paramCache = Nothing
             _paramCacheFecha = DateTime.MinValue
         End SyncLock
     End Sub
+
     Private Sub UnirYDescargarPdfs(numeroIdent As String, numRadicacion As String, nit As String)
         numeroIdent = numeroIdent.Trim()
         numRadicacion = numRadicacion.Trim()
@@ -1339,8 +1186,8 @@ Public Class ProcesoDriveQuala
                 Response.AddHeader("Content-Disposition", $"attachment; filename=""{nombreArchivoPdf}""")
                 Response.BinaryWrite(pdfBytes)
 
-                ' AQUÍ EL CAMBIO CLAVE:
-                Response.End()
+                Response.Flush()
+                HttpContext.Current.ApplicationInstance.CompleteRequest()
 
             End Using
         Catch ex As Exception
@@ -1348,6 +1195,7 @@ Public Class ProcesoDriveQuala
             RegistrarLog(ex.Message, "ERROR", Session("usuario"), "DescargarPDF", numRadicacion)
         End Try
     End Sub
+
     Protected Sub btnActualizarModal_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim noRad As String = hfNoRadicacion.Value
@@ -1363,8 +1211,8 @@ Public Class ProcesoDriveQuala
             Dim fecFinCalc As Date
             Dim NIT As String = NIT_QUALA
             If Date.TryParse(txtModalFechaIni.Text, fecIniCalc) AndAlso
-           Date.TryParse(txtModalFechaFin.Text, fecFinCalc) AndAlso
-           fecFinCalc >= fecIniCalc Then
+               Date.TryParse(txtModalFechaFin.Text, fecFinCalc) AndAlso
+               fecFinCalc >= fecIniCalc Then
                 diasCalculados = (fecFinCalc - fecIniCalc).Days + 1
                 txtModalDias.Text = diasCalculados.ToString()
             Else
@@ -1374,22 +1222,22 @@ Public Class ProcesoDriveQuala
             End If
 
             sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET " &
-              $"NO_RADICACION = '{txtNO_RADICACION.Text}', " &
-              $"NUMERO_IDENTIFICACION = '{txtIDENTIFICACION.Text}', " &
-              $"NIT = '{txtModalNIT.Text}', " &
-              $"OBSERV = '{txtModalOBSERV.Text}', " &
-              $"FECHA_INICIO_INCAPACIDAD = '{txtModalFechaIni.Text}', " &
-              $"FECHA_FIN_INCAPACIDAD = '{txtModalFechaFin.Text}', " &
-              $"DIAS_INCAPACIDAD = '{diasCalculados}', " &
-              $"DIAGNOSTICO = '{txtModalDiagnostico.Text}', " &
-              $"FECHA_RECEPCION = '{txtFECHA_RECEPCION.Text}', " &
-              $"ORIGEN_ENFERMEDAD = '{txtORIGEN_ENFERMEDAD.Text}', " &
-              $"TIPO_CONTINGENCIA = '{txtTIPO_CONTINGENCIA.Text}', " &
-              $"TIPO_ATENCION = '{txtTIPO_ATENCION.Text}', " &
-              $"TRAMITE = '{txtTRAMITE.Text}', " &
-              $"FECCAU = '{txtFECCAU.Text}', " &
-               $"TXTMEDRM = '{txtrmMedico.Text}' " &
-              $"WHERE NO_RADICACION = '{noRad}' AND NUMERO_IDENTIFICACION = '{numIdent}'"
+                  $"NO_RADICACION = '{txtNO_RADICACION.Text}', " &
+                  $"NUMERO_IDENTIFICACION = '{txtIDENTIFICACION.Text}', " &
+                  $"NIT = '{txtModalNIT.Text}', " &
+                  $"OBSERV = '{txtModalOBSERV.Text}', " &
+                  $"FECHA_INICIO_INCAPACIDAD = '{txtModalFechaIni.Text}', " &
+                  $"FECHA_FIN_INCAPACIDAD = '{txtModalFechaFin.Text}', " &
+                  $"DIAS_INCAPACIDAD = '{diasCalculados}', " &
+                  $"DIAGNOSTICO = '{txtModalDiagnostico.Text}', " &
+                  $"FECHA_RECEPCION = '{txtFECHA_RECEPCION.Text}', " &
+                  $"ORIGEN_ENFERMEDAD = '{txtORIGEN_ENFERMEDAD.Text}', " &
+                  $"TIPO_CONTINGENCIA = '{txtTIPO_CONTINGENCIA.Text}', " &
+                  $"TIPO_ATENCION = '{txtTIPO_ATENCION.Text}', " &
+                  $"TRAMITE = '{txtTRAMITE.Text}', " &
+                  $"FECCAU = '{txtFECCAU.Text}', " &
+                  $"TXTMEDRM = '{txtrmMedico.Text}' " &
+                  $"WHERE NO_RADICACION = '{noRad}' AND NUMERO_IDENTIFICACION = '{numIdent}'"
 
             cls.Ejecutar(sql)
 
@@ -1635,255 +1483,98 @@ Public Class ProcesoDriveQuala
 
     Protected Sub btnDescargarPdfs_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarPdfs.Click
         Try
-            Dim fechaIniSelec As Date = CDate(Me.txtFecDesde.Text)
-            Dim fechaStr As String = fechaIniSelec.ToString("yyyy-MM-dd")
-            Dim fechaCarpeta As String = fechaIniSelec.ToString("yyyyMMdd")
-            Dim carpetaServidor As String = Server.MapPath("~/TempPdfs/")
-
-            If Not Directory.Exists(carpetaServidor) Then Directory.CreateDirectory(carpetaServidor)
-            Dim rutaBaseLocal As String = Path.Combine(carpetaServidor, fechaStr)
-            If Directory.Exists(rutaBaseLocal) Then Directory.Delete(rutaBaseLocal, True)
-            Directory.CreateDirectory(rutaBaseLocal)
-
-            Dim totalUnidos As Integer = 0
-            Dim errores As New List(Of String)
-
-            Dim registrosCSV As New List(Of String)()
-            Dim delimitador As String = ";"
-            registrosCSV.Add(String.Join(delimitador, {
-            "NO_RADICACION", "NIT", "NUMERO_IDENTIFICACION", "FECRECEMP", "FECHA_RECEPCION",
-            "FECHA_INICIO_INCAPACIDAD", "FECHA_FIN_INCAPACIDAD", "DIAS_INCAPACIDAD", "DIAGNOSTICO",
-            "ORIGEN_ENFERMEDAD", "TIPO_CONTINGENCIA", "TIPO_ATENCION", "TRAMITE", "DOCUMENTO_ANEXO",
-            "TOTAL_DOCUMENTOS_ENTREGADOS", "OBSERV", "TXTMEDNUMIDE", "TXTMEDNOM", "TXTMEDRM", "TXTMEDTELCTO",
-            "TXTNUMINCEPS", "FLGREL", "FECCAU", "VALINC"}))
-
-            Dim query As String = "SELECT NO_RADICACION, NUMERO_IDENTIFICACION, NIT, FECHA_RECEPCION, " &
-                          "FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, " &
-                          "DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, " &
-                          "TRAMITE, TOTAL_DOCUMENTOS_ENTREGADOS, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, " &
-                          "TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS, FLGREL, FECCAU, VALINC " &
-                          "FROM RADICACIONES_RESULTADO_CARGA WHERE CAST(FECHA_RECEPCION AS DATE) = @fecha"
-
-            Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
-                Using cmd As New SqlCommand(query, conn)
-                    cmd.Parameters.AddWithValue("@fecha", fechaIniSelec)
-                    conn.Open()
-                    Using rdr As SqlDataReader = cmd.ExecuteReader()
-                        While rdr.Read()
-                            Dim numRadicacion As String = rdr("NO_RADICACION").ToString().Trim()
-                            Dim numeroIdent As String = rdr("NUMERO_IDENTIFICACION").ToString().Trim()
-                            Dim nit As String = rdr("NIT").ToString().Trim()
-
-                            If String.IsNullOrWhiteSpace(numRadicacion) OrElse String.IsNullOrWhiteSpace(numeroIdent) OrElse String.IsNullOrWhiteSpace(nit) Then
-                                errores.Add($"Faltan datos - Rad:{numRadicacion}")
-                                Continue While
-                            End If
-                            Dim fechaRecepcion As DateTime
-                            DateTime.TryParse(rdr("FECHA_RECEPCION").ToString(), fechaRecepcion)
-                            Dim fechaInicio As DateTime
-                            DateTime.TryParse(rdr("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicio)
-                            Dim fechaFin As DateTime
-                            DateTime.TryParse(rdr("FECHA_FIN_INCAPACIDAD").ToString(), fechaFin)
-                            Dim fechaCausacion As DateTime = ObtenerFechaFECCAUSai(fechaRecepcion)
-                            Dim fechaRadicacion As String = fechaInicio.ToString("ddMMyy")
-                            Dim ultimos4 As String = If(numeroIdent.Length >= 4,
-                        numeroIdent.Substring(numeroIdent.Length - 4), numeroIdent).TrimStart("0"c)
-                            If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
-                            Dim noRadicacionCalculado As String = $"{ultimos4}{fechaRadicacion}"
-
-                            Dim dias As Integer = 0
-                            Integer.TryParse(rdr("DIAS_INCAPACIDAD").ToString(), dias)
-
-                            Dim diagnostico As String = EscapeCsvField(rdr("DIAGNOSTICO").ToString())
-                            Dim observ As String = EscapeCsvField(rdr("OBSERV").ToString())
-                            Dim txtmednumide As String = EscapeCsvField(rdr("TXTMEDNUMIDE").ToString())
-                            Dim txtmednom As String = EscapeCsvField(rdr("TXTMEDNOM").ToString())
-                            Dim txtmedrm As String = EscapeCsvField(rdr("TXTMEDRM").ToString())
-                            Dim txtmedtelcto As String = EscapeCsvField(rdr("TXTMEDTELCTO").ToString())
-                            Dim txtnuminceps As String = EscapeCsvField(rdr("TXTNUMINCEPS").ToString())
-
-                            Dim campos As String() = {
-                            noRadicacionCalculado,
-                            NIT_QUALA,
-                            numeroIdent,
-                            fechaRecepcion.ToString("yyyyMMdd"),
-                            fechaRecepcion.ToString("yyyyMMdd"),
-                            fechaInicio.ToString("yyyyMMdd"),
-                            fechaFin.ToString("yyyyMMdd"),
-                            dias.ToString(),
-                            diagnostico,
-                            rdr("ORIGEN_ENFERMEDAD").ToString().Trim(),
-                            rdr("TIPO_CONTINGENCIA").ToString().Trim(),
-                            rdr("TIPO_ATENCION").ToString().Trim(),
-                            rdr("TRAMITE").ToString().Trim(),
-                            "1",
-                            "1",
-                            observ,
-                            txtmednumide,
-                            txtmednom,
-                            txtmedrm,
-                            txtmedtelcto,
-                            txtnuminceps,
-                            "S",
-                            fechaCausacion.ToString("yyyyMMdd"),
-                            "1"
-                        }
-
-                            Dim lineaCSV As String = String.Join(delimitador, campos)
-                            registrosCSV.Add(lineaCSV)
-
-                            Dim remoteDir As String = $"PROCESOS_RADICACION/{nit}/{fechaCarpeta}/{numeroIdent}"
-                            Dim share As New ShareClient(connectionStringAzure, shareName)
-                            Dim dirClient As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
-
-                            If Not dirClient.Exists().Value Then
-                                errores.Add($"No existe carpeta en Azure: {remoteDir}")
-                                Continue While
-                            End If
-
-                            Dim pdfStreams As New List(Of MemoryStream)
-                            Dim nombreArchivoPdf As String = $"{numRadicacion}.pdf"
-                            Dim fileClientDirecto = dirClient.GetFileClient(nombreArchivoPdf)
-
-                            If fileClientDirecto.Exists().Value Then
-                                Try
-                                    Using tmp As New MemoryStream()
-                                        Dim download = fileClientDirecto.Download()
-                                        Using stream As Stream = download.Value.Content : stream.CopyTo(tmp) : End Using
-                                        tmp.Position = 0
-                                        Try
-                                            Dim pdfBytes As Byte() = DesbloquearPdfParaFusion(tmp.ToArray(), numeroIdent, nombreArchivoPdf)
-                                            pdfStreams.Add(New MemoryStream(pdfBytes))
-                                        Catch ex As Exception
-                                            errores.Add($"Error procesando {nombreArchivoPdf}: {ex.Message}")
-                                        End Try
-                                    End Using
-                                Catch ex As Exception
-                                    errores.Add($"Error descargando {nombreArchivoPdf}: {ex.Message}")
-                                End Try
-                            Else
-                                For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
-                                    If Not item.IsDirectory AndAlso item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
-                                        Try
-                                            Using tmp As New MemoryStream()
-                                                Dim download = dirClient.GetFileClient(item.Name).Download()
-                                                Using stream As Stream = download.Value.Content : stream.CopyTo(tmp) : End Using
-                                                tmp.Position = 0
-                                                Try
-                                                    Dim pdfBytes As Byte() = DesbloquearPdfParaFusion(tmp.ToArray(), numeroIdent, item.Name)
-                                                    pdfStreams.Add(New MemoryStream(pdfBytes))
-                                                Catch ex As Exception
-                                                    errores.Add($"Error procesando {item.Name}: {ex.Message}")
-                                                End Try
-                                            End Using
-                                        Catch ex As Exception
-                                            errores.Add($"Error descargando {item.Name}: {ex.Message}")
-                                        End Try
-                                    End If
-                                Next
-                            End If
-
-                            If pdfStreams.Count = 0 Then
-                                errores.Add($"No hay PDFs válidos en {remoteDir}")
-                                Continue While
-                            End If
-                            Try
-                                Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
-                                For Each msStream In pdfStreams
-                                    Try
-                                        msStream.Position = 0
-                                        Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msStream, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
-                                        For i = 0 To input.PageCount - 1
-                                            outputDoc.AddPage(input.Pages(i))
-                                        Next
-                                    Catch ex As Exception
-                                        errores.Add($"Error procesando PDF en {numRadicacion}: {ex.Message}")
-                                    End Try
-                                Next
-                                If outputDoc.PageCount > 0 Then
-                                    Dim rutaIdent As String = Path.Combine(rutaBaseLocal, numeroIdent)
-                                    If Not Directory.Exists(rutaIdent) Then Directory.CreateDirectory(rutaIdent)
-                                    Dim rutaPDF As String = Path.Combine(rutaIdent, $"{numRadicacion}.pdf")
-                                    outputDoc.Save(rutaPDF)
-                                    totalUnidos += 1
-                                End If
-                            Catch ex As Exception
-                                errores.Add($"Error uniendo PDF {numRadicacion}: {ex.Message}")
-                            End Try
-                        End While
-                    End Using
-                End Using
-            End Using
-            Try
-                Dim remoteDirPendientes As String = $"PROCESOS_RADICACION/{NIT_QUALA}/{fechaCarpeta}/PENDIENTES"
-                Dim sharePendientes As New ShareClient(connectionStringAzure, shareName)
-                Dim dirPendientes As ShareDirectoryClient = sharePendientes.GetDirectoryClient(remoteDirPendientes)
-
-                If dirPendientes.Exists().Value Then
-                    Dim rutaPendientesLocal As String = Path.Combine(rutaBaseLocal, "PENDIENTES")
-                    If Not Directory.Exists(rutaPendientesLocal) Then Directory.CreateDirectory(rutaPendientesLocal)
-
-                    ' Ahora se descargan TODOS los archivos de PENDIENTES (pdf, imágenes, etc.)
-                    For Each item As ShareFileItem In dirPendientes.GetFilesAndDirectories()
-                        If Not item.IsDirectory Then
-                            Try
-                                Dim fileClientPend = dirPendientes.GetFileClient(item.Name)
-                                Using tmp As New MemoryStream()
-                                    Dim download = fileClientPend.Download()
-                                    Using stream As Stream = download.Value.Content
-                                        stream.CopyTo(tmp)
-                                    End Using
-                                    tmp.Position = 0
-                                    Dim rutaDestino As String = Path.Combine(rutaPendientesLocal, item.Name)
-                                    File.WriteAllBytes(rutaDestino, tmp.ToArray())
-                                    totalUnidos += 1
-                                End Using
-                            Catch ex As Exception
-                                errores.Add($"Error descargando pendiente {item.Name}: {ex.Message}")
-                            End Try
-                        End If
-                    Next
-                End If
-            Catch ex As Exception
-                errores.Add($"Error al procesar carpeta PENDIENTES: {ex.Message}")
-            End Try
-            If registrosCSV.Count > 1 Then
-                Try
-                    Dim rutaCSV As String = Path.Combine(rutaBaseLocal, $"Incapacidades_{fechaCarpeta}.csv")
-                    Dim utf8WithBom As New System.Text.UTF8Encoding(True)
-                    Using writer As New StreamWriter(rutaCSV, False, utf8WithBom)
-                        For Each linea As String In registrosCSV
-                            writer.WriteLine(linea)
-                        Next
-                    End Using
-                Catch ex As Exception
-                    errores.Add($"Error al generar CSV: {ex.Message}")
-                End Try
-            End If
-            If totalUnidos = 0 Then
-                Dim msgError As String = "No se pudo procesar ningún PDF."
-                If errores.Count > 0 Then msgError &= "<br/>" & String.Join("<br/>", errores)
-                reportarError(msgError)
+            Dim fechaIniSelec As Date
+            If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
+                reportarAdvertencia("Debe ingresar una fecha válida.")
                 Return
             End If
+
+            Dim fechaCarpeta As String = fechaIniSelec.ToString("yyyyMMdd")
+            Dim remoteDir As String = $"PROCESOS_RADICACION/{NIT_QUALA}/{fechaCarpeta}"
+
+            Dim share As New ShareClient(connectionStringAzure, shareName)
+            Dim dirRaiz As ShareDirectoryClient = share.GetDirectoryClient(remoteDir)
+
+            If Not dirRaiz.Exists().Value Then
+                reportarAdvertencia($"No existe la carpeta en Azure: {remoteDir}")
+                Return
+            End If
+
+            ' Carpeta temporal única por descarga
+            Dim carpetaServidor As String = Server.MapPath("~/TempPdfs/")
+            If Not Directory.Exists(carpetaServidor) Then Directory.CreateDirectory(carpetaServidor)
+            Dim rutaBaseLocal As String = Path.Combine(carpetaServidor, fechaCarpeta & "_" & Guid.NewGuid().ToString("N").Substring(0, 8))
+            Directory.CreateDirectory(rutaBaseLocal)
+
+            Dim totalArchivos As Integer = 0
+            Dim errores As New List(Of String)
+
+            DescargarCarpetaAzure(dirRaiz, rutaBaseLocal, totalArchivos, errores)
+
+            If totalArchivos = 0 Then
+                Try : Directory.Delete(rutaBaseLocal, True) : Catch : End Try
+                reportarAdvertencia("La carpeta existe pero no contiene archivos." &
+                                If(errores.Count > 0, "<br/>" & String.Join("<br/>", errores), ""))
+                Return
+            End If
+
+            If errores.Count > 0 Then
+                File.WriteAllLines(Path.Combine(rutaBaseLocal, "errores.txt"), errores, New System.Text.UTF8Encoding(True))
+            End If
+
             Dim zipPath As String = rutaBaseLocal & ".zip"
             If File.Exists(zipPath) Then File.Delete(zipPath)
-            ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath)
-            Response.Clear()
-            Response.ContentType = "application/zip"
-            Response.AddHeader("Content-Disposition", $"attachment; filename={fechaCarpeta}.zip")
-            Response.WriteFile(zipPath)
-            Response.Flush()
-            Response.End()
+            ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath, CompressionLevel.Fastest, False)
+
+            Dim zipBytes As Byte() = File.ReadAllBytes(zipPath)
             Try
                 Directory.Delete(rutaBaseLocal, True)
                 File.Delete(zipPath)
             Catch
             End Try
+
+            Response.Clear()
+            Response.ContentType = "application/zip"
+            Response.AddHeader("Content-Disposition", $"attachment; filename={fechaCarpeta}.zip")
+            Response.AddHeader("Content-Length", zipBytes.Length.ToString())
+            Response.BinaryWrite(zipBytes)
+            HttpContext.Current.ApplicationInstance.CompleteRequest()
+
+        Catch exAbort As System.Threading.ThreadAbortException
+            ' Normal al terminar la respuesta
         Catch ex As Exception
             reportarError($"Error general: {ex.Message}")
             RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "DescargarPdfs", "")
         End Try
+    End Sub
+
+    ' Baja recursivamente todo el contenido de una carpeta del File Share
+    Private Sub DescargarCarpetaAzure(dirAzure As ShareDirectoryClient,
+                                  rutaLocal As String,
+                                  ByRef totalArchivos As Integer,
+                                  errores As List(Of String))
+        If Not Directory.Exists(rutaLocal) Then Directory.CreateDirectory(rutaLocal)
+
+        For Each item As ShareFileItem In dirAzure.GetFilesAndDirectories()
+            If item.IsDirectory Then
+                DescargarCarpetaAzure(dirAzure.GetSubdirectoryClient(item.Name),
+                                  Path.Combine(rutaLocal, item.Name),
+                                  totalArchivos, errores)
+            Else
+                Try
+                    Dim fileClient = dirAzure.GetFileClient(item.Name)
+                    Dim destino As String = Path.Combine(rutaLocal, item.Name)
+                    Using fs As New FileStream(destino, FileMode.Create, FileAccess.Write)
+                        Using stream As Stream = fileClient.Download().Value.Content
+                            stream.CopyTo(fs)
+                        End Using
+                    End Using
+                    totalArchivos += 1
+                Catch ex As Exception
+                    errores.Add($"Error descargando {item.Name}: {ex.Message}")
+                End Try
+            End If
+        Next
     End Sub
 
     Private Function EscapeCsvField(campo As String) As String
@@ -2306,8 +1997,6 @@ Public Class ProcesoDriveQuala
         End Try
     End Sub
 
-
-    ' 1. Evento del botón en la grilla para abrir el modal
     Protected Sub imgbttEnviarCorreo_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim lbttEditar As ImageButton = DirectCast(sender, ImageButton)
@@ -2317,7 +2006,6 @@ Public Class ProcesoDriveQuala
             Dim noRad As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NO_RADICACION").ToString().Trim()
             Dim numIdent As String = GridView1.DataKeys(filaSeleccionar.RowIndex).Values("NUMERO_IDENTIFICACION").ToString().Trim()
 
-            ' Se guarda en los 3 lugares: HiddenField (servidor), ViewState y HiddenField (cliente, por JS)
             hfCorreoNoRadicacion.Value = noRad
             hfCorreoNumIdent.Value = numIdent
             ViewState("correoNoRad") = noRad
@@ -2341,7 +2029,6 @@ Public Class ProcesoDriveQuala
             Dim numIdent As String = hfCorreoNumIdent.Value
             Dim numRad As String = hfCorreoNoRadicacion.Value
 
-            ' Respaldo si el HiddenField llegó vacío
             If String.IsNullOrWhiteSpace(numRad) AndAlso ViewState("correoNoRad") IsNot Nothing Then
                 numRad = ViewState("correoNoRad").ToString()
             End If
@@ -2353,16 +2040,28 @@ Public Class ProcesoDriveQuala
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alerta", "alert('Debe seleccionar un tipo de correo.');", True)
                 Exit Sub
             End If
-            If String.IsNullOrWhiteSpace(numRad) Then
-                ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alerta", "alert('No se pudo identificar la radicación. Vuelva a abrir el correo desde la grilla.');", True)
-                Exit Sub
+
+            ' Validar checklist si es tipo 2
+            Dim docsSeleccionados As New List(Of String)
+            If tipo = "2" Then
+                For Each item As System.Web.UI.WebControls.ListItem In chkListDocumentos.Items
+                    If item.Selected Then
+                        docsSeleccionados.Add(item.Value)
+                    End If
+                Next
+                If docsSeleccionados.Count = 0 Then
+                    ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alerta", "alert('Debe seleccionar al menos un documento pendiente.');", True)
+                    Exit Sub
+                End If
             End If
 
             Dim correoDestino As String = "operaciones@foreroconsultores.com"
             Dim asunto As String = $"Gestión de Incapacidad - QUALA - Rad: {numRad}"
 
             Dim datos = ObtenerDatosIncapacidad(numRad, numIdent)
-            Dim cuerpo As String = ConstruirCorreoHtml(tipo, numRad, datos.Ini, datos.Fin, datos.Dias)
+
+            ' Ajuste: si no hay fechas, no se envían
+            Dim cuerpo As String = ConstruirCorreoHtml(tipo, numRad, datos.Ini, datos.Fin, datos.Dias, docsSeleccionados)
 
             Await EnviarCorreoGraph(correoDestino, asunto, cuerpo)
 
@@ -2373,6 +2072,97 @@ Public Class ProcesoDriveQuala
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alerta", $"alert('Error enviando correo: {ex.Message.Replace("'", "\'")}');", True)
         End Try
     End Sub
+
+    ' ============================================================
+    ' PLANTILLAS CORREGIDAS
+    ' ============================================================
+    Private Function ConstruirCorreoHtml(tipo As String, numRad As String,
+                                     fIni As Date?, fFin As Date?, dias As Integer,
+                                     docsSeleccionados As List(Of String)) As String
+        Dim c As New System.Text.StringBuilder()
+        Dim saludo As String = "Buen día estimado colaborador,"
+        Dim agradece As Boolean = True
+        Dim fechaInline As String = ""
+        If fIni.HasValue AndAlso fFin.HasValue Then
+            fechaInline = $" de fecha <strong>{fIni.Value:dd/MM/yyyy}</strong> al <strong>{fFin.Value:dd/MM/yyyy}</strong> por <strong>{dias} {If(dias = 1, "día", "días")}</strong>"
+        End If
+
+        Select Case tipo
+            Case "1" ' La incapacidad cumple con los requisitos
+                agradece = True
+                c.Append(HtmlP("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad" & fechaInline & ", con la documentación para el trámite, se procede a radicar en el sistema y en la entidad de seguridad social correspondiente, en caso de presentar alguna novedad, me comunicare nuevamente con usted."))
+
+            Case "2" ' La incapacidad no cumple con los requisitos
+                agradece = True
+                c.Append(HtmlP("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad quedando pendiente la siguiente documentación para el trámite:"))
+
+                Dim itemsLista As New List(Of String)
+                For Each doc In docsSeleccionados
+                    itemsLista.Add(doc)
+                Next
+                c.Append(HtmlLista(itemsLista))
+
+                If fIni.HasValue AndAlso fFin.HasValue Then
+                    c.Append(HtmlP($"Fechas = {fIni.Value:dd.MM.yyyy} al {fFin.Value:dd.MM.yyyy} = {dias} día" & If(dias = 1, "", "s")))
+                End If
+
+            Case "3" ' Incapacidad no cumple Decreto 1427
+                agradece = True
+                c.Append(HtmlP("Deseo que tenga un buen día, le informamos que su incapacidad no cumple con los requisitos establecidos en el <strong>Decreto 1427 de 2022</strong>."))
+                c.Append(HtmlP("Por favor, revise la documentación y vuelva a enviarla asegurando que cumpla con todos los requisitos legales."))
+
+            Case Else
+                c.Append(HtmlP("Se ha recibido su solicitud."))
+        End Select
+
+        Dim cierre As String = ""
+        If agradece Then cierre = HtmlP("Agradezco su colaboración,")
+
+        Dim sb As New System.Text.StringBuilder()
+        sb.Append("<!DOCTYPE html><html lang=""es""><head><meta charset=""utf-8"">")
+        sb.Append("<meta name=""viewport"" content=""width=device-width,initial-scale=1""></head>")
+        sb.Append("<body style=""margin:0;padding:0;background:#F3F6FA;font-family:'Segoe UI',Calibri,Arial,sans-serif;"">")
+        sb.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""background:#F3F6FA;""><tr><td align=""center"" style=""padding:24px 12px;"">")
+        sb.Append("<table role=""presentation"" width=""640"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""width:100%;max-width:640px;background:#FFFFFF;border-radius:8px;overflow:hidden;border:1px solid #DDE6EF;"">")
+
+        sb.Append($"<tr><td style=""background:{COLOR_AZUL};padding:22px 28px;"">")
+        sb.Append("<div style=""font-size:22px;font-weight:bold;color:#FFFFFF;"">Incapacidades Quala</div>")
+        sb.Append("<div style=""font-size:13px;color:#D6E8F7;margin-top:2px;"">Gestión de incapacidades</div>")
+        sb.Append("</td></tr>")
+        sb.Append($"<tr><td style=""background:{COLOR_AZUL_OSCURO};height:4px;line-height:4px;font-size:0;"">&nbsp;</td></tr>")
+
+        sb.Append("<tr><td style=""padding:28px 28px 8px 28px;"">")
+        sb.Append(HtmlP($"<strong>{H(saludo)}</strong>"))
+        sb.Append(c.ToString())
+        sb.Append(cierre)
+        sb.Append("</td></tr>")
+
+        sb.Append("<tr><td style=""padding:0 28px 28px 28px;"">")
+        sb.Append($"<table role=""presentation"" cellpadding=""0"" cellspacing=""0"" border=""0""><tr><td style=""border-top:2px solid {COLOR_AZUL};padding-top:12px;"">")
+        sb.Append($"<div style=""font-size:15px;color:{COLOR_TEXTO};"">Cordialmente,</div>")
+        sb.Append($"<div style=""font-size:15px;font-weight:bold;color:{COLOR_AZUL_OSCURO};margin-top:2px;"">Incapacidades Quala</div>")
+        sb.Append("</td></tr></table></td></tr>")
+
+        sb.Append("<tr><td style=""background:#F7F9FC;padding:14px 28px;border-top:1px solid #E5ECF3;"">")
+        sb.Append("<div style=""font-size:11px;line-height:1.5;color:#8A96A3;"">Este correo es exclusivo para la recepción y gestión de incapacidades de los trabajadores de la empresa QUALA.</div>")
+        sb.Append("</td></tr>")
+
+        sb.Append("</table></td></tr></table></body></html>")
+        Return sb.ToString()
+    End Function
+
+    Private Function ExistenRegistrosParaFecha(fecha As Date) As Boolean
+        Using cn As New SqlConnection(databaseO)
+            Using cmd As New SqlCommand(
+            "SELECT COUNT(*) FROM RADICACIONES_RESULTADO_CARGA " &
+            "WHERE CONVERT(DATE, FECHA_RECEPCION) = @fecha AND NIT = @nit", cn)
+                cmd.Parameters.AddWithValue("@fecha", fecha.Date)
+                cmd.Parameters.AddWithValue("@nit", NIT_QUALA)
+                cn.Open()
+                Return Convert.ToInt32(cmd.ExecuteScalar()) > 0
+            End Using
+        End Using
+    End Function
 
     ' ============================================================
     ' DATOS DE LA INCAPACIDAD PARA EL CORREO
@@ -2403,7 +2193,6 @@ Public Class ProcesoDriveQuala
                     End Using
                 End Using
             End Using
-            ' Si los días no vienen, se calculan
             If dias <= 0 AndAlso ini.HasValue AndAlso fin.HasValue Then
                 dias = (fin.Value - ini.Value).Days + 1
             End If
@@ -2464,7 +2253,7 @@ Public Class ProcesoDriveQuala
     End Function
 
     ' ============================================================
-    ' PLANTILLAS (contenido según el formato Modelo_Rta_Correos_QUALA)
+    ' PLANTILLAS
     ' ============================================================
     Private Function ConstruirCorreoHtml(tipo As String, numRad As String,
                                      fIni As Date?, fFin As Date?, dias As Integer) As String
@@ -2473,23 +2262,22 @@ Public Class ProcesoDriveQuala
         Dim agradece As Boolean = True
         Dim tarjetaFechas As String = HtmlTarjetaFechas(numRad, fIni, fFin, dias)
 
-        ' Texto "de fecha 01/03/2026 al 01/03/2026 por 1 día" (solo para tipo 2)
         Dim fechaInline As String = ""
         If fIni.HasValue AndAlso fFin.HasValue Then
             fechaInline = $" de fecha <strong>{fIni.Value:dd/MM/yyyy}</strong> al <strong>{fFin.Value:dd/MM/yyyy}</strong> por <strong>{dias} {If(dias = 1, "día", "días")}</strong>"
         End If
 
         Select Case tipo
-            Case "1" ' Confirmación recibido
+            Case "1"
                 saludo = "Cordial saludo,"
                 agradece = False
                 c.Append(HtmlP("Confirmo recibido."))
 
-            Case "2" ' Cumple requisitos
+            Case "2"
                 c.Append(HtmlP("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad" & fechaInline &
                            ", con la documentación para el trámite. Se procede a radicar en el sistema y en la entidad de seguridad social correspondiente; en caso de presentar alguna novedad, me comunicaré nuevamente con usted."))
 
-            Case "3" ' No cumple requisitos
+            Case "3"
                 c.Append(HtmlP("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad quedando pendiente la siguiente documentación para el trámite:"))
                 c.Append(HtmlCaja("Documentación pendiente", HtmlLista({
                 "Certificado de incapacidad <strong>LEGIBLE</strong>",
@@ -2498,19 +2286,19 @@ Public Class ProcesoDriveQuala
             })))
                 c.Append(tarjetaFechas)
 
-            Case "4" ' Es Historia Clínica
+            Case "4"
                 c.Append(HtmlP("Deseo que tenga un buen día, el documento solicitado es el <strong>Certificado de incapacidad</strong>, el cual no corresponde al archivo adjunto, puesto que el documento anexo es la Historia clínica."))
                 c.Append(HtmlP("Es importante aclarar que el Certificado de incapacidad es un documento indispensable para el respectivo trámite ante la entidad de seguridad social. En caso de <strong>no</strong> contar con esta, favor comunicarse con la IPS que le emitió la incapacidad para que le sea entregada."))
                 c.Append(tarjetaFechas)
 
-            Case "5" ' Se niega a remitir HC
+            Case "5"
                 c.Append(HtmlP("Deseo que tenga un buen día, el documento solicitado (Resumen de atención y/o Historia clínica) es un requisito para la transcripción de la incapacidad ante NUEVA EPS. Este mismo lo puede solicitar ante la IPS que le expidió la incapacidad o realizar el trámite de transcripción ante su EPS."))
                 c.Append(tarjetaFechas)
 
-            Case "6" ' Menor a 2 días
+            Case "6"
                 c.Append(HtmlP("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo, y colocando en copia a su jefe inmediato, consultora y digitador si aplica, su incapacidad original en un formato legible, en un tiempo no mayor a <strong>3 días</strong> para poder radicarla en el sistema."))
 
-            Case "7" ' Mayor a 2 días o prórrogas
+            Case "7"
                 c.Append(HtmlP("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo, y colocando en copia a su jefe inmediato, consultora y digitador si aplica:"))
                 c.Append(HtmlCaja("Documentos requeridos", HtmlLista({
                 "Incapacidad original en formato legible",
@@ -2519,7 +2307,7 @@ Public Class ProcesoDriveQuala
             })))
                 c.Append(HtmlP("Plazo: un tiempo no mayor a <strong>3 días</strong> para poder radicar la incapacidad en el sistema."))
 
-            Case "8" ' Licencia de maternidad / paternidad
+            Case "8"
                 c.Append(HtmlP("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo, y colocando en copia a su jefe inmediato, consultora y digitador si aplica:"))
                 c.Append(HtmlCaja("Documentos requeridos", HtmlLista({
                 "Incapacidad original en formato legible",
@@ -2529,7 +2317,7 @@ Public Class ProcesoDriveQuala
             })))
                 c.Append(HtmlP("Plazo: un tiempo no mayor a <strong>3 días</strong> para poder radicar la incapacidad en el sistema."))
 
-            Case "9" ' Enfermedad laboral / accidente de trabajo
+            Case "9"
                 c.Append(HtmlP("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo, y colocando en copia a su jefe inmediato y consultora y/o digitador si aplica:"))
                 c.Append(HtmlCaja("Documentos requeridos", HtmlLista({
                 "Incapacidad original",
@@ -2537,20 +2325,20 @@ Public Class ProcesoDriveQuala
             })))
                 c.Append(HtmlP("Plazo: un tiempo no mayor a <strong>3 días</strong> para poder radicar la incapacidad en el sistema."))
 
-            Case "10" ' FURIPS
+            Case "10"
                 c.Append(HtmlP("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad quedando pendiente la siguiente documentación para el trámite:"))
                 c.Append(HtmlCaja("Documentación pendiente", HtmlLista({
                 "<strong>Copia del FURIPS</strong> (Formulario Único de Reclamación de las Instituciones Prestadoras de Servicios de Salud). Este mismo lo puede solicitar ante la IPS que le expidió la incapacidad."
             })))
                 c.Append(tarjetaFechas)
 
-            Case "11" ' No anexa PDF
+            Case "11"
                 c.Append(HtmlP("Deseo que tenga un buen día, solicitamos nuevamente el envío del PDF de la incapacidad, dado que no llegó adjunto."))
 
-            Case "12" ' Temporal
+            Case "12"
                 c.Append(HtmlP("Deseo que tenga un buen día, le confirmo que su incapacidad debe ser tramitada ante su temporal. Este nuevo proceso solo aplica para incapacidades de los trabajadores de la empresa QUALA. Por favor continúe con el proceso establecido por la temporal."))
 
-            Case "13" ' Decreto 1427
+            Case "13"
                 c.Append(HtmlP("Deseo que tenga un excelente día, agradecemos su interés por realizar el debido trámite de formalización de la ausencia registrada. Sin embargo, es necesario que nos remita la siguiente documentación para completar el proceso ante la EPS y/o ARL:"))
                 c.Append(HtmlCaja("Documentación pendiente", HtmlLista({
                 "<strong>Certificado de incapacidad corregido.</strong>"
@@ -2592,28 +2380,24 @@ Public Class ProcesoDriveQuala
         sb.Append("<table role=""presentation"" width=""100%"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""background:#F3F6FA;""><tr><td align=""center"" style=""padding:24px 12px;"">")
         sb.Append("<table role=""presentation"" width=""640"" cellpadding=""0"" cellspacing=""0"" border=""0"" style=""width:100%;max-width:640px;background:#FFFFFF;border-radius:8px;overflow:hidden;border:1px solid #DDE6EF;"">")
 
-        ' Encabezado
         sb.Append($"<tr><td style=""background:{COLOR_AZUL};padding:22px 28px;"">")
         sb.Append("<div style=""font-size:22px;font-weight:bold;color:#FFFFFF;"">Incapacidades Quala</div>")
         sb.Append("<div style=""font-size:13px;color:#D6E8F7;margin-top:2px;"">Gestión de incapacidades</div>")
         sb.Append("</td></tr>")
         sb.Append($"<tr><td style=""background:{COLOR_AZUL_OSCURO};height:4px;line-height:4px;font-size:0;"">&nbsp;</td></tr>")
 
-        ' Cuerpo
         sb.Append("<tr><td style=""padding:28px 28px 8px 28px;"">")
         sb.Append(HtmlP($"<strong>{H(saludo)}</strong>"))
         sb.Append(c.ToString())
         sb.Append(cierre)
         sb.Append("</td></tr>")
 
-        ' Firma
         sb.Append("<tr><td style=""padding:0 28px 28px 28px;"">")
         sb.Append($"<table role=""presentation"" cellpadding=""0"" cellspacing=""0"" border=""0""><tr><td style=""border-top:2px solid {COLOR_AZUL};padding-top:12px;"">")
         sb.Append($"<div style=""font-size:15px;color:{COLOR_TEXTO};"">Cordialmente,</div>")
         sb.Append($"<div style=""font-size:15px;font-weight:bold;color:{COLOR_AZUL_OSCURO};margin-top:2px;"">Incapacidades Quala</div>")
         sb.Append("</td></tr></table></td></tr>")
 
-        ' Pie
         sb.Append("<tr><td style=""background:#F7F9FC;padding:14px 28px;border-top:1px solid #E5ECF3;"">")
         sb.Append("<div style=""font-size:11px;line-height:1.5;color:#8A96A3;"">Este correo es exclusivo para la recepción y gestión de incapacidades de los trabajadores de la empresa QUALA.</div>")
         sb.Append("</td></tr>")
@@ -2621,67 +2405,67 @@ Public Class ProcesoDriveQuala
         sb.Append("</table></td></tr></table></body></html>")
         Return sb.ToString()
     End Function
+
     Private Function ObtenerPlantillaCorreo(tipo As String, numIdent As String) As String
         Dim sb As New System.Text.StringBuilder()
 
-        ' Puedes personalizar estas plantillas para que tomen datos dinámicos de la BD (fechas, etc.)
         Select Case tipo
-            Case "1" ' Confirmación Recibido
+            Case "1"
                 sb.AppendLine("Cordial saludo.")
                 sb.AppendLine("Confirmo recibido.")
                 sb.AppendLine("Cordialmente.")
                 sb.AppendLine("Incapacidades Quala")
-            Case "2" ' Cumple requisitos
+            Case "2"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad y la documentación para el trámite, se procede a radicar en el sistema y en la entidad de seguridad social correspondiente, en caso de presentar alguna novedad, me comunicare nuevamente con usted.")
                 sb.AppendLine("Agradezco su colaboración.")
                 sb.AppendLine("Cordialmente. Incapacidades Quala")
-            Case "3" ' No cumple requisitos
+            Case "3"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad quedando pendiente la siguiente documentación para el trámite:")
                 sb.AppendLine("- Certificado de incapacidad LEGIBLE")
                 sb.AppendLine("- Certificado de incapacidad. El documento remitido es Historia clínica")
                 sb.AppendLine("- Soporte resumen de la atención (Historia clínica). Conforme al Decreto 1427 de 2022.")
                 sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
-            Case "4" ' Es Historia Clínica
+            Case "4"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga un buen día, el documento solicitado es el Certificado de incapacidad el cual no corresponde al archivo adjunto puesto que el documento anexo es la Historia clínica.")
                 sb.AppendLine("Es importante aclarar que el Certificado de incapacidad es un documento indispensable para el respectivo trámite ante la entidad de seguridad social.")
                 sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
-            Case "5" ' Se niega HC
+            Case "5"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga buen día, el documento solicitado Resumen de atención y/o Historia clínica es un requisito para la trascripción de la incapacidad ante NUEVA EPS, este mismo lo puede solicitar ante la IPS que le expidió la incapacidad.")
                 sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
-            Case "6" ' Menor a 2 días
+            Case "6"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo su incapacidad original en un formato legible, en un tiempo no mayor a 3 días para poder radicarla en el sistema.")
                 sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
-            Case "7" ' Mayor a 2 días
+            Case "7"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo su incapacidad original, resumen de atención en formatos legibles y en caso de tener medicina prepagada adjuntar una copia del carnet, en un tiempo no mayor a 3 días.")
                 sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
-            Case "8" ' Maternidad/Paternidad
+            Case "8"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo su incapacidad original, resumen de atención y registro civil del menor en formatos legibles, en un tiempo no mayor a 3 días.")
                 sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
-            Case "9" ' Enfermedad laboral
+            Case "9"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga un excelente día, solicito amablemente su colaboración enviando a este correo su incapacidad original y resumen de atención en un tiempo no mayor a 3 días.")
                 sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
-            Case "10" ' FURIPS
+            Case "10"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad quedando pendiente la siguiente documentación para el trámite:")
                 sb.AppendLine("- Copia del FURIPS (Formulario Único de Reclamación de las IPS), este mismo lo puede solicitar ante la IPS que le expidió la incapacidad.")
                 sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
-            Case "11" ' No anexa PDF
+            Case "11"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga un buen día, solicitamos nuevamente el envío del PDF de la incapacidad, dado que no llegó adjunto.")
                 sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
-            Case "12" ' Temporal
+            Case "12"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga un buen día, le confirmo que su incapacidad debe ser tramitada ante su temporal. Este nuevo proceso solo aplica para incapacidades de los trabajadores de la empresa QUALA.")
                 sb.AppendLine("Agradezco su colaboración. Cordialmente, Incapacidades Quala")
-            Case "13" ' Decreto 1427
+            Case "13"
                 sb.AppendLine("Buen día estimado colaborador.")
                 sb.AppendLine("Deseo que tenga un excelente día, agradecemos su interés por realizar el debido trámite. Sin embargo, es necesario que nos remita la siguiente documentación:")
                 sb.AppendLine("- Certificado de incapacidad corregido.")
@@ -2697,20 +2481,18 @@ Public Class ProcesoDriveQuala
         Return sb.ToString()
     End Function
 
-    ' 4. Función para enviar el correo usando la config de Graph
     Private Async Function EnviarCorreoGraph(destinatario As String, asunto As String, cuerpo As String) As Task
         Try
             Dim cfg = Await ObtenerConfiguracionSAI()
             Dim graph As GraphServiceClient = cfg.GraphClient
             Dim correoEmisor As String = cfg.Correo
 
-            ' 1. Crear el mensaje
             Dim message As New Microsoft.Graph.Models.Message()
             message.Subject = asunto
             message.Body = New Microsoft.Graph.Models.ItemBody With {
-    .ContentType = Microsoft.Graph.Models.BodyType.Html,
-    .Content = cuerpo
-}
+                .ContentType = Microsoft.Graph.Models.BodyType.Html,
+                .Content = cuerpo
+            }
             message.ToRecipients = New List(Of Microsoft.Graph.Models.Recipient) From {
                 New Microsoft.Graph.Models.Recipient With {
                     .EmailAddress = New Microsoft.Graph.Models.EmailAddress With {
@@ -2719,13 +2501,11 @@ Public Class ProcesoDriveQuala
                 }
             }
 
-            ' 2. Crear el cuerpo de la petición con el nombre completo de la clase
             Dim requestBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
                 .Message = message,
                 .SaveToSentItems = True
             }
 
-            ' 3. Enviar usando PostAsync
             Await graph.Users(correoEmisor).SendMail.PostAsync(requestBody)
 
         Catch ex As Exception

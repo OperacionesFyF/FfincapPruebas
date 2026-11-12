@@ -479,7 +479,7 @@ Public Class CargarAutSinPago
             Dim validacion As String = worksheet.Cell(fila, 27).GetString().Trim()
             Dim textoEsperadoP As String = "NO"
 
-            If columna12 <> textoEsperado OrElse DiasPagados <> "0" OrElse diasIncap > 2 OrElse Prorroga <> textoEsperadoP OrElse diasAcum > 2 OrElse validacion = "" Then
+            If columna12 <> textoEsperado OrElse DiasPagados <> "0" OrElse diasIncap > 2 OrElse Prorroga <> textoEsperadoP OrElse diasAcum > 2 OrElse validacion <> "" Then
                 Return Nothing
             End If
             Dim numId As String = LimpiarNumeroIdentificacion(worksheet.Cell(fila, 2).GetString())
