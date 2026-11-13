@@ -1197,6 +1197,7 @@ Public Class ProcesoDriveFundacion
     End Sub
 
     Private Sub SubirArchivoAzure(contenido As Stream, rutaBlob As String)
+        Dim fileClient As ShareFileClient = Nothing
         Try
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             Dim partes = rutaBlob.Split("/"c)
@@ -1208,16 +1209,26 @@ Public Class ProcesoDriveFundacion
                     dirActual.CreateIfNotExists()
                 End If
             Next
+
             contenido.Position = 0
             Dim datos(CInt(contenido.Length) - 1) As Byte
-            contenido.Read(datos, 0, datos.Length)
-            Dim fileClient = dirActual.GetFileClient(partes(partes.Length - 1))
-            fileClient.Create(datos.Length)
-            Using ms As New MemoryStream(datos)
-                fileClient.UploadRange(New HttpRange(0, datos.Length), ms)
-            End Using
+            Dim leidos As Integer = 0
+            Do While leidos < datos.Length
+                Dim n As Integer = contenido.Read(datos, leidos, datos.Length - leidos)
+                If n <= 0 Then Exit Do
+                leidos += n
+            Loop
+
+            fileClient = dirActual.GetFileClient(partes(partes.Length - 1))
+            SubirBytesChunked(fileClient, datos)
         Catch ex As Exception
             RegistrarLog($"Error subiendo a Azure: {rutaBlob} - {ex.Message}", "ERROR", Session("usuario"), "SubirAzure", rutaBlob)
+            ' Si quedó un archivo a medias (lleno de ceros), se borra para no dejar PDFs corruptos
+            Try
+                If fileClient IsNot Nothing Then fileClient.DeleteIfExists()
+            Catch
+            End Try
+            Throw
         End Try
     End Sub
     Private Sub EnviarCorreoFeedback(fechaProceso As Date)
@@ -1685,41 +1696,43 @@ Public Class ProcesoDriveFundacion
         End Try
     End Sub
     Protected Sub btnDescargarExcel_Click(sender As Object, e As EventArgs)
+        Dim filePath As String = Nothing
+        Dim fileName As String = Nothing
         Try
             Dim listaNITs As String = "'800070965','800226175','830054090','830501720','860007335','860013626','860079456','860501448','860502036','890300383','900164089','900716160','900780571','901040215','901043534','901196014','901489480','901521912','901528731'"
             Dim fechaIniSelec As String = CDate(Me.txtFecDesde.Text).ToString("yyyy-MM-dd")
             sql = $"SELECT 
-                R.NO_RADICACION,
-                R.NIT,
-                R.NUMERO_IDENTIFICACION,
-                R.FECRECEMP,
-                R.FECHA_RECEPCION,
-                R.FECHA_INICIO_INCAPACIDAD,
-                R.FECHA_FIN_INCAPACIDAD,
-                R.DIAS_INCAPACIDAD,
-                R.DIAGNOSTICO,
-                O.DESCRIPCION_ORIGEN_ENFERMEDAD,
-                T.DESCRIPCION_TIPO_CONTINGENCIA,
-                A.DESCRIPCION_TIPO_ATENCION,
-                I.DESCRIPCION_TRAMITE,
-                R.TOTAL_DOCUMENTOS_ENTREGADOS,
-                R.TOTAL_DOCUMENTOS_ENTREGADOS AS DOCUMENTO_ANEXO,
-                R.OBSERV,
-                R.TXTMEDNUMIDE,
-                R.TXTMEDNOM,
-                R.TXTMEDRM,
-                R.TXTMEDTELCTO,
-                R.TXTNUMINCEPS,
-                R.FLGREL,
-                R.FECCAU,
-                R.VALINC
-            FROM RADICACIONES_RESULTADO_CARGA R
-            LEFT JOIN ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
-            LEFT JOIN TIPOS_CONTINGENCIAS T ON R.TIPO_CONTINGENCIA = T.TIPO_CONTINGENCIA
-            LEFT JOIN TIPOS_ATENCION A ON R.TIPO_ATENCION = A.TIPO_ATENCION
-            LEFT JOIN TRAMITES I ON R.TRAMITE = I.TRAMITE
-            WHERE  R.NIT IN ({listaNITs})
-              AND R.ESTADO_CARGA IN ('DUPLICADA', 'Ya fue ingresada' ,'Posible existe')"
+            R.NO_RADICACION,
+            R.NIT,
+            R.NUMERO_IDENTIFICACION,
+            R.FECRECEMP,
+            R.FECHA_RECEPCION,
+            R.FECHA_INICIO_INCAPACIDAD,
+            R.FECHA_FIN_INCAPACIDAD,
+            R.DIAS_INCAPACIDAD,
+            R.DIAGNOSTICO,
+            O.DESCRIPCION_ORIGEN_ENFERMEDAD,
+            T.DESCRIPCION_TIPO_CONTINGENCIA,
+            A.DESCRIPCION_TIPO_ATENCION,
+            I.DESCRIPCION_TRAMITE,
+            R.TOTAL_DOCUMENTOS_ENTREGADOS,
+            R.TOTAL_DOCUMENTOS_ENTREGADOS AS DOCUMENTO_ANEXO,
+            R.OBSERV,
+            R.TXTMEDNUMIDE,
+            R.TXTMEDNOM,
+            R.TXTMEDRM,
+            R.TXTMEDTELCTO,
+            R.TXTNUMINCEPS,
+            R.FLGREL,
+            R.FECCAU,
+            R.VALINC
+        FROM RADICACIONES_RESULTADO_CARGA R
+        LEFT JOIN ORIGEN_ENFERMEDADES O ON R.ORIGEN_ENFERMEDAD = O.ORIGEN_ENFERMEDAD
+        LEFT JOIN TIPOS_CONTINGENCIAS T ON R.TIPO_CONTINGENCIA = T.TIPO_CONTINGENCIA
+        LEFT JOIN TIPOS_ATENCION A ON R.TIPO_ATENCION = A.TIPO_ATENCION
+        LEFT JOIN TRAMITES I ON R.TRAMITE = I.TRAMITE
+        WHERE  R.NIT IN ({listaNITs})
+          AND R.ESTADO_CARGA IN ('DUPLICADA', 'Ya fue ingresada' ,'Posible existe')"
             ds = cls.CrearDS(sql)
             If ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No hay registros para exportar.")
@@ -1728,21 +1741,25 @@ Public Class ProcesoDriveFundacion
             Dim wb As New ClosedXML.Excel.XLWorkbook()
             Dim ws = wb.Worksheets.Add("Incapacidades_gestionadas")
             ws.Cell(1, 1).InsertTable(ds.Tables(0), False)
-            Dim fileName = $"Incapacidades_gestionadas_{DateTime.Now:yyyyMMdd}.xlsx"
-            Dim filePath = Server.MapPath("~/TempExcel/" & fileName)
+            fileName = $"Incapacidades_gestionadas_{DateTime.Now:yyyyMMdd}.xlsx"
+            filePath = Server.MapPath("~/TempExcel/" & fileName)
             Dim carpetaTemporal = Path.GetDirectoryName(filePath)
             If Not Directory.Exists(carpetaTemporal) Then Directory.CreateDirectory(carpetaTemporal)
             wb.SaveAs(filePath)
-            Response.Clear()
-            Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
-            Response.TransmitFile(filePath)
-            Response.End()
         Catch ex As Exception
             reportarError("Error al generar Excel: " & ex.Message)
+            Return
         End Try
-    End Sub
 
+        ' Enviar fuera del Try para que no se capture ThreadAbortException
+        Response.Clear()
+        Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        Response.AppendHeader("Content-Disposition", $"attachment; filename={fileName}")
+        Response.TransmitFile(filePath)
+        Response.Flush()
+        Response.SuppressContent = True
+        HttpContext.Current.ApplicationInstance.CompleteRequest()
+    End Sub
 
     Private Function FusionarPdfs(pdfExistente As Byte(), pdfNuevo As Byte()) As Byte()
         Try
@@ -2003,10 +2020,10 @@ Public Class ProcesoDriveFundacion
             Dim totalProcesados As Integer = 0
             Dim errores As New List(Of String)
             Dim query As String = "SELECT R.NO_RADICACION, R.NUMERO_IDENTIFICACION, R.NIT, 
-                          ISNULL(E.EMPRESA, R.NIT) AS NOMBRE_EMPRESA
-                   FROM RADICACIONES_RESULTADO_CARGA R
-                   LEFT JOIN EMPRESAS E ON E.NIT = R.NIT
-                   WHERE CAST(R.FECHA_RECEPCION AS DATE) = @fecha"
+                      ISNULL(E.EMPRESA, R.NIT) AS NOMBRE_EMPRESA
+               FROM RADICACIONES_RESULTADO_CARGA R
+               LEFT JOIN EMPRESAS E ON E.NIT = R.NIT
+               WHERE CAST(R.FECHA_RECEPCION AS DATE) = @fecha"
             Dim shareDescarga As New ShareClient(connectionStringAzure, shareName)
             Using conn As New SqlConnection(ConfigurationManager.ConnectionStrings("sqlstr").ConnectionString)
                 Using cmd As New SqlCommand(query, conn)
@@ -2025,8 +2042,8 @@ Public Class ProcesoDriveFundacion
                             If String.IsNullOrWhiteSpace(nombreEmpresa) Then nombreEmpresa = "EMPRESA"
 
                             If String.IsNullOrWhiteSpace(numRadicacion) OrElse
-                               String.IsNullOrWhiteSpace(numeroIdent) OrElse
-                               String.IsNullOrWhiteSpace(nit) Then
+                           String.IsNullOrWhiteSpace(numeroIdent) OrElse
+                           String.IsNullOrWhiteSpace(nit) Then
                                 errores.Add($"Faltan datos - Rad:{numRadicacion}, ID:{numeroIdent}, NIT:{nit}")
                                 Continue While
                             End If
@@ -2081,7 +2098,7 @@ Public Class ProcesoDriveFundacion
                             Else
                                 For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
                                     If Not item.IsDirectory AndAlso
-                                   item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+                               item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
                                         Try
                                             Using tmp As New MemoryStream()
                                                 Dim download = dirClient.GetFileClient(item.Name).Download()
@@ -2131,7 +2148,7 @@ Public Class ProcesoDriveFundacion
                         End If
                         For Each pdfItem As ShareFileItem In subDirClient.GetFilesAndDirectories()
                             If Not pdfItem.IsDirectory AndAlso
-                           pdfItem.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+                       pdfItem.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
                                 ProcesarArchivoPendiente(subDirClient, pdfItem.Name, rutaSubDirLocal, subDirName, errores, totalProcesados)
                             End If
                         Next
@@ -2157,23 +2174,27 @@ Public Class ProcesoDriveFundacion
                 Return
             End If
 
-            Response.Clear()
-            Response.ContentType = "application/zip"
-            Response.AddHeader("Content-Disposition", $"attachment; filename={fechaCarpeta}.zip")
-            Response.WriteFile(zipPath)
-            Response.Flush()
-            Response.End()
+            If errores.Count > 0 Then
+                RegistrarLog($"Procesados: {totalProcesados}. Errores: {String.Join("; ", errores)}",
+                         "WARNING", Session("usuario"), "DescargarPdfs", "")
+            End If
 
+            ' Leer el ZIP a memoria y limpiar ANTES de enviar
+            Dim zipBytes As Byte() = File.ReadAllBytes(zipPath)
             Try
                 Directory.Delete(rutaBaseLocal, True)
                 File.Delete(zipPath)
             Catch
             End Try
 
-            If errores.Count > 0 Then
-                RegistrarLog($"Procesados: {totalProcesados}. Errores: {String.Join("; ", errores)}",
-                "WARNING", Session("usuario"), "DescargarPdfs", "")
-            End If
+            Response.Clear()
+            Response.ContentType = "application/zip"
+            Response.AddHeader("Content-Disposition", $"attachment; filename={fechaCarpeta}.zip")
+            Response.AddHeader("Content-Length", zipBytes.Length.ToString())
+            Response.BinaryWrite(zipBytes)
+            Response.Flush()
+            Response.SuppressContent = True
+            HttpContext.Current.ApplicationInstance.CompleteRequest()
 
         Catch ex As Exception
             reportarError($"Error general: {ex.Message}")
@@ -3091,7 +3112,6 @@ Public Class ProcesoDriveFundacion
         End Try
         Return Nothing
     End Function
-
     Private Sub UnirYDescargarPdfs(numeroIdent As String, numRadicacion As String, nit As String)
         numeroIdent = numeroIdent.Trim()
         numRadicacion = numRadicacion.Trim()
@@ -3116,7 +3136,7 @@ Public Class ProcesoDriveFundacion
             Dim primerPdf As String = Nothing
             For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
                 If Not item.IsDirectory AndAlso
-               item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
+           item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
                     primerPdf = item.Name
                     Exit For
                 End If
@@ -3129,34 +3149,41 @@ Public Class ProcesoDriveFundacion
             fileClient = dirClient.GetFileClient(primerPdf)
             nombreArchivoPdf = primerPdf
         End If
+
+        Dim pdfBytes As Byte() = Nothing
         Try
             Using tmpStream As New MemoryStream()
                 Dim download = fileClient.Download()
                 Using stream As Stream = download.Value.Content
                     stream.CopyTo(tmpStream)
                 End Using
-                tmpStream.Position = 0
-                Dim pdfBytes As Byte() = tmpStream.ToArray()
-                Dim tieneContrasena As Boolean = VerificarPdfContra(pdfBytes)
-                If tieneContrasena Then
-                    Try
-                        pdfBytes = DesbloquearPdfParaFusion(pdfBytes, numeroIdent, nombreArchivoPdf)
-                    Catch ex As Exception
-                        LogWarning($"No se pudo desbloquear {nombreArchivoPdf}, se copiará con contraseña: {ex.Message}")
-                    End Try
-                End If
-                Response.Clear()
-                Response.ContentType = "application/pdf"
-                Response.AddHeader("Content-Disposition", $"attachment; filename={nombreArchivoPdf}")
-                Response.BinaryWrite(pdfBytes)
-                Response.Flush()
-                Response.End()
+                pdfBytes = tmpStream.ToArray()
             End Using
+
+            Dim tieneContrasena As Boolean = VerificarPdfContra(pdfBytes)
+            If tieneContrasena Then
+                Try
+                    pdfBytes = DesbloquearPdfParaFusion(pdfBytes, numeroIdent, nombreArchivoPdf)
+                Catch ex As Exception
+                    LogWarning($"No se pudo desbloquear {nombreArchivoPdf}, se copiará con contraseña: {ex.Message}")
+                End Try
+            End If
         Catch ex As Exception
             lblMensaje.Text = $"Error descargando PDF: {ex.Message}"
             lblMensaje.ForeColor = System.Drawing.Color.Red
             RegistrarLog(ex.Message, "ERROR", Session("usuario"), "DescargarPDF", numRadicacion)
+            Return
         End Try
+
+        ' Enviar fuera del Try para que no se capture ThreadAbortException
+        Response.Clear()
+        Response.ContentType = "application/pdf"
+        Response.AddHeader("Content-Disposition", $"attachment; filename={nombreArchivoPdf}")
+        Response.AddHeader("Content-Length", pdfBytes.Length.ToString())
+        Response.BinaryWrite(pdfBytes)
+        Response.Flush()
+        Response.SuppressContent = True
+        HttpContext.Current.ApplicationInstance.CompleteRequest()
     End Sub
 
     Private Function DesbloquearPdfParaFusion(pdfBytes As Byte(), password As String, nombreArchivo As String) As Byte()
@@ -3366,16 +3393,14 @@ Public Class ProcesoDriveFundacion
             If fileClientNuevo.Exists().Value Then
                 fileClientNuevo.Delete()
             End If
-            fileClientNuevo.Create(pdfBytes.Length)
-            Using ms As New MemoryStream(pdfBytes)
-                fileClientNuevo.UploadRange(New HttpRange(0, pdfBytes.Length), ms)
-            End Using
 
+            ' Primero se sube el nuevo completo; solo si sale bien se borra el anterior
+            SubirBytesChunked(fileClientNuevo, pdfBytes)
             fileClientAnterior.Delete()
 
             LogInfo($"PDF renombrado en Azure: {remoteDir}/{nombreAnterior} -> {remoteDir}/{nombreNuevo}")
             RegistrarLog($"PDF renombrado de {nombreAnterior} a {nombreNuevo} en {remoteDir}",
-        "INFO", Session("usuario"), "RenombrarPdfEnAzure", radicacionNueva)
+                     "INFO", Session("usuario"), "RenombrarPdfEnAzure", radicacionNueva)
 
         Catch ex As Exception
             LogError($"Error renombrando PDF en Azure de {radicacionAnterior} a {radicacionNueva}", ex)
@@ -3418,6 +3443,21 @@ Public Class ProcesoDriveFundacion
         End Try
         Return resultado
     End Function
+
+    Private Sub SubirBytesChunked(fileClient As ShareFileClient, datos As Byte())
+        fileClient.Create(datos.Length)
+        If datos.Length = 0 Then Return
+
+        Const blockSize As Integer = 4 * 1024 * 1024
+        Dim offset As Long = 0
+        Do While offset < datos.Length
+            Dim tam As Integer = CInt(Math.Min(blockSize, datos.Length - offset))
+            Using chunk As New MemoryStream(datos, CInt(offset), tam)
+                fileClient.UploadRange(New HttpRange(offset, tam), chunk)
+            End Using
+            offset += tam
+        Loop
+    End Sub
     Private Function CalcularValorIbc(cedula As String, causa As String, dias As String,
                                    ibcDatos As Dictionary(Of String, Integer)) As String
         Dim porcentaje As Double = 0.6667
