@@ -65,15 +65,15 @@ Public Class ListadoIncapacidadesTotales
     Private Sub CargarOrigen()
         Using con As New SqlConnection(connectionString)
 
-            Dim sql As String = "SELECT ORIGEN_ENFERMEDAD,DESCRIPCION_ORIGEN_ENFERMEDAD FROM ORIGEN_ENFERMEDADES"
+            Dim sql As String = "SELECT TIPO_CONTINGENCIA,DESCRIPCION_TIPO_CONTINGENCIA FROM tipos_contingencias"
             Dim cmd As New SqlCommand(sql, con)
             con.Open()
             Dim reader As SqlDataReader = cmd.ExecuteReader()
             ddlOrigen.DataSource = reader
             ddlOrigen.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
             ddlOrigen.DataValueField = "TIPO_CONTINGENCIA"
-            ddlOrigen.DataTextField = "DESCRIPCION_ORIGEN_ENFERMEDAD"
-            ddlOrigen.DataValueField = "ORIGEN_ENFERMEDAD"
+            ddlOrigen.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
+            ddlOrigen.DataValueField = "TIPO_CONTINGENCIA"
             ddlOrigen.DataBind()
         End Using
         ddlOrigen.Items.Insert(0, New ListItem("Origen", ""))

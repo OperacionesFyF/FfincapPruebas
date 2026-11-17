@@ -1,5 +1,4 @@
-﻿
-Imports System.Data.SqlClient
+﻿Imports System.Data.SqlClient
 Imports System.IO
 Imports System.IO.Compression
 Imports System.Net.Http
@@ -26,7 +25,7 @@ Public Class ProcesoDriveQuala
     Private connectionStringAzure As String = ConfigurationManager.ConnectionStrings("azureFile").ConnectionString
     Private shareName As String = "soportes"
     Private Const AZURE_RUTA_BASE As String = "PROCESOS_RADICACION/860074450/"
-    Private Shared ReadOnly httpApi As New HttpClient With {.Timeout = TimeSpan.FromMinutes(5)}
+    Private Shared ReadOnly httpApi As New HttpClient With {.Timeout = TimeSpan.FromMinutes(20)}
     Private Const API_QUALA_URL As String = "http://localhost:8000/incapacidad/procesar-quala"
     Private Const API_QUALA_CORREO_URL As String = "http://localhost:8000/incapacidad/procesar-quala-correo"
     Private Const NIT_QUALA As String = "860074450"
@@ -45,21 +44,18 @@ Public Class ProcesoDriveQuala
     Private Shared _paramCacheFecha As DateTime = DateTime.MinValue
     Private Const PARAM_CACHE_MINUTOS As Integer = 60
 
-    ' === NUEVO: un correo = un PDF unido = N registros ===
+
     Private Class CorreoQuala
         Public Asunto As String
         Public Cuerpo As String
         Public Nombre As String
         Public Archivos As New List(Of KeyValuePair(Of String, Byte()))()
-        Public BytesSubir As Byte()            ' PDF unido devuelto por la API
+        Public BytesSubir As Byte()
         Public ExtSubir As String = ".pdf"
         Public Registros As New List(Of Dictionary(Of String, String))()
         Public Advertencias As New List(Of String)()
     End Class
 
-    ' ============================================================
-    ' MÉTODO DE AUDITORÍA PARA REGISTRAR ACCIONES
-    ' ============================================================
     Private Sub RegistrarAccionUsuario(accion As String, Optional cantidad As Integer = 1)
         Try
             Dim usuario As String = If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "ANONIMO")
@@ -126,11 +122,28 @@ Public Class ProcesoDriveQuala
         End If
     End Sub
 
+
+
     Protected Sub Page_Init(sender As Object, e As EventArgs) Handles Me.Init
         Server.ScriptTimeout = 900
         Page.AsyncTimeout = TimeSpan.FromMinutes(15)
+        Dim sm As ScriptManager = ScriptManager.GetCurrent(Me.Page)
+        If sm IsNot Nothing Then sm.AsyncPostBackTimeout = 900
     End Sub
 
+    Private Function AzureTieneArchivosParaFecha(fecha As Date) As Boolean
+        Try
+            Dim share As New ShareClient(connectionStringAzure, shareName)
+            Dim dir As ShareDirectoryClient = share.GetDirectoryClient(AZURE_RUTA_BASE.TrimEnd("/"c) & "/" & fecha.ToString("yyyyMMdd"))
+            If Not dir.Exists().Value Then Return False
+            For Each item As ShareFileItem In dir.GetFilesAndDirectories()
+                Return True
+            Next
+            Return False
+        Catch
+            Return False
+        End Try
+    End Function
     Protected Async Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         OcultarMensajes()
 
@@ -150,8 +163,8 @@ Public Class ProcesoDriveQuala
         Dim usuarioActual As String = If(Session("usuario")?.ToString(), "SISTEMA")
 
         Try
-            ' Si ya hay registros de esa fecha solo se muestran; si no, se llama la API
-            Dim yaExiste As Boolean = ExistenRegistrosParaFecha(fechaIniSelec)
+
+            Dim yaExiste As Boolean = ExistenRegistrosParaFecha(fechaIniSelec) AndAlso AzureTieneArchivosParaFecha(fechaIniSelec)
 
             If yaExiste Then
                 MostrarAdvertencia("Ya existen registros para " & fechaIniSelec.ToString("dd/MM/yyyy") &
@@ -268,7 +281,7 @@ Public Class ProcesoDriveQuala
                 If a.Registros.Count = 0 Then
                     If a.BytesSubir IsNot Nothing Then
                         SubirArchivoAzureConDirLocal(shareClient, a.BytesSubir, rutaPendientes & "/" & a.Nombre & ".pdf", dirCreados)
-                    Else   ' falló la API: subir originales
+                    Else
                         Dim k As Integer = 0
                         For Each f In a.Archivos
                             k += 1
@@ -315,8 +328,6 @@ Public Class ProcesoDriveQuala
             RegistrarLog($"Error procesoQuala: {ex.Message}", "ERROR", Session("usuario"), "procesoQuala", "")
         End Try
     End Function
-
-    ' === NUEVO: descarga TODOS los adjuntos de un correo (incluye inline) y arma CorreoQuala ===
     Private Async Function ObtenerCorreoAsync(graph As GraphServiceClient, correo As String,
                                               msg As Message, sem As SemaphoreSlim, idx As Integer) As Task(Of CorreoQuala)
         Dim c As New CorreoQuala With {
@@ -338,7 +349,6 @@ Public Class ProcesoDriveQuala
                 Dim valido As Boolean = ct.StartsWith("image/") OrElse ct = "application/pdf" OrElse
                     {".pdf", ".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}.Contains(ext)
                 If Not valido Then Continue For
-                ' inline pequeño = logo/firma de correo
                 If If(fa.IsInline, False) AndAlso fa.ContentBytes.Length < 15000 Then Continue For
                 c.Archivos.Add(New KeyValuePair(Of String, Byte())(If(fa.Name, "adjunto"), fa.ContentBytes))
             Next
@@ -347,8 +357,6 @@ Public Class ProcesoDriveQuala
         End Try
         Return c
     End Function
-
-    ' === NUEVO: llama la API por correo y arma N registros ===
     Private Async Function ProcesarCorreoAsync(a As CorreoQuala, fechaRecepcion As Date,
                                                usuario As String, sem As SemaphoreSlim) As Task
         Await sem.WaitAsync()
@@ -357,12 +365,10 @@ Public Class ProcesoDriveQuala
                 Dim root As JsonElement = api.RootElement
                 Dim errEl As JsonElement, msgError As String = ""
                 If root.TryGetProperty("error", errEl) AndAlso errEl.ValueKind = JsonValueKind.String Then msgError = If(errEl.GetString(), "")
-
                 Dim pdfB64 As JsonElement
                 If root.TryGetProperty("pdf_base64", pdfB64) AndAlso pdfB64.ValueKind = JsonValueKind.String Then
                     a.BytesSubir = Convert.FromBase64String(pdfB64.GetString())
                 End If
-
                 If root.GetProperty("exito").GetBoolean() AndAlso root.GetProperty("registros").GetArrayLength() > 0 Then
                     For Each r In root.GetProperty("registros").EnumerateArray()
                         Dim reg = ConstruirRegistroQuala(r, fechaRecepcion, usuario)
@@ -390,8 +396,6 @@ Public Class ProcesoDriveQuala
             sem.Release()
         End Try
     End Function
-
-    ' === NUEVO: envía el correo (N archivos) al endpoint /procesar-quala-correo ===
     Private Async Function LlamarApiQuala(a As CorreoQuala, fechaRecepcion As Date) As Task(Of JsonDocument)
         Using form As New MultipartFormDataContent()
             For Each f In a.Archivos
@@ -2067,24 +2071,12 @@ Public Class ProcesoDriveQuala
             Dim correoDestino As String = "operaciones@foreroconsultores.com"
             Dim asunto As String = $"Gestión de Incapacidad - QUALA - Rad: {numRad}"
 
-            ' --- NUEVO: Obtener el NIT para saber qué firma usar ---
-            Dim nitEmpresa As String = NIT_QUALA
-            Dim sqlNit As String = $"SELECT TOP 1 NIT FROM RADICACIONES_RESULTADO_CARGA WHERE NO_RADICACION = '{numRad}' AND NUMERO_IDENTIFICACION = '{numIdent}'"
-            Dim dtNit As DataTable = cls.CargarDT(sqlNit)
-            If dtNit IsNot Nothing AndAlso dtNit.Rows.Count > 0 Then
-                nitEmpresa = dtNit.Rows(0)("NIT").ToString().Trim()
-            End If
-
             Dim datos = ObtenerDatosIncapacidad(numRad, numIdent)
 
-            ' --- NUEVO: Obtener el nombre de la EPS ---
-            Dim nombreEps As String = ObtenerNombreEPS(numIdent, nitEmpresa)
+            ' Ajuste: si no hay fechas, no se envían
+            Dim cuerpo As String = ConstruirCorreoHtml(tipo, numRad, datos.Ini, datos.Fin, datos.Dias, docsSeleccionados)
 
-            ' Actualizamos la función para que reciba el nombre de la EPS
-            Dim cuerpo As String = ConstruirCorreoHtml(tipo, numRad, datos.Ini, datos.Fin, datos.Dias, docsSeleccionados, nombreEps)
-
-            ' --- Modificado: Enviar el NIT para que descargue la firma ---
-            Await EnviarCorreoGraph(correoDestino, asunto, cuerpo, nitEmpresa)
+            Await EnviarCorreoGraph(correoDestino, asunto, cuerpo)
 
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "cerrarModalCorreo",
             "document.getElementById('modalCorreo').style.display='none'; alert('Correo enviado exitosamente a Operaciones');", True)
@@ -2094,60 +2086,12 @@ Public Class ProcesoDriveQuala
         End Try
     End Sub
 
-    ' === NUEVO: retorna la ruta de la firma según el NIT ===
-    Private Function ObtenerRutaFirma(nit As String) As String
-        Dim nitsFundacion As String() = {
-            "800070965", "800226175", "830054090", "830501720", "860007335",
-            "860013626", "860079456", "860501448", "860502036", "890300383",
-            "900164089", "900716160", "900780571", "901040215", "901043534",
-            "901196014", "901489480", "901521912", "901528731"
-        }
-
-        If nitsFundacion.Contains(nit.Trim()) Then
-            Return "FIRMAS/FUNDACION/FIRMA AURA.png"
-        Else
-            Return "FIRMAS/MARCE/FIRMA MARCE 2.png"
-        End If
-    End Function
-
-    ' === NUEVO: consulta el código de la EPS y trae el nombre ===
-    Private Function ObtenerNombreEPS(numIdent As String, nit As String) As String
-        Try
-            Dim sqlEmp As String = "SELECT EPS FROM EMPLEADO WHERE NUMERO_IDENTIFICACION=@ident AND NIT_EMPRESA=@nit"
-            Dim pEmp As New List(Of SqlParameter) From {
-                New SqlParameter("@ident", numIdent),
-                New SqlParameter("@nit", nit)
-            }
-            Dim dsEmp = cls.CrearDSParametros(sqlEmp, pEmp)
-
-            If dsEmp IsNot Nothing AndAlso dsEmp.Tables.Count > 0 AndAlso dsEmp.Tables(0).Rows.Count > 0 Then
-                Dim codEps As String = dsEmp.Tables(0).Rows(0)("EPS").ToString().Trim()
-
-                If Not String.IsNullOrEmpty(codEps) Then
-                    Dim sqlEps As String = "SELECT NOMBRE_EPS FROM EPSS WHERE EPS=@codEps"
-                    Dim pEps As New List(Of SqlParameter) From {
-                        New SqlParameter("@codEps", codEps)
-                    }
-                    Dim dsEps = cls.CrearDSParametros(sqlEps, pEps)
-
-                    If dsEps IsNot Nothing AndAlso dsEps.Tables.Count > 0 AndAlso dsEps.Tables(0).Rows.Count > 0 Then
-                        Return dsEps.Tables(0).Rows(0)("NOMBRE_EPS").ToString().Trim()
-                    End If
-                End If
-            End If
-        Catch ex As Exception
-            RegistrarLog($"Error obteniendo EPS para {numIdent}: {ex.Message}", "ERROR", Session("usuario"), "ObtenerNombreEPS", numIdent)
-        End Try
-        Return "ENTIDAD PROMOTORA DE SALUD" ' Texto por defecto si no se encuentra
-    End Function
-
     ' ============================================================
-    ' PLANTILLAS CORREGIDAS Y FIRMA HTML
+    ' PLANTILLAS CORREGIDAS
     ' ============================================================
     Private Function ConstruirCorreoHtml(tipo As String, numRad As String,
                                      fIni As Date?, fFin As Date?, dias As Integer,
-                                     docsSeleccionados As List(Of String),
-                                     nombreEps As String) As String
+                                     docsSeleccionados As List(Of String)) As String
         Dim c As New System.Text.StringBuilder()
         Dim saludo As String = "Buen día estimado colaborador,"
         Dim agradece As Boolean = True
@@ -2201,15 +2145,6 @@ Public Class ProcesoDriveQuala
         sb.Append($"<tr><td style=""background:{COLOR_AZUL_OSCURO};height:4px;line-height:4px;font-size:0;"">&nbsp;</td></tr>")
 
         sb.Append("<tr><td style=""padding:28px 28px 8px 28px;"">")
-
-        ' --- NUEVO ENCABEZADO DINÁMICO ---
-        sb.Append(HtmlP("Bogotá, " & DateTime.Now.ToString("MMMM", New Globalization.CultureInfo("es-CO")).ToUpper() & " de " & DateTime.Now.Year))
-        sb.Append(HtmlP("<strong>Respetados señores:</strong>"))
-        sb.Append(HtmlP($"<strong>{H(nombreEps)}</strong>"))
-        sb.Append(HtmlP("Atn. Prestaciones Económicas"))
-        sb.Append(HtmlP("Ciudad"))
-        ' --------------------------------
-
         sb.Append(HtmlP($"<strong>{H(saludo)}</strong>"))
         sb.Append(c.ToString())
         sb.Append(cierre)
@@ -2219,10 +2154,6 @@ Public Class ProcesoDriveQuala
         sb.Append($"<table role=""presentation"" cellpadding=""0"" cellspacing=""0"" border=""0""><tr><td style=""border-top:2px solid {COLOR_AZUL};padding-top:12px;"">")
         sb.Append($"<div style=""font-size:15px;color:{COLOR_TEXTO};"">Cordialmente,</div>")
         sb.Append($"<div style=""font-size:15px;font-weight:bold;color:{COLOR_AZUL_OSCURO};margin-top:2px;"">Incapacidades Quala</div>")
-
-        ' --- NUEVO: Etiqueta IMG que llama al ContentId que subimos a Graph ---
-        sb.Append("<div style=""margin-top:15px;""><img src=""cid:firmaImg"" alt=""Firma"" style=""max-height:120px;"" /></div>")
-
         sb.Append("</td></tr></table></td></tr>")
 
         sb.Append("<tr><td style=""background:#F7F9FC;padding:14px 28px;border-top:1px solid #E5ECF3;"">")
@@ -2335,9 +2266,9 @@ Public Class ProcesoDriveQuala
     End Function
 
     ' ============================================================
-    ' MÉTODO DE ENVÍO DE CORREO (GRAPH) CON FIRMA DINÁMICA
+    ' MÉTODO DE ENVÍO DE CORREO (GRAPH) ORIGINAL
     ' ============================================================
-    Private Async Function EnviarCorreoGraph(destinatario As String, asunto As String, cuerpo As String, nitEmpresa As String) As Task
+    Private Async Function EnviarCorreoGraph(destinatario As String, asunto As String, cuerpo As String) As Task
         Try
             Dim cfg = Await ObtenerConfiguracionSAI()
             Dim graph As GraphServiceClient = cfg.GraphClient
@@ -2356,32 +2287,6 @@ Public Class ProcesoDriveQuala
                     }
                 }
             }
-
-            ' === NUEVO: Descargar firma de Azure y adjuntarla Inline ===
-            Dim rutaFirma As String = ObtenerRutaFirma(nitEmpresa)
-            Dim shareClient As New ShareClient(connectionStringAzure, shareName)
-            Dim dirFirma As String = Path.GetDirectoryName(rutaFirma).Replace("\", "/")
-            Dim fileFirma As String = Path.GetFileName(rutaFirma)
-
-            Dim fileClientFirma = shareClient.GetDirectoryClient(dirFirma).GetFileClient(fileFirma)
-
-            If fileClientFirma.Exists().Value Then
-                Dim msFirma As New MemoryStream()
-                Dim download = fileClientFirma.Download()
-                Using stream As Stream = download.Value.Content
-                    stream.CopyTo(msFirma)
-                End Using
-                msFirma.Position = 0
-
-                Dim firmaAdjunto As New Microsoft.Graph.Models.FileAttachment With {
-                    .OdataType = "#microsoft.graph.fileAttachment",
-                    .Name = fileFirma,
-                    .ContentType = "image/png",
-                    .ContentBytes = msFirma.ToArray(),
-                    .ContentId = "firmaImg" ' <--- ID para el HTML
-                }
-                message.Attachments = New List(Of Microsoft.Graph.Models.Attachment) From {firmaAdjunto}
-            End If
 
             Dim requestBody As New Microsoft.Graph.Users.Item.SendMail.SendMailPostRequestBody With {
                 .Message = message,
