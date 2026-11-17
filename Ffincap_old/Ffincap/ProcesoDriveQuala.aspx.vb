@@ -159,9 +159,7 @@ Public Class ProcesoDriveQuala
             MostrarAdvertencia("La fecha hasta no puede ser menor a la fecha desde.")
             Return
         End If
-
         Dim usuarioActual As String = If(Session("usuario")?.ToString(), "SISTEMA")
-
         Try
 
             Dim yaExiste As Boolean = ExistenRegistrosParaFecha(fechaIniSelec) AndAlso AzureTieneArchivosParaFecha(fechaIniSelec)
@@ -1491,6 +1489,7 @@ Public Class ProcesoDriveQuala
         End Try
     End Function
 
+
     Protected Sub btnDescargarPdfs_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarPdfs.Click
         Try
             Dim fechaIniSelec As Date
@@ -1519,7 +1518,76 @@ Public Class ProcesoDriveQuala
             Dim totalArchivos As Integer = 0
             Dim errores As New List(Of String)
 
+            ' 1. Descargar los PDFs de Azure
             DescargarCarpetaAzure(dirRaiz, rutaBaseLocal, totalArchivos, errores)
+
+            ' 2. Generar y guardar el CSV de la tabla RADICACIONES_RESULTADO_CARGA
+            Try
+                Dim rutaCsv As String = Path.Combine(rutaBaseLocal, $"Quala_{fechaCarpeta}.csv")
+
+                ' Consulta directa a la tabla que me indicaste
+                Dim sqlCsv As String = "SELECT NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE, DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS, FLGREL, FECCAU, VALINC FROM RADICACIONES_RESULTADO_CARGA WHERE CONVERT(DATE, FECHA_RECEPCION) = @fecha"
+
+                Dim pCsv As New List(Of SqlParameter) From {
+                    New SqlParameter("@fecha", fechaIniSelec.ToString("yyyy-MM-dd"))
+                }
+
+                Dim dsCsv As DataSet = cls.CrearDSParametros(sqlCsv, pCsv)
+                If dsCsv IsNot Nothing AndAlso dsCsv.Tables.Count > 0 Then
+                    Dim sbCsv As New System.Text.StringBuilder()
+
+                    ' Encabezados exactos
+                    Dim headers As String = "NO_RADICACION;NIT;NUMERO_IDENTIFICACION;FECRECEMP;FECHA_RECEPCION;FECHA_INICIO_INCAPACIDAD;FECHA_FIN_INCAPACIDAD;DIAS_INCAPACIDAD;DIAGNOSTICO;ORIGEN_ENFERMEDAD;TIPO_CONTINGENCIA;TIPO_ATENCION;TRAMITE;DOCUMENTO_ANEXO;TOTAL_DOCUMENTOS_ENTREGADOS;OBSERV;TXTMEDNUMIDE;TXTMEDNOM;TXTMEDRM;TXTMEDTELCTO;TXTNUMINCEPS;FLGREL;FECCAU;VALINC"
+                    sbCsv.AppendLine(headers)
+
+                    ' Filas
+                    For Each row As DataRow In dsCsv.Tables(0).Rows
+                        Dim sbFila As New System.Text.StringBuilder()
+
+                        ' Formatear las fechas a yyyyMMdd
+                        Dim fecRec As String = If(row.IsNull("FECRECEMP"), "", Convert.ToDateTime(row("FECRECEMP")).ToString("yyyyMMdd"))
+                        Dim fecRecep As String = If(row.IsNull("FECHA_RECEPCION"), "", Convert.ToDateTime(row("FECHA_RECEPCION")).ToString("yyyyMMdd"))
+                        Dim fecIni As String = If(row.IsNull("FECHA_INICIO_INCAPACIDAD"), "", Convert.ToDateTime(row("FECHA_INICIO_INCAPACIDAD")).ToString("yyyyMMdd"))
+                        Dim fecFin As String = If(row.IsNull("FECHA_FIN_INCAPACIDAD"), "", Convert.ToDateTime(row("FECHA_FIN_INCAPACIDAD")).ToString("yyyyMMdd"))
+                        Dim fecCau As String = If(row.IsNull("FECCAU"), "", Convert.ToDateTime(row("FECCAU")).ToString("yyyyMMdd"))
+
+                        ' Armar la línea
+                        sbFila.Append(EscapeCsvField(row("NO_RADICACION").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("NIT").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("NUMERO_IDENTIFICACION").ToString())).Append(";")
+                        sbFila.Append(fecRec).Append(";")
+                        sbFila.Append(fecRecep).Append(";")
+                        sbFila.Append(fecIni).Append(";")
+                        sbFila.Append(fecFin).Append(";")
+                        sbFila.Append(EscapeCsvField(row("DIAS_INCAPACIDAD").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("DIAGNOSTICO").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("ORIGEN_ENFERMEDAD").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("TIPO_CONTINGENCIA").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("TIPO_ATENCION").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("TRAMITE").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("DOCUMENTO_ANEXO").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("TOTAL_DOCUMENTOS_ENTREGADOS").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("OBSERV").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("TXTMEDNUMIDE").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("TXTMEDNOM").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("TXTMEDRM").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("TXTMEDTELCTO").ToString())).Append(";")
+                        sbFila.Append(EscapeCsvField(row("TXTNUMINCEPS").ToString())).Append(";")
+
+                        sbFila.Append(EscapeCsvField(row("FLGREL").ToString())).Append(";")
+                        sbFila.Append(fecCau).Append(";")
+                        sbFila.Append(EscapeCsvField(row("VALINC").ToString()))
+
+                        sbCsv.AppendLine(sbFila.ToString())
+                    Next
+
+                    ' Guardar con BOM UTF-8
+                    File.WriteAllText(rutaCsv, sbCsv.ToString(), New System.Text.UTF8Encoding(True))
+                    totalArchivos += 1
+                End If
+            Catch exCsv As Exception
+                errores.Add($"Error generando CSV: {exCsv.Message}")
+            End Try
 
             If totalArchivos = 0 Then
                 Try : Directory.Delete(rutaBaseLocal, True) : Catch : End Try
@@ -1532,6 +1600,7 @@ Public Class ProcesoDriveQuala
                 File.WriteAllLines(Path.Combine(rutaBaseLocal, "errores.txt"), errores, New System.Text.UTF8Encoding(True))
             End If
 
+            ' 3. Comprimir todo en el ZIP
             Dim zipPath As String = rutaBaseLocal & ".zip"
             If File.Exists(zipPath) Then File.Delete(zipPath)
             ZipFile.CreateFromDirectory(rutaBaseLocal, zipPath, CompressionLevel.Fastest, False)
@@ -1558,7 +1627,6 @@ Public Class ProcesoDriveQuala
         End Try
     End Sub
 
-    ' Baja recursivamente todo el contenido de una carpeta del File Share
     Private Sub DescargarCarpetaAzure(dirAzure As ShareDirectoryClient,
                                   rutaLocal As String,
                                   ByRef totalArchivos As Integer,
@@ -2386,7 +2454,6 @@ Public Class ProcesoDriveQuala
             Me.imgExito.Visible = True
         End Try
     End Sub
-
     Private Sub reportarAdvertencia(ByVal pi_sMensaje As String)
         Try
             Me.lblAdvertencia.Text = pi_sMensaje
