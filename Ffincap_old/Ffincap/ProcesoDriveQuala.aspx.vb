@@ -244,8 +244,6 @@ Public Class ProcesoDriveQuala
 
             Dim advertencias As New List(Of String)()
             Dim sem As New SemaphoreSlim(MAX_PARALELO)
-
-            ' ---- 1) Bajar adjuntos de TODOS los correos (incluye inline) ----
             Dim tareasCorreo = mensajes.Select(Function(x, i) ObtenerCorreoAsync(graph, correo, x, sem, i + 1)).ToList()
             Dim correos As List(Of CorreoQuala) = (Await Task.WhenAll(tareasCorreo)).ToList()
 
@@ -258,11 +256,7 @@ Public Class ProcesoDriveQuala
                 MostrarAdvertencia("Los correos de QUALA de esa fecha no tienen archivos procesables.")
                 Return
             End If
-
-            ' ---- 2) API POR CORREO (une adjuntos, detecta N incapacidades, inserta en BD) ----
             Await Task.WhenAll(correos.Select(Function(c) ProcesarCorreoAsync(c, fechaSeleccionada, usuario, sem)).ToList())
-
-            ' ---- 3) Subir a Azure ----
             Dim fechaCarpeta As String = fechaSeleccionada.ToString("yyyyMMdd")
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             shareClient.CreateIfNotExists()
@@ -1203,11 +1197,11 @@ Public Class ProcesoDriveQuala
             RegistrarLog(ex.Message, "ERROR", Session("usuario"), "DescargarPDF", numRadicacion)
         End Try
     End Sub
-
     Protected Sub btnActualizarModal_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim noRad As String = hfNoRadicacion.Value
             Dim numIdent As String = hfNumeroIdent.Value
+            Dim nuevaCedula As String = txtIDENTIFICACION.Text.Trim()
 
             If String.IsNullOrEmpty(noRad) Then
                 MostrarError("No se encontró el registro a actualizar.")
@@ -1217,41 +1211,86 @@ Public Class ProcesoDriveQuala
             Dim diasCalculados As Integer = 0
             Dim fecIniCalc As Date
             Dim fecFinCalc As Date
-            Dim NIT As String = NIT_QUALA
             If Date.TryParse(txtModalFechaIni.Text, fecIniCalc) AndAlso
-               Date.TryParse(txtModalFechaFin.Text, fecFinCalc) AndAlso
-               fecFinCalc >= fecIniCalc Then
+           Date.TryParse(txtModalFechaFin.Text, fecFinCalc) AndAlso
+           fecFinCalc >= fecIniCalc Then
                 diasCalculados = (fecFinCalc - fecIniCalc).Days + 1
                 txtModalDias.Text = diasCalculados.ToString()
             Else
-                If Not Integer.TryParse(txtModalDias.Text, diasCalculados) Then
-                    diasCalculados = 0
-                End If
+                If Not Integer.TryParse(txtModalDias.Text, diasCalculados) Then diasCalculados = 0
             End If
 
-            sql = $"UPDATE RADICACIONES_RESULTADO_CARGA SET " &
-                  $"NO_RADICACION = '{txtNO_RADICACION.Text}', " &
-                  $"NUMERO_IDENTIFICACION = '{txtIDENTIFICACION.Text}', " &
-                  $"NIT = '{txtModalNIT.Text}', " &
-                  $"OBSERV = '{txtModalOBSERV.Text}', " &
-                  $"FECHA_INICIO_INCAPACIDAD = '{txtModalFechaIni.Text}', " &
-                  $"FECHA_FIN_INCAPACIDAD = '{txtModalFechaFin.Text}', " &
-                  $"DIAS_INCAPACIDAD = '{diasCalculados}', " &
-                  $"DIAGNOSTICO = '{txtModalDiagnostico.Text}', " &
-                  $"FECHA_RECEPCION = '{txtFECHA_RECEPCION.Text}', " &
-                  $"ORIGEN_ENFERMEDAD = '{txtORIGEN_ENFERMEDAD.Text}', " &
-                  $"TIPO_CONTINGENCIA = '{txtTIPO_CONTINGENCIA.Text}', " &
-                  $"TIPO_ATENCION = '{txtTIPO_ATENCION.Text}', " &
-                  $"TRAMITE = '{txtTRAMITE.Text}', " &
-                  $"FECCAU = '{txtFECCAU.Text}', " &
-                  $"TXTMEDRM = '{txtrmMedico.Text}' " &
-                  $"WHERE NO_RADICACION = '{noRad}' AND NUMERO_IDENTIFICACION = '{numIdent}'"
 
-            cls.Ejecutar(sql)
+            Dim noRadFinal As String = txtNO_RADICACION.Text.Trim()
 
-            Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
-            Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
-            CargarGridFormularios(fechaIniSelec, fechaFinSelec, NIT)
+            Dim fecIniParaRad As Date
+            If Date.TryParse(txtModalFechaIni.Text, fecIniParaRad) AndAlso
+           Not String.IsNullOrEmpty(nuevaCedula) Then
+                Dim ultimos4 As String = If(nuevaCedula.Length >= 4,
+                                        nuevaCedula.Substring(nuevaCedula.Length - 4),
+                                        nuevaCedula).TrimStart("0"c)
+                If String.IsNullOrEmpty(ultimos4) Then ultimos4 = "0"
+                noRadFinal = ultimos4 & fecIniParaRad.ToString("ddMMyy")
+            End If
+
+     ==
+            If Not String.IsNullOrEmpty(nuevaCedula) AndAlso nuevaCedula <> numIdent Then
+                Try
+                    MoverCarpetaAzure(numIdent, nuevaCedula, noRad, NIT_QUALA, noRadNuevo:=noRadFinal)
+                Catch exAzure As Exception
+                    MostrarAdvertencia("No se pudo mover la carpeta en Azure: " & exAzure.Message)
+                End Try
+            End If
+
+
+            sql = "UPDATE RADICACIONES_RESULTADO_CARGA SET " &
+              "NO_RADICACION = @noRad, " &
+              "NUMERO_IDENTIFICACION = @ced, " &
+              "NIT = @nit, " &
+              "OBSERV = @obs, " &
+              "FECHA_INICIO_INCAPACIDAD = @fi, " &
+              "FECHA_FIN_INCAPACIDAD = @ff, " &
+              "DIAS_INCAPACIDAD = @dias, " &
+              "DIAGNOSTICO = @diag, " &
+              "FECHA_RECEPCION = @frec, " &
+              "ORIGEN_ENFERMEDAD = @orig, " &
+              "TIPO_CONTINGENCIA = @cont, " &
+              "TIPO_ATENCION = @aten, " &
+              "TRAMITE = @tram, " &
+              "FECCAU = @fecau, " &
+              "TXTMEDRM = @rm " &
+              "WHERE NO_RADICACION = @noRadViejo AND NUMERO_IDENTIFICACION = @cedVieja"
+
+            Dim params As New List(Of SqlParameter) From {
+            New SqlParameter("@noRad", noRadFinal),
+            New SqlParameter("@ced", nuevaCedula),
+            New SqlParameter("@nit", txtModalNIT.Text.Trim()),
+            New SqlParameter("@obs", txtModalOBSERV.Text.Trim()),
+            New SqlParameter("@fi", txtModalFechaIni.Text.Trim()),
+            New SqlParameter("@ff", txtModalFechaFin.Text.Trim()),
+            New SqlParameter("@dias", diasCalculados),
+            New SqlParameter("@diag", txtModalDiagnostico.Text.Trim()),
+            New SqlParameter("@frec", txtFECHA_RECEPCION.Text.Trim()),
+            New SqlParameter("@orig", txtORIGEN_ENFERMEDAD.Text.Trim()),
+            New SqlParameter("@cont", txtTIPO_CONTINGENCIA.Text.Trim()),
+            New SqlParameter("@aten", txtTIPO_ATENCION.Text.Trim()),
+            New SqlParameter("@tram", txtTRAMITE.Text.Trim()),
+            New SqlParameter("@fecau", txtFECCAU.Text.Trim()),
+            New SqlParameter("@rm", txtrmMedico.Text.Trim()),
+            New SqlParameter("@noRadViejo", noRad.Trim()),
+            New SqlParameter("@cedVieja", numIdent.Trim())
+        }
+            cls.EjecutarConParametros(sql, params)
+
+
+            txtNO_RADICACION.Text = noRadFinal
+
+
+            Dim fechaIniSelec As Date
+            Dim fechaFinSelec As Date
+            If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then fechaIniSelec = Date.Today
+            If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then fechaFinSelec = fechaIniSelec
+            CargarGridFormularios(fechaIniSelec, fechaFinSelec, NIT_QUALA)
 
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "cerrarModal",
             "document.getElementById('modalEditar').classList.remove('show');", True)
@@ -1260,9 +1299,83 @@ Public Class ProcesoDriveQuala
 
         Catch ex As Exception
             MostrarError("Error al actualizar: " & ex.Message)
+            RegistrarLog($"Error btnActualizarModal_Click: {ex.Message}", "ERROR",
+                     Session("usuario"), "ActualizarModal", hfNoRadicacion.Value)
         End Try
     End Sub
 
+    Private Sub MoverCarpetaAzure(cedulaVieja As String, cedulaNueva As String,
+                              noRadicacion As String, nit As String,
+                              Optional noRadNuevo As String = "")
+        Try
+            Dim fechaIniSelec As Date
+            If Not Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
+                RegistrarLog("MoverCarpetaAzure: no hay fecha válida", "WARNING", Session("usuario"), "MoverAzure", "")
+                Return
+            End If
+
+            Dim fechaCarpeta As String = fechaIniSelec.ToString("yyyyMMdd")
+            Dim rutaVieja As String = AZURE_RUTA_BASE & fechaCarpeta & "/" & cedulaVieja
+            Dim rutaNueva As String = AZURE_RUTA_BASE & fechaCarpeta & "/" & cedulaNueva
+
+            Dim share As New ShareClient(connectionStringAzure, shareName)
+            Dim dirViejo As ShareDirectoryClient = share.GetDirectoryClient(rutaVieja)
+            If Not dirViejo.Exists().Value Then
+                RegistrarLog($"MoverCarpetaAzure: no existe {rutaVieja}", "WARNING", Session("usuario"), "MoverAzure", "")
+                Return
+            End If
+
+            Dim dirNuevo As ShareDirectoryClient = share.GetDirectoryClient(rutaNueva)
+            If Not dirNuevo.Exists().Value Then dirNuevo.CreateIfNotExists()
+
+            For Each item As ShareFileItem In dirViejo.GetFilesAndDirectories()
+                If item.IsDirectory Then Continue For
+
+                ' Renombrar si el archivo se llamaba como la radicación vieja
+                Dim nombreDestino As String = item.Name
+                If Not String.IsNullOrEmpty(noRadNuevo) AndAlso
+               item.Name.Equals(noRadicacion & ".pdf", StringComparison.OrdinalIgnoreCase) Then
+                    nombreDestino = noRadNuevo & ".pdf"
+                End If
+
+                Dim origenFile = dirViejo.GetFileClient(item.Name)
+                Dim destinoFile = dirNuevo.GetFileClient(nombreDestino)
+
+                Using ms As New MemoryStream()
+                    Dim dl = origenFile.Download()
+                    Using stream As Stream = dl.Value.Content
+                        stream.CopyTo(ms)
+                    End Using
+                    ms.Position = 0
+
+                    destinoFile.Create(ms.Length)
+                    Const blockSize As Integer = 4 * 1024 * 1024
+                    Dim offset As Long = 0
+                    Do While offset < ms.Length
+                        Dim tamano As Integer = CInt(Math.Min(blockSize, ms.Length - offset))
+                        Using chunk As New MemoryStream(ms.GetBuffer(), CInt(offset), tamano)
+                            destinoFile.UploadRange(New HttpRange(offset, tamano), chunk)
+                        End Using
+                        offset += tamano
+                    Loop
+                End Using
+            Next
+
+            For Each item As ShareFileItem In dirViejo.GetFilesAndDirectories()
+                If Not item.IsDirectory Then
+                    Try : dirViejo.GetFileClient(item.Name).DeleteIfExists() : Catch : End Try
+                End If
+            Next
+            Try : dirViejo.DeleteIfExists() : Catch : End Try
+
+            RegistrarLog($"Carpeta Azure movida: {rutaVieja} → {rutaNueva}", "INFO",
+                     Session("usuario"), "MoverAzure", noRadicacion)
+        Catch ex As Exception
+            RegistrarLog($"Error MoverCarpetaAzure {cedulaVieja}→{cedulaNueva}: {ex.Message}", "ERROR",
+                     Session("usuario"), "MoverAzure", noRadicacion)
+            Throw
+        End Try
+    End Sub
     Protected Sub btnCargar_Click(sender As Object, e As EventArgs)
         Try
             Dim resultadoCargados As New List(Of String)
@@ -1770,12 +1883,30 @@ Public Class ProcesoDriveQuala
         Catch
         End Try
     End Sub
+    Private Sub RecargarGridTrasRevalidacion(fechaIni As Date, fechaFin As Date)
+        Try
+            CargarGridFormularios(fechaIni, fechaFin, NIT_QUALA)
+            Dim dtGrid As DataTable = TryCast(Session("DatosGrid"), DataTable)
+            If dtGrid IsNot Nothing Then
+                btnCargar.Visible = (dtGrid.Select("ESTADO_CARGA = 'OK'").Length > 0)
+            Else
+                btnCargar.Visible = False
+            End If
+            UpdatePanelProceso.Update()
+        Catch ex As Exception
+            RegistrarLog($"Error RecargarGridTrasRevalidacion: {ex.Message}", "ERROR",
+                     If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "SISTEMA"),
+                     "ActualizarEstado", "")
+        End Try
+    End Sub
 
     Protected Sub btnActualizar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles imgbttActualizar_Click.Click
         Try
             Dim numRadicacion As String = ""
             Dim numeroIdentificacion As String = ""
             Dim nitEmpresa As String = ""
+
+            ' 1) Tomar el registro seleccionado
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType = DataControlRowType.DataRow Then
                     Dim chk As CheckBox = TryCast(row.FindControl("chkSeleccionar"), CheckBox)
@@ -1787,78 +1918,136 @@ Public Class ProcesoDriveQuala
                     End If
                 End If
             Next
+
             If String.IsNullOrEmpty(numRadicacion) Then
                 reportarAdvertencia("Debe seleccionar un registro para actualizar.")
                 Exit Sub
             End If
-            sql = $"SELECT ESTADO_CARGA, DIAGNOSTICO, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD FROM {database}..RADICACIONES_RESULTADO_CARGA WHERE NO_RADICACION = '{numRadicacion}' AND NUMERO_IDENTIFICACION = '{numeroIdentificacion}'"
+
+            ' 2) Consultar el registro en RADICACIONES_RESULTADO_CARGA
+            sql = $"SELECT ESTADO_CARGA, DIAGNOSTICO, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, " &
+              $"       DIAS_INCAPACIDAD, FECHA_RECEPCION " &
+              $"FROM {database}..RADICACIONES_RESULTADO_CARGA " &
+              $"WHERE LTRIM(RTRIM(NO_RADICACION)) = '{numRadicacion}' " &
+              $"  AND LTRIM(RTRIM(NUMERO_IDENTIFICACION)) = '{numeroIdentificacion}'"
             ds = cls.CrearDS(sql)
+
             If ds Is Nothing OrElse ds.Tables.Count = 0 OrElse ds.Tables(0).Rows.Count = 0 Then
                 reportarError("No se encontró la radicación.")
                 Exit Sub
             End If
-            Dim dataRow As DataRow = ds.Tables(0).Rows(0)
-            Dim estado As String = dataRow("ESTADO_CARGA").ToString()
-            Dim diagnostico As String = dataRow("DIAGNOSTICO").ToString()
-            Dim fechaIniSelec As Date = CDate(txtFecDesde.Text)
-            Dim fechaFinSelec As Date = CDate(txtFecHasta.Text)
 
+            Dim dataRow As DataRow = ds.Tables(0).Rows(0)
+            Dim estado As String = dataRow("ESTADO_CARGA").ToString().Trim()
+            Dim diagnostico As String = dataRow("DIAGNOSTICO").ToString().Trim()
+
+            ' *** RANGO PARA RECARGAR EL GRID SIN DEPENDER DE LOS TEXTBOX ***
+            Dim fechaIniSelec As Date
+            Dim fechaFinSelec As Date
+
+            ' Prioridad 1: rango guardado cuando se cargó el grid
+            If ViewState("GridFechaDesde") IsNot Nothing AndAlso
+           ViewState("GridFechaHasta") IsNot Nothing AndAlso
+           Date.TryParse(ViewState("GridFechaDesde").ToString(), fechaIniSelec) AndAlso
+           Date.TryParse(ViewState("GridFechaHasta").ToString(), fechaFinSelec) Then
+                ' usa el rango del grid
+                ' Prioridad 2: los textbox
+            ElseIf Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
+                If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then fechaFinSelec = fechaIniSelec
+                ' Prioridad 3: la fecha de recepción del propio registro
+            Else
+                If Not Date.TryParse(dataRow("FECHA_RECEPCION").ToString(), fechaIniSelec) Then
+                    reportarError("No se pudo determinar la fecha para recargar el grid.")
+                    Exit Sub
+                End If
+                fechaFinSelec = fechaIniSelec
+            End If
+
+            ' 3) EMPLEADO NO EXISTE -> revalidar
             If estado = "Empleado no existe" Then
-                dsDos = cls.CrearDS($"SELECT * FROM EMPLEADO WHERE NUMERO_IDENTIFICACION='{numeroIdentificacion}' AND NIT_EMPRESA='{nitEmpresa}'")
-                If dsDos IsNot Nothing AndAlso dsDos.Tables(0).Rows.Count > 0 Then
+
+                dsDos = cls.CrearDS(
+                $"SELECT * FROM EMPLEADO " &
+                $"WHERE LTRIM(RTRIM(CONVERT(VARCHAR(20), NUMERO_IDENTIFICACION))) = '{numeroIdentificacion}' " &
+                $"  AND LTRIM(RTRIM(CONVERT(VARCHAR(20), NIT_EMPRESA))) = '{nitEmpresa}'")
+
+                If dsDos IsNot Nothing AndAlso dsDos.Tables.Count > 0 AndAlso dsDos.Tables(0).Rows.Count > 0 Then
                     Using conn As New SqlConnection(databaseO)
                         conn.Open()
                         ActualizarEstadoCargaSai(numRadicacion, numeroIdentificacion, nitEmpresa, conn, fechaIniSelec)
                     End Using
                     reportarExito($"Empleado encontrado. Estado re-validado para radicación {numRadicacion}")
-                    CargarGridFormularios(fechaIniSelec, fechaFinSelec, nitEmpresa)
-                    RegistrarLog($"Empleado encontrado, estado re-validado para {numRadicacion}", "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
+                    RecargarGridTrasRevalidacion(fechaIniSelec, fechaFinSelec)
+                    RegistrarLog($"Empleado encontrado, estado re-validado para {numRadicacion}", "INFO",
+                             If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "SISTEMA"),
+                             "ActualizarEstado", numRadicacion)
                 Else
                     reportarAdvertencia($"El empleado {numeroIdentificacion} aún no existe en el sistema")
                 End If
 
+                ' 4) DIAGNOSTICO NO EXISTE -> revalidar
             ElseIf estado = "Diagnostico no existe" Then
-                dsDos = cls.CrearDS($"SELECT * FROM DIAGNOSTICOS WHERE DIAGNOSTICO='{diagnostico}'")
-                If dsDos IsNot Nothing AndAlso dsDos.Tables(0).Rows.Count > 0 Then
+
+                dsDos = cls.CrearDS(
+                $"SELECT * FROM DIAGNOSTICOS " &
+                $"WHERE LTRIM(RTRIM(DIAGNOSTICO)) = '{diagnostico}'")
+
+                If dsDos IsNot Nothing AndAlso dsDos.Tables.Count > 0 AndAlso dsDos.Tables(0).Rows.Count > 0 Then
                     Using conn As New SqlConnection(databaseO)
                         conn.Open()
                         ActualizarEstadoCargaSai(numRadicacion, numeroIdentificacion, nitEmpresa, conn, fechaIniSelec)
                     End Using
                     reportarExito($"Diagnóstico {diagnostico} encontrado. Estado re-validado para {numRadicacion}")
-                    CargarGridFormularios(fechaIniSelec, fechaFinSelec, nitEmpresa)
-                    RegistrarLog($"Diagnóstico validado para {numRadicacion}", "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
+                    RecargarGridTrasRevalidacion(fechaIniSelec, fechaFinSelec)
+                    RegistrarLog($"Diagnóstico validado para {numRadicacion}", "INFO",
+                             If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "SISTEMA"),
+                             "ActualizarEstado", numRadicacion)
                 Else
                     reportarAdvertencia($"El diagnóstico {diagnostico} aún no existe en el sistema")
                 End If
+
+                ' 5) DIAS INCORRECTOS -> revalidar
             ElseIf estado = "Dias incorrectos" Then
+
                 Dim fechaInicioValid As Date
                 Dim fechaFinalValid As Date
+
                 If Not Date.TryParse(dataRow("FECHA_INICIO_INCAPACIDAD").ToString(), fechaInicioValid) OrElse
-                   Not Date.TryParse(dataRow("FECHA_FIN_INCAPACIDAD").ToString(), fechaFinalValid) Then
+               Not Date.TryParse(dataRow("FECHA_FIN_INCAPACIDAD").ToString(), fechaFinalValid) Then
                     reportarError("No se pudieron leer las fechas del registro.")
                     Exit Sub
                 End If
+
                 Dim diasRegistrados As Integer = 0
                 Integer.TryParse(dataRow("DIAS_INCAPACIDAD").ToString(), diasRegistrados)
                 Dim diferenciaEnDias As Integer = (fechaFinalValid - fechaInicioValid).Days + 1
+
                 If diferenciaEnDias = diasRegistrados Then
                     Using conn As New SqlConnection(databaseO)
                         conn.Open()
                         ActualizarEstadoCargaSai(numRadicacion, numeroIdentificacion, nitEmpresa, conn, fechaIniSelec)
                     End Using
                     reportarExito($"Días correctos ({diferenciaEnDias} días). Estado re-validado para {numRadicacion}")
-                    CargarGridFormularios(fechaIniSelec, fechaFinSelec, NIT_QUALA)
-                    RegistrarLog($"Re-validación días para {numRadicacion}", "INFO", Session("usuario").ToString(), "ActualizarEstado", numRadicacion)
+                    RecargarGridTrasRevalidacion(fechaIniSelec, fechaFinSelec)
+                    RegistrarLog($"Re-validación días para {numRadicacion}", "INFO",
+                             If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "SISTEMA"),
+                             "ActualizarEstado", numRadicacion)
                 Else
-                    reportarAdvertencia($"Los días ({diasRegistrados}) aún no coinciden ({fechaInicioValid:dd/MM/yyyy} → {fechaFinalValid:dd/MM/yyyy} = {diferenciaEnDias} días).")
+                    reportarAdvertencia($"Los días ({diasRegistrados}) aún no coinciden " &
+                                    $"({fechaInicioValid:dd/MM/yyyy} → {fechaFinalValid:dd/MM/yyyy} = {diferenciaEnDias} días).")
                 End If
+
+            Else
+                reportarAdvertencia($"El estado '{estado}' no requiere re-validación.")
             End If
+
         Catch ex As Exception
             reportarError("Error al actualizar estado: " & ex.Message)
-            RegistrarLog($"Error en btnActualizar_Click: {ex.Message}", "ERROR", Session("usuario").ToString(), "ActualizarEstado", "")
+            RegistrarLog($"Error en btnActualizar_Click: {ex.Message}", "ERROR",
+                     If(Session("usuario") IsNot Nothing, Session("usuario").ToString(), "SISTEMA"),
+                     "ActualizarEstado", "")
         End Try
     End Sub
-
     Protected Sub chkSelectAll_CheckedChanged(sender As Object, e As EventArgs)
         Dim chkAll As CheckBox = CType(sender, CheckBox)
         For Each row As GridViewRow In GridView1.Rows
