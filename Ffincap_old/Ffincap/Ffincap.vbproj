@@ -581,6 +581,7 @@
     <Content Include="CierrePagos.aspx" />
     <Content Include="ConsolaAdministracion.aspx" />
     <Content Include="ContabilidadSinAplicar.aspx" />
+    <Content Include="CorreosResponsablesGestores.aspx" />
     <Content Include="CorresoResponsables.aspx" />
     <Content Include="Credenciales.aspx" />
     <Content Include="css\main.css" />
@@ -695,6 +696,7 @@
     <Content Include="ListadoCausalesP.aspx" />
     <Content Include="ListadoCierreContable.aspx" />
     <Content Include="ListadoCierrePagos.aspx" />
+    <Content Include="ListadoCorreosGestores.aspx" />
     <Content Include="ListadoCorreosResponsables.aspx" />
     <Content Include="ListadoCredenciales.aspx" />
     <Content Include="ListadoCrucePatologia.aspx" />
@@ -1007,6 +1009,13 @@
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="Correo.vb" />
+    <Compile Include="CorreosResponsablesGestores.aspx.designer.vb">
+      <DependentUpon>CorreosResponsablesGestores.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CorreosResponsablesGestores.aspx.vb">
+      <DependentUpon>CorreosResponsablesGestores.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="CorresoResponsables.aspx.designer.vb">
       <DependentUpon>CorresoResponsables.aspx</DependentUpon>
     </Compile>
@@ -1288,6 +1297,13 @@
     <Compile Include="ListadoCierrePagos.aspx.vb">
       <DependentUpon>ListadoCierrePagos.aspx</DependentUpon>
       <SubType>ASPXCodebehind</SubType>
+    </Compile>
+    <Compile Include="ListadoCorreosGestores.aspx.designer.vb">
+      <DependentUpon>ListadoCorreosGestores.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ListadoCorreosGestores.aspx.vb">
+      <DependentUpon>ListadoCorreosGestores.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ListadoCorreosResponsables.aspx.designer.vb">
       <DependentUpon>ListadoCorreosResponsables.aspx</DependentUpon>
@@ -1664,7 +1680,7 @@
     </Compile>
     <Compile Include="ProcesoDriveQuala.aspx.vb">
       <DependentUpon>ProcesoDriveQuala.aspx</DependentUpon>
-      <SubType>ASPXCodebehind</SubType>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="ProcesoDriveSai.aspx.designer.vb">
       <DependentUpon>ProcesoDriveSai.aspx</DependentUpon>

@@ -32,6 +32,15 @@ Partial Public Class ProcesoDriveQuala
     Protected WithEvents UpdatePanelProceso As Global.System.Web.UI.UpdatePanel
 
     '''<summary>
+    '''Control tmrProgreso.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents tmrProgreso As Global.System.Web.UI.Timer
+
+    '''<summary>
     '''Control tblExcepcion.
     '''</summary>
     '''<remarks>

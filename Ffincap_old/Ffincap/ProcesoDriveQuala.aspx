@@ -4,7 +4,7 @@
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/formsDos.css"/>
 <style type="text/css">
-/* ... Todo tu CSS se mantiene exactamente igual ... */
+
 .Grilla { width: 90%; table-layout: fixed; border-collapse: collapse; white-space: normal; }
 .Grilla td, .Grilla th { padding: 2px 1px; font-size: 12px; word-wrap: break-word; overflow-wrap: break-word; white-space: normal; }
 .editable { min-width: 100px; padding: 4px; border: 1px dashed #ccc; background-color: #f9f9f9; cursor: text; font-size: 12px; box-sizing: border-box; }
@@ -37,9 +37,12 @@
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentPlaceHolder2" runat="server">
     <asp:ScriptManager ID="ScriptManager1" runat="server" AsyncPostBackTimeout="900" />
 
-    <!-- CAMBIO AQUÍ: ID="UpdatePanelProceso" -->
+
 <asp:UpdatePanel ID="UpdatePanelProceso" runat="server" UpdateMode="Conditional">
         <ContentTemplate>
+
+            <asp:Timer ID="tmrProgreso" runat="server" Interval="4000" Enabled="false" OnTick="tmrProgreso_Tick" />
+
             <div class="SegundaCajaOpaca" style="width: 750px; margin: 0 auto;">
                 <div class="fila-completa" id="titulo-caja">
                     <h2 class="titulo-form">&nbsp;GESTIONAR LAS INCAPACIDADES (QUALA) </h2>

@@ -88,7 +88,7 @@
                 <td>&nbsp;</td>
             </tr>
 
-            <%-- Archivo --%>
+   
             <tr>
                 <td class="primeraColumna">
                     <asp:Label ID="lblAfp" runat="server" Text="Archivo a cargar: *" CssClass="fijoLabel"/>
@@ -109,7 +109,7 @@
 
             <tr><td>&nbsp;</td></tr>
 
-            <%-- Resumen resultados --%>
+
             <tr>
                 <td class="primeraColumna">
                     <asp:Label ID="lblTotalLeidas" runat="server" Text="Total leídos:" CssClass="fijoLabel" Visible="false" />
@@ -143,7 +143,7 @@
                 </td>
             </tr>
 
-            <%-- Detalle de no cargados --%>
+
             <tr>
                 <td colspan="2">
                     <asp:Label ID="lblDetalleNoCargados" runat="server" Text="Detalle de registros NO cargados:" CssClass="fijoLabel" Visible="false" />
@@ -172,7 +172,7 @@
 
             <tr><td>&nbsp;</td></tr>
 
-            <%-- Botón --%>
+
             <tr>
                 <td colspan="2">
                     <asp:Button ID="btnCargar" runat="server" Text="Cargar" CssClass="miBoton btnRegistrar"

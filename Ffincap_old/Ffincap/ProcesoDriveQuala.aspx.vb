@@ -29,7 +29,25 @@ Public Class ProcesoDriveQuala
     Private Const API_QUALA_URL As String = "http://localhost:8000/incapacidad/procesar-quala"
     Private Const API_QUALA_CORREO_URL As String = "http://localhost:8000/incapacidad/procesar-quala-correo"
     Private Const NIT_QUALA As String = "860074450"
-    Private Const MAX_PARALELO As Integer = 4
+
+
+    Private Shared ReadOnly MAX_PARALELO_API As Integer = Math.Max(2, Environment.ProcessorCount \ 2)
+    Private Const MAX_PARALELO_DESCARGA As Integer = 8
+
+    Private Class JobQuala
+        Public Estado As String = "CORRIENDO"
+        Public Total As Integer
+        Public Hechos As Integer
+        Public Insertados As Integer
+        Public Pendientes As Integer
+        Public Inicio As DateTime = DateTime.Now
+        Public Resumen As String = ""
+        Public ErrorMsg As String = ""
+        Public Advertencias As New System.Collections.Concurrent.ConcurrentQueue(Of String)()
+    End Class
+
+
+    Private Shared ReadOnly _jobs As New System.Collections.Concurrent.ConcurrentDictionary(Of String, JobQuala)()
 
     Private Structure ParametrosValorizacion
         Public Anio As Integer
@@ -55,6 +73,17 @@ Public Class ProcesoDriveQuala
         Public Registros As New List(Of Dictionary(Of String, String))()
         Public Advertencias As New List(Of String)()
     End Class
+
+    Private Function UsuarioSeguro() As String
+        Try
+            Dim ctx = HttpContext.Current
+            If ctx IsNot Nothing AndAlso ctx.Session IsNot Nothing AndAlso ctx.Session("usuario") IsNot Nothing Then
+                Return ctx.Session("usuario").ToString()
+            End If
+        Catch
+        End Try
+        Return "SISTEMA"
+    End Function
 
     Private Sub RegistrarAccionUsuario(accion As String, Optional cantidad As Integer = 1)
         Try
@@ -144,7 +173,8 @@ Public Class ProcesoDriveQuala
             Return False
         End Try
     End Function
-    Protected Async Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
+
+    Protected Sub btnDescargarBD_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnDescargarBD.Click
         OcultarMensajes()
 
         Dim fechaIniSelec As Date
@@ -160,30 +190,21 @@ Public Class ProcesoDriveQuala
             Return
         End If
         Dim usuarioActual As String = If(Session("usuario")?.ToString(), "SISTEMA")
-        Try
 
+        Try
             Dim yaExiste As Boolean = ExistenRegistrosParaFecha(fechaIniSelec) AndAlso AzureTieneArchivosParaFecha(fechaIniSelec)
 
             If yaExiste Then
                 MostrarAdvertencia("Ya existen registros para " & fechaIniSelec.ToString("dd/MM/yyyy") &
-                               ". Se muestran sin volver a procesar los correos.")
+                                   ". Se muestran sin volver a procesar los correos.")
+                GridView1.PageIndex = 0
+                RefrescarGridYBotones(fechaIniSelec, fechaFinSelec)
             Else
-                Await procesoQuala()
-            End If
-
-            GridView1.PageIndex = 0
-            CargarGridFormularios(fechaIniSelec, fechaFinSelec, NIT_QUALA)
-
-            Dim dt As DataTable = TryCast(Session("DatosGrid"), DataTable)
-            If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
-                MostrarBotones()
-                btnCargar.Visible = (dt.Select("ESTADO_CARGA = 'OK'").Length > 0)
-            Else
-                btnCargar.Visible = False
-                btnAzure.Visible = False
-                btnDescargarPdfs.Visible = False
-                imgbttActualizar_Click.Visible = False
-                btnEliminar.Visible = False
+                ViewState("JobFechaHasta") = fechaFinSelec.ToString("yyyy-MM-dd")
+                ViewState("JobUltIns") = -1
+                IniciarJobQuala(fechaIniSelec, usuarioActual)
+                tmrProgreso.Enabled = True
+                MostrarAdvertencia("Proceso iniciado en segundo plano. El avance se actualiza solo; no cierre la página.")
             End If
 
         Catch ex As Exception
@@ -194,17 +215,97 @@ Public Class ProcesoDriveQuala
         End Try
     End Sub
 
-    Protected Async Function procesoQuala() As Task
-        OcultarMensajes()
-
-        Dim fechaSeleccionada As Date
-        If String.IsNullOrEmpty(txtFecDesde.Text) OrElse Not Date.TryParse(txtFecDesde.Text, fechaSeleccionada) Then
-            MostrarError("Debe ingresar una fecha válida antes de buscar.")
-            Return
+    Private Sub RefrescarGridYBotones(fi As Date, ff As Date)
+        CargarGridFormularios(fi, ff, NIT_QUALA)
+        Dim dt As DataTable = TryCast(Session("DatosGrid"), DataTable)
+        If dt IsNot Nothing AndAlso dt.Rows.Count > 0 Then
+            MostrarBotones()
+            btnCargar.Visible = (dt.Select("ESTADO_CARGA = 'OK'").Length > 0)
+        Else
+            btnCargar.Visible = False
+            btnAzure.Visible = False
+            btnDescargarPdfs.Visible = False
+            imgbttActualizar_Click.Visible = False
+            btnEliminar.Visible = False
         End If
+    End Sub
 
+
+    Protected Sub tmrProgreso_Tick(sender As Object, e As EventArgs)
         Try
-            Dim usuario As String = If(Session("usuario")?.ToString(), "SISTEMA")
+            OcultarMensajes()
+            Dim clave As String = TryCast(ViewState("JobClave"), String)
+            Dim job As JobQuala = Nothing
+
+            If String.IsNullOrEmpty(clave) OrElse Not _jobs.TryGetValue(clave, job) Then
+                tmrProgreso.Enabled = False
+                MostrarAdvertencia("No se encontró el proceso en ejecución (¿se reinició el servidor?). Se muestran los registros ya cargados.")
+                Return
+            End If
+
+            Dim fi As Date = Date.ParseExact(clave, "yyyyMMdd", Globalization.CultureInfo.InvariantCulture)
+            Dim ff As Date = fi
+            Dim sFin As String = TryCast(ViewState("JobFechaHasta"), String)
+            If Not String.IsNullOrEmpty(sFin) Then Date.TryParse(sFin, ff)
+
+            Dim t As TimeSpan = DateTime.Now - job.Inicio
+            Dim txtT As String = $"{CInt(Math.Floor(t.TotalMinutes))}:{t.Seconds:00}"
+
+            If job.Estado = "CORRIENDO" Then
+
+                Dim ultimo As Integer = CInt(If(ViewState("JobUltIns"), -1))
+                If job.Insertados <> ultimo Then
+                    ViewState("JobUltIns") = job.Insertados
+                    RefrescarGridYBotones(fi, ff)
+                End If
+                MostrarAdvertencia($"Procesando en segundo plano: {job.Hechos}/{job.Total} correos, " &
+                                   $"{job.Insertados} incapacidad(es) cargada(s), {job.Pendientes} en PENDIENTES. Tiempo: {txtT}")
+            Else
+                tmrProgreso.Enabled = False
+                RefrescarGridYBotones(fi, ff)
+
+                If job.Estado = "ERROR" Then
+                    MostrarError("Error en el proceso QUALA: " & job.ErrorMsg)
+                Else
+                    Dim advs As String() = job.Advertencias.ToArray()
+                    Dim resumen As String = job.Resumen & $" Duración: {txtT}."
+                    If advs.Length > 0 Then
+                        MostrarAdvertencia(resumen & "<br/>" & String.Join("<br/>", advs))
+                    Else
+                        MostrarExito("Proceso QUALA completado: " & resumen)
+                    End If
+                End If
+                Dim quitado As JobQuala = Nothing
+                _jobs.TryRemove(clave, quitado)
+            End If
+
+        Catch ex As Exception
+            tmrProgreso.Enabled = False
+            MostrarError("Error consultando el avance: " & ex.Message)
+        Finally
+            UpdatePanelProceso.Update()
+        End Try
+    End Sub
+
+
+
+    Private Sub IniciarJobQuala(fecha As Date, usuario As String)
+        Dim clave As String = fecha.ToString("yyyyMMdd")
+        ViewState("JobClave") = clave
+
+        Dim existente As JobQuala = Nothing
+        If _jobs.TryGetValue(clave, existente) AndAlso existente.Estado = "CORRIENDO" Then Return
+
+        Dim job As New JobQuala()
+        _jobs(clave) = job
+
+
+        System.Web.Hosting.HostingEnvironment.QueueBackgroundWorkItem(
+            Function(ct As CancellationToken) EjecutarProcesoQuala(fecha, usuario, job))
+    End Sub
+
+    Private Async Function EjecutarProcesoQuala(fecha As Date, usuario As String, job As JobQuala) As Task
+        Try
             Dim cfg = Await ObtenerConfiguracionSAI()
             Dim graph As GraphServiceClient = cfg.GraphClient
             Dim correo As String = cfg.Correo
@@ -212,12 +313,13 @@ Public Class ProcesoDriveQuala
             Dim carpetas = Await graph.Users(correo).MailFolders.GetAsync(
                 Sub(req) req.QueryParameters.Filter = "displayName eq 'QUALA'")
             If carpetas Is Nothing OrElse carpetas.Value Is Nothing OrElse carpetas.Value.Count = 0 Then
-                MostrarError("No se encontró la carpeta QUALA en el buzón.")
+                job.ErrorMsg = "No se encontró la carpeta QUALA en el buzón."
+                job.Estado = "ERROR"
                 Return
             End If
             Dim folderId As String = carpetas.Value(0).Id
 
-            Dim iniUtc As DateTime = New DateTimeOffset(fechaSeleccionada.Date, TimeSpan.FromHours(-5)).UtcDateTime
+            Dim iniUtc As DateTime = New DateTimeOffset(fecha.Date, TimeSpan.FromHours(-5)).UtcDateTime
             Dim finUtc As DateTime = iniUtc.AddDays(1)
             Dim inv = Globalization.CultureInfo.InvariantCulture
             Dim filtro As String =
@@ -238,88 +340,120 @@ Public Class ProcesoDriveQuala
             End While
 
             If mensajes.Count = 0 Then
-                MostrarAdvertencia("No se encontraron correos en QUALA para: " & fechaSeleccionada.ToString("dd/MM/yyyy"))
+                job.Resumen = "No se encontraron correos en QUALA para " & fecha.ToString("dd/MM/yyyy") & "."
+                job.Estado = "OK"
                 Return
             End If
+            job.Total = mensajes.Count
 
-            Dim advertencias As New List(Of String)()
-            Dim sem As New SemaphoreSlim(MAX_PARALELO)
-            Dim tareasCorreo = mensajes.Select(Function(x, i) ObtenerCorreoAsync(graph, correo, x, sem, i + 1)).ToList()
-            Dim correos As List(Of CorreoQuala) = (Await Task.WhenAll(tareasCorreo)).ToList()
-
-            For Each c In correos.Where(Function(k) k.Archivos.Count = 0)
-                advertencias.Add($"Correo sin archivos legibles: '{c.Asunto}'")
-                advertencias.AddRange(c.Advertencias)
-            Next
-            correos = correos.Where(Function(k) k.Archivos.Count > 0).ToList()
-            If correos.Count = 0 Then
-                MostrarAdvertencia("Los correos de QUALA de esa fecha no tienen archivos procesables.")
-                Return
-            End If
-            Await Task.WhenAll(correos.Select(Function(c) ProcesarCorreoAsync(c, fechaSeleccionada, usuario, sem)).ToList())
-            Dim fechaCarpeta As String = fechaSeleccionada.ToString("yyyyMMdd")
+            Dim fechaCarpeta As String = fecha.ToString("yyyyMMdd")
             Dim shareClient As New ShareClient(connectionStringAzure, shareName)
             shareClient.CreateIfNotExists()
             Dim dirCreados As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean)(StringComparer.OrdinalIgnoreCase)
             Dim rutaPendientes As String = AZURE_RUTA_BASE & fechaCarpeta & "/PENDIENTES"
             CrearDirectorioAzureSeguro(shareClient, rutaPendientes, dirCreados)
-
             Dim usados As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
-            Dim totalInsertados As Integer = 0
 
-            For Each a In correos
-                advertencias.AddRange(a.Advertencias)
+            ' semPipe limita cuántos correos están "en vuelo" (descarga + OCR) para no llenar la memoria
+            Dim semDescarga As New SemaphoreSlim(MAX_PARALELO_DESCARGA)
+            Dim semApi As New SemaphoreSlim(MAX_PARALELO_API)
+            Dim semPipe As New SemaphoreSlim(MAX_PARALELO_API + 2)
 
-                If a.Registros.Count = 0 Then
-                    If a.BytesSubir IsNot Nothing Then
-                        SubirArchivoAzureConDirLocal(shareClient, a.BytesSubir, rutaPendientes & "/" & a.Nombre & ".pdf", dirCreados)
-                    Else
-                        Dim k As Integer = 0
-                        For Each f In a.Archivos
-                            k += 1
-                            SubirArchivoAzureConDirLocal(shareClient, f.Value,
-                                rutaPendientes & "/" & a.Nombre & "_" & k & "_" & SanearNombreAzure(f.Key), dirCreados)
-                        Next
-                    End If
-                    Continue For
-                End If
+            Dim tareas = mensajes.Select(Function(m, i) ProcesarCorreoCompletoAsync(
+                    graph, correo, m, i + 1, fecha, usuario, semDescarga, semApi, semPipe,
+                    shareClient, dirCreados, usados, fechaCarpeta, rutaPendientes, job)).ToList()
+            Await Task.WhenAll(tareas)
 
-                For Each reg In a.Registros
-                    totalInsertados += 1
-                    Dim cedula As String = reg("NUMERO_IDENTIFICACION")
-                    Dim rutaEmp As String = AZURE_RUTA_BASE & fechaCarpeta & "/" & cedula
-                    CrearDirectorioAzureSeguro(shareClient, rutaEmp, dirCreados)
-
-                    Dim baseNombre As String = reg("1")
-                    Dim llave As String = cedula & "/" & baseNombre
-                    Dim n As Integer = 0
-                    usados.TryGetValue(llave, n)
-                    usados(llave) = n + 1
-                    Dim nombreFinal As String = If(n = 0, baseNombre & ".pdf", $"{baseNombre}_{n + 1}.pdf")
-
-                    If Not SubirArchivoAzureConDirLocal(shareClient, a.BytesSubir, rutaEmp & "/" & nombreFinal, dirCreados) Then
-                        advertencias.Add($"Falló la subida de '{a.Asunto}' a {rutaEmp}")
-                    End If
-                Next
-            Next
-
-            CargarGridFormularios(fechaSeleccionada, fechaSeleccionada, NIT_QUALA)
-            MostrarBotones()
-            UpdatePanelProceso.Update()
-
-            Dim pend As Integer = correos.Where(Function(a) a.Registros.Count = 0).Count()
-            Dim resumen As String = $"{mensajes.Count} correo(s), {correos.Sum(Function(c) c.Archivos.Count)} archivo(s), {totalInsertados} incapacidad(es) en BD, {pend} correo(s) en PENDIENTES."
-            If advertencias.Count > 0 Then
-                MostrarAdvertencia(resumen & "<br/>" & String.Join("<br/>", advertencias))
-            Else
-                MostrarExito("Proceso QUALA completado: " & resumen)
-            End If
+            job.Resumen = $"{job.Total} correo(s), {job.Insertados} incapacidad(es) en BD, {job.Pendientes} correo(s) en PENDIENTES."
+            job.Estado = "OK"
 
         Catch ex As Exception
-            MostrarError("Error en el proceso QUALA: " & ex.Message)
-            RegistrarLog($"Error procesoQuala: {ex.Message}", "ERROR", Session("usuario"), "procesoQuala", "")
+            job.ErrorMsg = ex.Message
+            job.Estado = "ERROR"
+            RegistrarLog($"Error procesoQuala (segundo plano): {ex.Message}", "ERROR", usuario, "procesoQuala", "")
         End Try
     End Function
+
+    Private Async Function ProcesarCorreoCompletoAsync(graph As GraphServiceClient, correo As String, msg As Message,
+                                                       idx As Integer, fecha As Date, usuario As String,
+                                                       semDescarga As SemaphoreSlim, semApi As SemaphoreSlim, semPipe As SemaphoreSlim,
+                                                       shareClient As ShareClient,
+                                                       dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean),
+                                                       usados As Dictionary(Of String, Integer),
+                                                       fechaCarpeta As String, rutaPendientes As String,
+                                                       job As JobQuala) As Task
+        Await semPipe.WaitAsync()
+        Try
+            Dim c As CorreoQuala = Await ObtenerCorreoAsync(graph, correo, msg, semDescarga, idx)
+
+            If c.Archivos.Count = 0 Then
+                job.Advertencias.Enqueue($"Correo sin archivos legibles: '{c.Asunto}'")
+                For Each adv In c.Advertencias
+                    job.Advertencias.Enqueue(adv)
+                Next
+                Return
+            End If
+
+            Await ProcesarCorreoAsync(c, fecha, usuario, semApi)       ' OCR + inserta en BD (Python)
+            Await Task.Run(Sub() SubirResultadoCorreo(c, shareClient, dirCreados, usados, fechaCarpeta, rutaPendientes, job))
+
+        Catch ex As Exception
+            job.Advertencias.Enqueue($"Error en correo #{idx}: {ex.Message}")
+            RegistrarLog($"Error correo #{idx}: {ex.Message}", "ERROR", usuario, "procesoQuala", "")
+        Finally
+            Interlocked.Increment(job.Hechos)
+            semPipe.Release()
+        End Try
+    End Function
+
+    Private Sub SubirResultadoCorreo(a As CorreoQuala, shareClient As ShareClient,
+                                     dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean),
+                                     usados As Dictionary(Of String, Integer),
+                                     fechaCarpeta As String, rutaPendientes As String, job As JobQuala)
+        For Each adv In a.Advertencias
+            job.Advertencias.Enqueue(adv)
+        Next
+
+        If a.Registros.Count = 0 Then
+            Interlocked.Increment(job.Pendientes)
+            If a.BytesSubir IsNot Nothing Then
+                SubirArchivoAzureConDirLocal(shareClient, a.BytesSubir, rutaPendientes & "/" & a.Nombre & ".pdf", dirCreados)
+            Else
+                Dim k As Integer = 0
+                For Each f In a.Archivos
+                    k += 1
+                    SubirArchivoAzureConDirLocal(shareClient, f.Value,
+                        rutaPendientes & "/" & a.Nombre & "_" & k & "_" & SanearNombreAzure(f.Key), dirCreados)
+                Next
+            End If
+            Return
+        End If
+
+        For Each reg In a.Registros
+            Interlocked.Increment(job.Insertados)
+            Dim cedula As String = reg("NUMERO_IDENTIFICACION")
+            Dim rutaEmp As String = AZURE_RUTA_BASE & fechaCarpeta & "/" & cedula
+            CrearDirectorioAzureSeguro(shareClient, rutaEmp, dirCreados)
+
+            Dim baseNombre As String = reg("1")
+            Dim llave As String = cedula & "/" & baseNombre
+            Dim nombreFinal As String
+            SyncLock usados
+                Dim n As Integer = 0
+                usados.TryGetValue(llave, n)
+                usados(llave) = n + 1
+                nombreFinal = If(n = 0, baseNombre & ".pdf", $"{baseNombre}_{n + 1}.pdf")
+            End SyncLock
+
+            If a.BytesSubir Is Nothing Then
+                job.Advertencias.Enqueue($"'{a.Asunto}': la API no devolvió el PDF, no se subió a {rutaEmp}")
+            ElseIf Not SubirArchivoAzureConDirLocal(shareClient, a.BytesSubir, rutaEmp & "/" & nombreFinal, dirCreados) Then
+                job.Advertencias.Enqueue($"Falló la subida de '{a.Asunto}' a {rutaEmp}")
+            End If
+        Next
+    End Sub
+
+
     Private Async Function ObtenerCorreoAsync(graph As GraphServiceClient, correo As String,
                                               msg As Message, sem As SemaphoreSlim, idx As Integer) As Task(Of CorreoQuala)
         Dim c As New CorreoQuala With {
@@ -349,6 +483,7 @@ Public Class ProcesoDriveQuala
         End Try
         Return c
     End Function
+
     Private Async Function ProcesarCorreoAsync(a As CorreoQuala, fechaRecepcion As Date,
                                                usuario As String, sem As SemaphoreSlim) As Task
         Await sem.WaitAsync()
@@ -388,6 +523,7 @@ Public Class ProcesoDriveQuala
             sem.Release()
         End Try
     End Function
+
     Private Async Function LlamarApiQuala(a As CorreoQuala, fechaRecepcion As Date) As Task(Of JsonDocument)
         Using form As New MultipartFormDataContent()
             For Each f In a.Archivos
@@ -509,14 +645,14 @@ Public Class ProcesoDriveQuala
                 If String.IsNullOrEmpty(parte) Then Continue For
                 rutaAcumulada = If(rutaAcumulada = "", parte, rutaAcumulada & "/" & parte)
                 dirActual = dirActual.GetSubdirectoryClient(parte)
-                If dirCreados.TryAdd(rutaAcumulada, True) Then
-                    dirActual.CreateIfNotExists()
-                End If
+                SyncLock dirCreados
+                    If dirCreados.TryAdd(rutaAcumulada, True) Then dirActual.CreateIfNotExists()
+                End SyncLock
             Next
             Return True
         Catch ex As Exception
             RegistrarLog($"Error creando directorio '{rutaDir}': {ex.Message}",
-                 "ERROR", Session("usuario"), "CrearDirectorio", rutaDir)
+                 "ERROR", UsuarioSeguro(), "CrearDirectorio", rutaDir)
             Return False
         End Try
     End Function
@@ -531,9 +667,9 @@ Public Class ProcesoDriveQuala
             For i = 0 To partes.Length - 2
                 dirActual = dirActual.GetSubdirectoryClient(partes(i))
                 Dim rutaActual = String.Join("/", partes.Take(i + 1))
-                If dirCreados.TryAdd(rutaActual, True) Then
-                    dirActual.CreateIfNotExists()
-                End If
+                SyncLock dirCreados
+                    If dirCreados.TryAdd(rutaActual, True) Then dirActual.CreateIfNotExists()
+                End SyncLock
             Next
             Dim fileClient = dirActual.GetFileClient(partes(partes.Length - 1))
             fileClient.Create(contenido.Length)
@@ -549,12 +685,11 @@ Public Class ProcesoDriveQuala
             Return True
         Catch ex As Exception
             RegistrarLog($"Error subiendo '{rutaBlob}': {ex.Message}",
-             "ERROR", Session("usuario"), "SubirAzure", rutaBlob)
+             "ERROR", UsuarioSeguro(), "SubirAzure", rutaBlob)
             Return False
         End Try
     End Function
 
-    ''' <summary>Devuelve el valor del diccionario o un valor por defecto si no existe.</summary>
     Private Function G(reg As Dictionary(Of String, String), clave As String, Optional def As String = "") As String
         Dim v As String = Nothing
         Return If(reg.TryGetValue(clave, v) AndAlso v IsNot Nothing, v, def)
@@ -649,7 +784,7 @@ Public Class ProcesoDriveQuala
 
         Catch ex As Exception
             RegistrarLog($"Error actualizando estado: {ex.Message}", "ERROR",
-                         Session("usuario"), "ActualizarEstado", noRadicacion)
+                         UsuarioSeguro(), "ActualizarEstado", noRadicacion)
         End Try
     End Sub
 
@@ -817,9 +952,6 @@ Public Class ProcesoDriveQuala
         End If
     End Sub
 
-    ' ============================================================
-    ' CARGAR VALORIZACIÓN IBC EN EL MODAL
-    ' ============================================================
     Private Sub CargarValorizacionIBC(noRad As String, numIdent As String, nit As String)
         Try
             Dim sqlRad As String =
@@ -929,9 +1061,6 @@ Public Class ProcesoDriveQuala
         End Try
     End Sub
 
-    ' ============================================================
-    ' GUARDAR VALINC DESDE EL MODAL IBC
-    ' ============================================================
     Protected Sub btnAceptarIBC_Click(sender As Object, e As EventArgs)
         Try
             Dim noRad As String = hfIBCNoRad.Value
@@ -1197,6 +1326,7 @@ Public Class ProcesoDriveQuala
             RegistrarLog(ex.Message, "ERROR", Session("usuario"), "DescargarPDF", numRadicacion)
         End Try
     End Sub
+
     Protected Sub btnActualizarModal_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim noRad As String = hfNoRadicacion.Value
@@ -1233,7 +1363,6 @@ Public Class ProcesoDriveQuala
                 noRadFinal = ultimos4 & fecIniParaRad.ToString("ddMMyy")
             End If
 
-     ==
             If Not String.IsNullOrEmpty(nuevaCedula) AndAlso nuevaCedula <> numIdent Then
                 Try
                     MoverCarpetaAzure(numIdent, nuevaCedula, noRad, NIT_QUALA, noRadNuevo:=noRadFinal)
@@ -1376,6 +1505,7 @@ Public Class ProcesoDriveQuala
             Throw
         End Try
     End Sub
+
     Protected Sub btnCargar_Click(sender As Object, e As EventArgs)
         Try
             Dim resultadoCargados As New List(Of String)
@@ -1883,6 +2013,7 @@ Public Class ProcesoDriveQuala
         Catch
         End Try
     End Sub
+
     Private Sub RecargarGridTrasRevalidacion(fechaIni As Date, fechaFin As Date)
         Try
             CargarGridFormularios(fechaIni, fechaFin, NIT_QUALA)

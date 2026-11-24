@@ -68,6 +68,7 @@ Public Class CierreContable
         Dim Anticipos As Decimal = 0D
         Dim SRK As Decimal = 0D
         Dim TROg As Decimal = 0D
+        Dim TROg2 As Decimal = 0D
         Dim sINCO As Decimal = 0D
         Dim RCIM As Decimal = 0D
         Dim totaHusi As Decimal = 0D
@@ -223,19 +224,27 @@ Public Class CierreContable
         Dim dsCXC_Parcial = cls.CrearDS(sqlCXC_Parcial)
         Dim totalCXC_Parcial As Decimal = If(IsDBNull(dsCXC_Parcial.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC_Parcial.Tables(0).Rows(0)(0)))
 
-        ' ========== CXC TOTAL = completa + parcial ==========
-        totalCXC = totalCXC_Historial + totalCXC_Parcial
+        Dim sqlOtro2 As String = $"
+                SELECT SUM(TRY_CAST(C.OTROS_INGRESOS AS DECIMAL(18,2))) AS OTROS_INGRESOS
+                FROM [{database}]..CONTABILIDAD C
+                LEFT JOIN HISTORIAL_HUSI R 
+                       ON C.SECUENCIAL_INCAPACIDAD = R.SECUENCIAL_KACTUS
+                WHERE C.ESTADO_PROCESO_INICIAL = 'PAGADA'
+                  AND C.OTROS_INGRESOS > 0
+                  AND R.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' 
+                                                       AND '{fechaFinPagadas:yyyy-MM-dd}'"
+        Dim dsOtro2 = cls.CrearDS(sqlOtro2)
+        Dim totalOtro2 As Decimal = If(IsDBNull(dsOtro2.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsOtro2.Tables(0).Rows(0)(0)))
 
-        ' ========== Cierre periodo 2024 (valor cerrado) ==========
-        Dim sqlContemplados As String = $"
-        SELECT ISNULL(SUM(TRY_CAST(C.VALOR_CERRADO AS DECIMAL(18,2))), 0) AS Total
-        FROM {database}..CONTABILIDAD C
-              left join historial_husi h on c.secuencial_incapacidad=h.secuencial_kactus
-            WHERE C.ESTADO_PROCESO_INICIAL = 'Cierre periodo 2024'
-              AND h.FECHA_ACUMULA   BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
-        Dim dsContemplados = cls.CrearDS(sqlContemplados)
-        totalContempladosCierre2024 = If(IsDBNull(dsContemplados.Tables(0).Rows(0)(0)), 0D,
-                                     Convert.ToDecimal(dsContemplados.Tables(0).Rows(0)(0)))
+        Dim sqlCXC_Anterior As String = $"
+            SELECT SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS TOTAL_CXC_ANTERIOR
+            FROM {database}..CONTABILIDAD
+            WHERE ESTADO_PROCESO_INICIAL = 'CXC PARCIAL ANTERIOR?'"
+        Dim dsCXC_Anterior = cls.CrearDS(sqlCXC_Anterior)
+        Dim totalCXC_Anterior As Decimal = If(IsDBNull(dsCXC_Anterior.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC_Anterior.Tables(0).Rows(0)(0)))
+
+        ' ========== CXC TOTAL = completa + parcial ==========
+        totalCXC = totalCXC_Historial + totalCXC_Parcial + totalCXC_Anterior
 
         Using ms As New MemoryStream()
             Dim writer As New PdfWriter(ms)
@@ -283,69 +292,64 @@ Public Class CierreContable
             ' ====================== RESUMEN ======================
             Dim subtotalPagados As Decimal = totalPagado + RCIM
             Dim tablaResumen = CrearTablaGerencial(2, {"Concepto", "Valor"})
-
             ' ---------- CXC ----------
             AgregarSubtitulo(tablaResumen, "CXC")
             AgregarFilaDetalle(tablaResumen, "CXC completa", totalCXC_Historial.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "CXC parcial", totalCXC_Parcial.ToString("C0", co))
+            AgregarFilaDetalle(tablaResumen, "CXC PARCIAL ANTERIOR", totalCXC_Parcial.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "CXC total", totalCXC.ToString("C0", co), True)
-            AgregarFilaDetalle(tablaResumen, "Cierre periodo 2024 (valor cerrado)", totalContempladosCierre2024.ToString("C0", co))
-
             ' ---------- RECIBOS DE CAJA ----------
             AgregarSubtitulo(tablaResumen, "RECIBOS DE CAJA")
             AgregarFilaDetalle(tablaResumen, "Recibos de caja reportados (total pagados)", subtotalPagados.ToString("C0", co), True)
             AgregarFilaDetalle(tablaResumen, "Recibos aplicados", totalPagado.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "Descuadre recibos de caja", RCIM.ToString("C0", co))
-
             ' ---------- DIFERENCIAS ----------
             AgregarSubtitulo(tablaResumen, "DIFERENCIAS Y AJUSTES")
             AgregarFilaDetalle(tablaResumen, "Dobles pagos", totalDP.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "Mayores valores pagados", mayoresValores.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "Castigo Menores Valores Pagados (-100.000)", castigoMenoresValores.ToString("C0", co))
-
             ' ---------- OTROS ----------
             AgregarSubtitulo(tablaResumen, "OTROS CONCEPTOS")
             AgregarFilaDetalle(tablaResumen, "Anticipos por licencia de maternidad", Anticipos.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "Otros ingresos", TROg.ToString("C0", co))
+            AgregarFilaDetalle(tablaResumen, "Otros ingresos 2024", totalOtro2.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "Incapacidades sin contabilización", sINCO.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "Incapacidades sin registro", SRK.ToString("C0", co))
-
             document.Add(tablaResumen)
             document.Add(New Paragraph(" "))
-
             ' ====================== CONSULTAS DE DETALLE ======================
             Dim sqlCXCporEPS As String = $"SELECT 
-  CASE 
-      WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
-      WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('COMPENSAR', 'COMPENSAR EPS')                 THEN 'COMPENSAR'
-      WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('FAMISANAR', 'EPS FAMISANAR LTDA')            THEN 'FAMISANAR'
-      WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SANITAS', 'EPS SANITAS')                     THEN 'SANITAS'
-      WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('EPS SURA')                                   THEN 'SURA'
-      WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('NUEVA EPS', 'LA NUEVA EPS')                  THEN 'NUEVA EPS'
-      WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SALUD TOTAL', 'SALUD TOTAL EPS')             THEN 'SALUD TOTAL'
-      WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('CAPITAL SALUD', 'RECAUDO SGP CAPITAL SALUD') THEN 'CAPITAL SALUD'
-      WHEN EPS IS NULL                                                                 THEN 'SIN EPS'
-      ELSE UPPER(LTRIM(RTRIM(EPS)))
-  END AS EPS,
-  COUNT(*) AS Cantidad,
-  SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS Total
-  FROM {database}..HISTORIAL_HUSI 
-  WHERE ESTADO_FINAL_PROCESO = 'CXC' 
-  AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'
-  GROUP BY 
-      CASE 
-          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
-          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('COMPENSAR', 'COMPENSAR EPS')                 THEN 'COMPENSAR'
-          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('FAMISANAR', 'EPS FAMISANAR LTDA')            THEN 'FAMISANAR'
-          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SANITAS', 'EPS SANITAS')                     THEN 'SANITAS'
-          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('EPS SURA')                                   THEN 'SURA'
-          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('NUEVA EPS', 'LA NUEVA EPS')                  THEN 'NUEVA EPS'
-          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SALUD TOTAL', 'SALUD TOTAL EPS')             THEN 'SALUD TOTAL'
-          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('CAPITAL SALUD', 'RECAUDO SGP CAPITAL SALUD') THEN 'CAPITAL SALUD'
-          WHEN EPS IS NULL                                                                 THEN 'SIN EPS'
-          ELSE UPPER(LTRIM(RTRIM(EPS)))
-      END
-  ORDER BY Total DESC"
+                      CASE 
+                          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
+                          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('COMPENSAR', 'COMPENSAR EPS')                 THEN 'COMPENSAR'
+                          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('FAMISANAR', 'EPS FAMISANAR LTDA')            THEN 'FAMISANAR'
+                          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SANITAS', 'EPS SANITAS')                     THEN 'SANITAS'
+                          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('EPS SURA')                                   THEN 'SURA'
+                          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('NUEVA EPS', 'LA NUEVA EPS')                  THEN 'NUEVA EPS'
+                          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SALUD TOTAL', 'SALUD TOTAL EPS')             THEN 'SALUD TOTAL'
+                          WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('CAPITAL SALUD', 'RECAUDO SGP CAPITAL SALUD') THEN 'CAPITAL SALUD'
+                          WHEN EPS IS NULL                                                                 THEN 'SIN EPS'
+                          ELSE UPPER(LTRIM(RTRIM(EPS)))
+                      END AS EPS,
+                      COUNT(*) AS Cantidad,
+                      SUM(CAST(VALOR_CONTABILIDAD AS FLOAT)) AS Total
+                      FROM {database}..HISTORIAL_HUSI 
+                      WHERE ESTADO_FINAL_PROCESO = 'CXC' 
+                      AND FECHA_ACUMULA <= '{fechaCierre:yyyy-MM-dd}'
+                      GROUP BY 
+                          CASE 
+                              WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('ALIANSALUD', 'ALIANSALUD EPS')               THEN 'ALIANSALUD'
+                              WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('COMPENSAR', 'COMPENSAR EPS')                 THEN 'COMPENSAR'
+                              WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('FAMISANAR', 'EPS FAMISANAR LTDA')            THEN 'FAMISANAR'
+                              WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SANITAS', 'EPS SANITAS')                     THEN 'SANITAS'
+                              WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('EPS SURA')                                   THEN 'SURA'
+                              WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('NUEVA EPS', 'LA NUEVA EPS')                  THEN 'NUEVA EPS'
+                              WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('SALUD TOTAL', 'SALUD TOTAL EPS')             THEN 'SALUD TOTAL'
+                              WHEN UPPER(LTRIM(RTRIM(EPS))) IN ('CAPITAL SALUD', 'RECAUDO SGP CAPITAL SALUD') THEN 'CAPITAL SALUD'
+                              WHEN EPS IS NULL                                                                 THEN 'SIN EPS'
+                              ELSE UPPER(LTRIM(RTRIM(EPS)))
+                          END
+                      ORDER BY Total DESC"
             Dim dsCXCporEPS = cls.CrearDS(sqlCXCporEPS)
 
             Dim sqlCXCporAnio As String = $"SELECT 
@@ -948,45 +952,64 @@ Public Class CierreContable
                 AgregarDatosAHoja(wsCXCParcial, dtCXCParcial)
             End If
 
-            ' ====================== HOJA 7: CIERRE PERIODO 2024 ======================
 
-            Dim sqlContemplados As String = $"
-            SELECT 
-                C.SECUENCIAL_INCAPACIDAD,
-                C.NIT,
-                C.NUMERO_IDENTIFICACION,
-                C.APELLIDOS_NOMBRES,
-                C.CONCEPTO,
-                C.NOMBRE_CONCEPTO,
-                C.CANTIDAD,
-                C.VALOR,
-                C.OBSERVACIONES,
-                C.FECHA_ACUMULA,
-                C.NUMERO_INCAPACIDAD,
-                C.ORIGEN,
-                C.ESTADO_PROCESO_INICIAL,
-                C.ANTICIPO,
-                C.FALTANTE,
-                C.MAYOR,
-                C.VALOR_CERRADO,
-                ISNULL(P.VALOR_NUEVO_CXC_PARCIAL, 0) AS VALOR_NUEVO_CXC_PARCIAL
-            FROM {database}..CONTABILIDAD C
-            LEFT JOIN {database}..HISTORIAL_HUSI H 
-                ON C.SECUENCIAL_INCAPACIDAD = H.SECUENCIAL_KACTUS
-            LEFT JOIN (
-                SELECT SECUENCIAL_INCAPACIDAD,
-                       SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS VALOR_NUEVO_CXC_PARCIAL
-                FROM {database}..CONTABILIDAD
-                WHERE ESTADO_PROCESO_INICIAL = 'CXC PARCIAL'
-                GROUP BY SECUENCIAL_INCAPACIDAD
-            ) P ON P.SECUENCIAL_INCAPACIDAD = C.SECUENCIAL_INCAPACIDAD
-            WHERE C.ESTADO_PROCESO_INICIAL = 'Cierre periodo 2024'
-              AND H.FECHA_ACUMULA BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
-            Dim dtContemplados As DataTable = cls.CrearDS(sqlContemplados).Tables(0)
-            If dtContemplados.Rows.Count > 0 Then
-                Dim wsContemplados = wb.Worksheets.Add("Cierre periodo 2024")
-                AgregarDatosAHoja(wsContemplados, dtContemplados)
+            ' ====================== HOJA 7: CXC PARCIAL ANTERIOR ======================
+            Dim sqlCXCANTERIOR As String = $"SELECT 
+                                        R.EPS,
+                                        C.SECUENCIAL_INCAPACIDAD,
+                                        C.NUMERO_IDENTIFICACION,
+                                        C.APELLIDOS_NOMBRES,
+                                        C.CONCEPTO,
+                                        C.NOMBRE_CONCEPTO,
+                                        C.CANTIDAD,
+                                        C.VALOR,
+                                        C.OBSERVACIONES,
+                                        C.FECHA_ACUMULA,
+                                        C.NUMERO_INCAPACIDAD,
+                                        C.ORIGEN,
+                                        C.ESTADO_PROCESO_INICIAL,
+                                        C.ANTICIPO,
+                                        C.FALTANTE,
+                                        C.MAYOR
+                                        FROM CONTABILIDAD C
+                                        LEFT JOIN HISTORIAL_HUSI R ON C.SECUENCIAL_INCAPACIDAD = R.SECUENCIAL_KACTUS
+                                        WHERE C.ESTADO_PROCESO_INICIAL = 'CXC PARCIAL ANTERIOR'"
+            Dim dtCXCANTERIOR As DataTable = cls.CrearDS(sqlCXCANTERIOR).Tables(0)
+            If dtCXCANTERIOR.Rows.Count > 0 Then
+                Dim wsCXCANTERIOR = wb.Worksheets.Add("CXC PARCIAL ANTERIOR")
+                AgregarDatosAHoja(wsCXCANTERIOR, dtCXCANTERIOR)
             End If
+
+
+            ' ====================== HOJA : OTROS INGRESOS 2024======================
+            Dim sqlOTROSINGRESOS2 As String = $"SELECT 
+                                        R.EPS,
+                                        C.SECUENCIAL_INCAPACIDAD,
+                                        C.NUMERO_IDENTIFICACION,
+                                        C.APELLIDOS_NOMBRES,
+                                        C.CONCEPTO,
+                                        C.NOMBRE_CONCEPTO,
+                                        C.CANTIDAD,
+                                        C.VALOR,
+                                        C.OBSERVACIONES,
+                                        C.FECHA_ACUMULA,
+                                        C.NUMERO_INCAPACIDAD,
+                                        C.ORIGEN,
+                                        C.ESTADO_PROCESO_INICIAL,
+                                        C.ANTICIPO,
+                                        C.FALTANTE,
+                                        C.MAYOR
+                                        FROM CONTABILIDAD C
+                                        LEFT JOIN HISTORIAL_HUSI R ON C.SECUENCIAL_INCAPACIDAD = R.SECUENCIAL_KACTUS
+                                        WHERE C.ESTADO_PROCESO_INICIAL = 'PAGADA' AND C.OTROS_INGRESOS>0 AND R.FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+
+            Dim dtOTROSINGRESOS2 As DataTable = cls.CrearDS(sqlOTROSINGRESOS2).Tables(0)
+            If dtOTROSINGRESOS2.Rows.Count > 0 Then
+                Dim wsOTROSINGRESOS2 = wb.Worksheets.Add("OTROS INGRESOS 2024")
+                AgregarDatosAHoja(wsOTROSINGRESOS2, dtOTROSINGRESOS2)
+            End If
+
+
             ' ====================== HOJA 8: MENOR -100000 ======================
             Dim sqlMENORc As String = $" SELECT 
                    EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION,APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,
@@ -1320,6 +1343,11 @@ ORDER BY H.SECUENCIAL_KACTUS, HI.FECPAG"
                   fileName & "','" & urlArchivo & "',GETDATE(),'" & usuarioRegistro & "','" &
                   fileNameExcel & "','" & urlArchivoExcel & "')"
             cls.CrearDS(sql)
+
+            Dim sqlCastigo As String = $"UPDATE {database}..CONTABILIDAD " &
+                                       "SET ESTADO_PROCESO_INICIAL = 'CASTIGO PARTIDAD AÑOS ANTERIORES' " &
+                                       "WHERE LTRIM(RTRIM(ESTADO_PROCESO_INICIAL)) = 'CXC PARCIAL ANTERIOR'"
+            cls.CrearDS(sqlCastigo)
 
             Using zipStream As New MemoryStream()
                 Using archive As New ZipArchive(zipStream, ZipArchiveMode.Create, True)
