@@ -206,7 +206,7 @@ Public Class CierreContable
             SRK = If(IsDBNull(dsSRK.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsSRK.Tables(0).Rows(0)(0)))
 
             Dim sqlOtroG As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18))) AS total_valor_aprobado 
-                          FROM {database}..HISTORIAL_HUSI  WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA' AND FECHA_ACUMULA BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
+                          FROM {database}..HISTORIAL_HUSI  WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA' AND  OBSERVACIONES='SIN CONTABILIZACION' AND  FECHA_ACUMULA BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
             Dim dsoTROg = cls.CrearDS(sqlOtroG)
             TROg = If(IsDBNull(dsoTROg.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsoTROg.Tables(0).Rows(0)(0)))
 
@@ -239,7 +239,7 @@ Public Class CierreContable
         Dim sqlCXC_Anterior As String = $"
             SELECT SUM(TRY_CAST(FALTANTE AS DECIMAL(18,2))) AS TOTAL_CXC_ANTERIOR
             FROM {database}..CONTABILIDAD
-            WHERE ESTADO_PROCESO_INICIAL = 'CXC PARCIAL ANTERIOR?'"
+            WHERE ESTADO_PROCESO_INICIAL = 'CXC PARCIAL ANTERIOR'"
         Dim dsCXC_Anterior = cls.CrearDS(sqlCXC_Anterior)
         Dim totalCXC_Anterior As Decimal = If(IsDBNull(dsCXC_Anterior.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsCXC_Anterior.Tables(0).Rows(0)(0)))
 
@@ -296,7 +296,7 @@ Public Class CierreContable
             AgregarSubtitulo(tablaResumen, "CXC")
             AgregarFilaDetalle(tablaResumen, "CXC completa", totalCXC_Historial.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "CXC parcial", totalCXC_Parcial.ToString("C0", co))
-            AgregarFilaDetalle(tablaResumen, "CXC PARCIAL ANTERIOR", totalCXC_Parcial.ToString("C0", co))
+            AgregarFilaDetalle(tablaResumen, "CXC PARCIAL ANTERIOR", totalCXC_Anterior.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "CXC total", totalCXC.ToString("C0", co), True)
             ' ---------- RECIBOS DE CAJA ----------
             AgregarSubtitulo(tablaResumen, "RECIBOS DE CAJA")
@@ -313,7 +313,6 @@ Public Class CierreContable
             AgregarFilaDetalle(tablaResumen, "Anticipos por licencia de maternidad", Anticipos.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "Otros ingresos", TROg.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "Otros ingresos 2024", totalOtro2.ToString("C0", co))
-            AgregarFilaDetalle(tablaResumen, "Incapacidades sin contabilización", sINCO.ToString("C0", co))
             AgregarFilaDetalle(tablaResumen, "Incapacidades sin registro", SRK.ToString("C0", co))
             document.Add(tablaResumen)
             document.Add(New Paragraph(" "))
@@ -875,7 +874,7 @@ Public Class CierreContable
 
             ' ====================== HOJA 2: OTROS GASTOS ======================
             Dim sqlgastos As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,VALOR_APROBADO,DIAS_CONTABILIDAD,FECHA_ACUMULA, FECHA_AJUSTE_CONTABILIDAD FROM {database}..HISTORIAL_HUSI 
-                       WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA' AND FECHA_ACUMULA  BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+                       WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA' AND    OBSERVACIONES='SIN CONTABILIZACION' and FECHA_ACUMULA BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
             Dim dtGASTOS As DataTable = cls.CrearDS(sqlgastos).Tables(0)
             If dtGASTOS.Rows.Count > 0 Then
                 Dim wsGASTOS = wb.Worksheets.Add("OTROS INGRESOS")
@@ -891,16 +890,7 @@ Public Class CierreContable
                 AgregarDatosAHoja(wsRC, dtRCS)
             End If
 
-            ' ====================== HOJA 4: PAGADA SIN CONTABILIZACION ======================
-            Dim sqlsINcON As String = $"SELECT SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,OBSERVACIONES,DIAS_RECONOCIDOS,RC_HUSI,FECHA_PAGO_CONTABILIZACIÓN  FROM {database}..HISTORIAL_HUSI 
-               WHERE OBSERVACIONES='SIN CONTABILIZACION' 
-               AND ESTADO_FINAL_PROCESO='PAGADA'
-               AND FECHA_PAGO_CONTABILIZACIÓN BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
-            Dim dtsqlsINcON As DataTable = cls.CrearDS(sqlsINcON).Tables(0)
-            If dtsqlsINcON.Rows.Count > 0 Then
-                Dim wssqlsINcON = wb.Worksheets.Add("SIN CONTABILIZACION")
-                AgregarDatosAHoja(wssqlsINcON, dtsqlsINcON)
-            End If
+
 
             ' ====================== HOJA 5: SIN REGISTRO CLIENTE ======================
             Dim sqlSRK As String = $"SELECT
