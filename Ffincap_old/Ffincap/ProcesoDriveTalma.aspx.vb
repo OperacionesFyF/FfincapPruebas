@@ -361,7 +361,7 @@ Public Class ProcesoDriveTalma
             Response.Flush()
             Response.End()
         Catch ex As Threading.ThreadAbortException
-            ' normal tras Response.End
+
         Catch ex As Exception
             lblMensaje.Text = $"Error descargando PDF: {ex.Message}"
             lblMensaje.ForeColor = System.Drawing.Color.Red
@@ -522,7 +522,6 @@ Public Class ProcesoDriveTalma
                     If Not DateTime.TryParse(row("FECRECEMP").ToString(), fEmp) Then Continue For
                     If Not DateTime.TryParse(row("FECCAU").ToString(), fCau) Then Continue For
 
-                    ' Prórroga
                     Dim prorroga As String = "N"
                     Using cmd As New SqlCommand("SELECT TOP 1 FECHA_FIN_INCAPACIDAD FROM RADICACIONES WHERE NUMERO_IDENTIFICACION = @n AND NIT = @nit AND DIAGNOSTICO = @d ORDER BY NO_RADICACION DESC", conn)
                         cmd.Parameters.AddWithValue("@n", row("NUMERO_IDENTIFICACION").ToString())
@@ -534,7 +533,6 @@ Public Class ProcesoDriveTalma
                             If dif > 0 AndAlso dif + 1 <= 30 Then prorroga = "S"
                         End If
                     End Using
-
                     Dim sqlInsert As String = "
                         INSERT INTO RADICACIONES
                         (NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD,
@@ -640,7 +638,6 @@ Public Class ProcesoDriveTalma
             Try
                 Dim dirOrigen = share.GetDirectoryClient($"PROCESOS_RADICACION/{nit}/{numIdent}/{numRad}")
                 If Not dirOrigen.Exists().Value Then Continue For
-
                 Dim outputDoc As New PdfSharp.Pdf.PdfDocument()
                 Dim hay As Boolean = False
                 For Each item As ShareFileItem In dirOrigen.GetFilesAndDirectories()
@@ -701,7 +698,7 @@ Public Class ProcesoDriveTalma
     End Function
 
     Private Function DesbloquearPdfParaFusion(pdfBytes As Byte(), password As String, nombreArchivo As String) As Byte()
-        ' 1) ¿ya está abierto?
+
         Try
             Using ms As New MemoryStream(pdfBytes)
                 Using doc As New iText.Kernel.Pdf.PdfDocument(New iText.Kernel.Pdf.PdfReader(ms))
@@ -710,7 +707,7 @@ Public Class ProcesoDriveTalma
             End Using
         Catch
         End Try
-        ' 2) iText con contraseña, luego sin contraseña
+
         For Each pwd In New String() {password, ""}
             Try
                 Using msIn As New MemoryStream(pdfBytes)
@@ -731,7 +728,7 @@ Public Class ProcesoDriveTalma
                 RegistrarLog($"iText falló para {nombreArchivo}: {ex.Message}", "WARNING", _usuario, "DesbloquearPDF", password)
             End Try
         Next
-        ' 3) PdfSharp
+
         Try
             Using msIn As New MemoryStream(pdfBytes)
                 Dim input = PdfSharp.Pdf.IO.PdfReader.Open(msIn, password, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import)
@@ -750,7 +747,6 @@ Public Class ProcesoDriveTalma
         Throw New Exception($"No se pudo desbloquear {nombreArchivo} con ningún método disponible")
     End Function
 
-    ' ───────────────────────── ESTADOS ─────────────────────────
     Protected Sub btnActualizar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles imgbttActualizar_Click.Click
         Try
             Dim numRad As String = "", numIdent As String = "", nitEmpresa As String = ""
@@ -909,7 +905,6 @@ Public Class ProcesoDriveTalma
                     estado = "Dias incorrectos"
                 End If
             End If
-
             Using cmd As New SqlCommand("UPDATE RADICACIONES_RESULTADO_CARGA SET ESTADO_CARGA = @estado WHERE NO_RADICACION = @noRad AND NIT = @nit AND CONVERT(DATE, FECHA_RECEPCION) = @fechaRec", conn)
                 cmd.Parameters.AddWithValue("@estado", estado)
                 cmd.Parameters.AddWithValue("@noRad", noRadicacion)
@@ -948,7 +943,6 @@ Public Class ProcesoDriveTalma
         End Select
     End Function
 
-    ' ───────────────────────── ELIMINAR ─────────────────────────
     Protected Sub btnEliminar_Click(sender As Object, e As EventArgs) Handles btnEliminar.Click
         Try
             Dim seleccionados As New List(Of Dictionary(Of String, String))
@@ -967,7 +961,6 @@ Public Class ProcesoDriveTalma
                 reportarAdvertencia("No hay registros seleccionados para eliminar.")
                 Return
             End If
-
             Dim eliminados As Integer = 0, movidos As Integer = 0
             Dim errores As New List(Of String)
             For Each reg In seleccionados
@@ -1023,8 +1016,6 @@ Public Class ProcesoDriveTalma
             RegistrarLog($"Error general en btnEliminar_Click: {ex.Message}", "ERROR", _usuario, "EliminarRegistro", "")
         End Try
     End Sub
-
-    ' ───────────────────────── PROCESO SHAREPOINT ─────────────────────────
     Protected Sub procesoTalma()
         OcultarMensajes()
         Dim fechaDesde As Date, fechaHasta As Date
@@ -1063,7 +1054,6 @@ Public Class ProcesoDriveTalma
             End If
         End Try
     End Sub
-
     Private Sub EjecutarProcesoParaUrl(url As String, fechaDesde As Date, fechaHasta As Date)
         _driver.Navigate().GoToUrl(url)
         Try
@@ -1163,7 +1153,7 @@ Public Class ProcesoDriveTalma
         End Try
     End Sub
 
-    ' ───────────────────────── FLUJO PRINCIPAL POR ARCHIVO ─────────────────────────
+
     Private Sub DescargarYSubirArchivo(urlDescarga As String, nombreArchivo As String, rutaCarpeta As String, fechaMod As Date, extension As String)
         Try
             Dim fileBytes As Byte() = _httpClient.GetByteArrayAsync(urlDescarga).GetAwaiter().GetResult()
@@ -1173,18 +1163,15 @@ Public Class ProcesoDriveTalma
             End If
 
             Dim carpetaDestino As String = $"PROCESOS_RADICACION/{NIT_TALMA}/{fechaMod:yyyyMMdd}"
+            Dim carpetaPend As String = $"{carpetaDestino}/PENDIENTES"
             Dim nombreDestino As String = SanitizarNombreArchivo(nombreArchivo)
+            Dim nombrePend As String = $"PEND_{DateTime.Now:yyyyMMddHHmmssfff}_{nombreDestino}"
 
-            ' 1. Original tal cual (respaldo y "Descargar carpeta")
-            If Not SubirBytesAzure(fileBytes, nombreDestino, carpetaDestino, True) Then
-                AddError($"No se pudo subir a Azure, no se envía al API: {nombreDestino}")
-                RegistrarLog($"Archivo no subido a Azure: {nombreDestino}", "WARNING", _usuario, "DescargarYSubirArchivo", nombreArchivo)
-                Return
-            End If
-
-            ' ─── NUEVO: documentos excluidos → PENDIENTES, sin llamar al API ───
+            ' 1) Documentos excluidos -> solo PENDIENTES (nada queda afuera)
             If EsDocumentoExcluidoTalma(nombreArchivo, fileBytes) Then
-                SubirBytesAzure(fileBytes, $"PEND_{DateTime.Now:yyyyMMddHHmmssfff}_{nombreDestino}", $"{carpetaDestino}/PENDIENTES", False)
+                If Not SubirBytesAzure(fileBytes, nombrePend, carpetaPend, False) Then
+                    AddError($"No se pudo guardar en PENDIENTES: {nombreArchivo}")
+                End If
                 SyncLock _archivosDescargados
                     _archivosDescargados.Add($"[PEND] {nombreArchivo} | documento excluido (licencia remunerada/luto/fallecimiento/permiso acompañamiento)")
                 End SyncLock
@@ -1192,46 +1179,112 @@ Public Class ProcesoDriveTalma
                 Return
             End If
 
-            ' 2. Convertir a PDF (el API trabaja mejor con PDF)
+            ' 2) API
             Dim nombreApi As String = nombreDestino
             Dim bytesApi As Byte() = PrepararParaApi(fileBytes, nombreDestino, nombreApi)
-
-            ' 3. API: OCR + extracción + SP_InsertarResultadoQuala (NIT Talma)
             Dim resp As JObject = LlamarApiTalma(bytesApi, nombreApi, fechaMod)
             Dim exito As Boolean = resp.Value(Of Boolean?)("exito").GetValueOrDefault(False)
             Dim registros As JArray = TryCast(resp("registros"), JArray)
 
+            Dim subidos As Integer = 0
+            Dim yaCargadas As Integer = 0
+
             If exito AndAlso registros IsNot Nothing AndAlso registros.Count > 0 Then
-                ' 4. PDF final como {cedula}/{noRadicacion}.pdf (lo que espera UnirYDescargarPdfs)
                 For Each r As JToken In registros
                     Dim ced As String = r.Value(Of String)("cedula")
                     Dim fi As Date
                     If String.IsNullOrEmpty(ced) OrElse Not Date.TryParseExact(r.Value(Of String)("fecha_inicio"), "yyyy-MM-dd",
-                        Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fi) Then Continue For
+                    Globalization.CultureInfo.InvariantCulture, Globalization.DateTimeStyles.None, fi) Then Continue For
 
-                    If r("advertencias") IsNot Nothing AndAlso r("advertencias").ToString().Contains("Ya estaba cargada") Then Continue For
+                    If r("advertencias") IsNot Nothing AndAlso r("advertencias").ToString().Contains("Ya estaba cargada") Then
+                        yaCargadas += 1
+                        Continue For
+                    End If
 
                     Dim b64 As String = r.Value(Of String)("pdf_base64")
                     If String.IsNullOrEmpty(b64) Then b64 = resp.Value(Of String)("pdf_base64")
                     If String.IsNullOrEmpty(b64) Then Continue For
 
-                    SubirBytesAzure(Convert.FromBase64String(b64), $"{NoRadicacion(ced, fi)}.pdf", $"{carpetaDestino}/{ced}", True)
+                    If SubirBytesAzure(Convert.FromBase64String(b64), $"{NoRadicacion(ced, fi)}.pdf", $"{carpetaDestino}/{ced}", True) Then
+                        subidos += 1
+                    End If
                 Next
+            End If
+
+            If subidos > 0 Then
                 SyncLock _archivosDescargados
-                    _archivosDescargados.Add($"[OK] {nombreArchivo} | {registros.Count} registro(s) | {fechaMod:dd/MM/yyyy}")
+                    _archivosDescargados.Add($"[OK] {nombreArchivo} | {subidos} registro(s) | {fechaMod:dd/MM/yyyy}")
+                End SyncLock
+            ElseIf yaCargadas > 0 Then
+
+                SyncLock _archivosDescargados
+                    _archivosDescargados.Add($"[DUP] {nombreArchivo} | ya estaba cargada")
                 End SyncLock
             Else
+
                 Dim motivo As String = resp.Value(Of String)("error")
-                SubirBytesAzure(fileBytes, $"PEND_{DateTime.Now:yyyyMMddHHmmssfff}_{nombreDestino}", $"{carpetaDestino}/PENDIENTES", False)
+                If Not SubirBytesAzure(fileBytes, nombrePend, carpetaPend, False) Then
+                    AddError($"{nombreArchivo}: no se pudo guardar ni en PENDIENTES")
+                End If
                 AddError($"{nombreArchivo}: {If(String.IsNullOrEmpty(motivo), "sin registros", motivo)}")
                 RegistrarLog($"API sin registros para {nombreArchivo}: {motivo}", "WARNING", _usuario, "DescargarYSubirArchivo", nombreArchivo)
             End If
+
         Catch ex As Exception
+            Try
+                Dim fb As Byte() = _httpClient.GetByteArrayAsync(urlDescarga).GetAwaiter().GetResult()
+                Dim cd As String = $"PROCESOS_RADICACION/{NIT_TALMA}/{fechaMod:yyyyMMdd}/PENDIENTES"
+                SubirBytesAzure(fb, $"PEND_{DateTime.Now:yyyyMMddHHmmssfff}_{SanitizarNombreArchivo(nombreArchivo)}", cd, False)
+            Catch
+            End Try
             AddError($"Error procesando '{nombreArchivo}': {ex.Message}")
             RegistrarLog($"Error: {ex.Message}", "ERROR", _usuario, "DescargarYSubirArchivo", nombreArchivo)
         End Try
     End Sub
 
+    Private Function CsvCampo(v As Object) As String
+        If v Is Nothing OrElse v Is DBNull.Value Then Return ""
+        Dim s As String = v.ToString().Replace(vbCr, " ").Replace(vbLf, " ").Replace("""", """""")
+        If s.Contains(";") OrElse s.Contains("""") Then s = """" & s & """"
+        Return s
+    End Function
+
+    Private Function CsvFecha(v As Object) As String
+        If v Is Nothing OrElse v Is DBNull.Value Then Return ""
+        Dim d As Date
+        Return If(Date.TryParse(v.ToString(), d), d.ToString("yyyyMMdd"), "")
+    End Function
+
+    Private Function GenerarCsvTalma(fecha As Date, rutaCsv As String) As Integer
+        Const cols As String = "NO_RADICACION;NIT;NUMERO_IDENTIFICACION;FECRECEMP;FECHA_RECEPCION;FECHA_INICIO_INCAPACIDAD;FECHA_FIN_INCAPACIDAD;DIAS_INCAPACIDAD;DIAGNOSTICO;ORIGEN_ENFERMEDAD;TIPO_CONTINGENCIA;TIPO_ATENCION;TRAMITE;DOCUMENTO_ANEXO;TOTAL_DOCUMENTOS_ENTREGADOS;OBSERV;TXTMEDNUMIDE;TXTMEDNOM;TXTMEDRM;TXTMEDTELCTO;TXTNUMINCEPS;FLGREL;FECCAU;VALINC"
+        Dim fechas As New HashSet(Of String) From {"FECRECEMP", "FECHA_RECEPCION", "FECHA_INICIO_INCAPACIDAD", "FECHA_FIN_INCAPACIDAD", "FECCAU"}
+        Dim nombres As String() = cols.Split(";"c)
+        Dim sb As New System.Text.StringBuilder()
+        sb.AppendLine(cols)
+        Dim n As Integer = 0
+
+        Using cn As New SqlConnection(databaseO)
+            cn.Open()
+            Using cmd As New SqlCommand($"SELECT {cols.Replace(";", ", ")} FROM RADICACIONES_RESULTADO_CARGA WHERE CONVERT(DATE, FECHA_RECEPCION) = @f AND NIT = @nit ORDER BY NO_RADICACION", cn)
+                cmd.Parameters.AddWithValue("@f", fecha.Date)
+                cmd.Parameters.AddWithValue("@nit", NIT_TALMA)
+                Using rd = cmd.ExecuteReader()
+                    While rd.Read()
+                        Dim campos As New List(Of String)
+                        For Each c In nombres
+                            Dim v As Object = rd(c)
+                            campos.Add(If(fechas.Contains(c), CsvFecha(v), CsvCampo(v)))
+                        Next
+                        sb.AppendLine(String.Join(";", campos))
+                        n += 1
+                    End While
+                End Using
+            End Using
+        End Using
+
+        File.WriteAllText(rutaCsv, sb.ToString(), New System.Text.UTF8Encoding(True))
+        Return n
+    End Function
     Private Function LlamarApiTalma(fileBytes As Byte(), nombreArchivo As String, fechaMod As Date) As JObject
         Dim nombreSeguro As String = SanitizarNombreArchivo(nombreArchivo)
         _apiSemaforo.Wait()
@@ -1245,7 +1298,6 @@ Public Class ProcesoDriveTalma
                 content.Add(New Net.Http.StringContent("true"), "incluir_pdf")
                 content.Add(New Net.Http.StringContent(fechaMod.ToString("yyyy-MM-dd")), "fecha_recepcion")
                 content.Add(New Net.Http.StringContent(NIT_TALMA), "nit")
-
                 Using resp = _apiClient.PostAsync(ApiUrl(), content).GetAwaiter().GetResult()
                     Dim body As String = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult()
                     If Not resp.IsSuccessStatusCode Then
@@ -1258,15 +1310,10 @@ Public Class ProcesoDriveTalma
             _apiSemaforo.Release()
         End Try
     End Function
-
-    ' ───────────────────────── CONVERSIÓN A PDF ─────────────────────────
     Private Function EsPdf(b As Byte()) As Boolean
         Dim n As Integer = Math.Min(1024, b.Length)
         Return System.Text.Encoding.ASCII.GetString(b, 0, n).Contains("%PDF-")
     End Function
-
-    ''' <summary>Devuelve el archivo convertido a PDF. Si no se puede convertir, devuelve el original
-    ''' (el API también intenta abrir zip/eml/otros formatos).</summary>
     Private Function PrepararParaApi(bytes As Byte(), nombre As String, ByRef nombreApi As String) As Byte()
         nombreApi = nombre
         Dim ext As String = Path.GetExtension(nombre).ToLowerInvariant()
@@ -1276,7 +1323,6 @@ Public Class ProcesoDriveTalma
                 nombreApi = If(ext = ".pdf", nombre, pdfNombre)
                 Return bytes
             End If
-
             Dim resultado As Byte() = Nothing
             If EXT_IMAGEN.Contains(ext) Then
                 resultado = ImagenAPdf(bytes)
@@ -1289,7 +1335,6 @@ Public Class ProcesoDriveTalma
             ElseIf EXT_OFFICE.Contains(ext) Then
                 resultado = LibreOfficeAPdf(bytes, ext)
             End If
-
             If resultado IsNot Nothing AndAlso resultado.Length > 0 Then
                 nombreApi = pdfNombre
                 Return resultado
@@ -1299,7 +1344,6 @@ Public Class ProcesoDriveTalma
         End Try
         Return bytes
     End Function
-
     Private Function ImagenAPdf(bytes As Byte()) As Byte()
         Dim doc As New PdfSharp.Pdf.PdfDocument()
         Dim keep As New List(Of IDisposable)
@@ -1316,7 +1360,6 @@ Public Class ProcesoDriveTalma
             Next
         End Try
     End Function
-
     Private Sub AgregarImagenAPdf(doc As PdfSharp.Pdf.PdfDocument, bytes As Byte(), keep As List(Of IDisposable))
         Using ms As New MemoryStream(bytes)
             Using img As System.Drawing.Image = System.Drawing.Image.FromStream(ms)
@@ -1325,16 +1368,13 @@ Public Class ProcesoDriveTalma
                     frames = img.GetFrameCount(FrameDimension.Page)
                 Catch
                 End Try
-
                 Dim exif As Integer = 1
                 Try
                     If img.PropertyIdList.Contains(&H112) Then exif = img.GetPropertyItem(&H112).Value(0)
                 Catch
                 End Try
-
                 For i As Integer = 0 To Math.Min(frames, 20) - 1
                     If frames > 1 Then img.SelectActiveFrame(FrameDimension.Page, i)
-                    ' Copia sobre fondo blanco (evita fondo negro en PNG con transparencia)
                     Dim frame As New Bitmap(img.Width, img.Height, PixelFormat.Format24bppRgb)
                     frame.SetResolution(img.HorizontalResolution, img.VerticalResolution)
                     Using g As Graphics = Graphics.FromImage(frame)
@@ -1350,12 +1390,9 @@ Public Class ProcesoDriveTalma
                         frame.Dispose()
                         Continue For
                     End If
-
                     Dim jpg As New MemoryStream()
                     frame.Save(jpg, ImageFormat.Jpeg)
                     keep.Add(jpg)
-
-                    ' Página A4 (vertical u horizontal) ajustada a la proporción de la imagen
                     Dim maxW As Double = 595, maxH As Double = 842
                     If frame.Width > frame.Height Then
                         maxW = 842 : maxH = 595
@@ -1466,9 +1503,6 @@ Public Class ProcesoDriveTalma
             Next
         End Try
     End Function
-
-    ''' <summary>doc/xls/xlsx/ppt/pptx/odt/rtf → PDF con LibreOffice (si está instalado en el servidor).
-    ''' Ruta configurable: &lt;add key="LibreOfficePath" value="C:\...\soffice.exe"/&gt;</summary>
     Private Function LibreOfficeAPdf(bytes As Byte(), ext As String) As Byte()
         Dim soffice As String = ConfigurationManager.AppSettings("LibreOfficePath")
         If String.IsNullOrWhiteSpace(soffice) Then soffice = "C:\Program Files\LibreOffice\program\soffice.exe"
@@ -1500,8 +1534,6 @@ Public Class ProcesoDriveTalma
             End Try
         End Try
     End Function
-
-    ' ───────────────────────── AZURE FILES ─────────────────────────
     Private Sub AsegurarRutaAzure(share As ShareClient, azurePath As String)
         Dim acum As String = ""
         For Each parte In azurePath.Split("/"c)
@@ -1512,12 +1544,10 @@ Public Class ProcesoDriveTalma
                 Try
                     d.Create()
                 Catch ex As RequestFailedException When ex.ErrorCode = "ResourceAlreadyExists"
-                    ' otro hilo la creó primero
                 End Try
             End If
         Next
     End Sub
-
     Private Sub SubirBytesDir(dirClient As ShareDirectoryClient, nombre As String, bytes As Byte())
         Dim fc = dirClient.GetFileClient(nombre)
         If fc.Exists().Value Then fc.Delete()
@@ -1532,16 +1562,12 @@ Public Class ProcesoDriveTalma
             offset += n
         End While
     End Sub
-
-    ''' <summary>Sube bytes a Azure Files. Devuelve True si quedó guardado.
-    ''' sobrescribir=False agrega _1, _2... si el nombre ya existe.</summary>
     Private Function SubirBytesAzure(bytes As Byte(), nombreArchivo As String, azurePath As String, sobrescribir As Boolean) As Boolean
         Try
             Dim nombre As String = SanitizarNombreArchivo(nombreArchivo)
             Dim share As New ShareClient(connectionStringAzure, shareName)
             AsegurarRutaAzure(share, azurePath)
             Dim dir = share.GetDirectoryClient(azurePath)
-
             If Not sobrescribir AndAlso dir.GetFileClient(nombre).Exists().Value Then
                 Dim base As String = Path.GetFileNameWithoutExtension(nombre)
                 Dim ext As String = Path.GetExtension(nombre)
@@ -1551,7 +1577,6 @@ Public Class ProcesoDriveTalma
                     n += 1
                 Loop While dir.GetFileClient(nombre).Exists().Value
             End If
-
             SubirBytesDir(dir, nombre, bytes)
             Return dir.GetFileClient(nombre).Exists().Value
         Catch ex As Exception
@@ -1559,8 +1584,6 @@ Public Class ProcesoDriveTalma
             Return False
         End Try
     End Function
-
-    ' ───────────────────────── DESCARGAR CARPETAS DE AZURE ─────────────────────────
     Private Sub EnviarZip(carpetaLocal As String, nombreZip As String)
         Dim zipPath As String = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") & ".zip")
         Dim zipBytes As Byte()
@@ -1581,13 +1604,11 @@ Public Class ProcesoDriveTalma
         Response.Flush()
         Response.End()
     End Sub
-
     Private Sub ProcesarDirectorioAzureRecursivo(dirClient As ShareDirectoryClient, rutaLocalBase As String, archivos As List(Of String))
         Dim nombreCarpeta As String = dirClient.Name
         If String.IsNullOrEmpty(nombreCarpeta) Then nombreCarpeta = Path.GetFileName(dirClient.Path)
         Dim rutaLocal As String = Path.Combine(rutaLocalBase, nombreCarpeta)
         Directory.CreateDirectory(rutaLocal)
-
         For Each item As ShareFileItem In dirClient.GetFilesAndDirectories()
             If item.IsDirectory Then
                 ProcesarDirectorioAzureRecursivo(dirClient.GetSubdirectoryClient(item.Name), rutaLocal, archivos)
@@ -1596,11 +1617,9 @@ Public Class ProcesoDriveTalma
                     Dim bytes As Byte() = DescargarPDFAzure(dirClient.GetFileClient(item.Name))
                     If item.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) Then
                         Try
-                            ' La carpeta de la cédula es la contraseña habitual
                             Dim pwd As String = If(Regex.IsMatch(nombreCarpeta, "^\d{7,}$"), nombreCarpeta, "")
                             bytes = DesbloquearPdfParaFusion(bytes, pwd, item.Name)
                         Catch
-                            ' se guarda tal cual
                         End Try
                     End If
                     File.WriteAllBytes(Path.Combine(rutaLocal, item.Name), bytes)
@@ -1611,7 +1630,6 @@ Public Class ProcesoDriveTalma
             End If
         Next
     End Sub
-
     Protected Sub btnDescargarCarpetaAzure_Click(sender As Object, e As EventArgs) Handles btnDescargarCarpetaAzure.Click
         Try
             Dim fecha As Date
@@ -1623,7 +1641,6 @@ Public Class ProcesoDriveTalma
             Dim carpetaLocal As String = Server.MapPath($"~/TempPdfs/DescargaCompleta_{fc}/")
             If Directory.Exists(carpetaLocal) Then Directory.Delete(carpetaLocal, True)
             Directory.CreateDirectory(carpetaLocal)
-
             Dim dirBase = New ShareClient(connectionStringAzure, shareName).GetDirectoryClient($"PROCESOS_RADICACION/{NIT_TALMA}/{fc}")
             If Not dirBase.Exists().Value Then
                 reportarAdvertencia("No existe la carpeta de esa fecha en Azure.")
@@ -1631,7 +1648,15 @@ Public Class ProcesoDriveTalma
             End If
             Dim archivos As New List(Of String)
             ProcesarDirectorioAzureRecursivo(dirBase, carpetaLocal, archivos)
-            If archivos.Count = 0 Then
+
+            Dim filasCsv As Integer = 0
+            Try
+                filasCsv = GenerarCsvTalma(fecha, Path.Combine(carpetaLocal, $"Talma_{fc}.csv"))
+            Catch exCsv As Exception
+                RegistrarLog($"Error generando CSV: {exCsv.Message}", "ERROR", _usuario, "DescargarCarpetaAzure", "")
+            End Try
+
+            If archivos.Count = 0 AndAlso filasCsv = 0 Then
                 reportarAdvertencia("No se encontraron archivos para descargar.")
                 Return
             End If
@@ -1642,7 +1667,6 @@ Public Class ProcesoDriveTalma
             RegistrarLog(ex.ToString(), "ERROR", _usuario, "DescargarCarpetaAzure", "")
         End Try
     End Sub
-
     Protected Sub btnDescargarPendientes_Click(sender As Object, e As EventArgs) Handles btnDescargarPendientes.Click
         Try
             Dim fecha As Date
@@ -1656,11 +1680,9 @@ Public Class ProcesoDriveTalma
                 reportarAdvertencia("No hay archivos pendientes para esta fecha.")
                 Return
             End If
-
             Dim carpetaLocal As String = Server.MapPath($"~/TempPdfs/Pendientes_{fc}/")
             If Directory.Exists(carpetaLocal) Then Directory.Delete(carpetaLocal, True)
             Directory.CreateDirectory(carpetaLocal)
-
             Dim n As Integer = 0
             For Each item As ShareFileItem In dir.GetFilesAndDirectories()
                 If item.IsDirectory Then Continue For
@@ -1688,18 +1710,14 @@ Public Class ProcesoDriveTalma
             reportarError($"Error: {ex.Message}")
         End Try
     End Sub
-
-    ' ───────────────────────── ACCIONES DEL GRID ─────────────────────────
     Private Function CodEmpresaPorNit(nit As String) As String
         Dim dt As DataTable = cls.CargarDT($"SELECT CODEMP FROM EMPRESAS WHERE NIT='{Q(nit)}'")
         Return If(dt IsNot Nothing AndAlso dt.Rows.Count > 0, dt.Rows(0)("CODEMP").ToString().Trim(), "")
     End Function
-
     Private Function FilaDeBoton(sender As Object) As GridViewRow
         Dim btn As ImageButton = DirectCast(sender, ImageButton)
         Return DirectCast(DirectCast(btn.Parent, TableCell).Parent, GridViewRow)
     End Function
-
     Protected Sub imgbttCrearDiagnostico_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim fila = FilaDeBoton(sender)
@@ -1719,7 +1737,6 @@ Public Class ProcesoDriveTalma
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub imgbttValidaPosibleExiste_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim fila = FilaDeBoton(sender)
@@ -1746,7 +1763,6 @@ Public Class ProcesoDriveTalma
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub imgbttCrearUsuario_Click(ByVal sender As Object, ByVal e As ImageClickEventArgs)
         Try
             Dim fila = FilaDeBoton(sender)
@@ -1767,8 +1783,6 @@ Public Class ProcesoDriveTalma
             reportarError(ex.Message)
         End Try
     End Sub
-
-    ' ───────────────────────── LOGIN SHAREPOINT (SELENIUM) ─────────────────────────
     Private Function HacerLoginYCapturarCookies() As Boolean
         Try
             Dim opciones As New ChromeOptions()
@@ -1778,10 +1792,8 @@ Public Class ProcesoDriveTalma
             opciones.AddArgument("--disable-dev-shm-usage")
             opciones.AddArgument("--disable-blink-features=AutomationControlled")
             opciones.AddExcludedArgument("enable-automation")
-
             Dim rutaBase As String = Server.MapPath("~/WebDrivers/")
             Directory.CreateDirectory(rutaBase)
-
             Try
                 Dim driverPath As String = DescargarChromeDriverManual(rutaBase, ObtenerVersionChrome())
                 If String.IsNullOrEmpty(driverPath) OrElse Not File.Exists(driverPath) Then
@@ -1791,7 +1803,6 @@ Public Class ProcesoDriveTalma
             Catch ex As Exception
                 AddError($"Error configurando ChromeDriver: {ex.Message}")
             End Try
-
             Try
                 Dim servicio As ChromeDriverService = ChromeDriverService.CreateDefaultService(rutaBase)
                 _driver = New ChromeDriver(servicio, opciones)
@@ -1800,7 +1811,6 @@ Public Class ProcesoDriveTalma
                 AddError($"No se pudo iniciar Chrome: {ex.Message}")
                 Return False
             End Try
-
             _driver.Navigate().GoToUrl(SHAREPOINT_URL)
             If Not EsperarLoginManualMejorado(TIMEOUT_LOGIN_SEGUNDOS) Then
                 AddError("Tiempo de espera de login agotado")
@@ -1810,14 +1820,12 @@ Public Class ProcesoDriveTalma
                 AddError($"No se pudo autenticar en el dominio correcto. URL actual: {_driver.Url}")
                 Return False
             End If
-
             Dim cookies = _driver.Manage().Cookies.AllCookies
             If cookies Is Nothing OrElse cookies.Count = 0 Then
                 AddError("No se capturaron cookies después del login")
                 Return False
             End If
             _cookieHeader = String.Join("; ", cookies.Select(Function(c) c.Name & "=" & c.Value))
-
             Dim handler As New Net.Http.HttpClientHandler() With {.UseCookies = False, .AllowAutoRedirect = True}
             _httpClient = New Net.Http.HttpClient(handler) With {.Timeout = TimeSpan.FromSeconds(120)}
             _httpClient.DefaultRequestHeaders.Add("Cookie", _cookieHeader)
@@ -1829,13 +1837,11 @@ Public Class ProcesoDriveTalma
             Return False
         End Try
     End Function
-
     Private Function DescargarChromeDriverManual(rutaDestino As String, chromeVersion As String) As String
         Try
             Dim versionMayor As String = chromeVersion.Split("."c)(0)
             Dim rutaZip As String = Path.Combine(rutaDestino, "chromedriver-win64.zip")
             Dim rutaDriver As String = Path.Combine(rutaDestino, "chromedriver.exe")
-
             If File.Exists(rutaDriver) Then
                 Try
                     Dim vi = FileVersionInfo.GetVersionInfo(rutaDriver)
@@ -1847,7 +1853,6 @@ Public Class ProcesoDriveTalma
                 Catch
                 End Try
             End If
-
             Dim url As String = $"https://edgedl.me.gvt1.com/edgedl/chrome/chrome-for-testing/{chromeVersion}/win64/chromedriver-win64.zip"
             Using client As New WebClient()
                 client.DownloadFile(url, rutaZip)
@@ -1870,7 +1875,6 @@ Public Class ProcesoDriveTalma
             Return ""
         End Try
     End Function
-
     Private Function ObtenerVersionChrome() As String
         Const porDefecto As String = "150.0.7871.115"
         Try
@@ -1889,36 +1893,30 @@ Public Class ProcesoDriveTalma
         End Try
         Return porDefecto
     End Function
-
     Private Function EsperarLoginManualMejorado(timeoutSegundos As Integer) As Boolean
         Dim inicio As DateTime = DateTime.Now
         Dim espera As TimeSpan = TimeSpan.FromSeconds(timeoutSegundos)
         Dim urlAnterior As String = ""
         Dim sinCambio As Integer = 0
-
         While (DateTime.Now - inicio) < espera
             Try
                 Dim url As String = _driver.Url.ToLower()
                 Dim titulo As String = _driver.Title.ToLower()
                 Dim dominioOk As Boolean = url.Contains("talmamail-my.sharepoint.com")
-
                 If url <> urlAnterior Then
                     urlAnterior = url
                     sinCambio = 0
                 Else
                     sinCambio += 1
                 End If
-
                 If dominioOk Then
                     Dim enCarpeta As Boolean = url.Contains("onedrive.aspx") AndAlso url.Contains("soportes%20incapacidades%202026")
                     If enCarpeta Then Return True
-
                     Dim src As String = _driver.PageSource.ToLower()
                     Dim esLogin As Boolean = url.Contains("login") OrElse url.Contains("signin") OrElse url.Contains("microsoftonline") OrElse
                         src.Contains("iniciar sesión") OrElse src.Contains("sign in") OrElse src.Contains("verification code") OrElse src.Contains("código de verificación")
                     Dim tituloOk As Boolean = titulo.Contains("onedrive") OrElse titulo.Contains("soportes") OrElse titulo.Contains("incapacidades") OrElse
                         titulo.Contains("microsoft") OrElse titulo.Contains("sharepoint")
-
                     If tituloOk AndAlso src.Length > 2000 AndAlso Not esLogin Then Return True
                     If Not esLogin Then
                         Try
@@ -1934,5 +1932,4 @@ Public Class ProcesoDriveTalma
         End While
         Return False
     End Function
-
 End Class

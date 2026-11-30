@@ -25476,18 +25476,6 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="M:Ffincap.ProcesoDriveTalma.PrepararParaApi(System.Byte[],System.String,System.String@)">
- <summary>Devuelve el archivo convertido a PDF. Si no se puede convertir, devuelve el original
- (el API también intenta abrir zip/eml/otros formatos).</summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.LibreOfficeAPdf(System.Byte[],System.String)">
- <summary>doc/xls/xlsx/ppt/pptx/odt/rtf → PDF con LibreOffice (si está instalado en el servidor).
- Ruta configurable: &lt;add key="LibreOfficePath" value="C:\...\soffice.exe"/&gt;</summary>
-</member>
-<member name="M:Ffincap.ProcesoDriveTalma.SubirBytesAzure(System.Byte[],System.String,System.String,System.Boolean)">
- <summary>Sube bytes a Azure Files. Devuelve True si quedó guardado.
- sobrescribir=False agrega _1, _2... si el nombre ya existe.</summary>
-</member>
 <member name="F:Ffincap.RadicacionIncapacidad._form1">
 <summary>
 Control form1.

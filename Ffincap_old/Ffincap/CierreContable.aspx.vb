@@ -206,13 +206,14 @@ Public Class CierreContable
             SRK = If(IsDBNull(dsSRK.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsSRK.Tables(0).Rows(0)(0)))
 
             Dim sqlOtroG As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18))) AS total_valor_aprobado 
-                          FROM {database}..HISTORIAL_HUSI  WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA' AND  OBSERVACIONES='SIN CONTABILIZACION' AND  FECHA_ACUMULA BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
+                          FROM {database}..HISTORIAL_HUSI  WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA' OR OBSERVACIONES='SIN CONTABILIZACION' AND  FECHA_ACUMULA BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
             Dim dsoTROg = cls.CrearDS(sqlOtroG)
             TROg = If(IsDBNull(dsoTROg.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsoTROg.Tables(0).Rows(0)(0)))
 
             Dim sqlSin As String = $"SELECT SUM(TRY_CAST(VALOR_APROBADO AS DECIMAL(18))) AS total_valor_aprobado 
                           FROM {database}..HISTORIAL_HUSI  WHERE OBSERVACIONES='SIN CONTABILIZACION' AND ESTADO_FINAL_PROCESO='PAGADA' AND FECHA_ACUMULA BETWEEN '{fechaInicioDP:yyyy-MM-dd}' AND '{fechaFinDP:yyyy-MM-dd}'"
             Dim dsoSincCO = cls.CrearDS(sqlSin)
+
             sINCO = If(IsDBNull(dsoSincCO.Tables(0).Rows(0)(0)), 0D, Convert.ToDecimal(dsoSincCO.Tables(0).Rows(0)(0)))
         End If
 
@@ -874,7 +875,7 @@ Public Class CierreContable
 
             ' ====================== HOJA 2: OTROS GASTOS ======================
             Dim sqlgastos As String = $"SELECT EPS,SECUENCIAL_KACTUS,NO_IDENTIFICACION, APELLIDOS_NOMBRES,FECHA_INICIO_INCAPACIDAD,FECHA_FIN_INCAPACIDAD,DIAS_INCAPACIDAD,CONTINGENCIA,VALOR_APROBADO,DIAS_CONTABILIDAD,FECHA_ACUMULA, FECHA_AJUSTE_CONTABILIDAD FROM {database}..HISTORIAL_HUSI 
-                       WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA' AND    OBSERVACIONES='SIN CONTABILIZACION' and FECHA_ACUMULA BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
+                       WHERE ESTADO_CARGUE_INICIAL='GASTO' AND ESTADO_FINAL_PROCESO='PAGADA' or   OBSERVACIONES='SIN CONTABILIZACION' and FECHA_ACUMULA BETWEEN '{fechaInicioPagadas:yyyy-MM-dd}' AND '{fechaFinPagadas:yyyy-MM-dd}'"
             Dim dtGASTOS As DataTable = cls.CrearDS(sqlgastos).Tables(0)
             If dtGASTOS.Rows.Count > 0 Then
                 Dim wsGASTOS = wb.Worksheets.Add("OTROS INGRESOS")
