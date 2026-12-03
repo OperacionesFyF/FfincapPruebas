@@ -69,7 +69,7 @@
     End Sub
     Private Sub cargarBusqueda()
         Try
-            sql = "SELECT USU.EMAIL, USU.NOMBRE, USU.NUMTEL, P.DESCRIPCION " &
+            sql = "SELECT USU.EMAIL, USU.NOMBRE, USU.NUMTEL, USU.ESTADO, P.DESCRIPCION " &
                   "FROM " & database & "..USUARIOS USU " &
                   "INNER JOIN " & database & "..PERFILES P ON P.IDPERFIL = USU.IDPERFIL " &
                   "WHERE USU.CODEMP = '" & Session("empresa") & "' AND " &

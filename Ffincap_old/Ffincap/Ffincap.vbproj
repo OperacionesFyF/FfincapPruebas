@@ -744,6 +744,7 @@
     <Content Include="Login.aspx" />
     <Content Include="MensajeRadicacion.aspx" />
     <Content Include="MensajeRadicacionMuestra.aspx" />
+    <Content Include="ProcesoDriveDavita.aspx" />
     <Content Include="ProcesoDriveFundacion.aspx" />
     <Content Include="ProcesoDriveOMNITEMPUS.aspx" />
     <Content Include="ProcesoDriveQuala.aspx" />
@@ -1660,6 +1661,13 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Settings.settings</DependentUpon>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
+    </Compile>
+    <Compile Include="ProcesoDriveDavita.aspx.designer.vb">
+      <DependentUpon>ProcesoDriveDavita.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ProcesoDriveDavita.aspx.vb">
+      <DependentUpon>ProcesoDriveDavita.aspx</DependentUpon>
+      <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="ProcesoDriveFundacion.aspx.designer.vb">
       <DependentUpon>ProcesoDriveFundacion.aspx</DependentUpon>

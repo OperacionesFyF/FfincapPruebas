@@ -146,6 +146,11 @@ Public Class ProcesoDriveQuala
     End Sub
 
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
+        Dim sm As ScriptManager = ScriptManager.GetCurrent(Me.Page)
+        If sm IsNot Nothing Then
+            sm.RegisterPostBackControl(btnDescargarPdfs)
+        End If
+
         If Not IsPostBack Then
             OcultarMensajes()
         End If
@@ -1854,12 +1859,14 @@ Public Class ProcesoDriveQuala
                 File.Delete(zipPath)
             Catch
             End Try
-
             Response.Clear()
+            Response.Buffer = True
             Response.ContentType = "application/zip"
             Response.AddHeader("Content-Disposition", $"attachment; filename={fechaCarpeta}.zip")
             Response.AddHeader("Content-Length", zipBytes.Length.ToString())
             Response.BinaryWrite(zipBytes)
+            Response.Flush()
+            Response.SuppressContent = True
             HttpContext.Current.ApplicationInstance.CompleteRequest()
 
         Catch exAbort As System.Threading.ThreadAbortException
@@ -2421,6 +2428,31 @@ Public Class ProcesoDriveQuala
         End Try
     End Sub
 
+
+    ' Busca en la tabla EMPLEADO el nombre (APELLIDOS_NOMBRES) de una cédula. Devuelve "" si no existe.
+    Private Function ObtenerNombreQuala(cedula As String) As String
+        Try
+            Dim ced As String = cedula.Trim()
+            If ced = "" Then Return ""
+
+            Using cn As New SqlConnection(databaseO)
+                Using cmd As New SqlCommand(
+                "SELECT TOP 1 APELLIDOS_NOMBRES FROM EMPLEADO " &
+                "WHERE LTRIM(RTRIM(NUMERO_IDENTIFICACION)) = @ced " &
+                "AND LTRIM(RTRIM(NIT_EMPRESA)) = @nit", cn)
+                    cmd.Parameters.AddWithValue("@ced", ced)
+                    cmd.Parameters.AddWithValue("@nit", NIT_QUALA)
+                    cn.Open()
+                    Dim r As Object = cmd.ExecuteScalar()
+                    If r Is Nothing OrElse IsDBNull(r) Then Return ""
+                    Return r.ToString().Trim()
+                End Using
+            End Using
+        Catch ex As Exception
+            RegistrarLog($"Error obteniendo nombre en EMPLEADO: {ex.Message}", "ERROR", UsuarioSeguro(), "ObtenerNombreQuala", cedula)
+            Return ""
+        End Try
+    End Function
     ' ============================================================
     ' ENVIAR CORREO DESDE EL MODAL
     ' ============================================================
@@ -2457,7 +2489,10 @@ Public Class ProcesoDriveQuala
             End If
 
             Dim correoDestino As String = "operaciones@foreroconsultores.com"
-            Dim asunto As String = $"Gestión de Incapacidad - QUALA - Rad: {numRad}"
+            Dim nombrePersona As String = ObtenerNombreQuala(numIdent)
+            Dim asunto As String = $"Gestión de Incapacidad - QUALA - CC {numIdent}"
+            If Not String.IsNullOrWhiteSpace(nombrePersona) Then asunto &= $" - {nombrePersona}"
+            asunto &= $" - Rad: {numRad}"
 
             Dim datos = ObtenerDatosIncapacidad(numRad, numIdent)
 
