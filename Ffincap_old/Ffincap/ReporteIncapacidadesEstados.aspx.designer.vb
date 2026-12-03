@@ -113,13 +113,13 @@ Partial Public Class ReporteIncapacidadesEstados
     Protected WithEvents lblEstado As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control ddlEstado.
+    '''Control cblEstados.
     '''</summary>
     '''<remarks>
     '''Campo generado automáticamente.
     '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
     '''</remarks>
-    Protected WithEvents ddlEstado As Global.System.Web.UI.WebControls.DropDownList
+    Protected WithEvents cblEstados As Global.System.Web.UI.WebControls.CheckBoxList
 
     '''<summary>
     '''Control btnBuscar.

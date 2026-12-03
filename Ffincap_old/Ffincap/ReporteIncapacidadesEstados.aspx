@@ -52,7 +52,10 @@
          <asp:Label ID="lblEstado" runat="server" Text="Estado: *" CssClass="SeguFijoLabel" />
      </td>
      <td>
-         <asp:DropDownList ID="ddlEstado" runat="server" CssClass="textBoxDatosIngreso" Width="350px" />
+        
+         <div style="max-height:200px; overflow-y:auto; border:1px solid #ccc; padding:5px; width:350px;">
+    <asp:CheckBoxList ID="cblEstados" runat="server" RepeatColumns="1" CellPadding="3" />
+</div>
      </td>
  </tr>
 

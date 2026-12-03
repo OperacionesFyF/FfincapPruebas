@@ -368,7 +368,6 @@ Public Class ProcesoDriveDavita
             CrearDirectorioAzureSeguro(shareClient, rutaPendientes, dirCreados)
             Dim usados As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
 
-            ' semPipe limita cuántos correos están "en vuelo" (descarga + OCR) para no llenar la memoria
             Dim semDescarga As New SemaphoreSlim(MAX_PARALELO_DESCARGA)
             Dim semApi As New SemaphoreSlim(MAX_PARALELO_API)
             Dim semPipe As New SemaphoreSlim(MAX_PARALELO_API + 2)
@@ -1771,7 +1770,6 @@ Public Class ProcesoDriveDavita
             Dim numeroIdentificacion As String = ""
             Dim nitEmpresa As String = ""
 
-            ' 1) Tomar el registro seleccionado
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType = DataControlRowType.DataRow Then
                     Dim chk As CheckBox = TryCast(row.FindControl("chkSeleccionar"), CheckBox)
@@ -1789,7 +1787,7 @@ Public Class ProcesoDriveDavita
                 Exit Sub
             End If
 
-            ' 2) Consultar el registro en RADICACIONES_RESULTADO_CARGA
+
             sql = $"SELECT ESTADO_CARGA, DIAGNOSTICO, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, " &
           $"       DIAS_INCAPACIDAD, FECHA_RECEPCION " &
           $"FROM {database}..RADICACIONES_RESULTADO_CARGA " &
@@ -1806,7 +1804,7 @@ Public Class ProcesoDriveDavita
             Dim estado As String = dataRow("ESTADO_CARGA").ToString().Trim()
             Dim diagnostico As String = dataRow("DIAGNOSTICO").ToString().Trim()
 
-            ' *** RANGO PARA RECARGAR EL GRID SIN DEPENDER DE LOS TEXTBOX ***
+
             Dim fechaIniSelec As Date
             Dim fechaFinSelec As Date
 
@@ -1814,7 +1812,7 @@ Public Class ProcesoDriveDavita
            ViewState("GridFechaHasta") IsNot Nothing AndAlso
            Date.TryParse(ViewState("GridFechaDesde").ToString(), fechaIniSelec) AndAlso
            Date.TryParse(ViewState("GridFechaHasta").ToString(), fechaFinSelec) Then
-                ' usa el rango del grid
+
             ElseIf Date.TryParse(txtFecDesde.Text, fechaIniSelec) Then
                 If Not Date.TryParse(txtFecHasta.Text, fechaFinSelec) Then fechaFinSelec = fechaIniSelec
             Else
@@ -1824,8 +1822,6 @@ Public Class ProcesoDriveDavita
                 End If
                 fechaFinSelec = fechaIniSelec
             End If
-
-            ' 3) NO ES DAVITA SAS -> revalidar contra el Excel del listado
             If estado = ESTADO_NO_SAS Then
 
                 Dim avisoXls As String = ""
@@ -1852,7 +1848,6 @@ Public Class ProcesoDriveDavita
                     End If
                 End If
 
-                ' 4) EMPLEADO NO EXISTE -> revalidar
             ElseIf estado = "Empleado no existe" Then
 
                 dsDos = cls.CrearDS(
@@ -1874,7 +1869,6 @@ Public Class ProcesoDriveDavita
                     reportarAdvertencia($"El empleado {numeroIdentificacion} aún no existe en el sistema")
                 End If
 
-                ' 5) DIAGNOSTICO NO EXISTE -> revalidar
             ElseIf estado = "Diagnostico no existe" Then
 
                 dsDos = cls.CrearDS(
@@ -1895,7 +1889,6 @@ Public Class ProcesoDriveDavita
                     reportarAdvertencia($"El diagnóstico {diagnostico} aún no existe en el sistema")
                 End If
 
-                ' 6) DIAS INCORRECTOS -> revalidar
             ElseIf estado = "Dias incorrectos" Then
 
                 Dim fechaInicioValid As Date
@@ -2181,7 +2174,6 @@ Public Class ProcesoDriveDavita
     End Sub
 
 
-    ' Busca en la tabla EMPLEADO el nombre (APELLIDOS_NOMBRES) de una cédula. Devuelve "" si no existe.
     Private Function ObtenerNombreDavita(cedula As String) As String
         Try
             Dim ced As String = cedula.Trim()
@@ -2283,7 +2275,7 @@ Public Class ProcesoDriveDavita
                 agradece = True
                 c.Append(HtmlP("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad" & fechaInline & ", con la documentación para el trámite, se procede a radicar en el sistema y en la entidad de seguridad social correspondiente, en caso de presentar alguna novedad, me comunicare nuevamente con usted."))
 
-            Case "2" ' La incapacidad no cumple con los requisitos
+            Case "2"
                 agradece = True
                 c.Append(HtmlP("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad quedando pendiente la siguiente documentación para el trámite:"))
 
@@ -2297,7 +2289,7 @@ Public Class ProcesoDriveDavita
                     c.Append(HtmlP($"Fechas = {fIni.Value:dd.MM.yyyy} al {fFin.Value:dd.MM.yyyy} = {dias} día" & If(dias = 1, "", "s")))
                 End If
 
-            Case "3" ' Incapacidad no cumple Decreto 1427
+            Case "3"
                 agradece = True
                 c.Append(HtmlP("Deseo que tenga un buen día, le informamos que su incapacidad no cumple con los requisitos establecidos en el <strong>Decreto 1427 de 2022</strong>."))
                 c.Append(HtmlP("Por favor, revise la documentación y vuelva a enviarla asegurando que cumpla con todos los requisitos legales."))
@@ -2346,7 +2338,7 @@ Public Class ProcesoDriveDavita
         Return New String((If(s, "")).Where(Function(ch) Char.IsDigit(ch)).ToArray())
     End Function
 
-    ' Lee el Excel del listado (col A = entidad, col C = cédula). Devuelve Nothing si no se pudo leer.
+
     Private Function CargarEntidadesDavita(ByRef aviso As String) As Dictionary(Of String, String)
         Try
             Dim share As New ShareClient(connectionStringAzure, shareName)
@@ -2383,10 +2375,10 @@ Public Class ProcesoDriveDavita
                 ms.Position = 0
                 Using wb As New XLWorkbook(ms)
                     Dim ws = wb.Worksheet(1)
-                    For Each fila In ws.RowsUsed().Skip(1)          ' salta encabezado
-                        Dim ced As String = SoloDigitos(fila.Cell(3).GetString())   ' columna C
+                    For Each fila In ws.RowsUsed().Skip(1)
+                        Dim ced As String = SoloDigitos(fila.Cell(1).GetString())   ' columna A
                         If ced = "" Then Continue For
-                        Dim ent As String = fila.Cell(1).GetString().Trim().ToUpperInvariant()  ' columna A
+                        Dim ent As String = fila.Cell(2).GetString().Trim().ToUpperInvariant()  ' columna B
                         Dim previo As String = Nothing
                         ' si la cédula aparece varias veces, SAS gana
                         If Not dic.TryGetValue(ced, previo) OrElse ent = "SAS" Then dic(ced) = ent
