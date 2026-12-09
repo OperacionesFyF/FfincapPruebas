@@ -95,24 +95,6 @@ Partial Public Class ListadoIncapacidadesEmpresas
     Protected WithEvents txtBusNumIdent As Global.System.Web.UI.WebControls.TextBox
 
     '''<summary>
-    '''Control lblBusFecIni.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblBusFecIni As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control txtBusFecIni.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents txtBusFecIni As Global.System.Web.UI.WebControls.TextBox
-
-    '''<summary>
     '''Control lblBusFecFF.
     '''</summary>
     '''<remarks>

@@ -1498,7 +1498,7 @@ Public Class ProcesoDriveDavita
             Dim totalArchivos As Integer = 0
             Dim errores As New List(Of String)
 
-            ' 1. Descargar los PDFs de Azure
+            ' 1. Descargar los PDFs de Azure (ya vienen filtrados por NIT en la ruta)
             DescargarCarpetaAzure(dirRaiz, rutaBaseLocal, totalArchivos, errores)
 
             ' 2. Generar y guardar el CSV de RADICACIONES_RESULTADO_CARGA (solo Davita)
@@ -1509,11 +1509,14 @@ Public Class ProcesoDriveDavita
 
                 Dim pCsv As New List(Of SqlParameter) From {
                 New SqlParameter("@fecha", fechaIniSelec.ToString("yyyy-MM-dd")),
-                New SqlParameter("@nit", NIT_DAVITA)
+                New SqlParameter("@nit", SqlDbType.NVarChar, 20) With {.Value = NIT_DAVITA.Trim()}
             }
 
                 Dim dsCsv As DataSet = cls.CrearDSParametros(sqlCsv, pCsv)
-                If dsCsv IsNot Nothing AndAlso dsCsv.Tables.Count > 0 Then
+
+                If dsCsv Is Nothing OrElse dsCsv.Tables.Count = 0 OrElse dsCsv.Tables(0).Rows.Count = 0 Then
+                    errores.Add($"No se encontraron registros en RADICACIONES_RESULTADO_CARGA para NIT {NIT_DAVITA} en la fecha {fechaIniSelec:yyyy-MM-dd}.")
+                Else
                     Dim sbCsv As New System.Text.StringBuilder()
 
                     Dim headers As String = "NO_RADICACION;NIT;NUMERO_IDENTIFICACION;FECRECEMP;FECHA_RECEPCION;FECHA_INICIO_INCAPACIDAD;FECHA_FIN_INCAPACIDAD;DIAS_INCAPACIDAD;DIAGNOSTICO;ORIGEN_ENFERMEDAD;TIPO_CONTINGENCIA;TIPO_ATENCION;TRAMITE;DOCUMENTO_ANEXO;TOTAL_DOCUMENTOS_ENTREGADOS;OBSERV;TXTMEDNUMIDE;TXTMEDNOM;TXTMEDRM;TXTMEDTELCTO;TXTNUMINCEPS;FLGREL;FECCAU;VALINC"
@@ -1588,7 +1591,7 @@ Public Class ProcesoDriveDavita
             Response.Clear()
             Response.Buffer = True
             Response.ContentType = "application/zip"
-            Response.AddHeader("Content-Disposition", $"attachment; filename={fechaCarpeta}.zip")
+            Response.AddHeader("Content-Disposition", $"attachment; filename=Davita_{fechaCarpeta}.zip")
             Response.AddHeader("Content-Length", zipBytes.Length.ToString())
             Response.BinaryWrite(zipBytes)
             Response.Flush()

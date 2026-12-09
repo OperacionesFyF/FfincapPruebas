@@ -16935,24 +16935,6 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
-<member name="F:Ffincap.ListadoIncapacidadesEmpresas._lblBusFecIni">
-<summary>
-Control lblBusFecIni.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
-<member name="F:Ffincap.ListadoIncapacidadesEmpresas._txtBusFecIni">
-<summary>
-Control txtBusFecIni.
-</summary>
-<remarks>
-Campo generado automáticamente.
-Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-</remarks>
-</member>
 <member name="F:Ffincap.ListadoIncapacidadesEmpresas._lblBusFecFF">
 <summary>
 Control lblBusFecFF.

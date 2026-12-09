@@ -1766,22 +1766,26 @@ Public Class ProcesoDriveQuala
             Dim totalArchivos As Integer = 0
             Dim errores As New List(Of String)
 
-            ' 1. Descargar los PDFs de Azure
+            ' 1. Descargar los PDFs de Azure (ya vienen filtrados por NIT en la ruta)
             DescargarCarpetaAzure(dirRaiz, rutaBaseLocal, totalArchivos, errores)
 
-            ' 2. Generar y guardar el CSV de la tabla RADICACIONES_RESULTADO_CARGA
+            ' 2. Generar y guardar el CSV de la tabla RADICACIONES_RESULTADO_CARGA (filtrado por fecha + NIT)
             Try
                 Dim rutaCsv As String = Path.Combine(rutaBaseLocal, $"Quala_{fechaCarpeta}.csv")
 
-                ' Consulta directa a la tabla que me indicaste
-                Dim sqlCsv As String = "SELECT NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE, DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS, FLGREL, FECCAU, VALINC FROM RADICACIONES_RESULTADO_CARGA WHERE CONVERT(DATE, FECHA_RECEPCION) = @fecha"
+                ' Consulta filtrada por fecha de recepción y NIT
+                Dim sqlCsv As String = "SELECT NO_RADICACION, NIT, NUMERO_IDENTIFICACION, FECRECEMP, FECHA_RECEPCION, FECHA_INICIO_INCAPACIDAD, FECHA_FIN_INCAPACIDAD, DIAS_INCAPACIDAD, DIAGNOSTICO, ORIGEN_ENFERMEDAD, TIPO_CONTINGENCIA, TIPO_ATENCION, TRAMITE, DOCUMENTO_ANEXO, TOTAL_DOCUMENTOS_ENTREGADOS, OBSERV, TXTMEDNUMIDE, TXTMEDNOM, TXTMEDRM, TXTMEDTELCTO, TXTNUMINCEPS, FLGREL, FECCAU, VALINC FROM RADICACIONES_RESULTADO_CARGA WHERE CONVERT(DATE, FECHA_RECEPCION) = @fecha AND NIT = @nit"
 
                 Dim pCsv As New List(Of SqlParameter) From {
-                    New SqlParameter("@fecha", fechaIniSelec.ToString("yyyy-MM-dd"))
-                }
+                New SqlParameter("@fecha", fechaIniSelec.ToString("yyyy-MM-dd")),
+                New SqlParameter("@nit", NIT_QUALA)
+            }
 
                 Dim dsCsv As DataSet = cls.CrearDSParametros(sqlCsv, pCsv)
-                If dsCsv IsNot Nothing AndAlso dsCsv.Tables.Count > 0 Then
+
+                If dsCsv Is Nothing OrElse dsCsv.Tables.Count = 0 OrElse dsCsv.Tables(0).Rows.Count = 0 Then
+                    errores.Add($"No se encontraron registros en RADICACIONES_RESULTADO_CARGA para NIT {NIT_QUALA} en la fecha {fechaIniSelec:yyyy-MM-dd}.")
+                Else
                     Dim sbCsv As New System.Text.StringBuilder()
 
                     ' Encabezados exactos
@@ -1840,7 +1844,7 @@ Public Class ProcesoDriveQuala
             If totalArchivos = 0 Then
                 Try : Directory.Delete(rutaBaseLocal, True) : Catch : End Try
                 reportarAdvertencia("La carpeta existe pero no contiene archivos." &
-                                If(errores.Count > 0, "<br/>" & String.Join("<br/>", errores), ""))
+                            If(errores.Count > 0, "<br/>" & String.Join("<br/>", errores), ""))
                 Return
             End If
 
@@ -1876,7 +1880,6 @@ Public Class ProcesoDriveQuala
             RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "DescargarPdfs", "")
         End Try
     End Sub
-
     Private Sub DescargarCarpetaAzure(dirAzure As ShareDirectoryClient,
                                   rutaLocal As String,
                                   ByRef totalArchivos As Integer,

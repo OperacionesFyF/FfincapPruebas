@@ -310,13 +310,13 @@ Public Class ListadoIncapacidadesEmpresas
     End Sub
     Private Sub CargarOrigen()
         Using con As New SqlConnection(connectionString)
-            Dim sql As String = "SELECT ORIGEN_ENFERMEDAD, DESCRIPCION_ORIGEN_ENFERMEDAD FROM ORIGEN_ENFERMEDADES"
+            Dim sql As String = "SELECT TIPO_CONTINGENCIA, DESCRIPCION_TIPO_CONTINGENCIA FROM TIPOS_CONTINGENCIAS"
             Dim cmd As New SqlCommand(sql, con)
             con.Open()
             Dim reader As SqlDataReader = cmd.ExecuteReader()
             ddlOrigen.DataSource = reader
-            ddlOrigen.DataTextField = "DESCRIPCION_ORIGEN_ENFERMEDAD"
-            ddlOrigen.DataValueField = "ORIGEN_ENFERMEDAD"
+            ddlOrigen.DataTextField = "DESCRIPCION_TIPO_CONTINGENCIA"
+            ddlOrigen.DataValueField = "TIPO_CONTINGENCIA"
             ddlOrigen.DataBind()
         End Using
         ddlOrigen.Items.Insert(0, New ListItem("Origen", ""))
@@ -360,11 +360,9 @@ Public Class ListadoIncapacidadesEmpresas
             If Me.txtBusNumIdent.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " R.NUMERO_IDENTIFICACION = '" & Me.txtBusNumIdent.Text.Trim() & "' "
             End If
-            If Me.txtBusFecIni.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " R.FECHA_INICIO_INCAPACIDAD = '" & Me.txtBusFecIni.Text.Trim() & "' "
-            End If
+
             If Me.txtBusFecFF.Text.Trim() <> "" Then
-                queryInicio = queryInicio & palabraAnd & " R.FECHA_FIN_INCAPACIDAD = '" & Me.txtBusFecFF.Text.Trim() & "' "
+                queryInicio = queryInicio & palabraAnd & " R.FECHA_RECEPCION = '" & Me.txtBusFecFF.Text.Trim() & "' "
             End If
             If Me.txtNombre.Text.Trim() <> "" Then
                 queryInicio = queryInicio & palabraAnd & " E.APELLIDOS_NOMBRES LIKE '%" & Me.txtNombre.Text.Trim() & "%' "

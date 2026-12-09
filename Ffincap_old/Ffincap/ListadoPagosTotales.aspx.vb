@@ -21,7 +21,9 @@ Public Class ListadoPagosTotales
         If Not IsPostBack Then
             CargarDropDown(ddlEstados, "SELECT ESTADO_INCAPACIDAD, DESCIPCION_ESTADO_INCAPACIDAD FROM ESTADOS_INCAPACIDAD WHERE ESTADO_INCAPACIDAD IN ('5','7','10','11')", "DESCIPCION_ESTADO_INCAPACIDAD", "ESTADO_INCAPACIDAD", "Estado")
             CargarDropDown(ddlEPS, "SELECT NOMBRE_EPS FROM EPSS", "NOMBRE_EPS", "NOMBRE_EPS", "EPS")
-            CargarDropDown(ddlCausal, "SELECT CAUPAG, DESCRIPCION_CAUPAG FROM tipospag", "DESCRIPCION_CAUPAG", "CAUPAG", "Causal")
+            CargarDropDown(ddlCausal,
+    "SELECT CAUPAG, CAST(CAUPAG AS VARCHAR(20)) + '-' + DESCRIPCION_CAUPAG AS descripcion_causal FROM tipospag ORDER BY CAUPAG",
+    "descripcion_causal", "CAUPAG", "Causal")
             CargarDropDown(ddlOrigen, "SELECT ORIGEN_ENFERMEDAD, DESCRIPCION_ORIGEN_ENFERMEDAD FROM ORIGEN_ENFERMEDADES", "DESCRIPCION_ORIGEN_ENFERMEDAD", "ORIGEN_ENFERMEDAD", "Origen")
             cargarListado()
         End If
