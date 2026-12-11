@@ -319,7 +319,7 @@ Public Class ListadoIncapacidadesEmpresas
             ddlOrigen.DataValueField = "TIPO_CONTINGENCIA"
             ddlOrigen.DataBind()
         End Using
-        ddlOrigen.Items.Insert(0, New ListItem("Origen", ""))
+        ddlOrigen.Items.Insert(0, New ListItem("Contingencia", ""))
     End Sub
     Private Sub cargarBusqueda()
         Try

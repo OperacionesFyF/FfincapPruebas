@@ -34,9 +34,7 @@ Public Class ProcesoDriveTalma
     Private Const NIT_TALMA As String = "800139545"
     Private Const MAX_NIVEL As Integer = 10
     Private Const TIMEOUT_LOGIN_SEGUNDOS As Integer = 300
-
     Private Const API_URL_LOCAL As String = "http://localhost:8000/incapacidad/procesar-talma"
-
     Private ReadOnly SHAREPOINT_URL As String = "https://talmamail-my.sharepoint.com/personal/julieth_araque_talma_com_co/Documents/SOPORTES%20INCAPACIDADES%202026?e=5%3a7Ovc4P&at=9"
     Private Const SP_BASE As String = "https://talmamail-my.sharepoint.com/personal/julieth_araque_talma_com_co"
     Private Const SP_API As String =
@@ -53,14 +51,11 @@ Public Class ProcesoDriveTalma
     Private _usuario As String = "SISTEMA"
     Private ReadOnly _archivosDescargados As New List(Of String)
     Private ReadOnly _errores As New List(Of String)
-
     Private Shared ReadOnly _apiClient As New Net.Http.HttpClient() With {.Timeout = TimeSpan.FromSeconds(330)}
     Private Shared ReadOnly _apiSemaforo As New SemaphoreSlim(3)
-
     Private Shared ReadOnly EXT_IMAGEN As String() = {".jpg", ".jpeg", ".png", ".bmp", ".gif", ".tif", ".tiff"}
     Private Shared ReadOnly EXT_TEXTO As String() = {".txt", ".csv", ".html", ".htm"}
     Private Shared ReadOnly EXT_OFFICE As String() = {".doc", ".xls", ".xlsx", ".ppt", ".pptx", ".odt", ".ods", ".rtf"}
-
     Private Shared ReadOnly RX_EXCLUIR_TALMA As New Regex(
         "LICENCIA\s+REMUNERADA|" &
         "\bLUTO\b|" &
@@ -193,8 +188,6 @@ Public Class ProcesoDriveTalma
     Private Sub reportarAdvertencia(m As String)
         MostrarAdvertencia(m)
     End Sub
-
-
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As System.EventArgs) Handles Me.Load
         If Session("usuario") IsNot Nothing Then _usuario = Session("usuario").ToString()
         If Not IsPostBack Then

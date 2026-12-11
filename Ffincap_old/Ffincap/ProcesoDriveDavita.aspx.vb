@@ -13,6 +13,7 @@ Imports ClosedXML.Excel
 Imports iText.Kernel.Pdf
 Imports Microsoft.Graph
 Imports Microsoft.Graph.Models
+Imports System.Text.RegularExpressions
 
 Public Class ProcesoDriveDavita
     Inherits System.Web.UI.Page
@@ -321,7 +322,7 @@ Public Class ProcesoDriveDavita
             Dim correo As String = cfg.Correo
 
             Dim carpetas = Await graph.Users(correo).MailFolders.GetAsync(
-                Sub(req) req.QueryParameters.Filter = "displayName eq 'DAVITA'")
+            Sub(req) req.QueryParameters.Filter = "displayName eq 'DAVITA'")
             If carpetas Is Nothing OrElse carpetas.Value Is Nothing OrElse carpetas.Value.Count = 0 Then
                 job.ErrorMsg = "No se encontró la carpeta DAVITA en el buzón."
                 job.Estado = "ERROR"
@@ -337,16 +338,16 @@ Public Class ProcesoDriveDavita
             Dim finUtc As DateTime = iniUtc.AddDays(1)
             Dim inv = Globalization.CultureInfo.InvariantCulture
             Dim filtro As String =
-                "receivedDateTime ge " & iniUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", inv) &
-                " and receivedDateTime lt " & finUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", inv)
+            "receivedDateTime ge " & iniUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", inv) &
+            " and receivedDateTime lt " & finUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", inv)
 
             Dim mensajes As New List(Of Message)()
             Dim pagina = Await graph.Users(correo).MailFolders(folderId).Messages.GetAsync(
-                Sub(req)
-                    req.QueryParameters.Filter = filtro
-                    req.QueryParameters.Select = New String() {"id", "subject", "receivedDateTime", "hasAttachments", "bodyPreview"}
-                    req.QueryParameters.Top = 100
-                End Sub)
+            Sub(req)
+                req.QueryParameters.Filter = filtro
+                req.QueryParameters.Select = New String() {"id", "subject", "receivedDateTime", "hasAttachments", "bodyPreview", "from", "body"}
+                req.QueryParameters.Top = 100
+            End Sub)
             While pagina IsNot Nothing
                 If pagina.Value IsNot Nothing Then mensajes.AddRange(pagina.Value)
                 If String.IsNullOrEmpty(pagina.OdataNextLink) Then Exit While
@@ -373,8 +374,8 @@ Public Class ProcesoDriveDavita
             Dim semPipe As New SemaphoreSlim(MAX_PARALELO_API + 2)
 
             Dim tareas = mensajes.Select(Function(m, i) ProcesarCorreoCompletoAsync(
-                    graph, correo, m, i + 1, fecha, usuario, semDescarga, semApi, semPipe,
-                    shareClient, dirCreados, usados, fechaCarpeta, rutaPendientes, job)).ToList()
+                graph, correo, m, i + 1, fecha, usuario, semDescarga, semApi, semPipe,
+                shareClient, dirCreados, usados, fechaCarpeta, rutaPendientes, job)).ToList()
             Await Task.WhenAll(tareas)
 
             job.Resumen = $"{job.Total} correo(s), {job.Insertados} incapacidad(es) en BD, {job.Pendientes} correo(s) en PENDIENTES."
@@ -385,6 +386,27 @@ Public Class ProcesoDriveDavita
             job.Estado = "ERROR"
             RegistrarLog($"Error procesoDAVITA (segundo plano): {ex.Message}", "ERROR", usuario, "procesoDAVITA", "")
         End Try
+    End Function
+
+
+    Private Function EsReenviador(mail As String) As Boolean
+        Return mail.EndsWith("@davita.com", StringComparison.OrdinalIgnoreCase)
+    End Function
+
+    Private Function ObtenerRemitenteReal(msg As Message) As String
+        Dim directo As String = If(msg.From?.EmailAddress?.Address, "").Trim()
+
+        If directo <> "" AndAlso Not EsReenviador(directo) Then Return directo
+
+        Dim html As String = If(msg.Body?.Content, "")
+        Dim txt As String = System.Web.HttpUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " "))
+        Dim rx As New Regex("(?:De|From)\s*:[^@\r\n]{0,150}?<?\s*([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})", RegexOptions.IgnoreCase)
+        For Each m As Match In rx.Matches(txt)
+            Dim mail As String = m.Groups(1).Value
+            If Not EsReenviador(mail) Then Return mail
+        Next
+
+        Return If(directo <> "", directo, "sin_remitente")
     End Function
 
 
@@ -421,24 +443,34 @@ Public Class ProcesoDriveDavita
         End Try
     End Function
 
+
     Private Sub SubirResultadoCorreo(a As CorreoQuala, shareClient As ShareClient,
-                                     dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean),
-                                     usados As Dictionary(Of String, Integer),
-                                     fechaCarpeta As String, rutaPendientes As String, job As JobQuala)
+                                 dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean),
+                                 usados As Dictionary(Of String, Integer),
+                                 fechaCarpeta As String, rutaPendientes As String, job As JobQuala)
         For Each adv In a.Advertencias
             job.Advertencias.Enqueue(adv)
         Next
 
         If a.Registros.Count = 0 Then
             Interlocked.Increment(job.Pendientes)
+
+            Dim nombrePend As String = a.Nombre
+            SyncLock usados
+                Dim n As Integer = 0
+                usados.TryGetValue("PEND/" & a.Nombre, n)
+                usados("PEND/" & a.Nombre) = n + 1
+                If n > 0 Then nombrePend = a.Nombre & "_" & (n + 1)
+            End SyncLock
+
             If a.BytesSubir IsNot Nothing Then
-                SubirArchivoAzureConDirLocal(shareClient, a.BytesSubir, rutaPendientes & "/" & a.Nombre & ".pdf", dirCreados)
+                SubirArchivoAzureConDirLocal(shareClient, a.BytesSubir, rutaPendientes & "/" & nombrePend & ".pdf", dirCreados)
             Else
                 Dim k As Integer = 0
                 For Each f In a.Archivos
                     k += 1
                     SubirArchivoAzureConDirLocal(shareClient, f.Value,
-                        rutaPendientes & "/" & a.Nombre & "_" & k & "_" & SanearNombreAzure(f.Key), dirCreados)
+                    rutaPendientes & "/" & nombrePend & "_" & k & "_" & SanearNombreAzure(f.Key), dirCreados)
                 Next
             End If
             Return
@@ -468,12 +500,15 @@ Public Class ProcesoDriveDavita
         Next
     End Sub
 
-
     Private Async Function ObtenerCorreoAsync(graph As GraphServiceClient, correo As String,
                                               msg As Message, sem As SemaphoreSlim, idx As Integer) As Task(Of CorreoQuala)
+        Dim asuntoLimpio As String = Regex.Replace(If(msg.Subject, "sin_asunto"),
+            "^\s*((re|rv|fw|fwd|enc)\s*:\s*)+", "", RegexOptions.IgnoreCase).Trim()
+        If asuntoLimpio = "" Then asuntoLimpio = "sin_asunto"
+
         Dim c As New CorreoQuala With {
             .Asunto = If(msg.Subject, ""), .Cuerpo = If(msg.BodyPreview, ""),
-            .Nombre = $"correo_{idx:000}_{SanearNombreAzure(Left(If(msg.Subject, "sin_asunto"), 40))}"}
+            .Nombre = SanearNombreAzure(Left(ObtenerRemitenteReal(msg) & "-" & asuntoLimpio, 150))}
         Await sem.WaitAsync()
         Try
             Dim adjuntos = Await graph.Users(correo).Messages(msg.Id).Attachments.GetAsync()
@@ -498,7 +533,6 @@ Public Class ProcesoDriveDavita
         End Try
         Return c
     End Function
-
     Private Async Function ProcesarCorreoAsync(a As CorreoQuala, fechaRecepcion As Date,
                                                usuario As String, sem As SemaphoreSlim) As Task
         Await sem.WaitAsync()

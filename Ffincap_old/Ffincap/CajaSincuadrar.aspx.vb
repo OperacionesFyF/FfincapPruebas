@@ -1,8 +1,8 @@
 ﻿Imports System.Data.SqlClient
-Imports System.Globalization
-Imports ClosedXML.Excel
-
 Imports System.Diagnostics
+Imports System.Globalization
+Imports System.IO
+Imports ClosedXML.Excel
 Public Class CajaSincuadrar
     Inherits System.Web.UI.Page
 
@@ -23,6 +23,7 @@ Public Class CajaSincuadrar
                 CargarEPS()
                 CargarARL()
                 CargarNI()
+                CargarFiltros()
                 Session("ModoEdicion") = Nothing
             End If
 
@@ -90,19 +91,176 @@ Public Class CajaSincuadrar
 
     Private Sub cargarListadoCargaPagos()
         Try
-            sql = "SELECT RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO " &
-                  "FROM " & database & "..TESORERIA_CONFLICTO " &
-                  "WHERE activo = '1' " &
-                  "ORDER BY FECHA_PAGO DESC"
-
-            ds = cls.CrearDS(sql)
-            Me.grdConfi.DataSource = ds.Tables(0)
+            Dim dt As DataTable = ObtenerPagosFiltrados()
+            Me.grdConfi.DataSource = dt
             Me.grdConfi.DataBind()
             Me.grdConfi.Visible = True
-            Debug.WriteLine("Filas en GridView: " & ds.Tables(0).Rows.Count.ToString())
         Catch ex As Exception
             reportarError("Error en cargarListadoCargaPagos: " & ex.Message)
             Me.grdConfi.Visible = False
+        End Try
+    End Sub
+
+    ''' <summary>Consulta TESORERIA_CONFLICTO aplicando los filtros del buscador (los vacíos se ignoran).</summary>
+    Private Function ObtenerPagosFiltrados() As DataTable
+        Dim sb As New StringBuilder(
+        "SELECT RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO " &
+        "FROM " & database & "..TESORERIA_CONFLICTO WHERE activo = 1")
+
+        Dim dt As New DataTable()
+        Using con As New SqlConnection(connectionString)
+            Using cmd As New SqlCommand()
+                cmd.Connection = con
+
+                Dim nit As Long
+                If Long.TryParse(ddlFiltroEmpresa.SelectedValue, nit) Then
+                    sb.Append(" AND NIT = @nit")
+                    cmd.Parameters.AddWithValue("@nit", nit)
+                End If
+
+                If Not String.IsNullOrEmpty(ddlFiltroEntidad.SelectedValue) Then
+                    sb.Append(" AND NOMBRE_ENTIDAD = @entidad")
+                    cmd.Parameters.AddWithValue("@entidad", ddlFiltroEntidad.SelectedValue)
+                End If
+
+                Dim fecha As DateTime
+                If DateTime.TryParse(txtFiltroFecha.Text.Trim(), fecha) Then
+                    sb.Append(" AND CAST(FECHA_PAGO AS DATE) = @fecha")
+                    cmd.Parameters.AddWithValue("@fecha", fecha.Date)
+                End If
+
+                Dim valor As Decimal
+                If Decimal.TryParse(txtFiltroValor.Text.Trim(), NumberStyles.Number,
+                                CultureInfo.GetCultureInfo("es-CO"), valor) Then
+                    sb.Append(" AND VALOR_PAGADO = @valor")
+                    cmd.Parameters.AddWithValue("@valor", valor)
+                End If
+
+                sb.Append(" ORDER BY FECHA_PAGO DESC")
+                cmd.CommandText = sb.ToString()
+
+                Using da As New SqlDataAdapter(cmd)
+                    da.Fill(dt)
+                End Using
+            End Using
+        End Using
+        Return dt
+    End Function
+
+    Private Sub CargarFiltros()
+        Try
+            Using con As New SqlConnection(connectionString)
+                con.Open()
+
+                Using cmd As New SqlCommand("SELECT EMPRESA, NIT FROM EMPRESAS ORDER BY EMPRESA", con)
+                    Using reader As SqlDataReader = cmd.ExecuteReader()
+                        ddlFiltroEmpresa.DataSource = reader
+                        ddlFiltroEmpresa.DataTextField = "EMPRESA"
+                        ddlFiltroEmpresa.DataValueField = "NIT"
+                        ddlFiltroEmpresa.DataBind()
+                    End Using
+                End Using
+
+                Using cmd As New SqlCommand(
+                "SELECT UPPER(NOMBRE_EPS) AS ENTIDAD FROM EPSS " &
+                "UNION SELECT UPPER(NOMBRE_ARL) FROM ARLS ORDER BY ENTIDAD", con)
+                    Using reader As SqlDataReader = cmd.ExecuteReader()
+                        ddlFiltroEntidad.DataSource = reader
+                        ddlFiltroEntidad.DataTextField = "ENTIDAD"
+                        ddlFiltroEntidad.DataValueField = "ENTIDAD"
+                        ddlFiltroEntidad.DataBind()
+                    End Using
+                End Using
+            End Using
+            ddlFiltroEmpresa.Items.Insert(0, New ListItem("Todas", ""))
+            ddlFiltroEntidad.Items.Insert(0, New ListItem("Todas", ""))
+        Catch ex As Exception
+            reportarError("Error al cargar filtros: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Function FiltrosValidos() As Boolean
+        Dim tmp As DateTime
+        If txtFiltroFecha.Text.Trim() <> "" AndAlso Not DateTime.TryParse(txtFiltroFecha.Text.Trim(), tmp) Then
+            reportarError("La fecha del filtro no es válida.")
+            Return False
+        End If
+        Dim v As Decimal
+        If txtFiltroValor.Text.Trim() <> "" AndAlso
+       Not Decimal.TryParse(txtFiltroValor.Text.Trim(), NumberStyles.Number,
+                            CultureInfo.GetCultureInfo("es-CO"), v) Then
+            reportarError("El valor del filtro no es válido (ej: 73.273,50).")
+            Return False
+        End If
+        Return True
+    End Function
+
+    Protected Sub btnBuscar_Click(sender As Object, e As EventArgs) Handles btnBuscar.Click
+        If Not FiltrosValidos() Then Return
+        grdConfi.PageIndex = 0
+        cargarListadoCargaPagos()
+    End Sub
+
+    Protected Sub btnLimpiar_Click(sender As Object, e As EventArgs) Handles btnLimpiar.Click
+        ddlFiltroEmpresa.SelectedIndex = 0
+        ddlFiltroEntidad.SelectedIndex = 0
+        txtFiltroFecha.Text = ""
+        txtFiltroValor.Text = ""
+        grdConfi.PageIndex = 0
+        cargarListadoCargaPagos()
+    End Sub
+
+    Protected Sub btnExcel_Click(sender As Object, e As EventArgs) Handles btnExcel.Click
+        Try
+            If Not FiltrosValidos() Then Return
+
+            Dim dt As DataTable = ObtenerPagosFiltrados()
+            If dt.Rows.Count = 0 Then
+                reportarAdvertencia("No hay datos para exportar con los filtros actuales.")
+                Return
+            End If
+
+            Using wb As New XLWorkbook()
+                Dim ws = wb.Worksheets.Add("Recibos")
+
+                ws.Cell(1, 1).Value = "RECIBO CAJA"
+                ws.Cell(1, 2).Value = "NIT"
+                ws.Cell(1, 3).Value = "NOMBRE ENTIDAD"
+                ws.Cell(1, 4).Value = "FECHA PAGO"
+                ws.Cell(1, 5).Value = "VALOR PAGADO"
+                ws.Range(1, 1, 1, 5).Style.Font.Bold = True
+                ws.Range(1, 1, 1, 5).Style.Fill.BackgroundColor = XLColor.LightGray
+
+                Dim fila As Integer = 2
+                For Each r As DataRow In dt.Rows
+                    ws.Cell(fila, 1).Value = r("RECIBO_CAJA").ToString()
+                    ws.Cell(fila, 2).Value = Convert.ToInt64(r("NIT"))
+                    ws.Cell(fila, 3).Value = r("NOMBRE_ENTIDAD").ToString()
+                    ws.Cell(fila, 4).Value = Convert.ToDateTime(r("FECHA_PAGO")).Date
+                    ws.Cell(fila, 5).Value = Convert.ToDecimal(r("VALOR_PAGADO"))
+                    fila += 1
+                Next
+
+                ws.Column(2).Style.NumberFormat.Format = "#,##0"
+                ws.Column(4).Style.NumberFormat.Format = "dd/MM/yyyy"
+                ws.Column(5).Style.NumberFormat.Format = "#,##0.00"
+                ws.Columns().AdjustToContents()
+
+                Using ms As New MemoryStream()
+                    wb.SaveAs(ms)
+                    Response.Clear()
+                    Response.Buffer = True
+                    Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    Response.AddHeader("Content-Disposition",
+                    "attachment; filename=Recibos_" & DateTime.Now.ToString("yyyyMMdd_HHmmss") & ".xlsx")
+                    Response.BinaryWrite(ms.ToArray())
+                    Response.Flush()
+                    Context.ApplicationInstance.CompleteRequest()
+                End Using
+            End Using
+
+        Catch ex As Exception
+            reportarError("Error al generar Excel: " & ex.Message)
         End Try
     End Sub
 
@@ -234,6 +392,8 @@ Public Class CajaSincuadrar
             reportarError("Error al cargar EPS: " & ex.Message)
         End Try
     End Sub
+
+
 
     Private Sub CargarNI()
         Try

@@ -131,6 +131,29 @@
             grid-template-columns: 1fr; /* 1 columna */
         }
     }
+    /* 1 columna */
+                .cajaFiltro {
+                width: 90%;
+                max-width: 1200px;
+                box-sizing: border-box;
+                background: #f4f4f4;
+                border-radius: 8px;
+                padding: 15px 20px;
+                box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+                margin: 0 auto 20px auto;
+            }
+            .cajaFiltro .titulo-form { font-size: 1rem; margin-bottom: 12px; }
+            .form-grid-4 {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 15px;
+            }
+            .btnBuscar  { background-color: #007bff; color: white; }
+            .btnLimpiar { background-color: #6c757d; color: white; }
+            .btnExcel   { background-color: #217346; color: white; }
+            @media (max-width: 900px) { .form-grid-4 { grid-template-columns: repeat(2, 1fr); } }
+            @media (max-width: 600px) { .form-grid-4 { grid-template-columns: 1fr; } }
+
 </style>
 </asp:Content>
 
@@ -226,6 +249,34 @@
             </div>
         </div>
     </div>
+
+    <!-- BUSCADOR -->
+<div class="cajaFiltro">
+    <h2 class="titulo-form">Buscar recibo</h2>
+    <div class="form-grid-4">
+        <div class="form-group">
+            <asp:Label ID="lblFiltroEmpresa" runat="server" Text="Empresa:" CssClass="SeguFijoLabel" />
+            <asp:DropDownList ID="ddlFiltroEmpresa" runat="server" CssClass="textBoxDatosIngreso" />
+        </div>
+        <div class="form-group">
+            <asp:Label ID="lblFiltroEntidad" runat="server" Text="Entidad (EPS/ARL):" CssClass="SeguFijoLabel" />
+            <asp:DropDownList ID="ddlFiltroEntidad" runat="server" CssClass="textBoxDatosIngreso" />
+        </div>
+        <div class="form-group">
+            <asp:Label ID="lblFiltroFecha" runat="server" Text="Fecha pago:" CssClass="SeguFijoLabel" />
+            <asp:TextBox ID="txtFiltroFecha" runat="server" type="date" CssClass="textBoxDatosIngreso" />
+        </div>
+        <div class="form-group">
+            <asp:Label ID="lblFiltroValor" runat="server" Text="Valor:" CssClass="SeguFijoLabel" />
+            <asp:TextBox ID="txtFiltroValor" runat="server" CssClass="textBoxDatosIngreso" placeholder="Ej: 73.273,50" />
+        </div>
+    </div>
+    <div class="acciones-form">
+        <asp:Button ID="btnBuscar" runat="server" Text="Buscar" CssClass="miBoton btnBuscar" CausesValidation="false" />
+        <asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" CssClass="miBoton btnLimpiar" CausesValidation="false" />
+        <asp:Button ID="btnExcel" runat="server" Text="Descargar Excel" CssClass="miBoton btnExcel" CausesValidation="false" />
+    </div>
+</div>
 
     <!-- GRILLA DE DATOS -->
     <table class="datagridListado" width="100%" >

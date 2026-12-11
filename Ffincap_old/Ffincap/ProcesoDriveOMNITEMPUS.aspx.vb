@@ -76,7 +76,7 @@ Public Class ProcesoDriveOMNITEMPUS
 
 #Region "Lectura de correo (Microsoft Graph) → ZIP + Excel"
 
-    ' Misma configuración que el proceso SAI: credenciales Graph en la tabla ConfiguracionCorreo (METODO = 'OPERACIONES').
+
     Private Async Function ObtenerConfiguracionCorreo() As Task(Of (GraphClient As GraphServiceClient, Correo As String))
         Try
             Dim sqlCfg As String = "SELECT TOP 1 * FROM " & database & "..ConfiguracionCorreo WHERE METODO=@metodo"
@@ -123,7 +123,6 @@ Public Class ProcesoDriveOMNITEMPUS
                 Sub(req)
                     req.QueryParameters.Filter = $"displayName eq '{CARPETA_CORREO}'"
                 End Sub)
-
             If carpetas Is Nothing OrElse carpetas.Value Is Nothing OrElse carpetas.Value.Count = 0 Then
                 Dim todas = Await graph.Users(correo).MailFolders.GetAsync()
                 Dim nombres As String = String.Join(" | ", todas.Value.Select(Function(f) f.DisplayName))
@@ -479,7 +478,6 @@ Public Class ProcesoDriveOMNITEMPUS
 #End Region
 
 #Region "Grid"
-
     Private Sub CargarGrid(fechaIni As Date, fechaFin As Date)
         Try
             Dim dt As New DataTable()

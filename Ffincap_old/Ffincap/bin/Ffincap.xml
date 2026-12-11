@@ -613,6 +613,105 @@ Campo generado automáticamente.
 Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
 </remarks>
 </member>
+<member name="F:Ffincap.CajaSincuadrar._lblFiltroEmpresa">
+<summary>
+Control lblFiltroEmpresa.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CajaSincuadrar._ddlFiltroEmpresa">
+<summary>
+Control ddlFiltroEmpresa.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CajaSincuadrar._lblFiltroEntidad">
+<summary>
+Control lblFiltroEntidad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CajaSincuadrar._ddlFiltroEntidad">
+<summary>
+Control ddlFiltroEntidad.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CajaSincuadrar._lblFiltroFecha">
+<summary>
+Control lblFiltroFecha.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CajaSincuadrar._txtFiltroFecha">
+<summary>
+Control txtFiltroFecha.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CajaSincuadrar._lblFiltroValor">
+<summary>
+Control lblFiltroValor.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CajaSincuadrar._txtFiltroValor">
+<summary>
+Control txtFiltroValor.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CajaSincuadrar._btnBuscar">
+<summary>
+Control btnBuscar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CajaSincuadrar._btnLimpiar">
+<summary>
+Control btnLimpiar.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
+<member name="F:Ffincap.CajaSincuadrar._btnExcel">
+<summary>
+Control btnExcel.
+</summary>
+<remarks>
+Campo generado automáticamente.
+Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+</remarks>
+</member>
 <member name="F:Ffincap.CajaSincuadrar._grdConfi">
 <summary>
 Control grdConfi.
@@ -680,6 +779,9 @@ Para modificarlo, mueva la declaración del campo del archivo del diseñador al 
  <summary>
  Activa o desactiva la presentación del formulario como ventana modal.
  </summary>
+</member>
+<member name="M:Ffincap.CajaSincuadrar.ObtenerPagosFiltrados">
+ <summary>Consulta TESORERIA_CONFLICTO aplicando los filtros del buscador (los vacíos se ignoran).</summary>
 </member>
 <member name="F:Ffincap.CargaAutorizada._tblExcepcion">
 <summary>
