@@ -69,17 +69,19 @@ Public Class ProcesoDriveDavita
     Private Const PARAM_CACHE_MINUTOS As Integer = 60
 
 
+
+
     Private Class CorreoQuala
         Public Asunto As String
         Public Cuerpo As String
         Public Nombre As String
+        Public FechaRecepcion As Date
         Public Archivos As New List(Of KeyValuePair(Of String, Byte()))()
         Public BytesSubir As Byte()
         Public ExtSubir As String = ".pdf"
         Public Registros As New List(Of Dictionary(Of String, String))()
         Public Advertencias As New List(Of String)()
     End Class
-
     Private Function UsuarioSeguro() As String
         Try
             Dim ctx = HttpContext.Current
@@ -393,6 +395,62 @@ Public Class ProcesoDriveDavita
         Return mail.EndsWith("@davita.com", StringComparison.OrdinalIgnoreCase)
     End Function
 
+    Private Shared ReadOnly MESES_CORREO As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase) From {
+    {"enero", 1}, {"febrero", 2}, {"marzo", 3}, {"abril", 4}, {"mayo", 5}, {"junio", 6},
+    {"julio", 7}, {"agosto", 8}, {"septiembre", 9}, {"setiembre", 9}, {"octubre", 10}, {"noviembre", 11}, {"diciembre", 12},
+    {"january", 1}, {"february", 2}, {"march", 3}, {"april", 4}, {"may", 5}, {"june", 6},
+    {"july", 7}, {"august", 8}, {"september", 9}, {"october", 10}, {"november", 11}, {"december", 12}
+}
+
+    ' Fecha del correo ORIGINAL (la del "Enviado:" que acompaña al "De:" del remitente real).
+    ' Si no es un reenvío o no se encuentra, devuelve fechaDefault.
+    Private Function ObtenerFechaRecepcionInterna(msg As Message, fechaDefault As Date) As Date
+        Dim directo As String = If(msg.From?.EmailAddress?.Address, "").Trim()
+        If directo <> "" AndAlso Not EsReenviador(directo) Then Return fechaDefault
+
+        Dim html As String = If(msg.Body?.Content, "")
+        Dim txt As String = System.Web.HttpUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " "))
+        Dim rx As New Regex("(?:De|From)\s*:[^@\r\n]{0,150}?<?\s*([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})", RegexOptions.IgnoreCase)
+
+        For Each m As Match In rx.Matches(txt)
+            If EsReenviador(m.Groups(1).Value) Then Continue For
+            Dim ini As Integer = m.Index + m.Length
+            Dim ventana As String = txt.Substring(ini, Math.Min(400, txt.Length - ini))
+            Dim f As Date? = ParsearFechaEnviado(ventana)
+            If f.HasValue Then
+                If f.Value.Date > fechaDefault.Date Then Return fechaDefault
+                Return f.Value.Date
+            End If
+        Next
+        Return fechaDefault
+    End Function
+
+    Private Function ParsearFechaEnviado(ventana As String) As Date?
+        Dim lbl = Regex.Match(ventana, "(?:Enviado(?:\s+el)?|Sent|Fecha|Date)\s*:\s*", RegexOptions.IgnoreCase)
+        If Not lbl.Success Then Return Nothing
+        Dim ini As Integer = lbl.Index + lbl.Length
+        Dim resto As String = ventana.Substring(ini, Math.Min(80, ventana.Length - ini))
+
+        Try
+            Dim m = Regex.Match(resto, "(\d{1,2})\s+de\s+([A-Za-zñáéíóú]+)\s+de\s+(\d{4})", RegexOptions.IgnoreCase)
+            If m.Success AndAlso MESES_CORREO.ContainsKey(m.Groups(2).Value) Then
+                Return New Date(CInt(m.Groups(3).Value), MESES_CORREO(m.Groups(2).Value), CInt(m.Groups(1).Value))
+            End If
+
+            m = Regex.Match(resto, "([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})")
+            If m.Success AndAlso MESES_CORREO.ContainsKey(m.Groups(1).Value) Then
+                Return New Date(CInt(m.Groups(3).Value), MESES_CORREO(m.Groups(1).Value), CInt(m.Groups(2).Value))
+            End If
+            m = Regex.Match(resto, "(\d{1,2})/(\d{1,2})/(\d{4})")
+            If m.Success Then
+                Return New Date(CInt(m.Groups(3).Value), CInt(m.Groups(2).Value), CInt(m.Groups(1).Value))
+            End If
+        Catch
+        End Try
+        Return Nothing
+    End Function
+
+
     Private Function ObtenerRemitenteReal(msg As Message) As String
         Dim directo As String = If(msg.From?.EmailAddress?.Address, "").Trim()
 
@@ -409,18 +467,20 @@ Public Class ProcesoDriveDavita
         Return If(directo <> "", directo, "sin_remitente")
     End Function
 
-
     Private Async Function ProcesarCorreoCompletoAsync(graph As GraphServiceClient, correo As String, msg As Message,
-                                                   idx As Integer, fecha As Date, usuario As String,
-                                                   semDescarga As SemaphoreSlim, semApi As SemaphoreSlim, semPipe As SemaphoreSlim,
-                                                   shareClient As ShareClient,
-                                                   dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean),
-                                                   usados As Dictionary(Of String, Integer),
-                                                   fechaCarpeta As String, rutaPendientes As String,
-                                                   job As JobQuala) As Task
+                                               idx As Integer, fecha As Date, usuario As String,
+                                               semDescarga As SemaphoreSlim, semApi As SemaphoreSlim, semPipe As SemaphoreSlim,
+                                               shareClient As ShareClient,
+                                               dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean),
+                                               usados As Dictionary(Of String, Integer),
+                                               fechaCarpeta As String, rutaPendientes As String,
+                                               job As JobQuala) As Task
         Await semPipe.WaitAsync()
         Try
             Dim c As CorreoQuala = Await ObtenerCorreoAsync(graph, correo, msg, semDescarga, idx)
+            c.FechaRecepcion = ObtenerFechaRecepcionInterna(msg, fecha)
+            Dim fechaCarpetaC As String = c.FechaRecepcion.ToString("yyyyMMdd")
+            Dim rutaPendC As String = AZURE_RUTA_BASE & fechaCarpetaC & "/PENDIENTES"
 
             If c.Archivos.Count = 0 Then
                 job.Advertencias.Enqueue($"Correo sin archivos legibles: '{c.Asunto}'")
@@ -430,9 +490,9 @@ Public Class ProcesoDriveDavita
                 Return
             End If
 
-            Await ProcesarCorreoAsync(c, fecha, usuario, semApi)
-            Await Task.Run(Sub() AplicarFiltroSas(c, fecha, job))
-            Await Task.Run(Sub() SubirResultadoCorreo(c, shareClient, dirCreados, usados, fechaCarpeta, rutaPendientes, job))
+            Await ProcesarCorreoAsync(c, c.FechaRecepcion, usuario, semApi)
+            Await Task.Run(Sub() AplicarFiltroSas(c, c.FechaRecepcion, job))
+            Await Task.Run(Sub() SubirResultadoCorreo(c, shareClient, dirCreados, usados, fechaCarpetaC, rutaPendC, job))
 
         Catch ex As Exception
             job.Advertencias.Enqueue($"Error en correo #{idx}: {ex.Message}")
@@ -442,8 +502,6 @@ Public Class ProcesoDriveDavita
             semPipe.Release()
         End Try
     End Function
-
-
     Private Sub SubirResultadoCorreo(a As CorreoQuala, shareClient As ShareClient,
                                  dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean),
                                  usados As Dictionary(Of String, Integer),
@@ -572,7 +630,6 @@ Public Class ProcesoDriveDavita
             sem.Release()
         End Try
     End Function
-
     Private Async Function LlamarApiQuala(a As CorreoQuala, fechaRecepcion As Date) As Task(Of JsonDocument)
         Using form As New MultipartFormDataContent()
             For Each f In a.Archivos
@@ -1633,7 +1690,7 @@ Public Class ProcesoDriveDavita
             HttpContext.Current.ApplicationInstance.CompleteRequest()
 
         Catch exAbort As System.Threading.ThreadAbortException
-            ' Normal al terminar la respuesta
+
         Catch ex As Exception
             reportarError($"Error general: {ex.Message}")
             RegistrarLog(ex.ToString(), "ERROR", Session("usuario"), "DescargarPdfs", "")
@@ -1806,7 +1863,6 @@ Public Class ProcesoDriveDavita
             Dim numRadicacion As String = ""
             Dim numeroIdentificacion As String = ""
             Dim nitEmpresa As String = ""
-
             For Each row As GridViewRow In GridView1.Rows
                 If row.RowType = DataControlRowType.DataRow Then
                     Dim chk As CheckBox = TryCast(row.FindControl("chkSeleccionar"), CheckBox)
@@ -2235,9 +2291,6 @@ Public Class ProcesoDriveDavita
         End Try
     End Function
 
-    ' ============================================================
-    ' ENVIAR CORREO DESDE EL MODAL
-    ' ============================================================
 
     Protected Async Sub btnEnviarCorreoConfirmar_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
@@ -2256,8 +2309,6 @@ Public Class ProcesoDriveDavita
                 ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alerta", "alert('Debe seleccionar un tipo de correo.');", True)
                 Exit Sub
             End If
-
-            ' Validar checklist si es tipo 2
             Dim docsSeleccionados As New List(Of String)
             If tipo = "2" Then
                 For Each item As System.Web.UI.WebControls.ListItem In chkListDocumentos.Items
@@ -2270,31 +2321,21 @@ Public Class ProcesoDriveDavita
                     Exit Sub
                 End If
             End If
-
             Dim correoDestino As String = "operaciones@foreroconsultores.com"
-
-            ' Asunto con cédula y nombre de la persona
             Dim nombrePersona As String = ObtenerNombreDavita(numIdent)
             Dim asunto As String = $"Gestión de Incapacidad - DAVITA - CC {numIdent}"
             If Not String.IsNullOrWhiteSpace(nombrePersona) Then asunto &= $" - {nombrePersona}"
             asunto &= $" - Rad: {numRad}"
-
             Dim datos = ObtenerDatosIncapacidad(numRad, numIdent)
             Dim cuerpo As String = ConstruirCorreoHtml(tipo, numRad, datos.Ini, datos.Fin, datos.Dias, docsSeleccionados)
-
             Await EnviarCorreoGraph(correoDestino, asunto, cuerpo)
-
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "cerrarModalCorreo",
-        "document.getElementById('modalCorreo').style.display='none'; alert('Correo enviado exitosamente a Operaciones');", True)
+                 "document.getElementById('modalCorreo').style.display='none'; alert('Correo enviado exitosamente a Operaciones');", True)
 
         Catch ex As Exception
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "alerta", $"alert('Error enviando correo: {ex.Message.Replace("'", "\'")}');", True)
         End Try
     End Sub
-
-    ' ============================================================
-    ' PLANTILLAS CORREGIDAS
-    ' ============================================================
 
     Private Function ConstruirCorreoHtml(tipo As String, numRad As String,
                                  fIni As Date?, fFin As Date?, dias As Integer,
@@ -2308,7 +2349,7 @@ Public Class ProcesoDriveDavita
         End If
 
         Select Case tipo
-            Case "1" ' La incapacidad cumple con los requisitos
+            Case "1"
                 agradece = True
                 c.Append(HtmlP("Deseo que tenga un buen día, le confirmo el recibido de su incapacidad" & fechaInline & ", con la documentación para el trámite, se procede a radicar en el sistema y en la entidad de seguridad social correspondiente, en caso de presentar alguna novedad, me comunicare nuevamente con usted."))
 

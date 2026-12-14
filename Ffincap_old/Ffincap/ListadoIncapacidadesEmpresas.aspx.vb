@@ -335,11 +335,10 @@ Public Class ListadoIncapacidadesEmpresas
             ds = cls.CrearDS(sql)
             nit = ds.Tables(0).Rows(0)("NIT").ToString()
 
-            ' R = RADICACIONES, E = EMPLEADO (APELLIDOS_NOMBRES), L = RTAEPS (VALAPR)
             Dim fromJoin As String = " FROM " & database & "..RADICACIONES R " &
         " INNER JOIN " & database & "..EMPLEADO E " &
         " ON E.NIT_EMPRESA = R.NIT AND E.NUMERO_IDENTIFICACION = R.NUMERO_IDENTIFICACION " &
-        " LEFT JOIN " & database & "..RTAEPS L " &  ' Cambiado a LEFT JOIN
+        " LEFT JOIN " & database & "..RTAEPS L " &
         " ON L.NUMRAD = R.NUMRAD "
 
             If nit = "2" Then

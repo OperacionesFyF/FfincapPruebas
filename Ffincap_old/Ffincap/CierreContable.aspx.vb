@@ -1336,7 +1336,7 @@ ORDER BY H.SECUENCIAL_KACTUS, HI.FECPAG"
             cls.CrearDS(sql)
 
             Dim sqlCastigo As String = $"UPDATE {database}..CONTABILIDAD " &
-                                       "SET ESTADO_PROCESO_INICIAL = 'CASTIGO PARTIDAD AÑOS ANTERIORES' " &
+                                       "SET ESTADO_PROCESO_INICIAL = 'CASTIGO PARTIDA AÑOS ANTERIORES' " &
                                        "WHERE LTRIM(RTRIM(ESTADO_PROCESO_INICIAL)) = 'CXC PARCIAL ANTERIOR'"
             cls.CrearDS(sqlCastigo)
 

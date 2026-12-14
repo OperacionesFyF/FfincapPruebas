@@ -47,7 +47,7 @@
                        <asp:TextBox ID="txtFecPago" runat="server" type="date" CssClass="textBoxDatosIngreso" Width="90px" />
                    </td> 
                   <td>
-                          <asp:Label ID="lblCausal" runat="server" Text="EPS:" CssClass="SeguFijoLabel" />
+                          <asp:Label ID="lblCausal" runat="server" Text="Causal:" CssClass="SeguFijoLabel" />
                           <asp:DropDownList ID="ddlCausal" runat="server" CssClass="textBoxDatosIngreso" Width="90px"></asp:DropDownList>
                       </td>
                     <td colspan="4" align="center">

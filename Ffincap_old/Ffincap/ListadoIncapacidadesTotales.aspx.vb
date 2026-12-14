@@ -38,7 +38,9 @@ Public Class ListadoIncapacidadesTotales
 #Region "Acciones objetos"
     Private Sub CargarEstados()
         Using con As New SqlConnection(connectionString)
-            Dim sql As String = "SELECT ESTADO_INCAPACIDAD, DESCIPCION_ESTADO_INCAPACIDAD FROM ESTADOS_INCAPACIDAD"
+            Dim sql As String = "SELECT CAST(ESTADO_INCAPACIDAD AS VARCHAR(20)) + '-' + DESCIPCION_ESTADO_INCAPACIDAD AS DESCIPCION_ESTADO_INCAPACIDAD, " &
+                            "ESTADO_INCAPACIDAD " &
+                            "FROM ESTADOS_INCAPACIDAD ORDER BY ESTADO_INCAPACIDAD"
             Dim cmd As New SqlCommand(sql, con)
             con.Open()
             Dim reader As SqlDataReader = cmd.ExecuteReader()

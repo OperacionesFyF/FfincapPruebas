@@ -19,7 +19,17 @@ Public Class ListadoPagosTotales
 #Region "Acciones Forma"
     Protected Sub Page_Load(ByVal sender As Object, ByVal e As EventArgs) Handles Me.Load
         If Not IsPostBack Then
-            CargarDropDown(ddlEstados, "SELECT ESTADO_INCAPACIDAD, DESCIPCION_ESTADO_INCAPACIDAD FROM ESTADOS_INCAPACIDAD WHERE ESTADO_INCAPACIDAD IN ('5','7','10','11')", "DESCIPCION_ESTADO_INCAPACIDAD", "ESTADO_INCAPACIDAD", "Estado")
+            CargarDropDown(
+    ddlEstados,
+    "SELECT CAST(ESTADO_INCAPACIDAD AS VARCHAR(20)) + '-' + DESCIPCION_ESTADO_INCAPACIDAD AS DESCIPCION_ESTADO_INCAPACIDAD, " +
+    "ESTADO_INCAPACIDAD " +
+    "FROM ESTADOS_INCAPACIDAD " +
+    "WHERE ESTADO_INCAPACIDAD IN ('5','7','10','11') " +
+    "ORDER BY ESTADO_INCAPACIDAD",
+    "DESCIPCION_ESTADO_INCAPACIDAD",
+    "ESTADO_INCAPACIDAD",
+    "Estado"
+)
             CargarDropDown(ddlEPS, "SELECT NOMBRE_EPS FROM EPSS", "NOMBRE_EPS", "NOMBRE_EPS", "EPS")
             CargarDropDown(ddlCausal,
     "SELECT CAUPAG, CAST(CAUPAG AS VARCHAR(20)) + '-' + DESCRIPCION_CAUPAG AS descripcion_causal FROM tipospag ORDER BY CAUPAG",
