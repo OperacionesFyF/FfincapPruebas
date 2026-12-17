@@ -567,7 +567,7 @@ Public Class RegistrarIncapacidades
             "ERROR", "SISTEMA", "ENVIO_CORREO_CAUSAL", Me.hdfNumRadicado.Value)
                 Return
             End If
-            ' --- Adjuntos ---
+
             Dim adjuntos As New List(Of Attachment)()
             If adjuntoBytes IsNot Nothing AndAlso adjuntoBytes.Length > 0 Then
                 adjuntos.Add(New FileAttachment() With {
@@ -1352,7 +1352,7 @@ Public Class RegistrarIncapacidades
                     If Me.ddlCausalRechazo.SelectedValue = "" Or Me.txtOservacionesDos.Text.Trim() = "" Then
                         reportarAdvertencia("Todos los campos deben estar completos.")
                     Else
-                        ' --- CORRECCIÓN APLICADA AQUÍ ---
+
                         Dim rechazo As String = ObtenerCodigoRechazo()
                         sql = " UPDATE " & database & "..RTAEPS SET " &
         " CAUDEV = '" & rechazo & "', " &
@@ -1407,7 +1407,7 @@ Public Class RegistrarIncapacidades
                         reportarExito("Se actualizó correctamente")
 
                         Me.btnRegresar.Visible = True
-                        ' --- FIN DE LA CORRECCIÓN ---
+
                     End If
                 ElseIf Request.QueryString.Item("tramite") = "autorizaPago" Then
                     If Me.txtNumDiasRec.Text.Trim() = "" Or Me.txtValorAprobado.Text.Trim() = "" Or Me.txtNumAutPago.Text.Trim() = "" Or Me.txtFechaCobro.Text.Trim() = "" Or Me.txtObservacionesTres.Text.Trim() = "" Then
@@ -1696,7 +1696,7 @@ Public Class RegistrarIncapacidades
                         ocultarProcesamientoOk()
                         reportarExito("Se actualizó correctamente")
                         Me.btnRegresar.Visible = True
-                        ' --- FIN DE LA CORRECCIÓN ---
+
                     End If
                 ElseIf Request.QueryString.Item("tramite") = "listadoAutorizadasSinPago" Then
                     If Me.txtObservacionesTres.Text.Trim() = "" Then
@@ -1806,7 +1806,7 @@ Public Class RegistrarIncapacidades
                             ", DIAS_INCAPACIDAD: " & diasIncapacidad & ", FECCAU: " & Me.txtFecCausacion.Text & ", DIAGNOSTICO: " & diagnostico & ", ORIGEN_ENFERMEDAD: " & origenEnfermedad & ", TIPO_CONTINGENCIA: " & tipoContingencia & ", TIPO_ATENCION: " & tipoAtencion & ", TRAMITE: " & tramite & ", PRORGA: " & Me.ddlProrroga.SelectedValue & ", OBSERV: " & Me.txtObservacion.Text.ToUpper & ", TXTNUMINCEPS: " & Me.txtNumIncEps.Text.ToUpper &
                             "', (SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time'), 'INFO', '" & Session("usuario") & "', 'ACTUALIZACION', '" & Me.hdfNumRadicado.Value.Trim() & "')"
                             cls.Ejecutar(logSql1)
-                            ' --- CORRECCIÓN APLICADA AQUÍ: Se usa Me.hdfNumRad.Value en lugar de numRadicado ---
+
                             sql = "UPDATE " & database & "..RADICACIONES_DOCUMENTOS_ANEXOS SET " &
                             " DOCUMENTO_ANEXO = '" & documentos & "'" &
                             " WHERE NO_RADICACION = '" & Me.hdfNumRad.Value.Trim() & "'"
@@ -3132,28 +3132,32 @@ Public Class RegistrarIncapacidades
             Dim parametros As New List(Of SqlParameter)()
             Select Case tramite
                 Case "devuelta"
-                    parametros.Clear()
-                    parametros.Add(New SqlParameter("@TipoCatalogo", "CAUSALES_DEVOLUCION"))
-                    Dim dsDev = cls.EjecutarSPConResultado("SP_ObtenerCatalogos", parametros)
-                    Me.ddlCausalDevol.DataSource = dsDev
-                    Me.ddlCausalDevol.DataTextField = "DESDEV"
-                    Me.ddlCausalDevol.DataBind()
                     Dim sqlObservDevol As String = "SELECT CAUDEV, OBSERV FROM " & database & "..RTAEPS " &
-                                                    " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
+                                    " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
                     Dim dsObservDevol As DataSet = cls.CrearDS(sqlObservDevol)
+
+                    Dim caudevActual As String = ""
                     If dsObservDevol IsNot Nothing AndAlso dsObservDevol.Tables.Count > 0 AndAlso dsObservDevol.Tables(0).Rows.Count > 0 Then
                         Me.txtObservacionesUno.Text = If(IsDBNull(dsObservDevol.Tables(0).Rows(0)("OBSERV")), "", dsObservDevol.Tables(0).Rows(0)("OBSERV").ToString())
-                        Dim caudevActual As String = If(IsDBNull(dsObservDevol.Tables(0).Rows(0)("CAUDEV")), "", dsObservDevol.Tables(0).Rows(0)("CAUDEV").ToString())
-                        If Not String.IsNullOrWhiteSpace(caudevActual) Then
-                            Dim sqlOrdenCausal As String =
-                                "SELECT CONCAT(CAST(CODDEV AS VARCHAR(5)), ' - ', DESDEV) AS DESDEV FROM " & database & "..TIPOSDEV " &
-                                "ORDER BY CASE WHEN CODDEV = '" & caudevActual & "' THEN 0 ELSE 1 END, CODDEV"
-                            Dim dsOrdenCausal As DataSet = cls.CrearDS(sqlOrdenCausal)
-                            Me.ddlCausalDevol.DataSource = dsOrdenCausal
-                            Me.ddlCausalDevol.DataTextField = "DESDEV"
-                            Me.ddlCausalDevol.DataBind()
-                        End If
+                        caudevActual = If(IsDBNull(dsObservDevol.Tables(0).Rows(0)("CAUDEV")), "", dsObservDevol.Tables(0).Rows(0)("CAUDEV").ToString().Trim())
                     End If
+
+                    Dim filtroActual As String = ""
+                    If caudevActual <> "" AndAlso caudevActual.All(AddressOf Char.IsDigit) Then
+                        filtroActual = " OR CODDEV = '" & caudevActual & "'"
+                    End If
+
+                    Dim sqlCausales As String =
+                    "SELECT CODDEV, CONCAT(CAST(CODDEV AS VARCHAR(5)), ' - ', DESDEV) AS DESDEV " &
+                    "FROM " & database & "..TIPOSDEV " &
+                    "WHERE ACTIVOS = '1'" & filtroActual & " " &
+                    "ORDER BY CASE WHEN CODDEV = '" & If(caudevActual = "", "-1", caudevActual) & "' THEN 0 ELSE 1 END, CODDEV"
+
+                    Dim dsCausales As DataSet = cls.CrearDS(sqlCausales)
+                    Me.ddlCausalDevol.DataSource = dsCausales
+                    Me.ddlCausalDevol.DataValueField = "CODDEV"
+                    Me.ddlCausalDevol.DataTextField = "DESDEV"
+                    Me.ddlCausalDevol.DataBind()
                 Case "rechazada"
                     parametros.Clear()
                     parametros.Add(New SqlParameter("@TipoCatalogo", "CAUSALES_RECHAZO"))
@@ -3558,30 +3562,39 @@ Public Class RegistrarIncapacidades
             Me.btnRegresar.Visible = True
 
             sql = "SELECT CAUDEV, OBSERV FROM " & database & "..RTAEPS " &
-              " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
+          " WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
             ds = cls.CrearDS(sql)
 
             If ds.Tables(0).Rows.Count > 0 Then
                 Dim row As DataRow = ds.Tables(0).Rows(0)
                 Me.txtObservacionesUno.Text = If(IsDBNull(row("OBSERV")), "", row("OBSERV").ToString())
-                Dim caudevActual As String = If(IsDBNull(row("CAUDEV")), "", row("CAUDEV").ToString())
+                Dim caudevActual As String = If(IsDBNull(row("CAUDEV")), "", row("CAUDEV").ToString().Trim())
 
-
+                ' --- Filtro: solo ACTIVOS='1' + la causal actual aunque esté inactiva ---
+                Dim filtroActual As String = ""
                 If Not String.IsNullOrWhiteSpace(caudevActual) Then
-                    sql = "SELECT CODDEV, CONCAT(CAST(CODDEV AS VARCHAR(5)), ' - ', DESDEV) AS DESDEV " &
-                      "FROM " & database & "..TIPOSDEV " &
-                      "ORDER BY CASE WHEN CODDEV = '" & caudevActual & "' THEN 0 ELSE 1 END, CODDEV"
-                Else
-                    sql = "SELECT CODDEV, CONCAT(CAST(CODDEV AS VARCHAR(5)), ' - ', DESDEV) AS DESDEV " &
-                      "FROM " & database & "..TIPOSDEV " &
-                      "ORDER BY CODDEV"
+                    filtroActual = " OR CODDEV = '" & caudevActual.Replace("'", "''") & "'"
                 End If
+
+                sql = "SELECT CODDEV, CONCAT(CAST(CODDEV AS VARCHAR(5)), ' - ', DESDEV) AS DESDEV " &
+                  "FROM " & database & "..TIPOSDEV " &
+                  "WHERE ACTIVOS = '1'" & filtroActual & " " &
+                  "ORDER BY CASE WHEN CODDEV = '" & caudevActual.Replace("'", "''") & "' THEN 0 ELSE 1 END, CODDEV"
 
                 ds = cls.CrearDS(sql)
                 Me.ddlCausalDevol.DataSource = ds
                 Me.ddlCausalDevol.DataValueField = "CODDEV"
                 Me.ddlCausalDevol.DataTextField = "DESDEV"
                 Me.ddlCausalDevol.DataBind()
+
+                ' Preseleccionar la causal actual si existe en la lista
+                If Not String.IsNullOrWhiteSpace(caudevActual) Then
+                    Dim item As System.Web.UI.WebControls.ListItem = Me.ddlCausalDevol.Items.FindByValue(caudevActual)
+                    If item IsNot Nothing Then
+                        Me.ddlCausalDevol.ClearSelection()
+                        item.Selected = True
+                    End If
+                End If
             End If
         Catch ex As Exception
             reportarError(ex.Message)
@@ -3846,7 +3859,7 @@ Public Class RegistrarIncapacidades
             Me.txtFecRtaEpsAct.Enabled = False
 
             Dim sql1 As String = "SELECT CAUDEV, OBSERV, FECACTEST FROM " & database & "..RTAEPS " &
-                             "WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
+                     "WHERE NUMRAD = '" & Me.hdfNumRad.Value.Trim() & "'"
             Dim ds1 As DataSet = cls.CrearDS(sql1)
 
             If ds1 IsNot Nothing AndAlso ds1.Tables.Count > 0 AndAlso ds1.Tables(0).Rows.Count > 0 Then
@@ -3854,7 +3867,6 @@ Public Class RegistrarIncapacidades
 
                 Me.txtOservacionesDos.Text = If(IsDBNull(row("OBSERV")), "", row("OBSERV").ToString())
 
-                ' FECACTEST puede ser NULL -> evitar CDate(NULL)
                 If Not IsDBNull(row("FECACTEST")) AndAlso row("FECACTEST").ToString() <> "" Then
                     Me.txtFecRtaEpsAct.Text = CDate(row("FECACTEST")).ToString("yyyy-MM-dd")
                 Else
@@ -3863,22 +3875,31 @@ Public Class RegistrarIncapacidades
 
                 Dim codRecActual As String = If(IsDBNull(row("CAUDEV")), "", row("CAUDEV").ToString().Trim())
 
-                ' Traemos CODREC + texto concatenado, y ordenamos con comillas simples
+                ' --- Consulta corregida: solo ACTIVOS='1' + la causal actual aunque esté inactiva ---
+                Dim filtroActual As String = ""
                 If Not String.IsNullOrWhiteSpace(codRecActual) Then
-                    sql = "SELECT CODREC, CONCAT(CAST(CODREC AS VARCHAR(10)), ' - ', DESREC) AS DESREC " &
-                      "FROM " & database & "..TIPOSREC " &
-                      "ORDER BY CASE WHEN CODREC = '" & codRecActual.Replace("'", "''") & "' THEN 0 ELSE 1 END, CODREC"
-                Else
-                    sql = "SELECT CODREC, CONCAT(CAST(CODREC AS VARCHAR(10)), ' - ', DESREC) AS DESREC " &
-                      "FROM " & database & "..TIPOSREC " &
-                      "ORDER BY CODREC"
+                    filtroActual = " OR CODREC = '" & codRecActual.Replace("'", "''") & "'"
                 End If
+
+                sql = "SELECT CODREC, CONCAT(CAST(CODREC AS VARCHAR(10)), ' - ', DESREC) AS DESREC " &
+              "FROM " & database & "..TIPOSREC " &
+              "WHERE ACTIVOS = '1'" & filtroActual & " " &
+              "ORDER BY CASE WHEN CODREC = '" & codRecActual.Replace("'", "''") & "' THEN 0 ELSE 1 END, CODREC"
 
                 Dim ds2 As DataSet = cls.CrearDS(sql)
                 Me.ddlCausalRechazo.DataSource = ds2
-                Me.ddlCausalRechazo.DataValueField = "CODREC"   ' <-- CLAVE
+                Me.ddlCausalRechazo.DataValueField = "CODREC"
                 Me.ddlCausalRechazo.DataTextField = "DESREC"
                 Me.ddlCausalRechazo.DataBind()
+
+                ' Preseleccionar la causal actual si existe en la lista
+                If Not String.IsNullOrWhiteSpace(codRecActual) Then
+                    Dim item As System.Web.UI.WebControls.ListItem = Me.ddlCausalRechazo.Items.FindByValue(codRecActual)
+                    If item IsNot Nothing Then
+                        Me.ddlCausalRechazo.ClearSelection()
+                        item.Selected = True
+                    End If
+                End If
             Else
                 Throw New Exception("No se encontraron datos para el número de radicado.")
             End If

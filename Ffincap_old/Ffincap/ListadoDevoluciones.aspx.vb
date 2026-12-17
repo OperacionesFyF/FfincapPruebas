@@ -68,7 +68,7 @@
         Try
             sql = "SELECT *" &
             " FROM " & database & "..TIPOSDEV" &
-            " WHERE " &
+            " WHERE  " &
             " (CODDEV like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' " &
             " OR DESDEV like '%" & Me.txtBusqueda.Text.Trim.ToUpper & "%' )"
             ds = cls.CrearDS(sql)

@@ -401,15 +401,6 @@
         document.getElementById('modalDetallePagos').style.display = 'none';
     }
 
-    window.onload = function () {
-        var mantener = '<%= If(Session("modalAbierto") IsNot Nothing AndAlso Session("modalAbierto").ToString() = "1", "1", "0") %>';
-        if (mantener === '1') {
-            abrirModal();
-        }
-        var mantenerDev = '<%= If(Session("modalDevolverAbierto") IsNot Nothing AndAlso Session("modalDevolverAbierto").ToString() = "1", "1", "0") %>';
-        if (mantenerDev === '1') {
-            abrirModalDevolver();
-        }
-    };
+   
 </script>
 </asp:Content>

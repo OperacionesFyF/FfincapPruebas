@@ -77,6 +77,33 @@ Partial Public Class RegistrarRechazos
     Protected WithEvents errorDescripcion As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
+    '''Control lblActivo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents lblActivo As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
+    '''Control rblActivo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents rblActivo As Global.System.Web.UI.WebControls.RadioButtonList
+
+    '''<summary>
+    '''Control errorActivo.
+    '''</summary>
+    '''<remarks>
+    '''Campo generado automáticamente.
+    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
+    '''</remarks>
+    Protected WithEvents errorActivo As Global.System.Web.UI.WebControls.Label
+
+    '''<summary>
     '''Control btnRegistrar.
     '''</summary>
     '''<remarks>

@@ -61,6 +61,25 @@
                     <asp:Label Id="errorDescripcion" runat="server" CssClass="mensajeError" ClientIDMode="Static"/>
                 </td>
             </tr>
+
+                            <tr>
+                    <td class="primeraColumna">
+                        <asp:Label ID="lblActivo" runat="server" Text="Estado: *" CssClass="fijoLabel" />
+                    </td>
+                    <td>
+                        <asp:RadioButtonList ID="rblActivo" runat="server" RepeatDirection="Horizontal" CssClass="radioList">
+                            <asp:ListItem Text="Activo" Value="1" Selected="True" />
+                            <asp:ListItem Text="Inactivo" Value="0" />
+                        </asp:RadioButtonList>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="primeraColumna">
+                    </td>
+                    <td>
+                        <asp:Label ID="errorActivo" runat="server" CssClass="mensajeError" ClientIDMode="Static" />
+                    </td>
+                </tr>
             <tr>
                 <td>&nbsp;</td>
             </tr>

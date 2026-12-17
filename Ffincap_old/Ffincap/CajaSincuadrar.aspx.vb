@@ -255,6 +255,7 @@ Public Class CajaSincuadrar
                     "attachment; filename=Recibos_" & DateTime.Now.ToString("yyyyMMdd_HHmmss") & ".xlsx")
                     Response.BinaryWrite(ms.ToArray())
                     Response.Flush()
+                    Response.SuppressContent = True
                     Context.ApplicationInstance.CompleteRequest()
                 End Using
             End Using

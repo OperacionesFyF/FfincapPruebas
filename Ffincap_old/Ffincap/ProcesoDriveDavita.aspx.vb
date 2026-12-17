@@ -2454,11 +2454,11 @@ Public Class ProcesoDriveDavita
                 Using wb As New XLWorkbook(ms)
                     Dim ws = wb.Worksheet(1)
                     For Each fila In ws.RowsUsed().Skip(1)
-                        Dim ced As String = SoloDigitos(fila.Cell(1).GetString())   ' columna A
+                        Dim ced As String = SoloDigitos(fila.Cell(1).GetString())
                         If ced = "" Then Continue For
-                        Dim ent As String = fila.Cell(2).GetString().Trim().ToUpperInvariant()  ' columna B
+                        Dim ent As String = fila.Cell(2).GetString().Trim().ToUpperInvariant()
                         Dim previo As String = Nothing
-                        ' si la cédula aparece varias veces, SAS gana
+
                         If Not dic.TryGetValue(ced, previo) OrElse ent = "SAS" Then dic(ced) = ent
                     Next
                 End Using
@@ -2520,10 +2520,6 @@ Public Class ProcesoDriveDavita
             End Using
         End Using
     End Function
-
-    ' ============================================================
-    ' DATOS DE LA INCAPACIDAD PARA EL CORREO
-    ' ============================================================
     Private Function ObtenerDatosIncapacidad(noRad As String, numIdent As String) _
         As (Ini As Date?, Fin As Date?, Dias As Integer)
         Dim ini As Date? = Nothing
@@ -2560,9 +2556,6 @@ Public Class ProcesoDriveDavita
         Return (ini, fin, dias)
     End Function
 
-    ' ============================================================
-    ' HELPERS HTML
-    ' ============================================================
     Private Const COLOR_AZUL As String = "#0070C0"
     Private Const COLOR_AZUL_OSCURO As String = "#004E8C"
     Private Const COLOR_TEXTO As String = "#333333"
@@ -2609,9 +2602,7 @@ Public Class ProcesoDriveDavita
         Return System.Web.HttpUtility.HtmlEncode(If(s, ""))
     End Function
 
-    ' ============================================================
-    ' MÉTODO DE ENVÍO DE CORREO (GRAPH) ORIGINAL
-    ' ============================================================
+
     Private Async Function EnviarCorreoGraph(destinatario As String, asunto As String, cuerpo As String) As Task
         Try
             Dim cfg = Await ObtenerConfiguracionSAI()

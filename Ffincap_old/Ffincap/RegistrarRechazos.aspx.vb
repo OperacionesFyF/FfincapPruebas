@@ -38,7 +38,6 @@
 #End Region
 
 #Region "Acciones objetos"
-
     Protected Sub btnRegistrar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnRegistrar.Click
         Try
             If String.IsNullOrWhiteSpace(Me.txtDescripcion.Text) Then
@@ -46,21 +45,24 @@
                 Exit Sub
             End If
 
+            If String.IsNullOrEmpty(Me.rblActivo.SelectedValue) Then
+                reportarAdvertencia("Debe seleccionar el estado (Activo/Inactivo).")
+                Exit Sub
+            End If
+
             Dim descripcion As String = Me.txtDescripcion.Text.ToUpper
+            Dim activo As Integer = CInt(Me.rblActivo.SelectedValue)
             Dim usuario As String = Session("usuario")
             Dim fechaSql As String = "(SYSDATETIMEOFFSET() AT TIME ZONE 'UTC' AT TIME ZONE 'SA Pacific Standard Time')"
 
             If Me.hdfRechazo.Value = "0" Then
-                RegistrarNuevoTipoRechazo(descripcion, usuario, fechaSql)
+                RegistrarNuevoTipoRechazo(descripcion, activo, usuario, fechaSql)
                 reportarExito("Se registró correctamente")
                 ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoRechazos.aspx'; }, 3000);", True)
-
             Else
-                ActualizarTipoRechazo(Me.hdfRechazo.Value, descripcion, usuario, fechaSql)
+                ActualizarTipoRechazo(Me.hdfRechazo.Value, descripcion, activo, usuario, fechaSql)
                 reportarExito("Se actualizó correctamente")
                 ClientScript.RegisterStartupScript(Me.GetType(), "RedirectAfterDelay", "setTimeout(function() { window.location.href = 'ListadoRechazos.aspx'; }, 3000);", True)
-
-
             End If
 
             ocultarProcesamientoOk()
@@ -69,23 +71,25 @@
             reportarError(ex.Message)
         End Try
     End Sub
-    Private Sub RegistrarNuevoTipoRechazo(descripcion As String, usuario As String, fechaSql As String)
-        Dim sqlInsert As String = $"INSERT INTO {database}..TIPOSREC (DESREC) VALUES ('{descripcion}')"
+
+    Private Sub RegistrarNuevoTipoRechazo(descripcion As String, activo As Integer, usuario As String, fechaSql As String)
+        Dim sqlInsert As String = $"INSERT INTO {database}..TIPOSREC (DESREC, ACTIVOS) VALUES ('{descripcion}', {activo})"
         cls.Ejecutar(sqlInsert)
 
         Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           $"VALUES ('Nuevo tipo de rechazo creado: DESREC={descripcion}', {fechaSql}, 'INFO', '{usuario}', 'RegistrarTipoRechazo')"
+                       $"VALUES ('Nuevo tipo de rechazo creado: DESREC={descripcion}, ACTIVOS={activo}', {fechaSql}, 'INFO', '{usuario}', 'RegistrarTipoRechazo')"
         cls.Ejecutar(logSql)
     End Sub
 
-    Private Sub ActualizarTipoRechazo(codigo As String, descripcion As String, usuario As String, fechaSql As String)
-        Dim sqlUpdate As String = $"UPDATE {database}..TIPOSREC SET DESREC = '{descripcion}' WHERE CODREC = '{codigo}'"
+    Private Sub ActualizarTipoRechazo(codigo As String, descripcion As String, activo As Integer, usuario As String, fechaSql As String)
+        Dim sqlUpdate As String = $"UPDATE {database}..TIPOSREC SET DESREC = '{descripcion}', ACTIVOS = {activo} WHERE CODREC = '{codigo}'"
         cls.Ejecutar(sqlUpdate)
 
         Dim logSql As String = $"INSERT INTO logs (log_message, Fecha, Nivel, USUARIO, PROCESO) " &
-                           $"VALUES ('Tipo de rechazo actualizado: CODREC={codigo}, NUEVA_DESREC={descripcion}', {fechaSql}, 'INFO', '{usuario}', 'ActualizarTipoRechazo')"
+                       $"VALUES ('Tipo de rechazo actualizado: CODREC={codigo}, NUEVA_DESREC={descripcion}, ACTIVOS={activo}', {fechaSql}, 'INFO', '{usuario}', 'ActualizarTipoRechazo')"
         cls.Ejecutar(logSql)
     End Sub
+
 
 
     Protected Sub btnEliminar_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnEliminar.Click
@@ -110,17 +114,20 @@
         Try
             Dim codRechazo As Integer
             Dim descripcion As String
+            Dim activo As Integer
 
             sql = "SELECT * FROM" &
-                " " & database & "..TIPOSREC " &
-                " WHERE CODREC = '" & Me.hdfRechazo.Value & "'"
+            " " & database & "..TIPOSREC " &
+            " WHERE CODREC = '" & Me.hdfRechazo.Value & "'"
             ds = cls.CrearDS(sql)
 
             codRechazo = CInt(ds.Tables(0).Rows(0).Item("CODREC"))
             descripcion = ds.Tables(0).Rows(0).Item("DESREC").ToString
+            activo = CInt(ds.Tables(0).Rows(0).Item("ACTIVOS"))
 
             Me.txtCodRechazo.Text = codRechazo
             Me.txtDescripcion.Text = descripcion
+            Me.rblActivo.SelectedValue = activo.ToString()
 
             Me.btnRegistrar.Text = "Actualizar"
             Me.btnEliminar.Visible = True

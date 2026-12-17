@@ -579,6 +579,7 @@
     </Content>
     <Content Include="CierreContable.aspx" />
     <Content Include="CierrePagos.aspx" />
+    <Content Include="ComprimirPDF.aspx" />
     <Content Include="ConsolaAdministracion.aspx" />
     <Content Include="ContabilidadSinAplicar.aspx" />
     <Content Include="CorreosResponsablesGestores.aspx" />
@@ -817,7 +818,7 @@
     </Compile>
     <Compile Include="CajaSincuadrar.aspx.vb">
       <DependentUpon>CajaSincuadrar.aspx</DependentUpon>
-      <SubType>ASPXCodebehind</SubType>
+      <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="CargaAutorizada.aspx.designer.vb">
       <DependentUpon>CargaAutorizada.aspx</DependentUpon>
@@ -995,6 +996,13 @@
       <SubType>ASPXCodebehind</SubType>
     </Compile>
     <Compile Include="clsDatos.vb" />
+    <Compile Include="ComprimirPDF.aspx.designer.vb">
+      <DependentUpon>ComprimirPDF.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ComprimirPDF.aspx.vb">
+      <DependentUpon>ComprimirPDF.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
     <Compile Include="ConsolaAdministracion.aspx.designer.vb">
       <DependentUpon>ConsolaAdministracion.aspx</DependentUpon>
     </Compile>

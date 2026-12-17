@@ -15,6 +15,11 @@ Public Class ListadoRecibosCaja
             inicializarError()
             inicializarExito()
             If Not IsPostBack Then
+
+                Session("modalAbierto") = Nothing
+                Session("modalDevolverAbierto") = Nothing
+                Session("detalleModal") = Nothing
+                Session("detalleDevolver") = Nothing
                 cargarListado()
                 CargarNI()
                 CargarEntidad()
@@ -28,6 +33,7 @@ Public Class ListadoRecibosCaja
     Protected Sub btnBusqueda_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnBusqueda.Click
         Try
             Session("modalAbierto") = Nothing
+            Session("modalDevolverAbierto") = Nothing
             cargarBusqueda()
         Catch ex As Exception
             reportarError(ex.Message)
@@ -116,8 +122,10 @@ Public Class ListadoRecibosCaja
             End Try
         End If
     End Sub
+
     Private Sub cargarDatosParaDevolver(ByVal reciboCaja As String, ByVal nit As String, ByVal nombreEntidad As String)
         Session("modalDevolverAbierto") = Nothing
+        Session("modalAbierto") = Nothing
 
         Dim nitLong As Long
         If Not Long.TryParse(nit, nitLong) Then
@@ -131,8 +139,8 @@ Public Class ListadoRecibosCaja
             ' Validar que el recibo pertenezca realmente a CAJA
             Dim existeEnCaja As Boolean = False
             Dim queryValidar As String =
-            "SELECT COUNT(*) FROM " & database & "..caja " &
-            "WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
+        "SELECT COUNT(*) FROM " & database & "..caja " &
+        "WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
             Using cmdValidar As New SqlCommand(queryValidar, cn)
                 cmdValidar.Parameters.AddWithValue("@RECIBO_CAJA", reciboCaja)
                 cmdValidar.Parameters.AddWithValue("@NIT", nitLong)
@@ -147,12 +155,12 @@ Public Class ListadoRecibosCaja
 
             ' Buscar en HISPAGOS por NUMCOMPAG y OBSERV, asociados al NIT vía RADICACIONES
             Dim queryDetalle As String =
-            "SELECT H.IDPAGO, H.NUMCOMPAG, H.NUMRAD, H.OBSERV, H.VALAPR, H.FECPAG, " &
-            "       R.NO_RADICACION, R.ESTADO_INCAPACIDAD " &
-            "FROM " & database & "..HISPAGOS H " &
-            "INNER JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
-            "WHERE H.NUMCOMPAG = @NUMCOMPAG AND H.OBSERV = @OBSERV AND R.NIT = @NIT " &
-            "ORDER BY H.IDPAGO ASC"
+        "SELECT H.IDPAGO, H.NUMCOMPAG, H.NUMRAD, H.OBSERV, H.VALAPR, H.FECPAG, " &
+        "       R.NO_RADICACION, R.ESTADO_INCAPACIDAD " &
+        "FROM " & database & "..HISPAGOS H " &
+        "INNER JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+        "WHERE H.NUMCOMPAG = @NUMCOMPAG AND H.OBSERV = @OBSERV AND R.NIT = @NIT " &
+        "ORDER BY H.IDPAGO ASC"
 
             Dim dt As New DataTable()
             Using cmdDetalle As New SqlCommand(queryDetalle, cn)
@@ -181,6 +189,7 @@ Public Class ListadoRecibosCaja
         Session("modalDevolverAbierto") = "1"
         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalDevolver", "abrirModalDevolver();", True)
     End Sub
+
     Protected Sub grdDetalleDevolver_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
             grdDetalleDevolver.PageIndex = e.NewPageIndex
@@ -194,6 +203,7 @@ Public Class ListadoRecibosCaja
             reportarError("Error al paginar detalle de devolución: " & ex.Message)
         End Try
     End Sub
+
     Protected Sub btnAceptarDevolver_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim reciboCaja As String = hfDevReciboCaja.Value
@@ -219,8 +229,8 @@ Public Class ListadoRecibosCaja
                     ' Revalidar existencia en CAJA dentro de la transacción
                     Dim existeEnCaja As Boolean = False
                     Dim queryValidar As String =
-                    "SELECT COUNT(*) FROM " & database & "..caja " &
-                    "WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
+                "SELECT COUNT(*) FROM " & database & "..caja " &
+                "WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
                     Using cmdValidar As New SqlCommand(queryValidar, cn, tran)
                         cmdValidar.Parameters.AddWithValue("@RECIBO_CAJA", reciboCaja)
                         cmdValidar.Parameters.AddWithValue("@NIT", nitLong)
@@ -234,42 +244,40 @@ Public Class ListadoRecibosCaja
                         Return
                     End If
 
-                    ' 1) Pasar a estado 14 los HISPAGOS/RADICACIONES asociados
                     Dim queryEstado14 As String =
-                    "UPDATE R SET R.ESTADO_INCAPACIDAD = 14 " &
-                    "FROM " & database & "..RADICACIONES R " &
-                    "INNER JOIN " & database & "..HISPAGOS H ON H.NUMRAD = R.NUMRAD " &
-                    "WHERE H.NUMCOMPAG = @NUMCOMPAG AND H.OBSERV = @OBSERV AND R.NIT = @NIT"
+                "UPDATE R SET R.ESTADO_INCAPACIDAD = 14 " &
+                "FROM " & database & "..RADICACIONES R " &
+                "INNER JOIN " & database & "..HISPAGOS H ON H.NUMRAD = R.NUMRAD " &
+                "WHERE H.NUMCOMPAG = @NUMCOMPAG AND H.OBSERV = @OBSERV AND R.NIT = @NIT"
                     Using cmdEstado As New SqlCommand(queryEstado14, cn, tran)
                         cmdEstado.Parameters.AddWithValue("@NUMCOMPAG", reciboCaja)
                         cmdEstado.Parameters.AddWithValue("@OBSERV", nombreEntidad)
                         cmdEstado.Parameters.AddWithValue("@NIT", nit)
                         cmdEstado.ExecuteNonQuery()
                     End Using
+
                     Dim queryBorrarTesoreria As String =
-                        "DELETE FROM " & database & "..TESORERIA " &
-                        "WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
+                    "DELETE FROM " & database & "..TESORERIA " &
+                    "WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
                     Using cmdBorrar As New SqlCommand(queryBorrarTesoreria, cn, tran)
                         cmdBorrar.Parameters.AddWithValue("@RECIBO_CAJA", reciboCaja)
                         cmdBorrar.Parameters.AddWithValue("@NIT", nitLong)
                         cmdBorrar.Parameters.AddWithValue("@NOMBRE_ENTIDAD", nombreEntidad)
                         cmdBorrar.ExecuteNonQuery()
                     End Using
-                    ' 2) Caso especial NIT 860015536: limpiar NUMCOMPAG y borrar de TESORERIA
+
                     If nit.Trim() = "860015536" Then
                         Dim queryLimpiarHispagos As String =
-                        "UPDATE H SET H.NUMCOMPAG = NULL " &
-                        "FROM " & database & "..HISPAGOS H " &
-                        "INNER JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
-                        "WHERE H.NUMCOMPAG = @NUMCOMPAG AND H.OBSERV = @OBSERV AND R.NIT = @NIT"
+                    "UPDATE H SET H.NUMCOMPAG = NULL " &
+                    "FROM " & database & "..HISPAGOS H " &
+                    "INNER JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+                    "WHERE H.NUMCOMPAG = @NUMCOMPAG AND H.OBSERV = @OBSERV AND R.NIT = @NIT"
                         Using cmdLimpiar As New SqlCommand(queryLimpiarHispagos, cn, tran)
                             cmdLimpiar.Parameters.AddWithValue("@NUMCOMPAG", reciboCaja)
                             cmdLimpiar.Parameters.AddWithValue("@OBSERV", nombreEntidad)
                             cmdLimpiar.Parameters.AddWithValue("@NIT", nit)
                             cmdLimpiar.ExecuteNonQuery()
                         End Using
-
-
                     End If
 
                     tran.Commit()
@@ -282,6 +290,8 @@ Public Class ListadoRecibosCaja
             reportarExito("El recibo de caja fue devuelto correctamente.")
             Session("modalDevolverAbierto") = Nothing
             Session("detalleDevolver") = Nothing
+            Session("modalAbierto") = Nothing
+            Session("detalleModal") = Nothing
             hfDevReciboCaja.Value = ""
             hfDevNit.Value = ""
             hfDevNombreEntidad.Value = ""
@@ -291,15 +301,18 @@ Public Class ListadoRecibosCaja
             reportarError("Error al devolver recibo: " & ex.Message)
         End Try
     End Sub
+
+
     Private Sub cargarDatosEnModal(reciboCaja As String, nit As String, nombreEntidad As String)
         Session("modalAbierto") = Nothing
+        Session("modalDevolverAbierto") = Nothing
 
         Using cn As New SqlConnection(connectionString)
             cn.Open()
             Dim query As String =
-        "SELECT RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO
-     FROM " & database & "..caja
-     WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
+    "SELECT RECIBO_CAJA, NIT, FECHA_PAGO, NOMBRE_ENTIDAD, VALOR_PAGADO
+ FROM " & database & "..caja
+ WHERE RECIBO_CAJA = @RECIBO_CAJA AND NIT = @NIT AND NOMBRE_ENTIDAD = @NOMBRE_ENTIDAD"
 
             Using cmd As New SqlCommand(query, cn)
                 cmd.Parameters.AddWithValue("@RECIBO_CAJA", reciboCaja)
@@ -309,7 +322,7 @@ Public Class ListadoRecibosCaja
                     If dr.Read() Then
                         hfReciboCaja.Value = reciboCaja
                         hfNitOriginal.Value = dr("NIT").ToString()
-                        hfNombreEntidadOriginal.Value = dr("NOMBRE_ENTIDAD").ToString()  ' nuevo hidden field
+                        hfNombreEntidadOriginal.Value = dr("NOMBRE_ENTIDAD").ToString()
 
                         txtModalReciboCaja.Text = dr("RECIBO_CAJA").ToString()
                         txtModalNit.Text = dr("NIT").ToString()
@@ -323,9 +336,10 @@ Public Class ListadoRecibosCaja
                 End Using
             End Using
         End Using
+
         ScriptManager.RegisterStartupScript(Me, Me.GetType(), "abrirModalEditar",
-    "var m=document.getElementById('modalEditar');" &
-    "m.classList.add('show'); m.style.display='flex';", True)
+        "var m=document.getElementById('modalEditar');" &
+        "m.classList.add('show'); m.style.display='flex';", True)
     End Sub
     Private Sub CargarDetallePagos(ByVal nit As String, ByVal reciboCaja As String)
         Try
@@ -500,6 +514,7 @@ Public Class ListadoRecibosCaja
     Protected Sub grdConfi_PageIndexChanging(ByVal sender As Object, ByVal e As GridViewPageEventArgs)
         Try
             Session("modalAbierto") = Nothing
+            Session("modalDevolverAbierto") = Nothing
             Me.grdConfi.PageIndex = e.NewPageIndex
             ejecutarBusqueda()
         Catch ex As Exception
@@ -599,6 +614,7 @@ Public Class ListadoRecibosCaja
             End If
         Next
     End Sub
+
     Protected Sub btnActualizarModal_Click(ByVal sender As Object, ByVal e As EventArgs)
         Try
             Dim reciboCajaOriginal As String = hfReciboCaja.Value
@@ -659,10 +675,10 @@ Public Class ListadoRecibosCaja
 
                 Dim existenPagos As Boolean = False
                 Dim querySelect As String =
-                "SELECT COUNT(*) " &
-                "FROM " & database & "..HISPAGOS H " &
-                "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
-                "WHERE H.NUMCOMPAG = @NUMCOMPAG AND R.NIT = @NIT"
+            "SELECT COUNT(*) " &
+            "FROM " & database & "..HISPAGOS H " &
+            "LEFT JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+            "WHERE H.NUMCOMPAG = @NUMCOMPAG AND R.NIT = @NIT"
 
                 Using cmdSelect As New SqlCommand(querySelect, cn)
                     cmdSelect.Parameters.AddWithValue("@NUMCOMPAG", reciboCajaOriginal)
@@ -673,11 +689,11 @@ Public Class ListadoRecibosCaja
 
                 If existenPagos Then
                     Dim queryUpdateHis As String =
-                    "UPDATE H SET " &
-                    "    H.NUMCOMPAG = @RECIBO_CAJA_NUEVO " &
-                    "FROM " & database & "..HISPAGOS H " &
-                    "INNER JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
-                    "WHERE H.NUMCOMPAG = @NUMCOMPAG AND R.NIT = @NIT"
+                "UPDATE H SET " &
+                "    H.NUMCOMPAG = @RECIBO_CAJA_NUEVO " &
+                "FROM " & database & "..HISPAGOS H " &
+                "INNER JOIN " & database & "..RADICACIONES R ON H.NUMRAD = R.NUMRAD " &
+                "WHERE H.NUMCOMPAG = @NUMCOMPAG AND R.NIT = @NIT"
 
                     Using cmdUpdateHis As New SqlCommand(queryUpdateHis, cn)
                         cmdUpdateHis.Parameters.AddWithValue("@RECIBO_CAJA_NUEVO", reciboCajaNuevo)
@@ -690,12 +706,15 @@ Public Class ListadoRecibosCaja
 
             reportarExito("Recibo de caja actualizado correctamente.")
             Session("modalAbierto") = Nothing
+            Session("detalleModal") = Nothing
+            Session("modalDevolverAbierto") = Nothing
             ScriptManager.RegisterStartupScript(Me, Me.GetType(), "cerrarModalEditar", "cerrarModalEditar();", True)
             cargarListado()
         Catch ex As Exception
             reportarError("Error al actualizar recibo: " & ex.Message)
         End Try
     End Sub
+
 #End Region
 #Region "Control Error - Advertencia"
 

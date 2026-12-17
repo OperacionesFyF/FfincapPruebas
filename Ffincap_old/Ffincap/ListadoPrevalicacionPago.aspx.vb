@@ -112,7 +112,6 @@ Public Class ListadoPrevalicacionPago
             reportarError(ex.Message)
         End Try
     End Sub
-
     Protected Sub btnExcel_Click(ByVal sender As Object, ByVal e As EventArgs) Handles btnExcel.Click
         Try
             ExportarExcel()
@@ -198,7 +197,7 @@ Public Class ListadoPrevalicacionPago
         }
             Dim sb As New System.Text.StringBuilder()
             sb.AppendLine(String.Join(";", encabezados))
-            For Each fila As DataRow In dsExcel.Tables(0).Rows
+            For Each fila As DataRow In   dsExcel.Tables(0).Rows
                 Dim celdas As New List(Of String)
                 For i As Integer = 0 To columnasVisibles.Count - 1
                     Dim col As String = columnasVisibles(i)
