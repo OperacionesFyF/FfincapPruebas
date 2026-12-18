@@ -28,7 +28,7 @@ Public Class ComprimirPDF
     Private Const TIMEOUT_MS As Integer = 180000
     Private Const MAX_SEGMENTOS As Integer = 300
 
-    ' Comprimir = reduce tamaño (perfil /printer); SinReducir = conserva la resolución de las imágenes
+
     Private Enum ModoGs
         Comprimir
         SinReducir
