@@ -122,24 +122,6 @@ Partial Public Class ComprimirPDF
     Protected WithEvents errorArchFalta As Global.System.Web.UI.WebControls.Label
 
     '''<summary>
-    '''Control lblClave.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents lblClave As Global.System.Web.UI.WebControls.Label
-
-    '''<summary>
-    '''Control btnCargar.
-    '''</summary>
-    '''<remarks>
-    '''Campo generado automáticamente.
-    '''Para modificarlo, mueva la declaración del campo del archivo del diseñador al archivo de código subyacente.
-    '''</remarks>
-    Protected WithEvents btnCargar As Global.System.Web.UI.WebControls.Button
-
-    '''<summary>
     '''Control btnDescargarExcel.
     '''</summary>
     '''<remarks>
