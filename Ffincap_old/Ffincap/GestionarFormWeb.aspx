@@ -407,50 +407,22 @@
             </asp:GridView>
         </div>
     </div>
+
+  
     <!-- Botones de acción -->
-    <div class="botones-contenedor">
-        <asp:Button ID="btnDescargarExcel" runat="server" 
-            Text="Excel Husi" 
-            CssClass="btn-accion" 
-            OnClick="btnDescargarExcel_Click" 
-           Visible="false" />
-        <asp:Button ID="btnCargar" runat="server" 
-            Text="Cargar Incapacidades" 
-            CssClass="btn-accion" 
-            OnClick="btnCargar_Click" 
-            Visible="false" />
-        <asp:Button ID="btnAzure" runat="server" 
-            Text="Cargar Azure" 
-            CssClass="btn-accion" 
-            OnClick="btnAzure_Click" 
-            Visible="false" />
-        <asp:Button ID="btnDescargarPdfs" runat="server" 
-            Text="Descargar Carpeta" 
-            CssClass="btn-accion" 
-            OnClick="btnDescargarPdfs_Click" 
-            Visible="false" />  
-        <asp:Button ID="btnEnvairCorreo" runat="server" 
-            Text="Enviar Correos" 
-            CssClass="btn-accion" 
-            OnClick="btnEnvairCorreo_Click" 
-            Visible="false" />
-        <asp:Button ID="btnExcelVpn" runat="server" 
-            Text="VPN" 
-            CssClass="btn-accion" 
-            OnClick="btnExcelVpn_Click" 
-            Visible="false" />
-          <asp:Button ID="imgbttActualizar_Click" runat="server" 
-              Text="Actualizar" 
-              CssClass="btn-accion" 
-              OnClick="btnActualizar_Click" 
-              Visible="false" />
-        <asp:Button ID="btnEliminar" runat="server" 
-            Text="Eliminar Seleccionados" 
-            CssClass="btn-accion" 
-            OnClick="btnEliminar_Click" 
-            Visible="false" 
-            OnClientClick="return confirm('¿Está seguro de eliminar los registros seleccionados?');" />
-    </div>
+<div class="botones-contenedor">
+    <asp:Button ID="btnDescargarExcel" runat="server" Text="Excel Husi" CssClass="btn-accion"
+        OnClick="btnDescargarExcel_Click" Visible="false" />
+    <asp:Button ID="btnCargar" runat="server" Text="Cargar Incapacidades" CssClass="btn-accion"
+        OnClick="btnCargar_Click" Visible="false" />
+    <asp:Button ID="btnAzure" runat="server" Text="Cargar Azure" CssClass="btn-accion" Visible="false" />
+    <asp:Button ID="btnDescargarPdfs" runat="server" Text="Descargar Carpeta" CssClass="btn-accion" Visible="false" />
+    <asp:Button ID="btnEnvairCorreo" runat="server" Text="Enviar Correos" CssClass="btn-accion" Visible="false" />
+    <asp:Button ID="btnExcelVpn" runat="server" Text="VPN" CssClass="btn-accion" Visible="false" />
+    <asp:Button ID="imgbttActualizar_Click" runat="server" Text="Actualizar" CssClass="btn-accion" Visible="false" />
+    <asp:Button ID="btnEliminar" runat="server" Text="Eliminar Seleccionados" CssClass="btn-accion" Visible="false"
+        OnClientClick="return confirm('¿Está seguro de eliminar los registros seleccionados?');" />
+</div>
     <asp:Label ID="lblMensaje" runat="server" ForeColor="Red" /> 
     <!-- Modal Editar -->
     <div id="modalEditar" runat="server" ClientIDMode="Static">

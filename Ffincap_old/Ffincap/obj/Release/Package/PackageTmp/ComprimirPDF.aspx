@@ -4,7 +4,6 @@
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/estilos.css"/>
     <link rel="stylesheet" type="text/css" href="App_Themes/Tema1/forms.css"/>
 
-    <!-- PDF.js para las miniaturas (si no hay internet, descargue los 2 archivos y cambie las rutas) -->
     <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script type="text/javascript">
         if (typeof pdfjsLib !== "undefined") {
@@ -13,10 +12,7 @@
     </script>
 
     <style type="text/css">
-        /* =====================================================
-           Herramientas PDF - estilos (todo va dentro de .hp
-           para no chocar con el tema general del sitio)
-           ===================================================== */
+    
         .hp {
             --hp-bg: #f3f5f9;
             --hp-surface: #ffffff;
