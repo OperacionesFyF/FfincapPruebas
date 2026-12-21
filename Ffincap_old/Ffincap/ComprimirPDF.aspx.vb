@@ -63,7 +63,6 @@ Public Class ComprimirPDF
         inicializarExito()
         btnDescargarExcel.Visible = False
 
-        ' Borrar el resultado anterior si no se descargó
         TryDelete(TryCast(ViewState("rutaPdf"), String))
         ViewState("rutaPdf") = Nothing
 
@@ -148,7 +147,7 @@ Public Class ComprimirPDF
 #End Region
 
 #Region "Operaciones"
-    ' ---------- Comprimir / Quitar contraseña / ambas ----------
+
     Private Function ProcesarUnPdf(ByVal accion As String, ByVal rutaSalida As String, ByRef nombreDescarga As String, ByVal temporales As List(Of String)) As Boolean
         If Not FileUploader.HasFile Then
             reportarAdvertencia("El archivo PDF es obligatorio.")
@@ -291,7 +290,7 @@ Public Class ComprimirPDF
         temporales.Add(rutaOrigen)
         f.SaveAs(rutaOrigen)
 
-        ' Validar contra el total de páginas (si Ghostscript pudo contarlas)
+
         Dim total As Integer = ContarPaginas(rutaOrigen, clave)
         If total > 0 Then
             For Each p As Integer In paginas
@@ -302,7 +301,6 @@ Public Class ComprimirPDF
             Next
         End If
 
-        ' Agrupar páginas consecutivas ascendentes en segmentos (menos ejecuciones de Ghostscript)
         Dim segmentos As New List(Of Integer())()
         Dim ini As Integer = paginas(0)
         Dim fin As Integer = paginas(0)
@@ -394,7 +392,7 @@ Public Class ComprimirPDF
         Return paginas
     End Function
 
-    ' Devuelve el total de páginas, o -1 si no se pudo determinar
+
     Private Function ContarPaginas(ByVal ruta As String, ByVal clave As String) As Integer
         Try
             Dim ps As String = ruta.Replace("\", "/").Replace("(", "\(").Replace(")", "\)")
@@ -463,21 +461,21 @@ Public Class ComprimirPDF
         If modo = ModoGs.Comprimir Then
             Select Case nivel
                 Case "maxima"
-                    ' Tamaño mínimo: imágenes a 72 dpi, recomprime también los JPG
+
                     a.Append("-dPDFSETTINGS=/screen ")
                     a.Append("-dPassThroughJPEGImages=false ")
                     a.Append("-dColorImageDownsampleType=/Bicubic -dColorImageResolution=72 -dColorImageDownsampleThreshold=1.0 ")
                     a.Append("-dGrayImageDownsampleType=/Bicubic -dGrayImageResolution=72 -dGrayImageDownsampleThreshold=1.0 ")
                     a.Append("-dMonoImageDownsampleType=/Subsample -dMonoImageResolution=150 -dMonoImageDownsampleThreshold=1.0 ")
                 Case "alta"
-                    ' Compresión alta: imágenes a 150 dpi, recomprime también los JPG
+
                     a.Append("-dPDFSETTINGS=/ebook ")
                     a.Append("-dPassThroughJPEGImages=false ")
                     a.Append("-dColorImageDownsampleType=/Bicubic -dColorImageResolution=150 -dColorImageDownsampleThreshold=1.0 ")
                     a.Append("-dGrayImageDownsampleType=/Bicubic -dGrayImageResolution=150 -dGrayImageDownsampleThreshold=1.0 ")
                     a.Append("-dMonoImageDownsampleType=/Subsample -dMonoImageResolution=300 -dMonoImageDownsampleThreshold=1.0 ")
                 Case Else
-                    ' Normal: solo reduce imágenes que superen los 300 dpi
+
                     a.Append("-dPDFSETTINGS=" & PERFIL_CALIDAD & " ")
                     a.Append("-dColorImageDownsampleType=/Bicubic -dColorImageResolution=300 -dColorImageDownsampleThreshold=1.5 ")
                     a.Append("-dGrayImageDownsampleType=/Bicubic -dGrayImageResolution=300 -dGrayImageDownsampleThreshold=1.5 ")
@@ -536,7 +534,7 @@ Public Class ComprimirPDF
         Return codigo
     End Function
 
-    ' Devuelve "" si todo OK, o el mensaje de error
+
     Private Function EjecutarGs(ByVal argumentos As String, ByVal rutaSalida As String) As String
         Dim salida As String = String.Empty
         Dim codigo As Integer = EjecutarGsCore(argumentos, salida)
@@ -600,7 +598,6 @@ Public Class ComprimirPDF
                     Return "No se pudo leer la imagen """ & Path.GetFileName(archivos(i).FileName) & """: " & ex.Message
                 End Try
 
-                ' Dimensiones de página y posición de la imagen (en puntos)
                 Dim pw As Double
                 Dim ph As Double
                 Dim x As Double = 0

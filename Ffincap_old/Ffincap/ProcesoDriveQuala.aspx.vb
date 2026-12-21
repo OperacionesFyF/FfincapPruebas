@@ -66,6 +66,7 @@ Public Class ProcesoDriveQuala
 
     Private Class CorreoQuala
         Public Asunto As String
+        Public FechaRecepcion As Date
         Public Cuerpo As String
         Public Nombre As String
         Public Archivos As New List(Of KeyValuePair(Of String, Byte()))()
@@ -405,6 +406,66 @@ Public Class ProcesoDriveQuala
     End Function
 
 
+
+    Private Function ObtenerFechaRecepcionInterna(msg As Message, fechaDefault As Date) As Date
+        Dim directo As String = If(msg.From?.EmailAddress?.Address, "").Trim()
+        If directo <> "" AndAlso Not EsReenviador(directo) Then Return fechaDefault
+
+        Dim html As String = If(msg.Body?.Content, "")
+        Dim txt As String = System.Web.HttpUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " "))
+        Dim rx As New Regex("(?:De|From)\s*:[^@\r\n]{0,150}?<?\s*([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})", RegexOptions.IgnoreCase)
+
+        For Each m As Match In rx.Matches(txt)
+            If EsReenviador(m.Groups(1).Value) Then Continue For
+            Dim ini As Integer = m.Index + m.Length
+            Dim ventana As String = txt.Substring(ini, Math.Min(400, txt.Length - ini))
+            Dim f As Date? = ParsearFechaEnviado(ventana)
+            If f.HasValue Then
+                If f.Value.Date > fechaDefault.Date Then Return fechaDefault
+                Return f.Value.Date
+            End If
+        Next
+        Return fechaDefault
+    End Function
+
+    Private Function ParsearFechaEnviado(ventana As String) As Date?
+        Dim lbl = Regex.Match(ventana, "(?:Enviado(?:\s+el)?|Sent|Fecha|Date)\s*:\s*", RegexOptions.IgnoreCase)
+        If Not lbl.Success Then Return Nothing
+        Dim ini As Integer = lbl.Index + lbl.Length
+        Dim resto As String = ventana.Substring(ini, Math.Min(80, ventana.Length - ini))
+
+
+        Return LeerFecha(resto)
+    End Function
+
+
+    Private Function LeerFecha(texto As String) As Date?
+        Const MES As String = "(?<m>ene|jan|feb|mar|abr|apr|may|jun|jul|ago|aug|sep|set|oct|nov|dic|dec)[a-z]*\.?"
+        Dim patrones As String() = {
+        "(?<d>\d{1,2})\s+(?:de\s+)?" & MES & "\s+(?:de\s+|del\s+)?(?<a>\d{4})",
+        MES & "\s+(?<d>\d{1,2}),?\s+(?<a>\d{4})",
+        "(?<d>\d{1,2})[/\-](?<m>\d{1,2})[/\-](?<a>\d{4})"}
+        Dim claves As String() = {"ene|jan", "feb", "mar", "abr|apr", "may", "jun",
+                              "jul", "ago|aug", "sep|set", "oct", "nov", "dic|dec"}
+
+        For Each p In patrones
+            Dim x As Match = Regex.Match(texto, p, RegexOptions.IgnoreCase)
+            If Not x.Success Then Continue For
+
+            Dim numMes As Integer
+            If Not Integer.TryParse(x.Groups("m").Value, numMes) Then
+                numMes = Array.FindIndex(claves, Function(k) k.Split("|"c).Contains(x.Groups("m").Value.ToLower())) + 1
+            End If
+
+            Dim r As Date
+            If Date.TryParse($"{x.Groups("a").Value}-{numMes}-{x.Groups("d").Value}",
+                         Globalization.CultureInfo.InvariantCulture,
+                         Globalization.DateTimeStyles.None, r) Then Return r
+        Next
+        Return Nothing
+    End Function
+
+
     Private Async Function ProcesarCorreoCompletoAsync(graph As GraphServiceClient, correo As String, msg As Message,
                                                        idx As Integer, fecha As Date, usuario As String,
                                                        semDescarga As SemaphoreSlim, semApi As SemaphoreSlim, semPipe As SemaphoreSlim,
@@ -416,6 +477,9 @@ Public Class ProcesoDriveQuala
         Await semPipe.WaitAsync()
         Try
             Dim c As CorreoQuala = Await ObtenerCorreoAsync(graph, correo, msg, semDescarga, idx)
+            c.FechaRecepcion = ObtenerFechaRecepcionInterna(msg, fecha)
+            Dim fechaCarpetaC As String = c.FechaRecepcion.ToString("yyyyMMdd")
+            Dim rutaPendC As String = AZURE_RUTA_BASE & fechaCarpetaC & "/PENDIENTES"
 
             If c.Archivos.Count = 0 Then
                 job.Advertencias.Enqueue($"Correo sin archivos legibles: '{c.Asunto}'")
@@ -425,8 +489,8 @@ Public Class ProcesoDriveQuala
                 Return
             End If
 
-            Await ProcesarCorreoAsync(c, fecha, usuario, semApi)       ' OCR + inserta en BD (Python)
-            Await Task.Run(Sub() SubirResultadoCorreo(c, shareClient, dirCreados, usados, fechaCarpeta, rutaPendientes, job))
+            Await ProcesarCorreoAsync(c, c.FechaRecepcion, usuario, semApi)
+            Await Task.Run(Sub() SubirResultadoCorreo(c, shareClient, dirCreados, usados, fechaCarpetaC, rutaPendC, job))
 
         Catch ex As Exception
             job.Advertencias.Enqueue($"Error en correo #{idx}: {ex.Message}")
@@ -436,7 +500,6 @@ Public Class ProcesoDriveQuala
             semPipe.Release()
         End Try
     End Function
-
     Private Sub SubirResultadoCorreo(a As CorreoQuala, shareClient As ShareClient,
                                  dirCreados As System.Collections.Concurrent.ConcurrentDictionary(Of String, Boolean),
                                  usados As Dictionary(Of String, Integer),
